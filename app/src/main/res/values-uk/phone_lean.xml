@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_lean_title">Нахил телефона</string>
+    <string name="phone_lean_zero">Задати нуль</string>
+    <string name="phone_lean_stop">Завершити поїздку</string>
+    <string name="phone_lean_no_reading">—</string>
+    <string name="phone_lean_degrees">%1$d°</string>
+    <string name="phone_lean_left">ліворуч</string>
+    <string name="phone_lean_right">праворуч</string>
+    <string name="phone_lean_directed">%1$s %2$s</string>
+    <string name="phone_lean_unavailable">Датчик гравітації недоступний</string>
+    <string name="phone_lean_stale">Немає свіжих даних датчика</string>
+    <string name="phone_lean_poor">Тримайте телефон вертикальніше й нерухомо</string>
+    <string name="phone_lean_waiting">Очікування даних датчика</string>
+    <string name="phone_lean_hold">Не рухайте телефон, щоб задати нуль</string>
+    <string name="phone_lean_ride">Вимірювання поїздки активне</string>
+    <string name="phone_lean_calibrated">Відносно вашого нуля</string>
+    <string name="phone_lean_absolute">Відносно вертикалі</string>
+    <string name="phone_lean_peaks">Макс. ліворуч: %1$s   Макс. праворуч: %2$s</string>
+    <string name="phone_lean_reset">Скинути максимуми</string>
+    <string name="phone_lean_start">Почати поїздку</string>
+    <string name="phone_lean_explanation">Це оцінка нахилу телефона, а не транспорту. Прискорення можуть спотворити результат. Для вимірювання не закривайте цей екран.</string>
+</resources>

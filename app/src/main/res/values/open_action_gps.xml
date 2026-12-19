@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_gps_settings">GPS transmission</string>
+    <string name="dashboard_gps_summary">GPS: %1$s</string>
+    <string name="dashboard_gps_off">Off</string>
+    <string name="dashboard_gps_rate">Up to %1$d Hz</string>
+    <string name="dashboard_link_title">Camera remote · %1$s</string>
+    <string name="dashboard_link_starting">Connecting to %1$s. Approve on the camera if asked.</string>
+    <string name="dashboard_mode_title">Shooting mode</string>
+    <string name="dashboard_mode_video">Video</string>
+    <string name="dashboard_mode_photo">Photo</string>
+    <string name="dashboard_mode_slow">Slow motion</string>
+    <string name="dashboard_mode_timelapse">Timelapse</string>
+    <string name="dashboard_mode_hyperlapse">Hyperlapse</string>
+    <string name="dashboard_mode_supernight">SuperNight</string>
+    <string name="dashboard_shooting_details">Capture settings</string>
+    <string name="dashboard_sd_remaining">Free on SD</string>
+    <string name="dashboard_sd_mb">%1$s MB</string>
+    <string name="dashboard_prerecord">Pre-recording</string>
+    <string name="dashboard_camera_connected">Connected</string>
+    <string name="dashboard_camera_limit">Disconnect one camera before adding another</string>
+    <string name="dashboard_disconnect_all">Disconnect all</string>
+    <string name="dashboard_quick_switch">Quick switch (QS)</string>
+    <string name="dashboard_photos_remaining">Photos left: %1$s</string>
+    <string name="dashboard_time_remaining">Record time left: %1$s</string>
+    <string name="dashboard_temp_warning">Camera is getting hot</string>
+    <string name="dashboard_temp_block">Camera too hot to record</string>
+    <string name="dashboard_temp_shutdown">Camera is shutting down due to heat</string>
+    <string name="dashboard_sleep_title">Sleep camera</string>
+    <string name="dashboard_sleep_confirm">Put the selected camera to sleep? Check it is not recording first.</string>
+    <string name="dashboard_hold_lock">Hold to lock</string>
+    <string name="dashboard_hold_unlock">Hold to unlock</string>
+    <string name="dashboard_remote_settings">Remote settings</string>
+    <string name="dashboard_keep_awake">Keep screen awake</string>
+    <string name="dashboard_enable_gestures">Gestures: two fingers up/down to record/stop; three sideways for QS</string>
+    <string name="dashboard_highlight">Highlight</string>
+    <string name="dashboard_highlight_dispatched">Highlight requested; check playback on the camera.</string>
+</resources>

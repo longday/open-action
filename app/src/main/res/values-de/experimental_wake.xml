@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wake_title">Experimentelles Aufwecken</string>
+    <string name="wake_try">Aufwecken versuchen</string>
+    <string name="wake_explanation">Sendet eine kurze Bluetooth-Anfrage. Nicht alle Telefone und Kameras unterstützen sie. Es wird keine Aufnahme gestartet.</string>
+    <string name="wake_retry_after_permission">Wähle die Kamera aus und versuche es erneut.</string>
+    <string name="wake_permission_required">Bluetooth-Zugriff ist erforderlich.</string>
+    <string name="wake_attempted">Anfrage versucht. Prüfe die Kamera; Aufwecken nicht bestätigt.</string>
+    <string name="wake_busy">Eine Anfrage läuft bereits.</string>
+    <string name="wake_unavailable">Bluetooth-Aussendung nicht verfügbar.</string>
+    <string name="wake_failed">Anfrage konnte nicht gesendet werden.</string>
+</resources>

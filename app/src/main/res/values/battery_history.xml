@@ -1,0 +1,13 @@
+<resources>
+    <string name="battery_history_title">Battery history</string>
+    <string name="battery_history_phone">Phone</string>
+    <string name="battery_history_one_min">1 minute</string>
+    <string name="battery_history_five_min">5 minutes</string>
+    <string name="battery_history_hour">1 hour</string>
+    <string name="battery_history_day">24 hours</string>
+    <string name="battery_history_week">7 days</string>
+    <string name="battery_history_empty">No readings in this period</string>
+    <string name="battery_history_unavailable">Battery history is unavailable</string>
+    <string name="battery_history_latest">Last reading: %1$d%% at %2$s</string>
+    <string name="battery_history_percent" translatable="false">%1$d%%</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="battery_history_title">Історія заряду</string>
+    <string name="battery_history_phone">Телефон</string>
+    <string name="battery_history_one_min">1 хвилина</string>
+    <string name="battery_history_five_min">5 хвилин</string>
+    <string name="battery_history_hour">1 година</string>
+    <string name="battery_history_day">24 години</string>
+    <string name="battery_history_week">7 днів</string>
+    <string name="battery_history_empty">За цей період вимірів немає</string>
+    <string name="battery_history_unavailable">Історія заряду недоступна</string>
+    <string name="battery_history_latest">Останній вимір: %1$d%% о %2$s</string>
+</resources>

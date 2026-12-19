@@ -1,0 +1,4 @@
+<resources>
+    <string name="dashboard_highlight">高光标记</string>
+    <string name="dashboard_highlight_dispatched">已请求添加高光标记，请在相机上回放确认。</string>
+</resources>

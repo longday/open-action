@@ -1,0 +1,4 @@
+<resources>
+    <string name="dashboard_highlight">Markierung</string>
+    <string name="dashboard_highlight_dispatched">Markierung angefordert. Prüfe sie bei der Wiedergabe auf der Kamera.</string>
+</resources>

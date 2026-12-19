@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_lean_title">手机倾斜角</string>
+    <string name="phone_lean_zero">设为零点</string>
+    <string name="phone_lean_stop">结束行程</string>
+    <string name="phone_lean_no_reading">—</string>
+    <string name="phone_lean_degrees">%1$d°</string>
+    <string name="phone_lean_left">向左</string>
+    <string name="phone_lean_right">向右</string>
+    <string name="phone_lean_directed">%2$s %1$s</string>
+    <string name="phone_lean_unavailable">重力传感器不可用</string>
+    <string name="phone_lean_stale">没有最新传感器数据</string>
+    <string name="phone_lean_poor">请将手机竖起并保持稳定</string>
+    <string name="phone_lean_waiting">正在等待传感器数据</string>
+    <string name="phone_lean_hold">保持静止以设置零点</string>
+    <string name="phone_lean_ride">正在测量行程</string>
+    <string name="phone_lean_calibrated">相对于所设零点</string>
+    <string name="phone_lean_absolute">相对于竖直方向</string>
+    <string name="phone_lean_peaks">左侧最大：%1$s   右侧最大：%2$s</string>
+    <string name="phone_lean_reset">重置行程峰值</string>
+    <string name="phone_lean_start">开始行程</string>
+    <string name="phone_lean_explanation">这是手机倾角估计值，并非车辆倾角。加速度可能影响结果。测量时请保持此界面打开。</string>
+</resources>

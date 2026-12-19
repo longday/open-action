@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wake_title">Activación experimental</string>
+    <string name="wake_try">Intentar activar</string>
+    <string name="wake_explanation">Envía una solicitud breve por Bluetooth. Algunos móviles o cámaras no la admiten. No se inicia ninguna grabación.</string>
+    <string name="wake_retry_after_permission">Elige la cámara y vuelve a intentarlo.</string>
+    <string name="wake_permission_required">Hace falta permiso de Bluetooth para enviar la solicitud.</string>
+    <string name="wake_attempted">Se intentó enviar la solicitud. Comprueba la cámara; la activación no está confirmada.</string>
+    <string name="wake_busy">Ya hay una solicitud en curso.</string>
+    <string name="wake_unavailable">No se pueden emitir anuncios Bluetooth.</string>
+    <string name="wake_failed">No se pudo enviar la solicitud.</string>
+</resources>

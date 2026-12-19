@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_gps_settings">Передавання GPS</string>
+    <string name="dashboard_gps_summary">GPS: %1$s</string>
+    <string name="dashboard_gps_off">Вимкнено</string>
+    <string name="dashboard_gps_rate">До %1$d Гц</string>
+    <string name="dashboard_link_title">Пульт камери · %1$s</string>
+    <string name="dashboard_link_starting">Підключення до %1$s. Підтвердьте на камері, якщо з’явиться запит.</string>
+    <string name="dashboard_mode_title">Режим зйомки</string>
+    <string name="dashboard_mode_video">Відео</string>
+    <string name="dashboard_mode_photo">Фото</string>
+    <string name="dashboard_mode_slow">Уповільнена зйомка</string>
+    <string name="dashboard_mode_timelapse">Таймлапс</string>
+    <string name="dashboard_mode_hyperlapse">Гіперлапс</string>
+    <string name="dashboard_mode_supernight">SuperNight</string>
+    <string name="dashboard_shooting_details">Параметри зйомки</string>
+    <string name="dashboard_sd_remaining">Вільно на SD</string>
+    <string name="dashboard_sd_mb">%1$s МБ</string>
+    <string name="dashboard_prerecord">Попередній запис</string>
+    <string name="dashboard_camera_connected">Підключено</string>
+    <string name="dashboard_camera_limit">Від’єднайте одну камеру, перш ніж додати іншу</string>
+    <string name="dashboard_disconnect_all">Від’єднати всі</string>
+    <string name="dashboard_group_start">Почати груповий запис</string>
+    <string name="dashboard_group_stop">Зупинити груповий запис</string>
+    <string name="dashboard_group_unavailable">Пропущено: немає з’єднання</string>
+    <string name="dashboard_group_video_only">Пропущено: режим відео не підтверджено</string>
+    <string name="dashboard_group_queued">У черзі; очікуємо статус камери</string>
+    <string name="dashboard_group_row">%1$s: %2$s</string>
+    <string name="dashboard_move_earlier">Ліворуч</string>
+    <string name="dashboard_move_later">Праворуч</string>
+    <string name="dashboard_forget_camera">Видалити з цього телефона</string>
+    <string name="dashboard_quick_switch">Швидка зміна (QS)</string>
+    <string name="dashboard_photos_remaining">Залишилося фото: %1$s</string>
+    <string name="dashboard_time_remaining">Залишок часу запису: %1$s</string>
+    <string name="dashboard_temp_warning">Камера нагрівається</string>
+    <string name="dashboard_temp_block">Камера надто гаряча для запису</string>
+    <string name="dashboard_temp_shutdown">Камера вимикається через перегрів</string>
+    <string name="dashboard_sleep_title">Приспати камеру</string>
+    <string name="dashboard_sleep_confirm">Перевести вибрану камеру в режим сну? Спочатку перевірте, що запис не триває.</string>
+    <string name="dashboard_hold_lock">Утримуйте для блокування</string>
+    <string name="dashboard_hold_unlock">Утримуйте для розблокування</string>
+    <string name="dashboard_remote_settings">Налаштування пульта</string>
+    <string name="dashboard_keep_awake">Не вимикати екран</string>
+    <string name="dashboard_enable_gestures">Жести: два пальці вгору/вниз для початку/зупинки; три вбік для QS</string>
+</resources>

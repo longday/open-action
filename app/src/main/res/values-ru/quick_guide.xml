@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_offer">Впервые в Open Action? Начните отсюда.</string>
+    <string name="guide_title">Быстрый старт</string>
+    <string name="guide_skip">Пропустить</string>
+    <string name="guide_help">Справка</string>
+    <string name="guide_pair">1. Включите камеру. Нажмите «Найти камеры», разрешите доступ к устройствам поблизости и выберите камеру. Если камера попросит, подтвердите подключение на ней.</string>
+    <string name="guide_capture">2. Кнопка съёмки делает снимок или запускает и останавливает видео. Результат показывает статус камеры.</string>
+    <string name="guide_location">3. GPS необязателен. Если хотите передавать координаты камере, включите их передачу в меню GPS и разрешите доступ к геопозиции.</string>
+    <string name="guide_reconnect">4. Нажмите и удерживайте карточку сохранённой камеры, чтобы настроить её или включить подключение при запуске.</string>
+</resources>

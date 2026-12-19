@@ -1,0 +1,4 @@
+<resources>
+    <string name="dashboard_highlight">Позначка</string>
+    <string name="dashboard_highlight_dispatched">Запит на позначку надіслано. Перевірте її під час відтворення на камері.</string>
+</resources>

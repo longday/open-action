@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_gps_settings">Transmisión de GPS</string>
+    <string name="dashboard_gps_summary">GPS: %1$s</string>
+    <string name="dashboard_gps_off">Desactivada</string>
+    <string name="dashboard_gps_rate">Hasta %1$d Hz</string>
+    <string name="dashboard_link_title">Control remoto · %1$s</string>
+    <string name="dashboard_link_starting">Conectando con %1$s. Confirma en la cámara si se solicita.</string>
+    <string name="dashboard_mode_title">Modo de captura</string>
+    <string name="dashboard_mode_video">Vídeo</string>
+    <string name="dashboard_mode_photo">Foto</string>
+    <string name="dashboard_mode_slow">Cámara lenta</string>
+    <string name="dashboard_mode_timelapse">Timelapse</string>
+    <string name="dashboard_mode_hyperlapse">Hyperlapse</string>
+    <string name="dashboard_mode_supernight">SuperNight</string>
+    <string name="dashboard_shooting_details">Ajustes de captura</string>
+    <string name="dashboard_sd_remaining">Libre en SD</string>
+    <string name="dashboard_sd_mb">%1$s MB</string>
+    <string name="dashboard_prerecord">Pregrabación</string>
+    <string name="dashboard_camera_connected">Conectada</string>
+    <string name="dashboard_camera_limit">Desconecta una cámara antes de añadir otra</string>
+    <string name="dashboard_disconnect_all">Desconectar todas</string>
+    <string name="dashboard_group_start">Iniciar grabación grupal</string>
+    <string name="dashboard_group_stop">Detener grabación grupal</string>
+    <string name="dashboard_group_unavailable">Omitida: sin conexión</string>
+    <string name="dashboard_group_video_only">Omitida: modo de vídeo sin confirmar</string>
+    <string name="dashboard_group_queued">En cola; esperando el estado de la cámara</string>
+    <string name="dashboard_group_row">%1$s: %2$s</string>
+    <string name="dashboard_move_earlier">Mover a la izquierda</string>
+    <string name="dashboard_move_later">Mover a la derecha</string>
+    <string name="dashboard_forget_camera">Olvidar en este teléfono</string>
+    <string name="dashboard_quick_switch">Cambio rápido (QS)</string>
+    <string name="dashboard_photos_remaining">Fotos restantes: %1$s</string>
+    <string name="dashboard_time_remaining">Tiempo de grabación restante: %1$s</string>
+    <string name="dashboard_temp_warning">La cámara se está calentando</string>
+    <string name="dashboard_temp_block">Cámara demasiado caliente para grabar</string>
+    <string name="dashboard_temp_shutdown">La cámara se apaga por sobrecalentamiento</string>
+    <string name="dashboard_sleep_title">Suspender cámara</string>
+    <string name="dashboard_sleep_confirm">¿Suspender la cámara seleccionada? Comprueba primero que no esté grabando.</string>
+    <string name="dashboard_hold_lock">Mantener para bloquear</string>
+    <string name="dashboard_hold_unlock">Mantener para desbloquear</string>
+    <string name="dashboard_remote_settings">Ajustes del mando</string>
+    <string name="dashboard_keep_awake">Mantener la pantalla encendida</string>
+    <string name="dashboard_enable_gestures">Gestos: dos dedos arriba/abajo para iniciar/detener; tres hacia un lado para QS</string>
+</resources>

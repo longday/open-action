@@ -1,0 +1,248 @@
+<resources>
+    <!-- app_name intentionally not translated: Osmosis is the product name. -->
+    <string name="action_share">Heruntergeladene Datei teilen</string>
+    <string name="action_edit">Heruntergeladene Datei in anderer App bearbeiten</string>
+    <string name="drone_power_button_desc">Der Ein-/Ausschalter der Drohne, an der Rückseite des Fluggeräts</string>
+
+    <!-- Common buttons -->
+    <string name="cancel">Abbrechen</string>
+    <string name="save">Speichern</string>
+    <string name="delete">Löschen</string>
+    <string name="share">Teilen</string>
+    <string name="no">Nein</string>
+    <string name="stop">Stopp</string>
+
+    <!-- Camera selector -->
+    <string name="cameras">Kameras</string>
+    <string name="save_logs">Protokolle speichern</string>
+    <string name="rescan">Neu suchen</string>
+    <string name="scanning">Suche läuft…</string>
+    <string name="no_cameras_hint">Noch keine Kameras – schalte eine ein und tippe auf Neu suchen.</string>
+    <string name="cameras_in_range">%1$d/%2$d gespeicherte in Reichweite · %3$d neue</string>
+    <string name="new_tag">NEU</string>
+    <string name="no_bluetooth">Dieses Gerät hat kein Bluetooth.</string>
+    <string name="camera_not_in_range">%1$s ist nicht in Reichweite – einschalten, dann neu suchen</string>
+
+    <!-- Bluetooth off dialog -->
+    <string name="bluetooth_off_title">Bluetooth ist aus</string>
+    <string name="bluetooth_off_message">Osmosis findet und koppelt deine Kamera über Bluetooth. Schalte es ein, um nach Kameras zu suchen.</string>
+    <string name="turn_on">Einschalten</string>
+
+    <!-- Unrecognized model dialog -->
+    <string name="unrecognized_model_title">Unbekanntes Modell</string>
+    <string name="unrecognized_model_message">Osmosis erkennt %1$s nicht. Es versucht die allgemeinen Einstellungen für DJI-Osmo-Kameras, womit die Verbindung oder die Medienliste fehlschlagen kann. Drohnen außer der Mavic 3 werden nicht unterstützt.\n\nWenn es nicht klappt, tippe auf „Protokolle speichern“ und eröffne ein Issue auf GitHub, damit dieses Modell ergänzt werden kann.</string>
+    <string name="connect_anyway">Trotzdem verbinden</string>
+
+    <!-- Pairing approval dialog -->
+    <string name="pairing_approval_title">Kopplung auf %1$s bestätigen</string>
+    <string name="pairing_approval_message">Bestätige die Kopplung auf dem Kamerabildschirm.</string>
+    <string name="drone_approval_message">Die Lichter der Drohne sollten jetzt blinken / umlaufen – das bedeutet, dass sie die Anfrage erhalten hat.\n\nHalte den Ein-/Ausschalter 2–3 Sekunden gedrückt, um die Verbindung zu bestätigen.</string>
+
+    <!-- Camera row swipe menu: Delete's confirmation -->
+    <string name="delete_camera_title">%1$s löschen?</string>
+    <string name="delete_camera_message">Das gespeicherte WLAN-Passwort wird ebenfalls entfernt. Kopple die Kamera erneut, um sie wieder zu verwenden.</string>
+
+    <!-- Wi-Fi password dialog -->
+    <string name="wifi_password_hint">WLAN-Passwort</string>
+    <string name="wifi_password_for">WLAN-Passwort für %1$s</string>
+    <string name="wifi_password_message">Wird auf dem Kamerabildschirm unter Verbindungseinstellungen angezeigt. Pro Kamera gespeichert.</string>
+
+    <!-- Wi-Fi off dialog -->
+    <string name="wifi_off_title">WLAN ist aus</string>
+    <string name="wifi_off_message">Osmosis verbindet sich mit dem eigenen WLAN der Kamera, um Medien zu durchsuchen und herunterzuladen. Schalte WLAN ein und fahre fort.</string>
+    <string name="turn_on_wifi">WLAN einschalten</string>
+
+    <!-- Wi-Fi join failed dialog -->
+    <string name="couldnt_join_wifi">Verbindung mit %1$s fehlgeschlagen</string>
+    <string name="wifi_join_failed_message">Die Verbindung mit dem Kamera-WLAN ist fehlgeschlagen. Meist ist das gespeicherte Passwort veraltet – z. B. nach einem Zurücksetzen der Kamera auf Werkseinstellungen. Erneut eingeben und noch einmal versuchen?</string>
+    <string name="wifi_join_failed_wpa_message">Dieses Telefon konnte sich weder über WPA3 noch über WPA2 mit %1$s verbinden – wahrscheinlich eine WLAN-Kompatibilitätsgrenze des Telefons, nicht das Passwort. Du kannst das Passwort trotzdem erneut eingeben, um das auszuschließen.</string>
+    <string name="reenter_password">Passwort erneut eingeben</string>
+    <string name="back_to_cameras">Zurück zu den Kameras</string>
+
+    <!-- GPS sync -->
+    <string name="the_camera">die Kamera</string>
+
+    <string name="gps_sync_connecting_banner">GPS-Sync verbindet mit %1$s… bestätige an der Kamera, falls sie fragt. Tippe auf dieses Banner zum Abbrechen.</string>
+    <string name="gps_sync_starting">GPS-Sync startet für %1$s – bestätige an der Kamera, falls sie fragt</string>
+    <string name="gps_active_select_blocked">GPS-Sync ist aktiv – tippe auf das Banner zum Stoppen, bevor du eine Kamera auswählst.</string>
+    <string name="gps_stop_before_browse">Stoppe GPS-Sync (tippe auf das Banner), bevor du Medien durchsuchst.</string>
+    <string name="gps_sync">GPS-Sync</string>
+
+    <!-- GPS sync notification -->
+    <string name="notif_channel_gps">GPS-Sync</string>
+    <string name="gps_notif_title">GPS-Sync · %1$s</string>
+    <string name="gps_notif_text">Modus - %1$s - Aufn - %2$s - gps: %3$s</string>
+    <string name="gps_notif_connecting">verbindet…</string>
+    <string name="gps_notif_rec_yes">ja</string>
+    <string name="gps_notif_rec_no">nein</string>
+    <string name="gps_notif_healthy">in Ordnung</string>
+    <string name="gps_notif_not_healthy">nicht in Ordnung</string>
+
+    <!-- Gallery -->
+    <string name="filter_photos">Fotos</string>
+    <string name="filter_videos">Videos</string>
+    <string name="filter_faved">Favoriten</string>
+    <string name="select">Auswählen</string>
+
+    <!-- RTMP livestream -->
+    <string name="rtmp_start">Per RTMP streamen</string>
+    <string name="rtmp_tile">Stream</string>
+    <string name="rtmp_title">%1$s — RTMP-Livestream</string>
+    <string name="rtmp_url_hint">rtmp://server/app/stream-key</string>
+    <string name="rtmp_ssid_hint">WLAN-Netzwerkname</string>
+    <string name="rtmp_psk_hint">WLAN-Passwort</string>
+    <string name="rtmp_resolution">Auflösung</string>
+    <string name="rtmp_quality">Qualität (Bitrate)</string>
+    <string name="rtmp_eis">Stabilisierung</string>
+    <string name="rtmp_eis_unsupported">Wird bei diesem Modell nicht gesendet</string>
+    <string name="rtmp_start_button">Stream starten</string>
+    <string name="rtmp_stop_button">Stream stoppen</string>
+    <string name="rtmp_need_url">Zuerst eine RTMP-URL eingeben</string>
+    <string name="rtmp_need_ssid">WLAN-Netzwerknamen (SSID) eingeben</string>
+    <string name="rtmp_starting">Verbinden mit %1$s…</string>
+    <string name="rtmp_connecting_banner">Livestream startet auf %1$s: %2$s\nTippe auf dieses Banner zum Abbrechen.</string>
+    <string name="rtmp_live_banner">Live von %1$s zu %2$s\nDas Durchsuchen von Medien ist während des Streams deaktiviert. Tippe auf dieses Banner zum Stoppen.</string>
+    <string name="rtmp_battery">Kamera-Akku %1$d%%</string>
+    <string name="rtmp_stop_first">Ein Livestream läuft – tippe auf das Banner zum Stoppen, bevor du eine Kamera auswählst.</string>
+    <string name="rtmp_stop_for_gps_title">Livestream stoppen?</string>
+    <string name="rtmp_stop_for_gps_message">GPS-Sync braucht die Bluetooth-Verbindung der Kamera, die gerade der Livestream nutzt. Wenn du GPS-Sync startest, endet der Stream.</string>
+    <string name="live_tag">LIVE</string>
+    <string name="download">Herunterladen</string>
+    <string name="download_count">Herunterladen (%1$d)</string>
+    <string name="download_running">Wird heruntergeladen…</string>
+    <string name="connected_wifi">Verbunden · WLAN</string>
+    <string name="loading_burst">Serienaufnahme wird geladen…</string>
+    <string name="loading_chapters">Loop-Abschnitte werden geladen…</string>
+    <string name="not_connected">Nicht verbunden</string>
+    <string name="no_media_found">%1$s enthält keine Medien</string>
+    <string name="camera_unreachable">%1$s war über WLAN nicht erreichbar</string>
+    <string name="camera_network_blocked_title">Android hat die Kameraverbindung blockiert</string>
+    <string name="camera_network_blocked_message">Das Telefon ist mit %1$s verbunden, aber Android lässt Osmosis nichts über dieses Netzwerk senden, deshalb hat die Kamera nie geantwortet.\n\nDie Ursache ist meist ein VPN, ein Werbeblocker, ein DNS-Filter oder eine Firewall-App. Schalte sie aus und verbinde dich dann erneut.</string>
+    <string name="camera_not_activated_title">%1$s ist eine brandneue Kamera, nicht aktiviert</string>
+    <string name="camera_not_activated_message">Aktiviere sie einmal in DJI Mimo. Leider ist dieser Schritt verpflichtend; danach kannst du Mimo löschen.</string>
+
+    <!-- Date headers -->
+    <string name="today">HEUTE</string>
+    <string name="yesterday">GESTERN</string>
+    <string name="date_unknown">UNBEKANNTES DATUM</string>
+    <string name="date_header">%1$s %2$s %3$s</string>
+    <string-array name="month_abbreviations">
+        <item>JAN</item>
+        <item>FEB</item>
+        <item>MÄR</item>
+        <item>APR</item>
+        <item>MAI</item>
+        <item>JUN</item>
+        <item>JUL</item>
+        <item>AUG</item>
+        <item>SEP</item>
+        <item>OKT</item>
+        <item>NOV</item>
+        <item>DEZ</item>
+    </string-array>
+
+    <!-- Favorite / delete -->
+    <string name="favorite">Favorit</string>
+    <string name="unfavorite">Favorit entfernen</string>
+    <string name="favoriting">%1$s wird als Favorit markiert…</string>
+    <string name="unfavoriting">Favorit von %1$s wird entfernt…</string>
+    <string name="favorite_failed">Favorit fehlgeschlagen</string>
+    <string name="favorite_no_handle">%1$s kann nicht favorisiert werden – kein handle</string>
+    <string name="delete_from_camera_title">Von der Kamera löschen?</string>
+    <string name="delete_from_camera_message">%1$s\nhandle %2$s\n\nDies löscht die Datei dauerhaft von der Speicherkarte der Kamera. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="deleting">%1$s wird gelöscht…</string>
+    <string name="deleted">%1$s gelöscht</string>
+    <string name="delete_no_response">Löschen: keine Antwort</string>
+    <string name="delete_selected">Löschen (%1$d)</string>
+    <string name="bulk_delete_title">%1$d Dateien von der Kamera löschen?</string>
+    <string name="bulk_delete_message">%1$s\n\nDies löscht sie dauerhaft von der Speicherkarte der Kamera. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="bulk_delete_and_more">…und %1$d weitere</string>
+    <string name="bulk_delete_skipping">%1$d der ausgewählten Dateien haben kein Lösch-handle und werden übersprungen.</string>
+    <string name="bulk_deleting">%1$d Dateien werden gelöscht…</string>
+    <string name="bulk_deleted">%1$d Dateien gelöscht</string>
+    <string name="bulk_delete_none">Keine der ausgewählten Dateien kann gelöscht werden – die Kamera hat kein handle dafür geliefert.</string>
+    <string name="delete_failed">Löschen fehlgeschlagen (0x%1$04x)</string>
+
+    <!-- Download progress -->
+    <string name="overall_progress_bytes">Gesamt: 0/%1$d — %2$s</string>
+    <string name="overall_progress_files">Gesamt: %1$d/%2$d Dateien</string>
+    <string name="file_progress">%1$d%% — %2$s/%3$s</string>
+    <string name="download_done">Fertig: %1$d gespeichert, %2$d übersprungen, %3$d fehlgeschlagen</string>
+    <string name="fmt_bytes_gb">%.1f GB</string>
+    <string name="fmt_bytes_mb">%.0f MB</string>
+    <string name="fmt_bytes_kb">%.0f KB</string>
+    <string name="fmt_bytes_b">%1$d B</string>
+
+    <!-- Log sharing -->
+    <string name="share_logs_title">Protokolle mit Konrad teilen?</string>
+    <string name="share_logs_chooser">Protokolle mit Konrad teilen</string>
+    <string name="share_logs_failed">Protokolle konnten nicht geteilt werden: %1$s</string>
+    <string name="logs_email_subject">Osmosis-Protokolle — %1$s</string>
+
+    <!-- Media preview -->
+    <string name="add_to_queue">Zur Warteschlange hinzufügen</string>
+    <string name="add_to_queue_trimmed">Zur Warteschlange hinzufügen (zugeschnitten)</string>
+    <string name="remove_from_queue">Aus Warteschlange entfernen</string>
+    <string name="already_downloaded">Bereits heruntergeladen</string>
+    <string name="no_preview">Keine Vorschau für .%1$s</string>
+    <string name="sidecar_title">Begleitdatei erkannt</string>
+    <string name="sidecar_msg">Zu diesem Element gibt es eine %1$s-Datei (%2$s). Auch zur Warteschlange hinzufügen?</string>
+    <string name="sidecar_added">%1$s zur Warteschlange hinzugefügt</string>
+    <string name="cant_play_clip">Dieser Clip kann nicht abgespielt werden (%1$d/%2$d)</string>
+    <string name="preview_unavailable">Vorschau nicht verfügbar</string>
+    <string name="pause_then_set_start">Pausiere, dann setze den Startpunkt</string>
+    <string name="pause_then_set_end">Pausiere, dann setze den Endpunkt</string>
+    <string name="set_start_first">Setze zuerst den Startpunkt [</string>
+    <string name="end_after_start">Das Ende muss nach dem Startpunkt liegen</string>
+    <string name="edit_with">Bearbeiten mit</string>
+    <string name="no_app_available_share">Keine App zum Teilen dieser Datei verfügbar</string>
+    <string name="no_app_available_edit">Keine App zum Bearbeiten dieser Datei verfügbar</string>
+    <string name="capture_saved">Einzelbild gespeichert: %1$s</string>
+    <string name="capture_failed">Aus diesem Clip konnte kein Einzelbild extrahiert werden</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_preview">Vorschau</string>
+    <string name="cd_thumbnail">Miniaturansicht</string>
+    <string name="cd_rewind">zurückspulen</string>
+    <string name="cd_play_pause">Wiedergabe/Pause</string>
+    <string name="cd_fast_forward">vorspulen</string>
+    <string name="cd_scrub_preview">Scrubbing-Vorschau</string>
+    <string name="cd_media_badge">Medientyp</string>
+    <string name="cd_camera_status">Kamera-Reichweite</string>
+    <string name="cd_capture_frame">Einzelbild als Foto speichern</string>
+
+    <!-- Status pill -->
+    <string name="sd_card">SD-Karte</string>
+    <string name="internal_storage">Intern</string>
+    <string name="storage">Speicher</string>
+    <string name="storage_line_unknown">%1$s · —</string>
+    <string name="storage_line_total">%1$s · %2$.1f / %3$.1f GB</string>
+    <string name="storage_line_free">%1$s · %2$.1f GB frei</string>
+    <string name="power_charging">lädt %1$d mA</string>
+    <string name="power_drawing">zieht %1$d mA</string>
+    <string name="power_idle">inaktiv</string>
+    <string name="power_docked_suffix"> · angedockt</string>
+    <string name="gps_sync_active_banner">GPS-Synchronisierung mit %1$s aktiv.\nTippe hier, um die Kamerafernsteuerung zu öffnen.</string>
+    <string name="action6_auto_import">Action-6-JPGs beim Öffnen des Imports automatisch kopieren</string>
+    <string name="action6_auto_import_done">Action 6: %1$d importiert, %2$d bereits gespeichert, %3$d fehlgeschlagen</string>
+    <string name="remote_start">Aufnahme starten</string>
+    <string name="remote_stop">Aufnahme stoppen</string>
+    <string name="remote_disconnect">Verbindung trennen</string>
+    <string name="remote_queued">Befehl per Bluetooth gesendet. Warte auf den Kamerastatus.</string>
+    <string name="remote_not_sent">Befehl nicht gesendet. Prüfe die Kameraverbindung.</string>
+    <string name="remote_recording">Aufnahme läuft</string>
+    <string name="remote_idle">Keine Aufnahme</string>
+    <string name="remote_record_unknown">Aufnahmestatus nicht verfügbar</string>
+    <string name="dashboard_reconnect_enable">Beim App-Start verbinden</string>
+    <string name="dashboard_reconnect_disable">Beim App-Start nicht verbinden</string>
+    <string name="dashboard_reconnect_enable_done">Verbindung beim Start aktiviert</string>
+    <string name="dashboard_reconnect_disable_done">Verbindung beim Start deaktiviert</string>
+    <string name="dashboard_reconnect_bluetooth_unavailable">Bluetooth ist aus oder die Berechtigung für Geräte in der Nähe fehlt</string>
+    <string name="dashboard_mode_pano_video">360°-Video</string>
+    <string name="dashboard_mode_pano_photo">360°-Foto</string>
+    <string name="dashboard_mode_selfie">Selfie</string>
+    <string name="dashboard_mode_boost">Boost-Video</string>
+    <string name="dashboard_mode_vortex">Vortex</string>
+    <string name="dashboard_mode_pano_night">360°-SuperNight</string>
+    <string name="dashboard_mode_single_night">Einzelobjektiv-SuperNight</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="battery_history_title">Historial de batería</string>
+    <string name="battery_history_phone">Teléfono</string>
+    <string name="battery_history_one_min">1 minuto</string>
+    <string name="battery_history_five_min">5 minutos</string>
+    <string name="battery_history_hour">1 hora</string>
+    <string name="battery_history_day">24 horas</string>
+    <string name="battery_history_week">7 días</string>
+    <string name="battery_history_empty">Sin mediciones en este período</string>
+    <string name="battery_history_unavailable">Historial de batería no disponible</string>
+    <string name="battery_history_latest">Última medición: %1$d%% a las %2$s</string>
+</resources>

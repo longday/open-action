@@ -1,0 +1,70 @@
+name: Build and verify Open Action
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@v3
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Ensure pinned SDK packages are installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+
+      - name: Run tests and package debug APK
+        run: bash tools/build-debug.sh
+
+      - name: Verify and identify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          sdk_bin="${ANDROID_HOME}/build-tools/35.0.0"
+          "${sdk_bin}/apksigner" verify --print-certs "$apk"
+          package=$("${sdk_bin}/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          test "$package" = io.github.longday.openaction
+          mkdir -p dist
+          cp "$apk" dist/Open-Action-debug.apk
+          (
+            cd dist
+            sha256sum Open-Action-debug.apk > SHA256SUMS
+            printf '%s\n' "$GITHUB_SHA" > COMMIT
+          )
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-action-debug
+          path: dist/
+          if-no-files-found: error
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore

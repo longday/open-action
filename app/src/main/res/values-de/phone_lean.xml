@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_lean_title">Handyneigung</string>
+    <string name="phone_lean_zero">Nullpunkt setzen</string>
+    <string name="phone_lean_stop">Fahrt beenden</string>
+    <string name="phone_lean_no_reading">—</string>
+    <string name="phone_lean_degrees">%1$d°</string>
+    <string name="phone_lean_left">links</string>
+    <string name="phone_lean_right">rechts</string>
+    <string name="phone_lean_directed">%1$s %2$s</string>
+    <string name="phone_lean_unavailable">Schwerkraftsensor nicht verfügbar</string>
+    <string name="phone_lean_stale">Keine aktuellen Sensordaten</string>
+    <string name="phone_lean_poor">Handy aufrechter und ruhig halten</string>
+    <string name="phone_lean_waiting">Warten auf Sensordaten</string>
+    <string name="phone_lean_hold">Für den Nullpunkt stillhalten</string>
+    <string name="phone_lean_ride">Fahrtmessung aktiv</string>
+    <string name="phone_lean_calibrated">Relativ zum Nullpunkt</string>
+    <string name="phone_lean_absolute">Relativ zur Senkrechten</string>
+    <string name="phone_lean_peaks">Max. links: %1$s   Max. rechts: %2$s</string>
+    <string name="phone_lean_reset">Fahrtwerte zurücksetzen</string>
+    <string name="phone_lean_start">Fahrt starten</string>
+    <string name="phone_lean_explanation">Geschätzte Handyneigung, keine Fahrzeugneigung. Beschleunigung kann sie verfälschen. Ansicht zum Messen geöffnet lassen.</string>
+</resources>

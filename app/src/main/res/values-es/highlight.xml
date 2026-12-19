@@ -1,0 +1,4 @@
+<resources>
+    <string name="dashboard_highlight">Marcador</string>
+    <string name="dashboard_highlight_dispatched">Marcador solicitado. Compruébalo al reproducir el vídeo en la cámara.</string>
+</resources>

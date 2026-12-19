@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_offer">¿Es tu primera vez en Open Action? Empieza aquí.</string>
+    <string name="guide_title">Guía rápida</string>
+    <string name="guide_skip">Omitir</string>
+    <string name="guide_help">Ayuda</string>
+    <string name="guide_pair">1. Enciende la cámara. Busca cámaras, permite el acceso a dispositivos cercanos y elige tu cámara. Confirma en la cámara si lo pide.</string>
+    <string name="guide_capture">2. El disparador hace fotos o inicia y detiene el vídeo. Consulta el estado de la cámara para confirmar el resultado.</string>
+    <string name="guide_location">3. El GPS es opcional. Activa el envío de GPS y permite la ubicación solo si quieres enviarla a la cámara.</string>
+    <string name="guide_reconnect">4. Mantén pulsada una cámara guardada para gestionarla o activar la conexión al abrir la app.</string>
+</resources>

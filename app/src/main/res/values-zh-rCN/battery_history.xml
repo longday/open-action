@@ -1,0 +1,12 @@
+<resources>
+    <string name="battery_history_title">电池历史记录</string>
+    <string name="battery_history_phone">手机</string>
+    <string name="battery_history_one_min">1 分钟</string>
+    <string name="battery_history_five_min">5 分钟</string>
+    <string name="battery_history_hour">1 小时</string>
+    <string name="battery_history_day">24 小时</string>
+    <string name="battery_history_week">7 天</string>
+    <string name="battery_history_empty">此时间段内无读数</string>
+    <string name="battery_history_unavailable">无法读取电池历史记录</string>
+    <string name="battery_history_latest">最后一次读数：%2$s，%1$d%%</string>
+</resources>

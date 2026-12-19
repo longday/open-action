@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_gps_settings">GPS 传输</string>
+    <string name="dashboard_gps_summary">GPS：%1$s</string>
+    <string name="dashboard_gps_off">关闭</string>
+    <string name="dashboard_gps_rate">最高 %1$d Hz</string>
+    <string name="dashboard_link_title">相机遥控 · %1$s</string>
+    <string name="dashboard_link_starting">正在连接 %1$s。如有提示，请在相机上确认。</string>
+    <string name="dashboard_mode_title">拍摄模式</string>
+    <string name="dashboard_mode_video">视频</string>
+    <string name="dashboard_mode_photo">照片</string>
+    <string name="dashboard_mode_slow">慢动作</string>
+    <string name="dashboard_mode_timelapse">延时摄影</string>
+    <string name="dashboard_mode_hyperlapse">运动延时</string>
+    <string name="dashboard_mode_supernight">SuperNight</string>
+    <string name="dashboard_shooting_details">拍摄参数</string>
+    <string name="dashboard_sd_remaining">SD 卡剩余</string>
+    <string name="dashboard_sd_mb">%1$s MB</string>
+    <string name="dashboard_prerecord">预录制</string>
+    <string name="dashboard_camera_connected">已连接</string>
+    <string name="dashboard_camera_limit">添加另一台相机前，请断开一台相机</string>
+    <string name="dashboard_disconnect_all">断开所有连接</string>
+    <string name="dashboard_group_start">开始群组录像</string>
+    <string name="dashboard_group_stop">停止群组录像</string>
+    <string name="dashboard_group_unavailable">已跳过：连接不可用</string>
+    <string name="dashboard_group_video_only">已跳过：未确认视频模式</string>
+    <string name="dashboard_group_queued">已排队；等待相机状态</string>
+    <string name="dashboard_group_row">%1$s：%2$s</string>
+    <string name="dashboard_move_earlier">向左移</string>
+    <string name="dashboard_move_later">向右移</string>
+    <string name="dashboard_forget_camera">从此手机移除</string>
+    <string name="dashboard_quick_switch">快速切换 (QS)</string>
+    <string name="dashboard_photos_remaining">剩余照片：%1$s</string>
+    <string name="dashboard_time_remaining">剩余录像时间：%1$s</string>
+    <string name="dashboard_temp_warning">相机温度升高</string>
+    <string name="dashboard_temp_block">相机过热，无法录像</string>
+    <string name="dashboard_temp_shutdown">相机因过热正在关机</string>
+    <string name="dashboard_sleep_title">休眠相机</string>
+    <string name="dashboard_sleep_confirm">让选中的相机进入休眠？请先确认相机未在录制。</string>
+    <string name="dashboard_hold_lock">长按锁定</string>
+    <string name="dashboard_hold_unlock">长按解锁</string>
+    <string name="dashboard_remote_settings">遥控设置</string>
+    <string name="dashboard_keep_awake">保持屏幕常亮</string>
+    <string name="dashboard_enable_gestures">手势：双指上下滑开始或停止录像；三指横滑切换模式</string>
+</resources>

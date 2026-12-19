@@ -1,0 +1,12 @@
+<resources>
+    <string name="battery_history_title">Akkuverlauf</string>
+    <string name="battery_history_phone">Telefon</string>
+    <string name="battery_history_one_min">1 Minute</string>
+    <string name="battery_history_five_min">5 Minuten</string>
+    <string name="battery_history_hour">1 Stunde</string>
+    <string name="battery_history_day">24 Stunden</string>
+    <string name="battery_history_week">7 Tage</string>
+    <string name="battery_history_empty">Keine Messwerte in diesem Zeitraum</string>
+    <string name="battery_history_unavailable">Akkuverlauf nicht verfügbar</string>
+    <string name="battery_history_latest">Letzter Messwert: %1$d%% um %2$s</string>
+</resources>

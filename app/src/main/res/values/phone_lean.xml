@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_lean_title">Phone tilt</string>
+    <string name="phone_lean_zero">Set zero</string>
+    <string name="phone_lean_stop">End ride</string>
+    <string name="phone_lean_no_reading">—</string>
+    <string name="phone_lean_degrees">%1$d°</string>
+    <string name="phone_lean_left">left</string>
+    <string name="phone_lean_right">right</string>
+    <string name="phone_lean_directed">%1$s %2$s</string>
+    <string name="phone_lean_unavailable">Gravity sensor unavailable</string>
+    <string name="phone_lean_stale">No recent sensor data</string>
+    <string name="phone_lean_poor">Hold the phone more upright and steady</string>
+    <string name="phone_lean_waiting">Waiting for sensor data</string>
+    <string name="phone_lean_hold">Hold still to set zero</string>
+    <string name="phone_lean_ride">Ride measurement active</string>
+    <string name="phone_lean_calibrated">Relative to your zero</string>
+    <string name="phone_lean_absolute">Relative to upright</string>
+    <string name="phone_lean_peaks">Left max: %1$s   Right max: %2$s</string>
+    <string name="phone_lean_reset">Reset ride peaks</string>
+    <string name="phone_lean_start">Start ride</string>
+    <string name="phone_lean_explanation">Phone tilt estimate, not vehicle lean. Acceleration can skew it. Keep the display open to measure.</string>
+</resources>

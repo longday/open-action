@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wake_title">Пробуждение камеры: эксперимент</string>
+    <string name="wake_try">Попробовать разбудить</string>
+    <string name="wake_explanation">Телефон отправит короткий запрос по Bluetooth. Некоторые телефоны и прошивки камер его не поддерживают. Запись не начнётся.</string>
+    <string name="wake_retry_after_permission">Разрешение получено. Выберите камеру и повторите попытку.</string>
+    <string name="wake_permission_required">Для запроса на пробуждение нужен доступ к Bluetooth.</string>
+    <string name="wake_attempted">Запрос отправлен. Проверьте камеру: пробуждение не подтверждено.</string>
+    <string name="wake_busy">Запрос на пробуждение уже выполняется.</string>
+    <string name="wake_unavailable">Передача через Bluetooth недоступна.</string>
+    <string name="wake_failed">Не удалось отправить запрос.</string>
+</resources>

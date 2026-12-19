@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Оформлення</string>
+    <string name="appearance_system">Системне</string>
+    <string name="appearance_light">Світле</string>
+    <string name="appearance_dark">Темне</string>
+    <string name="appearance_pending">Тему збережено. Вона застосовується, щойно застосунок може безпечно оновити інтерфейс.</string>
+</resources>

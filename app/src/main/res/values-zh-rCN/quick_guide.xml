@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_offer">第一次使用 Open Action？从这里开始。</string>
+    <string name="guide_title">快速入门</string>
+    <string name="guide_skip">跳过</string>
+    <string name="guide_help">帮助</string>
+    <string name="guide_pair">1. 打开相机，搜索附近相机，允许访问附近设备，再选择相机。如有提示，请在相机上确认。</string>
+    <string name="guide_capture">2. 用快门拍照或开始、停止录像。请查看相机状态确认结果。</string>
+    <string name="guide_location">3. GPS 为可选功能。仅在需要把位置发给相机时开启 GPS 传输并允许定位。</string>
+    <string name="guide_reconnect">4. 长按已保存的相机卡片可进行管理，或启用应用启动时自动连接。</string>
+</resources>

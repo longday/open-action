@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_lean_title">Inclinación del móvil</string>
+    <string name="phone_lean_zero">Fijar cero</string>
+    <string name="phone_lean_stop">Terminar recorrido</string>
+    <string name="phone_lean_no_reading">—</string>
+    <string name="phone_lean_degrees">%1$d°</string>
+    <string name="phone_lean_left">izquierda</string>
+    <string name="phone_lean_right">derecha</string>
+    <string name="phone_lean_directed">%1$s a la %2$s</string>
+    <string name="phone_lean_unavailable">Sensor de gravedad no disponible</string>
+    <string name="phone_lean_stale">No hay datos recientes del sensor</string>
+    <string name="phone_lean_poor">Sujeta el móvil más vertical y sin moverlo</string>
+    <string name="phone_lean_waiting">Esperando datos del sensor</string>
+    <string name="phone_lean_hold">Mantén el móvil quieto para fijar el cero</string>
+    <string name="phone_lean_ride">Medición del recorrido activa</string>
+    <string name="phone_lean_calibrated">Relativa al cero elegido</string>
+    <string name="phone_lean_absolute">Relativa a la vertical</string>
+    <string name="phone_lean_peaks">Máx. izq.: %1$s   Máx. der.: %2$s</string>
+    <string name="phone_lean_reset">Borrar máximos</string>
+    <string name="phone_lean_start">Iniciar recorrido</string>
+    <string name="phone_lean_explanation">Estimación de la inclinación del móvil, no del vehículo. La aceleración puede alterarla. Mantén abierta esta vista para medir.</string>
+</resources>

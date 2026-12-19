@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wake_title">Experimental camera wake</string>
+    <string name="wake_try">Try to wake</string>
+    <string name="wake_explanation">This sends a short Bluetooth wake request. Some phones or camera firmware ignore it. No recording starts.</string>
+    <string name="wake_retry_after_permission">Permission granted. Choose the camera and try again.</string>
+    <string name="wake_permission_required">Bluetooth permission is needed to send a wake request.</string>
+    <string name="wake_attempted">Wake request attempted. Check the camera; wake is not confirmed.</string>
+    <string name="wake_busy">A wake request is already in progress.</string>
+    <string name="wake_unavailable">Bluetooth advertising is unavailable.</string>
+    <string name="wake_failed">Could not send the wake request.</string>
+</resources>
