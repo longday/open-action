@@ -1,6 +1,6 @@
 # Open Action
 
-Open-source Android controller and photo importer for DJI Osmo Action 6. Open Action is an independent MIT-licensed fork of [Osmosis by Konrad Iturbe and contributors](https://github.com/KonradIT/osmosis), based on [0de3bfc](https://github.com/KonradIT/osmosis/commit/0de3bfc763360c8d03ad202e32fc66f85f108ec5). It is not affiliated with DJI. No Easy Action APK or proprietary source is included.
+Open-source Android controller and photo importer for DJI cameras; the initial version supports Osmo Action 6 only. Open Action is inspired by [Osmosis by Konrad Iturbe and contributors](https://github.com/KonradIT/osmosis) (MIT, starting point [0de3bfc](https://github.com/KonradIT/osmosis/commit/0de3bfc763360c8d03ad202e32fc66f85f108ec5)) and Easy Action. It is not affiliated with DJI. No Easy Action APK or proprietary source is included.
 
 ## Current prototype
 
