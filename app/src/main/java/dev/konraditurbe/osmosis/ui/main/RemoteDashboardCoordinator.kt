@@ -32,7 +32,7 @@ internal class RemoteDashboardCoordinator(
         }
     }
 
-    private val actions = RemoteDashboardActions(host)
+    private val actions = RemoteDashboardActions(host) { dashboardRemote }
     val remote get() = dashboardRemote
     val visible get() = dashboard?.visibility == View.VISIBLE
     val controlsUnlocked get() = dashboard?.controlsLocked == false
@@ -118,7 +118,7 @@ internal class RemoteDashboardCoordinator(
             ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val target = dashboardRemote?.target()
         val groupTargets = dashboardRemote?.groupTargets().orEmpty()
-        actions.bind(view, selection, target, groupTargets, dashboardRemote)
+        actions.bind(view, selection, target, groupTargets)
         view.renderHighlight(dashboardRemote?.canRequestHighlight(target) == true)
         view.renderModeSetting(dashboardRemote?.modeChoices(target)?.isNotEmpty() == true)
         view.renderGpsSetting(settings.gpsCadenceLabel(dashboardRemote?.effectiveGpsCadence() ?: settings.selectedGpsCadence()), !GpsSyncState.locked)

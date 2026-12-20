@@ -8,13 +8,17 @@ import dev.konraditurbe.osmosis.rsdk.RecordingGroup
 import dev.konraditurbe.osmosis.ui.RemoteDashboardView
 import dev.konraditurbe.osmosis.ui.RemoteGestures
 
-internal class RemoteDashboardActions(private val host: MainHost) {
+internal class RemoteDashboardActions(
+    private val host: MainHost,
+    private val currentRemote: () -> GpsService.RemoteBinder?,
+) {
+    // A confirmation dialog can outlive the service binding that rendered it.
+    private val remote get() = currentRemote()
     fun bind(
         view: RemoteDashboardView,
         selection: String?,
         target: CameraLinks.Key?,
         groupTargets: List<RecordingGroup.Target>,
-        remote: GpsService.RemoteBinder?,
     ) {
         view.onDisconnect = {
             if (selection != null && remote?.disconnectSelected(selection) != true) {
