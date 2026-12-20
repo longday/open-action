@@ -126,6 +126,8 @@ data class CameraModel(
             ID_MAVIC_3 to CameraModel("Mavic 3", datalinkPort = 9003, tcpPoke = false, isDrone = true, verified = true),
         )
 
+        val known: Collection<CameraModel> = java.util.Collections.unmodifiableCollection(BY_ID.values)
+
         /**
          * Xtra's shell-company product names for the DJI models they rebadge.
          * Keyed by the shared DJI BLE model id — the Xtra units advertise the *same* id

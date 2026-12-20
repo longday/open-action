@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action6_import_title">Problemas al importar fotos</string>
+    <string name="action6_import_storage_full">Almacenamiento lleno: %1$d. Libera espacio en el teléfono y vuelve a abrir la descarga.</string>
+    <string name="action6_import_permission">Acceso denegado: %1$d. Comprueba el acceso a Pictures/Action6 en el teléfono.</string>
+    <string name="action6_import_storage">Error al guardar: %1$d. Comprueba el almacenamiento del teléfono y vuelve a abrir la descarga.</string>
+    <string name="action6_import_network">Error de transferencia: %1$d. Acércate a la cámara y vuelve a abrir la descarga.</string>
+    <string name="action6_import_unsupported">Archivos JPEG incompletos o no válidos: %1$d. Intenta descargar estas fotos manualmente.</string>
+    <string name="action6_import_examples">Ejemplos: %1$s</string>
+</resources>

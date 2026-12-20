@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_failed_foreground_denied">GPS sync needs permission to start.</string>
+    <string name="gps_failed_foreground_not_allowed">Android can’t start GPS sync right now.</string>
+    <string name="gps_failed_connect">Couldn’t connect to %1$s.</string>
+    <string name="gps_failed_link_lost">Lost connection to %1$s.</string>
+    <string name="gps_failed_location_unavailable">Location data is unavailable for GPS sync.</string>
+</resources>

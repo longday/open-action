@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_failed_foreground_denied">Falta un permiso para iniciar la sincronización GPS.</string>
+    <string name="gps_failed_foreground_not_allowed">Android no puede iniciar la sincronización GPS en este momento.</string>
+    <string name="gps_failed_connect">No se pudo conectar con %1$s.</string>
+    <string name="gps_failed_link_lost">Se perdió la conexión con %1$s.</string>
+    <string name="gps_failed_location_unavailable">No hay datos de ubicación disponibles para la sincronización GPS.</string>
+</resources>

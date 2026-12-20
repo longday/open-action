@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action6_import_title">Photo import issues</string>
+    <string name="action6_import_storage_full">Storage full: %1$d. Free up space on your phone and reopen Offload.</string>
+    <string name="action6_import_permission">Access denied: %1$d. Check access to Pictures/Action6 on your phone.</string>
+    <string name="action6_import_storage">Could not save: %1$d. Check phone storage and reopen Offload.</string>
+    <string name="action6_import_network">Transfer failed: %1$d. Move closer to the camera and reopen Offload.</string>
+    <string name="action6_import_unsupported">Incomplete or invalid JPEG: %1$d. Try downloading these photos manually.</string>
+    <string name="action6_import_examples">Examples: %1$s</string>
+</resources>

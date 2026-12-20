@@ -120,8 +120,8 @@ class RtmpStreamer(
     private val keepalive = object : Runnable {
         override fun run() {
             if (closed) return
-            // Before onReady there is no fff5 to write to, and each attempt logs a "fff5 missing" line.
-            if (ready) gatt?.writeCommand(OsmoCommands.sessionPing(OsmoCommands.SESSION_KEEPALIVE))
+            // Before onReady there is no fff5 to write to.
+            if (ready) gatt?.writeKeepalive(OsmoCommands.sessionPing(OsmoCommands.SESSION_KEEPALIVE))
             main.postDelayed(this, KEEPALIVE_MS)
         }
     }
