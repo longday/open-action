@@ -20,7 +20,7 @@
     <string name="cameras_in_range">%1$d/%2$d guardadas en rango · %3$d nuevas</string>
     <string name="new_tag">NUEVA</string>
     <string name="no_bluetooth">Este dispositivo no tiene Bluetooth.</string>
-    <string name="camera_not_in_range">%1$s no está en rango: enciéndela y vuelve a escanear</string>
+    <string name="camera_not_in_range">Comprueba que %1$s esté encendida y al alcance de Bluetooth. Toca «Buscar mis cámaras».</string>
 
     <!-- Bluetooth off dialog -->
     <string name="bluetooth_off_title">El Bluetooth está desactivado</string>

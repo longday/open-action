@@ -11,7 +11,11 @@ import androidx.recyclerview.widget.SimpleItemAnimator
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.Brand
 import dev.konraditurbe.osmosis.ble.CameraModel
+import dev.konraditurbe.osmosis.core.Availability
 import dev.konraditurbe.osmosis.core.LaunchReconnect
+import dev.konraditurbe.osmosis.core.TapOutcome
+import dev.konraditurbe.osmosis.core.availability
+import dev.konraditurbe.osmosis.core.tapOutcome
 import dev.konraditurbe.osmosis.core.SavedCameras
 import dev.konraditurbe.osmosis.rsdk.CameraWake
 import dev.konraditurbe.osmosis.rsdk.GpsSyncState
@@ -80,10 +84,12 @@ internal class CameraListCoordinator(
             val c = byMac[e.mac]
             CamRow(e.mac, c?.name ?: e.name,
                 c?.model ?: CameraModel.resolve(e.modelId.takeIf { it >= 0 }, e.name, Brand.of(e.mac, e.name, djiCid = e.modelId >= 0)),
-                inRange = c != null, saved = true, device = c?.device)
+                inRange = c != null, saved = true, device = c?.device,
+                availability = availability(c != null, scan.scanPhase))
         }
         val newRows = scanned.filter { it.device.address !in savedMacs }.map { c ->
-            CamRow(c.device.address, c.name, c.model, inRange = true, saved = false, device = c.device)
+            CamRow(c.device.address, c.name, c.model, inRange = true, saved = false, device = c.device,
+                availability = Availability.IN_RANGE)
         }
         camRows = savedRows + newRows
         cameraAdapter.submit(camRows)
@@ -93,8 +99,11 @@ internal class CameraListCoordinator(
 
     override fun onTap(r: CamRow) {
         if (guards.sessionBlocked()) return
-        val dev = r.device
-        if (dev != null) routes.connect(dev) else guards.notInRange(r)
+        when (tapOutcome(r.availability)) {
+            TapOutcome.CONNECT -> routes.connect(checkNotNull(r.device))
+            TapOutcome.SEARCHING -> host.toast(host.activity.getString(R.string.saved_camera_searching_toast, r.name ?: r.mac))
+            TapOutcome.EXPLAIN -> guards.notInRange(r)
+        }
     }
 
     override fun onLivestream(r: CamRow) = routes.livestream(r)

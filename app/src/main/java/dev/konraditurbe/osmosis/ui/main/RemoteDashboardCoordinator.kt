@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.view.View
 import android.widget.LinearLayout
 import dev.konraditurbe.osmosis.R
+import dev.konraditurbe.osmosis.core.Availability
 import dev.konraditurbe.osmosis.rsdk.CameraLinks
 import dev.konraditurbe.osmosis.rsdk.GpsService
 import dev.konraditurbe.osmosis.rsdk.GpsSyncState
@@ -125,7 +126,12 @@ internal class RemoteDashboardCoordinator(
             // The first link already owns this foreground service and its GPS permission.
             if (!GpsService.bluetoothReady(host.activity) ||
                 !GpsService.start(host.activity, selected.remoteTarget(), settings.selectedGpsCadence())
-            ) host.toast(host.activity.getString(R.string.remote_not_sent))
+            ) {
+                host.toast(host.activity.getString(R.string.remote_not_sent))
+            } else if (selected.availability == Availability.NOT_FOUND &&
+                selected.mac.uppercase(java.util.Locale.ROOT) !in GpsSyncState.peers) {
+                host.toast(host.activity.getString(R.string.saved_camera_trying_anyway, selected.name ?: selected.mac))
+            }
         } else {
             dashboardSelected = selected
             gps.onRowGps(selected)
@@ -163,7 +169,7 @@ internal class RemoteDashboardCoordinator(
         view.renderGpsSetting(settings.gpsCadenceLabel(dashboardRemote?.effectiveGpsCadence() ?: settings.selectedGpsCadence()))
         view.render(cameras.rows.map {
             RemoteDashboardView.Camera(it.mac, it.name ?: it.model.name, it.saved, it.model.gpsSync,
-                peerPhases[it.mac.uppercase(java.util.Locale.ROOT)])
+                peerPhases[it.mac.uppercase(java.util.Locale.ROOT)], it.availability)
         },
             selection ?: dashboardSelected?.mac?.takeIf { phase != GpsSyncState.Phase.STOPPED },
             phase, GpsSyncState.remoteStatus, phone, target != null, scan.isScanning,

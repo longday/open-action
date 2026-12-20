@@ -20,7 +20,7 @@
     <string name="cameras_in_range">%1$d/%2$d збережених у зоні дії · %3$d нових</string>
     <string name="new_tag">НОВА</string>
     <string name="no_bluetooth">На цьому пристрої немає Bluetooth.</string>
-    <string name="camera_not_in_range">%1$s не в зоні дії — увімкніть її, потім скануйте знову</string>
+    <string name="camera_not_in_range">Переконайтеся, що %1$s увімкнена й у зоні дії Bluetooth. Натисніть «Знайти мої камери».</string>
 
     <!-- Bluetooth off dialog -->
     <string name="bluetooth_off_title">Bluetooth вимкнено</string>

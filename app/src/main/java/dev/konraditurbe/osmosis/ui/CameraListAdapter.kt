@@ -15,11 +15,14 @@ import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.CameraModel
 import dev.konraditurbe.osmosis.ble.CapabilityHints
 import dev.konraditurbe.osmosis.ble.Limit
+import dev.konraditurbe.osmosis.core.Availability
+import dev.konraditurbe.osmosis.core.StatusIcon
+import dev.konraditurbe.osmosis.core.statusIcon
+import dev.konraditurbe.osmosis.core.swipeTiles
 
 /**
- * One row in the camera selector: a saved or freshly-scanned camera. [inRange] drives the 📶/🚫
- * status; unsaved cameras (surfaced by the scan) get a NEW tag. [device] is the live scan result,
- * present only when the camera is in range — that's what a tap connects to.
+ * Only a live scan hit provides a [device] to connect to. [availability] distinguishes
+ * an unfinished search from an unsuccessful one.
  */
 data class CamRow(
     val mac: String,
@@ -28,7 +31,15 @@ data class CamRow(
     val inRange: Boolean,
     val saved: Boolean,
     val device: BluetoothDevice?,
+    val availability: Availability,
 )
+
+internal fun Availability.label(): Int? = when (this) {
+    Availability.IN_RANGE -> R.string.saved_camera_state_in_range
+    Availability.SEARCHING -> R.string.saved_camera_state_searching
+    Availability.NOT_FOUND -> R.string.saved_camera_state_not_found
+    Availability.UNKNOWN -> null
+}
 
 /**
  * The camera selector list. Swiping a row's card left reveals its actions on a [SwipeRevealLayout]:
@@ -50,9 +61,9 @@ class CameraListAdapter(private val actions: Actions) : RecyclerView.Adapter<Cam
     class Holder(v: View) : RecyclerView.ViewHolder(v) {
         val swipe = v as SwipeRevealLayout
         val card: View = v.findViewById(R.id.camCard)
-        val text: View = v.findViewById(R.id.camText)
         val type: TextView = v.findViewById(R.id.camType)
         val name: TextView = v.findViewById(R.id.camName)
+        val state: TextView = v.findViewById(R.id.camState)
         val tag: TextView = v.findViewById(R.id.camTag)
         val liveTag: TextView = v.findViewById(R.id.camLive)
         val status: ImageView = v.findViewById(R.id.camStatus)
@@ -182,24 +193,32 @@ class CameraListAdapter(private val actions: Actions) : RecyclerView.Adapter<Cam
             h.type.setCompoundDrawablesRelative(null, null, null, null)
         }
         h.name.text = r.name ?: r.mac
-        h.status.setImageResource(if (r.inRange) R.drawable.ic_signal_in_range else R.drawable.ic_signal_out_of_range)
+        val label = if (r.saved) r.availability.label()?.let(ctx::getString) else null
+        h.state.text = label
+        h.state.visibility = if (label == null) View.GONE else View.VISIBLE
+        ViewCompat.setStateDescription(h.card, label)
+        val icon = statusIcon(r.saved, r.availability)
+        h.status.visibility = if (icon == StatusIcon.NONE) View.INVISIBLE else View.VISIBLE
+        h.status.importantForAccessibility = if (icon == StatusIcon.NONE) View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        when (icon) {
+            StatusIcon.IN_RANGE -> h.status.setImageResource(R.drawable.ic_signal_in_range)
+            StatusIcon.OUT_OF_RANGE -> h.status.setImageResource(R.drawable.ic_signal_out_of_range)
+            StatusIcon.NONE -> h.status.setImageDrawable(null)
+        }
         h.tag.visibility = if (r.saved) View.GONE else View.VISIBLE
-        // Dim a camera that isn't in range by its content, not the whole card: a see-through card would
-        // show the swipe actions behind it.
-        val dim = if (r.inRange) 1f else 0.5f
-        h.text.alpha = dim
+        // Keep the card opaque so the swipe tray does not show through.
+        val dim = if (r.availability == Availability.NOT_FOUND) 0.5f else 1f
+        h.name.alpha = dim
+        h.type.alpha = dim
         h.status.alpha = dim
-        // A livestream only on the models that stream, and with the camera in range (it pairs and joins
-        // the stream's network itself); GPS sync only where the R-SDK supports the model (never an
-        // Xtra); Delete only for a saved camera, since an unsaved one has nothing to delete.
-        val canStream = r.model.livestream && r.device != null
-        h.stream.visibility = if (canStream) View.VISIBLE else View.GONE
-        h.gps.visibility = if (r.model.gpsSync) View.VISIBLE else View.GONE
-        h.delete.visibility = if (r.saved) View.VISIBLE else View.GONE
-        // TalkBack uses the card actions while the tray and its tooltips are hidden.
-        h.streamAction = syncAction(h, h.streamAction, canStream, R.string.hint_tile_stream, actions::onLivestream)
-        h.gpsAction = syncAction(h, h.gpsAction, r.model.gpsSync, R.string.hint_tile_gps, actions::onGpsSync)
-        h.deleteAction = syncAction(h, h.deleteAction, r.saved, R.string.delete, actions::onDelete)
+        val tiles = swipeTiles(r.saved, r.model.livestream, r.model.gpsSync, r.availability)
+        h.stream.visibility = if (tiles.stream) View.VISIBLE else View.GONE
+        h.gps.visibility = if (tiles.gps) View.VISIBLE else View.GONE
+        h.delete.visibility = if (tiles.delete) View.VISIBLE else View.GONE
+        h.streamAction = syncAction(h, h.streamAction, tiles.stream, R.string.hint_tile_stream, actions::onLivestream)
+        h.gpsAction = syncAction(h, h.gpsAction, tiles.gps, R.string.hint_tile_gps, actions::onGpsSync)
+        h.deleteAction = syncAction(h, h.deleteAction, tiles.delete, R.string.delete, actions::onDelete)
         applyLock(h)
         if (!h.swipe.isDragging) h.swipe.snap(open = r.mac == openMac)
     }

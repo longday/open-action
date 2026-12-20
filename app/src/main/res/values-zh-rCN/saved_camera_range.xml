@@ -1,0 +1,7 @@
+<resources>
+    <string name="saved_camera_state_in_range">已保存 · 在附近</string>
+    <string name="saved_camera_state_searching">已保存 · 搜索中…</string>
+    <string name="saved_camera_state_not_found">已保存 · 附近未找到</string>
+    <string name="saved_camera_searching_toast">仍在搜索 %1$s，请等待搜索结束。</string>
+    <string name="saved_camera_trying_anyway">上次搜索未找到 %1$s。仍将尝试连接，请确保相机已开启且在附近。</string>
+</resources>

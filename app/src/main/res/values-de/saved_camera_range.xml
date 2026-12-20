@@ -1,0 +1,7 @@
+<resources>
+    <string name="saved_camera_state_in_range">Gespeichert · in Reichweite</string>
+    <string name="saved_camera_state_searching">Gespeichert · Suche…</string>
+    <string name="saved_camera_state_not_found">Gespeichert · nicht gefunden</string>
+    <string name="saved_camera_searching_toast">Suche nach %1$s läuft noch. Warte, bis sie abgeschlossen ist.</string>
+    <string name="saved_camera_trying_anyway">%1$s wurde bei der letzten Suche nicht gefunden. Verbindungsversuch läuft trotzdem. Die Kamera muss eingeschaltet und in der Nähe sein.</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="saved_camera_state_in_range">Сохранена · рядом</string>
+    <string name="saved_camera_state_searching">Сохранена · поиск…</string>
+    <string name="saved_camera_state_not_found">Сохранена · не найдена рядом</string>
+    <string name="saved_camera_searching_toast">Идёт поиск %1$s. Дождитесь его окончания.</string>
+    <string name="saved_camera_trying_anyway">Последний поиск не обнаружил %1$s. Всё равно пробуем подключиться. Убедитесь, что камера включена и рядом.</string>
+</resources>

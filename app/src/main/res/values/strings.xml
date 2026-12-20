@@ -20,7 +20,7 @@
     <string name="cameras_in_range">%1$d/%2$d saved in range · %3$d new</string>
     <string name="new_tag">NEW</string>
     <string name="no_bluetooth">This device has no Bluetooth.</string>
-    <string name="camera_not_in_range">%1$s isn\'t in range — turn it on, then Rescan</string>
+    <string name="camera_not_in_range">Make sure %1$s is powered on and within Bluetooth range, then tap “Find my cameras”.</string>
 
     <!-- Bluetooth off dialog -->
     <string name="bluetooth_off_title">Bluetooth is off</string>
