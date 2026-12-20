@@ -20,6 +20,18 @@ object GpsSyncState {
 
     fun interface Listener { fun onGpsSyncState(phase: Phase, cameraName: String?) }
 
+    enum class FailureKind {
+        FOREGROUND_DENIED, FOREGROUND_NOT_ALLOWED, BLUETOOTH_UNAVAILABLE, CONNECT_FAILED, LINK_LOST, LOCATION_UNAVAILABLE,
+    }
+    data class Failure(val kind: FailureKind, val cameraName: String? = null)
+    fun interface FailureListener { fun onFailure(failure: Failure) }
+
+    // Unlike phase changes, failures must never replay when a screen attaches.
+    private val failureListeners = CopyOnWriteArraySet<FailureListener>()
+    fun addFailureListener(listener: FailureListener) { failureListeners.add(listener) }
+    fun removeFailureListener(listener: FailureListener) { failureListeners.remove(listener) }
+    internal fun reportFailure(failure: Failure) { failureListeners.forEach { it.onFailure(failure) } }
+
     @Volatile var phase: Phase = Phase.STOPPED; private set
     @Volatile var cameraName: String? = null; private set
     @Volatile var selectedAddress: String? = null; private set

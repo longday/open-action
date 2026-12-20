@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action6_import_title">Probleme beim Fotoimport</string>
+    <string name="action6_import_storage_full">Speicher voll: %1$d. Gib auf dem Smartphone Speicher frei und öffne den Import erneut.</string>
+    <string name="action6_import_permission">Zugriff verweigert: %1$d. Prüfe den Zugriff auf Pictures/Action6 auf dem Smartphone.</string>
+    <string name="action6_import_storage">Speichern fehlgeschlagen: %1$d. Prüfe den Gerätespeicher und öffne den Import erneut.</string>
+    <string name="action6_import_network">Übertragung fehlgeschlagen: %1$d. Geh näher an die Kamera und öffne den Import erneut.</string>
+    <string name="action6_import_unsupported">Unvollständige oder ungültige JPEG-Dateien: %1$d. Versuche, diese Fotos manuell herunterzuladen.</string>
+    <string name="action6_import_examples">Beispiele: %1$s</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action6_import_title">Помилки імпорту фото</string>
+    <string name="action6_import_storage_full">Бракує місця: %1$d. Звільніть місце на телефоні й знову відкрийте завантаження.</string>
+    <string name="action6_import_permission">Доступ заборонено: %1$d. Перевірте доступ до папки Pictures/Action6 на телефоні.</string>
+    <string name="action6_import_storage">Не вдалося зберегти: %1$d. Перевірте сховище телефона й знову відкрийте завантаження.</string>
+    <string name="action6_import_network">Помилка передавання: %1$d. Підійдіть ближче до камери й знову відкрийте завантаження.</string>
+    <string name="action6_import_unsupported">Неповні або некоректні JPEG: %1$d. Спробуйте завантажити ці фото вручну.</string>
+    <string name="action6_import_examples">Наприклад: %1$s</string>
+</resources>

@@ -13,6 +13,7 @@ import dev.konraditurbe.osmosis.core.LaunchReconnect
 import dev.konraditurbe.osmosis.rsdk.GpsCadence
 import dev.konraditurbe.osmosis.rsdk.GpsService
 import dev.konraditurbe.osmosis.rsdk.GpsSyncState
+import dev.konraditurbe.osmosis.rsdk.GpsSyncState.FailureKind
 import dev.konraditurbe.osmosis.rsdk.RemoteCameraTarget
 import dev.konraditurbe.osmosis.ui.CamRow
 
@@ -42,14 +43,31 @@ internal class GpsSyncCoordinator(
         host.main.post { events.stateChanged() }
     }
 
+    private val failureListener = GpsSyncState.FailureListener { failure ->
+        host.main.post {
+            if (!host.isUiAlive) return@post
+            val message = when (failure.kind) {
+                FailureKind.FOREGROUND_DENIED -> host.activity.getString(R.string.gps_failed_foreground_denied)
+                FailureKind.FOREGROUND_NOT_ALLOWED -> host.activity.getString(R.string.gps_failed_foreground_not_allowed)
+                FailureKind.BLUETOOTH_UNAVAILABLE -> host.activity.getString(R.string.dashboard_reconnect_bluetooth_unavailable)
+                FailureKind.CONNECT_FAILED -> host.activity.getString(R.string.gps_failed_connect, failure.cameraName)
+                FailureKind.LINK_LOST -> host.activity.getString(R.string.gps_failed_link_lost, failure.cameraName)
+                FailureKind.LOCATION_UNAVAILABLE -> host.activity.getString(R.string.gps_failed_location_unavailable)
+            }
+            host.toast(message)
+        }
+    }
+
     fun attach() {
         // Registering re-delivers the current phase immediately, so returning to the app restores the
         // lockout if a GPS link is still bound.
         GpsSyncState.addListener(gpsStateListener)
+        GpsSyncState.addFailureListener(failureListener)
     }
 
     fun detach() {
         GpsSyncState.removeListener(gpsStateListener)
+        GpsSyncState.removeFailureListener(failureListener)
     }
 
     fun onPostResume() {
@@ -129,7 +147,7 @@ internal class GpsSyncCoordinator(
         // stream holds the same link, so it stops too — the camera is on the home network by then.
         events.teardown()
         stream.stop()
-        if (!runCatching { GpsService.start(host.activity, camera, cadence) }.isSuccess) {
+        if (!GpsService.start(host.activity, camera, cadence)) {
             host.toast(host.activity.getString(R.string.remote_not_sent))
             return
         }

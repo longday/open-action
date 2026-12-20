@@ -23,11 +23,23 @@ class HighlightDispatchTest {
 
     private fun send(expected: CameraLinks.Key = selected, current: CameraLinks.Key? = selected,
                      bodyModel: Int? = model, now: Long = 1_100, accepted: Boolean = true) =
-        HighlightDispatch.sendOnce(links, expected, current, bodyModel, now) {
+        HighlightDispatch.sendOnce(links, expected, current, bodyModel, now, send = {
             assertEquals("A", it)
             writes++
             accepted
-        }
+        })
+
+    @Test fun throwingSendIsReportedOnceWithoutRetry() {
+        observe(1, 3)
+        val cause = SecurityException("Write denied")
+        val errors = mutableListOf<Throwable>()
+        assertFalse(HighlightDispatch.sendOnce(links, selected, selected, model, 1_100, send = {
+            writes++
+            throw cause
+        }, onError = { errors += it }))
+        assertEquals(1, writes)
+        assertEquals(listOf(cause), errors)
+    }
 
     @Test fun exactQuickSwitchPayload() {
         assertArrayEquals(byteArrayOf(2,1,0,0), RsdkProtocol.quickSwitchPress())
@@ -105,7 +117,7 @@ class HighlightDispatchTest {
         observe(1,3); observe(1,3,other)
         assertFalse(send(accepted=false))
         assertEquals(1,writes)
-        RecordingGroup.enqueue(links,listOf(RecordingGroup.Target("B",other)),false) { _, _ -> true }
+        RecordingGroup.enqueue(links, listOf(RecordingGroup.Target("B", other)), false, send = { _, _ -> true })
         assertTrue(send())
         assertFalse(HighlightDispatch.eligible(links,other,other,model,1_100))
         links.close(selected)

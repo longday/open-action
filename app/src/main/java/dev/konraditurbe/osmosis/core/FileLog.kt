@@ -83,6 +83,13 @@ object FileLog {
         }
     }
 
+    fun failure(operation: String, cause: Throwable) = warning(describeFailure(operation, cause))
+
+    internal fun warning(line: String) {
+        android.util.Log.w("Osmosis", line)
+        write(line)
+    }
+
     /** Append a timestamped line; no-op when logging is off. Safe from any thread. */
     fun write(s: String) = synchronized(lock) { writeLocked(s) }
 

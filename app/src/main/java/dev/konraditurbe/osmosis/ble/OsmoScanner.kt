@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
+import dev.konraditurbe.osmosis.core.describeFailure
 
 /**
  * BLE scanner for DJI Osmo cameras. Scans with NO hardware filter (the Pocket 3 omits
@@ -60,7 +61,8 @@ class OsmoScanner(
         scanning = false
         try {
             adapter.bluetoothLeScanner?.stopScan(cb)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            listener.onLog(describeFailure("Scan: stop", e))
         }
         listener.onLog("Scan: stopped ($others other BLE device(s) seen, not logged)")
     }

@@ -27,9 +27,10 @@ internal object HighlightDispatch {
     fun <T> sendOnce(
         links: CameraLinks<T>, expected: CameraLinks.Key, selected: CameraLinks.Key?,
         model: Int?, nowMs: Long, send: (T) -> Boolean,
+        onError: (Throwable) -> Unit = {},
     ): Boolean {
         if (!eligible(links, expected, selected, model, nowMs)) return false
         val link = links.ready(expected) ?: return false
-        return runCatching { send(link.transport) }.getOrDefault(false)
+        return runCatching { send(link.transport) }.onFailure(onError).getOrDefault(false)
     }
 }

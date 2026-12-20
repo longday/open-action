@@ -5,8 +5,20 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import dev.konraditurbe.osmosis.R
+import dev.konraditurbe.osmosis.net.DownloadFailure
+import dev.konraditurbe.osmosis.net.DownloadFailureReason
 import dev.konraditurbe.osmosis.net.HttpClient
 import dev.konraditurbe.osmosis.net.MediaDownloader
+
+internal fun reasonStringRes(reason: DownloadFailureReason): Int = when (reason) {
+    DownloadFailureReason.CONNECTION_LOST -> R.string.download_reason_connection_lost
+    DownloadFailureReason.STORAGE_FULL -> R.string.download_reason_storage_full
+    DownloadFailureReason.PERMISSION_DENIED -> R.string.download_reason_permission_denied
+    DownloadFailureReason.CAMERA_BUSY -> R.string.download_reason_camera_busy
+    DownloadFailureReason.UNSUPPORTED -> R.string.download_reason_unsupported
+    DownloadFailureReason.CANCELLED -> R.string.download_reason_cancelled
+    DownloadFailureReason.UNKNOWN -> R.string.download_reason_unknown
+}
 
 internal class TransferGate {
     // One download run at a time. Without this every tap on Download spawned another thread over the
@@ -42,6 +54,8 @@ internal class DownloadCoordinator(
     private val progressArea: View,
     private val fabDownload: ExtendedFloatingActionButton,
 ) {
+    private val hideProgress = Runnable { progressArea.visibility = View.INVISIBLE }
+
     init {
         fabDownload.setOnClickListener { onDownloadClicked() }
         transfer.onChanged = ::updateFab
@@ -103,8 +117,15 @@ internal class DownloadCoordinator(
             private var lastO = -1
             private var lastF = -1
 
-            override fun onFileDone(index: Int, done: Boolean) {
+            private var currentName = ""
+            private var firstFailure: Pair<String, DownloadFailureReason>? = null
+
+            override fun onFileDone(index: Int, done: Boolean, failure: DownloadFailure?) {
                 if (done) keys.getOrNull(index)?.let { doneKeys.add(it) }
+                if (failure != null) {
+                    if (firstFailure == null) firstFailure = currentName to failure.reason
+                    logLine("fail $currentName: ${failure.reason} (${failure.detail})")
+                }
             }
 
             override fun onStart(totalFiles: Int, totalBytes: Long) {
@@ -117,6 +138,7 @@ internal class DownloadCoordinator(
             }
 
             override fun onFileStart(index: Int, name: String, fileBytes: Long) {
+                currentName = name
                 fileTotal = fileBytes; lastF = -1
                 host.main.post {
                     overallText.text = host.activity.getString(R.string.overall_progress_files, index + 1, count)
@@ -144,12 +166,27 @@ internal class DownloadCoordinator(
                     updateFab()
                     overallBar.progress = 100
                     overallText.text = host.activity.getString(R.string.download_done, saved, skipped, failed)
-                    fileText.text = ""
-                    host.main.postDelayed({ progressArea.visibility = View.INVISIBLE }, 3000)
+                    val first = firstFailure
+                    if (first == null) {
+                        fileText.text = ""
+                        host.main.postDelayed(hideProgress, 3000)
+                    } else {
+                        val reason = host.activity.getString(reasonStringRes(first.second))
+                        val line = host.activity.getString(R.string.download_failure_line, first.first, reason)
+                        fileText.text = if (failed == 1) line else {
+                            val more = failed - 1
+                            val suffix = host.activity.resources.getQuantityString(R.plurals.download_failure_more, more, more)
+                            "$line $suffix"
+                        }
+                    }
                 }
                 logLine("DONE: $saved saved, $skipped skipped, $failed failed")
             }
         }
+        // A previous success must not hide this run, even during the initial size probes.
+        host.main.removeCallbacks(hideProgress)
+        fileText.text = ""
+        overallText.text = host.activity.getString(R.string.download_running)
         transfer.begin()
         Thread {
             try {

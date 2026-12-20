@@ -2,8 +2,10 @@ package dev.konraditurbe.osmosis.ui.main
 
 import android.content.Context
 import android.view.View
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import dev.konraditurbe.osmosis.R
+import dev.konraditurbe.osmosis.ble.CapabilityHints
 import dev.konraditurbe.osmosis.core.BatterySeries
 import dev.konraditurbe.osmosis.core.FirstRunGuide
 import dev.konraditurbe.osmosis.rsdk.GpsCadence
@@ -42,7 +44,7 @@ internal class SettingsDialogs(
     fun chooseGpsCadence() {
         if (GpsSyncState.locked) return
         val choices = GpsCadence.entries
-        AlertDialog.Builder(host.activity)
+        val dialog = AlertDialog.Builder(host.activity)
             .setTitle(R.string.dashboard_gps_settings)
             .setSingleChoiceItems(choices.map(::gpsCadenceLabel).toTypedArray(), selectedGpsCadence().ordinal) { dialog, index ->
                 if (!GpsSyncState.locked) {
@@ -54,6 +56,19 @@ internal class SettingsDialogs(
             }
             .setNeutralButton(R.string.cancel, null)
             .show()
+        val note = TextView(dialog.context).apply {
+            val inset = (24 * resources.displayMetrics.density).toInt()
+            setPadding(inset, inset / 2, inset, inset / 2)
+            setTextColor(context.getColor(R.color.osmo_muted))
+            textSize = 12f
+            val models = CapabilityHints.gpsModelNames().joinToString(", ")
+            text = buildString {
+                append(context.getString(R.string.hint_gps_cadence))
+                append("\n\n")
+                append(context.getString(R.string.hint_gps_models, models))
+            }
+        }
+        dialog.listView.addFooterView(note, null, false)
     }
 
     private fun modeLabel(mode: ShootingMode) = host.activity.getString(when (mode) {
