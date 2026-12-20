@@ -4,8 +4,8 @@ Order: land after `split-main-activity` (see design.md, Dependencies). Verificat
 
 ## 1. Pure scan diagnosis
 
-- [ ] 1.1 Add `core/ScanDiagnosis.kt` with `ScanBlock`, `ScanAction` (`ScanBlock.action()`), `ScanStatus` and `ScanDiagnosis.preflight` / `finish` / `fromFailureCode` as specified in design.md Decision 2, with `6 -> THROTTLED` as a literal (API 29 has no public constant). Verify it compiles with no `android.*` imports.
-- [ ] 1.2 Add `core/ScanDiagnosisTest.kt` covering: preflight precedence (permission permanent > permission > Bluetooth off > location off > none); location only blocks when required and off; `finish` returns `Result` with correct in-range/saved/new counts when `hits > 0` even if a failure code is present; `finish` with no hits and code 6 -> `THROTTLED`, `FAILED_NO_SCANNER` -> `NO_SCANNER`, other code -> `FAILED` carrying the code; no hits and no code -> `Empty`; each `ScanBlock` maps to the expected `ScanAction` (including `PERMISSION_PERMANENT -> APP_SETTINGS`). Verify `:app:testDebugUnitTest` passes.
+- [x] 1.1 Add `core/ScanDiagnosis.kt` with `ScanBlock`, `ScanAction` (`ScanBlock.action()`), `ScanStatus` and `ScanDiagnosis.preflight` / `finish` / `fromFailureCode` as specified in design.md Decision 2, with `6 -> THROTTLED` as a literal (API 29 has no public constant). Verify it compiles with no `android.*` imports.
+- [x] 1.2 Add `core/ScanDiagnosisTest.kt` covering: preflight precedence (permission permanent > permission > Bluetooth off > location off > none); location only blocks when required and off; `finish` returns `Result` with correct in-range/saved/new counts when `hits > 0` even if a failure code is present; `finish` with no hits and code 6 -> `THROTTLED`, `FAILED_NO_SCANNER` -> `NO_SCANNER`, other code -> `FAILED` carrying the code; no hits and no code -> `Empty`; each `ScanBlock` maps to the expected `ScanAction` (including `PERMISSION_PERMANENT -> APP_SETTINGS`). Verify `:app:testDebugUnitTest` passes.
 
 ## 2. Scanner changes (ble/OsmoScanner.kt)
 
