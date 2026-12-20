@@ -2,7 +2,7 @@
 
 ## Context
 
-Line numbers below are at base commit `e32f0a2` of `app/src/main/java/dev/konraditurbe/osmosis/ui/MainActivity.kt` (3035 lines). They include each member's leading comment. Implementers locate code by symbol; other changes may shift numbers. Motivation is in `proposal.md`.
+Line numbers below are at base commit `f887bb0` of `app/src/main/java/dev/konraditurbe/osmosis/ui/MainActivity.kt` (3035 lines). They include each member's leading comment. Implementers locate code by symbol; other changes may shift numbers. Motivation is in `proposal.md`.
 
 What the file is today:
 

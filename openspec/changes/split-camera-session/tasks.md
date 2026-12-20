@@ -1,6 +1,6 @@
 # Tasks
 
-Conventions used below (see design.md for symbols and baseline line numbers, commit `e32f0a2`):
+Conventions used below (see design.md for symbols and baseline line numbers, commit `f887bb0`; `<base>` below = the commit before task 1.1):
 
 - **V1** = all JVM unit tests: `bash ./gradlew --no-daemon :app:testDebugUnitTest --tests 'dev.konraditurbe.osmosis.*'` (there is no device test; everything else under `app/src/test` runs on the JVM).
 - **V2** = `bash tools/build-debug.sh` (unit tests + lint + assemble; needs `ANDROID_HOME` and JDK 21).
@@ -39,8 +39,8 @@ Conventions used below (see design.md for symbols and baseline line numbers, com
 ## 4. Integration
 
 - [ ] 4.1 Run V2. Verify: exit 0, test count >= the group-1 baseline plus the new tests, lint reports no new warnings (unused imports/privates left over from the moves are the likely hits).
-- [ ] 4.2 Boundary audit by `git diff --stat e32f0a2`: no change in `ui/MainActivity.kt`, `drone/DroneSession.kt`, `core/MediaSession.kt`, `res/`, or `test/resources/manifests/golden/`; `net/` changes limited to `DumlTransport.kt` (+`u32le`), `DumlSession.kt` (delegate and KDoc), `DumlTransportTest.kt`. Verify: the stat output matches that list.
-- [ ] 4.3 Log-text audit: the decode-path log lines are already pinned by `DecodeLogCharacterizationTest`; for the flow bodies, run `git diff -w --color-moved=dimmed-zebra e32f0a2 -- app/src/main/java/dev/konraditurbe/osmosis/camera` and confirm no string literal inside a moved body appears as an edited (non-moved) line. Verify: the only non-moved lines in the diff are receiver/qualifier/parameter edits, signatures, imports and the new KDoc.
+- [ ] 4.2 Boundary audit by `git diff --stat <base>`: no change in `ui/MainActivity.kt`, `drone/DroneSession.kt`, `core/MediaSession.kt`, `res/`, or `test/resources/manifests/golden/`; `net/` changes limited to `DumlTransport.kt` (+`u32le`), `DumlSession.kt` (delegate and KDoc), `DumlTransportTest.kt`. Verify: the stat output matches that list.
+- [ ] 4.3 Log-text audit: the decode-path log lines are already pinned by `DecodeLogCharacterizationTest`; for the flow bodies, run `git diff -w --color-moved=dimmed-zebra <base> -- app/src/main/java/dev/konraditurbe/osmosis/camera` and confirm no string literal inside a moved body appears as an edited (non-moved) line. Verify: the only non-moved lines in the diff are receiver/qualifier/parameter edits, signatures, imports and the new KDoc.
 
 ## Manual device checks
 
