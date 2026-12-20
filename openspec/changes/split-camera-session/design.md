@@ -1,6 +1,6 @@
 # Design
 
-Line numbers cite the baseline `app/src/main/java/dev/konraditurbe/osmosis/camera/CameraSession.kt` at commit `e32f0a2` (2635 lines) unless a path says otherwise. See proposal.md for motivation and specs/camera-session-structure/spec.md for the behaviour contract.
+Line numbers cite the baseline `app/src/main/java/dev/konraditurbe/osmosis/camera/CameraSession.kt` at commit `f887bb0` (2635 lines) unless a path says otherwise. See proposal.md for motivation and specs/camera-session-structure/spec.md for the behaviour contract.
 
 ## Context
 
