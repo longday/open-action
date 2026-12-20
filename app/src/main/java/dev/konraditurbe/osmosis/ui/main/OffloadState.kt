@@ -6,15 +6,19 @@ import dev.konraditurbe.osmosis.net.BindFailure
 
 internal class OffloadState {
     var connecting = false
-    var wifiUp = false
+    var network = CameraNetwork()
+        private set
+
+    fun clearNetwork() {
+        network.close()
+        network = CameraNetwork()
+    }
     /** True once the first join has kicked off startDatalink; a later join is a rejoin, not a start. */
     var datalinkStarted = false
     /** Why the process is not bound to the camera network, or null when it is. See [BindFailure]. */
     var cameraBindFailure: BindFailure? = null
     /** The datalink never answered on this join: reportUnreachable ran, and a rejoin would be pointless. */
     var cameraUnreachable = false
-    var wifiRejoins = 0
-    var resumeDownloadOnRejoin = false
 
     // End-to-end offload: BLE-pair -> wake AP -> join WiFi -> probe manifest.
     var offloadMode = false
@@ -54,7 +58,8 @@ internal class OffloadState {
         offloadMode = false; offloadTriggered = false; connecting = false
         // A stale datalinkStarted would make the next session's first join look like a rejoin and skip
         // startDatalink entirely, leaving the camera connected with no grid.
-        wifiUp = false; datalinkStarted = false; wifiRejoins = 0; resumeDownloadOnRejoin = false
+        clearNetwork()
+        datalinkStarted = false
         // GATT close() cancels the gatt callback, so onDisconnected won't fire to reset these — do it
         // here, or the next camera's pairing/REQ replies get mis-deduped against the last camera's state.
         lastPairStatus = -99; credsRequested = false; activateState = -1; reqSeen.clear()

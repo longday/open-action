@@ -1,0 +1,7 @@
+<resources>
+    <string name="camera_wifi_reconnecting">Подключаемся к Wi-Fi…</string>
+    <string name="camera_wifi_disconnected">Нет связи с камерой по Wi-Fi</string>
+    <string name="camera_wifi_retry">Подключить Wi-Fi</string>
+    <string name="camera_download_retry">Повторить загрузку</string>
+    <string name="camera_download_retrying">Повторяем загрузку…</string>
+</resources>

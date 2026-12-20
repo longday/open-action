@@ -104,8 +104,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val groupStop = button(context.getString(R.string.dashboard_group_stop), panel, ink)
     private val group = strip().apply {
         visibility = View.GONE
-        addView(groupStart, LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(5) })
-        addView(groupStop, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
+        addView(groupStart, LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
+        addView(groupStop, LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
     }
     private val livePanel = column()
     private val guideCard = column().apply {
@@ -150,30 +150,30 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         orientation = VERTICAL
         setBackgroundColor(surfaceColor)
         setPadding(dp(16),dp(11),dp(16),dp(12))
-        val title = text(24f, ink, true).apply { setText(R.string.app_name) }
-        addView(strip().apply {
-            addView(title, LayoutParams(0, -2, 1f))
-            addView(button(context.getString(R.string.guide_help), panel, ink).apply {
-                bindControl { onGuide() }
-            }, LayoutParams(-2, -2).apply { marginStart = dp(8) })
-        }, LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
-        addView(strip().apply {
-            addView(touchLock, LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(5) })
-            addView(remoteSettings, LayoutParams(0, dp(46), 1f).apply { marginStart = dp(5) })
-        }, LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
-        touchLock.setOnLongClickListener { setTouchLocked(!controlsLocked); true }
-        remoteSettings.bindControl { onRemoteSettings() }
         val body = column()
         addView(ScrollView(context).apply {
             isFillViewport = true
             addView(body)
         }, LayoutParams(-1,0,1f))
+        val title = text(24f, ink, true).apply { setText(R.string.app_name) }
+        body.addView(strip().apply {
+            addView(title, LayoutParams(0, -2, 1f))
+            addView(button(context.getString(R.string.guide_help), panel, ink).apply {
+                bindControl { onGuide() }
+            }, LayoutParams(-2, -2).apply { marginStart = dp(8) })
+        }, LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        body.addView(strip().apply {
+            addView(touchLock, LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
+            addView(remoteSettings, LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
+        }, LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
+        touchLock.setOnLongClickListener { setTouchLocked(!controlsLocked); true }
+        remoteSettings.bindControl { onRemoteSettings() }
         body.addView(guideCard, LayoutParams(-1,-2).apply { bottomMargin = dp(10) })
         body.addView(HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
             addView(tray)
         }, LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
-        body.addView(scan, LayoutParams(-1,dp(46)).apply { bottomMargin = dp(14) })
+        body.addView(scan, LayoutParams(-1,-2).apply { bottomMargin = dp(14) })
         body.addView(scanStatusCard, LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
         livePanel.apply {
             background = shape(panel,18)
@@ -185,8 +185,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             addView(thermal, LayoutParams(-1,-2).apply { topMargin = dp(5) })
         }
         body.addView(livePanel, LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
-        body.addView(batteryHistory, LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) })
-        body.addView(phoneLean, LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) })
+        body.addView(batteryHistory, LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        body.addView(phoneLean, LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         body.addView(strip().apply {
             addView(tile(context.getString(R.string.dashboard_camera_battery),cameraBattery), LayoutParams(0,-2,1f).apply { marginEnd = dp(6) })
             addView(tile(context.getString(R.string.dashboard_phone_battery),phoneBattery), LayoutParams(0,-2,1f).apply { marginStart = dp(6) })
@@ -196,11 +196,11 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             addView(tile(context.getString(R.string.dashboard_sd_remaining), sdRemaining), LayoutParams(0,-2,1f).apply { marginStart = dp(6) })
         }, LayoutParams(-1,-2).apply { topMargin = dp(12) })
         body.addView(strip().apply {
-            addView(modeButton, LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(5) })
-            addView(quickSwitch, LayoutParams(0, dp(46), .75f).apply { marginStart = dp(5) })
+            addView(modeButton, LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
+            addView(quickSwitch, LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
         }, LayoutParams(-1, -2).apply { topMargin = dp(12) })
         quickSwitch.bindControl(RemoteControl.QUICK_SWITCH, longAction = { onSleep(); true }) { onQuickSwitch() }
-        body.addView(gpsSettings, LayoutParams(-1,dp(46)).apply { topMargin = dp(12) })
+        body.addView(gpsSettings, LayoutParams(-1,-2).apply { topMargin = dp(12) })
         body.addView(group, LayoutParams(-1, -2).apply { topMargin = dp(12) })
         groupStart.bindControl(RemoteControl.GROUP_START) { onGroup(true) }
         groupStop.bindControl(RemoteControl.GROUP_STOP) { onGroup(false) }
@@ -208,9 +208,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         addView(controls, LayoutParams(-1,-2))
         controls.addView(shutter, LayoutParams(dp(76), dp(76)).apply { topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL })
         controls.addView(strip().apply {
-            addView(disconnect, LayoutParams(0,dp(46),1f).apply { marginEnd = dp(5) })
-            addView(highlight, LayoutParams(0,dp(46),1f).apply { marginStart = dp(5) })
-            addView(stop, LayoutParams(0,dp(46),1f).apply { marginStart = dp(5) })
+            addView(disconnect, LayoutParams(0,-2,1f).apply { marginEnd = dp(5) })
+            addView(highlight, LayoutParams(0,-2,1f).apply { marginStart = dp(5) })
+            addView(stop, LayoutParams(0,-2,1f).apply { marginStart = dp(5) })
         }, LayoutParams(-1,-2).apply { topMargin = dp(8) })
         scan.bindControl(RemoteControl.SCAN) { onScan() }
         scanAction.bindControl(RemoteControl.SCAN) { onScanAction(recoveryAction) }
@@ -422,7 +422,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
                     background = actionShape(if (camera.id.equals(selected, ignoreCase = true)) palette.selected else panel,14)
                     setPadding(dp(10),dp(8),dp(10),dp(9))
                     minimumHeight = dp(72)
-                    addView(text(16f,ink,true).apply { text = camera.label; maxLines = 2 })
+                    addView(text(16f,ink,true).apply { text = camera.label })
                     val subtitle = when {
                         !camera.compatible -> R.string.dashboard_unsupported
                         camera.phase == GpsSyncState.Phase.ACTIVE -> R.string.dashboard_camera_connected
@@ -515,6 +515,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private fun button(label: String, color: Int, content: Int, radius: Int = 18) = android.widget.Button(context).apply {
         text = label
         isAllCaps = false
+        isSingleLine = false
+        minimumHeight = dp(48)
+        setPadding(dp(6), dp(8), dp(6), dp(8))
         setTextColor(content)
         backgroundTintList = null
         background = actionShape(color,radius)

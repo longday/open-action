@@ -1,0 +1,7 @@
+<resources>
+    <string name="camera_wifi_reconnecting">正在重新连接 Wi-Fi…</string>
+    <string name="camera_wifi_disconnected">相机 Wi-Fi 已断开</string>
+    <string name="camera_wifi_retry">重新连接 Wi-Fi</string>
+    <string name="camera_download_retry">重试下载</string>
+    <string name="camera_download_retrying">正在重试下载…</string>
+</resources>

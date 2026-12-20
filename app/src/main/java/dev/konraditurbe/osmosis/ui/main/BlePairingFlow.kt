@@ -1,7 +1,6 @@
 package dev.konraditurbe.osmosis.ui.main
 
 import android.content.Context
-import android.os.Looper
 import dev.konraditurbe.osmosis.ble.CameraModel
 import dev.konraditurbe.osmosis.ble.GattClient
 import dev.konraditurbe.osmosis.drone.DronePairing
@@ -16,6 +15,7 @@ internal class BlePairingFlow(
     private val currentGatt: () -> GattClient?,
     private val setConnectProgress: (Int) -> Unit,
     private val linkLost: () -> Unit,
+    private val setupFailed: () -> Unit,
     private val pinOverride: String?,
 ) : GattClient.Listener {
     // Pairing PIN string sent in SetPairingPIN — an app-chosen token (any value pairs; the camera
@@ -29,6 +29,14 @@ internal class BlePairingFlow(
 
     fun selectToken(model: CameraModel) {
         pairPin = pinOverride ?: model.pairingToken
+        bleDroneSerial = null
+        typeCounts.clear()
+    }
+
+    // Teardown removes every delayed write and fallback belonging to this client.
+    private fun postDelayed(action: () -> Unit, delay: Long) {
+        val owner = currentGatt() ?: return
+        host.main.postDelayed(action, owner, delay)
     }
 
     // Telemetry flood control: log each distinct DUML (flags/set/cmd) once, then every 25th.
@@ -78,21 +86,6 @@ internal class BlePairingFlow(
      * answer (older cameras), a fallback timer uses the saved password or prompts. Called once.
      */
     private fun onPaired() {
-        // GATT notifications are dispatched straight off the BluetoothGattCallback, which is not
-        // guaranteed to be the main thread — GattClient says as much, and `showPairingApproval` is
-        // already posted for that reason. Everything below touches dialogs, animators and Activity
-        // state, so hop first.
-        //
-        // This was load-bearing, not hygiene: `dismissPairingApproval` cancels the blink animator, and
-        // ValueAnimator.cancel() throws AndroidRuntimeException outright on a thread with no Looper.
-        // It threw before the dismiss AND before the credentials request, so a drone that had just
-        // been approved sat with the dialog still up and the flow dead — recoverable only by
-        // cancelling and reconnecting, which then took the silent already-paired path.
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            logLine("onPaired: hopping to main from \"${Thread.currentThread().name}\"")
-            host.main.post { onPaired() }
-            return
-        }
         dialogs.dismissPairingApproval()
         if (!offload.offloadMode || offload.credsRequested) return
         offload.credsRequested = true
@@ -102,15 +95,15 @@ internal class BlePairingFlow(
         //   0x53/0x10 -> (creds) 0x07/0x07 -> 0x07/0x0e
         // 0x53/0x10 is the one that matters: the camera answers 01 00 00 00 and wakes.
         val c = dev.konraditurbe.osmosis.duml.OsmoCommands
-        host.main.postDelayed({ currentGatt()?.writeCommand(c.session5310()); logLine("sent 0x53/0x10 (wake)") }, 100)
+        postDelayed({ currentGatt()?.writeCommand(c.session5310()); logLine("sent 0x53/0x10 (wake)") }, 100)
         if (offload.model.isDrone) DronePairing.sendBleSetup(
             write = { f -> currentGatt()?.writeCommand(f) },
-            schedule = { delay, action -> host.main.postDelayed(action, delay) },
+            schedule = { delay, action -> postDelayed(action, delay) },
             log = ::logLine,
         )
-        host.main.postDelayed({ currentGatt()?.writeCommand(c.wifiQuery(0x07, id = 0x8007)) }, 900)
-        host.main.postDelayed({ currentGatt()?.writeCommand(c.wifiQuery(0x0E, id = 0x800E)) }, 1400)
-        host.main.postDelayed({
+        postDelayed({ currentGatt()?.writeCommand(c.wifiQuery(0x07, id = 0x8007)) }, 900)
+        postDelayed({ currentGatt()?.writeCommand(c.wifiQuery(0x0E, id = 0x800E)) }, 1400)
+        postDelayed({
             if (offload.offloadTriggered) return@postDelayed
             val addr = offload.address
             // A camera that has never been activated keeps its WiFi off — there is no AP to join and no
@@ -123,7 +116,16 @@ internal class BlePairingFlow(
             }
             when {
                 offload.offloadPass.isNotEmpty() -> { logLine("No BLE creds — using the saved password."); wifi.maybeStartOffload() }
-                addr != null -> { logLine("No BLE creds — asking for the password."); dialogs.promptPasswordFor(addr) { offload.offloadPass = dialogs.savedPassFor(addr); wifi.maybeStartOffload() } }
+                addr != null -> {
+                    val owner = currentGatt()
+                    logLine("No BLE creds — asking for the password.")
+                    dialogs.promptPasswordFor(addr) {
+                        if (currentGatt() === owner) {
+                            offload.offloadPass = dialogs.savedPassFor(addr)
+                            wifi.maybeStartOffload()
+                        }
+                    }
+                }
             }
         }, 4500)
     }
@@ -148,16 +150,16 @@ internal class BlePairingFlow(
             )
         )
         logLine("READY — sent session wake 0x00/0x2b[04 00] ok=$woke")
-        host.main.postDelayed({
+        postDelayed({
             val frame = dev.konraditurbe.osmosis.duml.OsmoCommands.setPairingPin(pairPin, identifier = pairIdentity())
             val ok = currentGatt()?.writeCommand(frame) ?: false
-            logLine("sent SetPairingPIN(pin=\"$pairPin\" id=\"${pairIdentity().take(8)}…\") ok=$ok")
+            logLine("sent SetPairingPIN ok=$ok")
         }, 120)
         // The keepalive used to re-send SetPairingPIN every 2 s, which doubled as a retry if the
         // first write dropped (fff5 is write-without-response). Now that it pings 0x00/0x2b instead,
         // retry explicitly until the camera answers — but stop once paired, so we don't re-pair.
         for (delay in longArrayOf(2500, 5000)) {
-            host.main.postDelayed({
+            postDelayed({
                 if (!offload.credsRequested && offload.lastPairStatus == -99 && currentGatt() != null) {
                     logLine("pairing: no reply yet — re-sending SetPairingPIN")
                     // Must carry the SAME identity as the first attempt. This retry used to omit it and
@@ -191,13 +193,13 @@ internal class BlePairingFlow(
             // above), then start offload exactly like the already-paired 0x45=0x01 path; otherwise a
             // fresh camera pairs but never proceeds to WiFi/grid. (maybeStartOffload is idempotent.)
             if (parsed.cmdSet == 0x07 && parsed.cmdId == 0x46) {
-                logLine("PAIRING <- 0x07/46 APPROVED (req)  [${parsed.payload.toHex()}]")
+                logLine("PAIRING <- 0x07/46 APPROVED (req)")
                 onPaired()
             }
             return
         }
 
-        // Pairing/WiFi responses (CmdSet 0x07) are load-bearing — always log them in full.
+        // Pairing and Wi-Fi responses may contain credentials. Log the outcome, not the payload.
         if (parsed != null && parsed.cmdSet == 0x07) {
             val p = parsed.payload
             when (parsed.cmdId) {
@@ -210,8 +212,8 @@ internal class BlePairingFlow(
                             0x02 -> "APPROVAL REQUIRED — approve on the camera / press the drone button 2s"
                             else -> "status=0x%02x".format(status)
                         }
-                        logLine("PAIRING <- 0x07/45 $meaning  [${p.toHex()}]")
-                        if (status == 0x02) host.main.post { dialogs.showPairingApproval() }
+                        logLine("PAIRING <- 0x07/45 $meaning")
+                        if (status == 0x02) dialogs.showPairingApproval()
                     }
                     // onPaired() is load-bearing and idempotent (guarded by credsRequested) — call it on
                     // EVERY already-paired reply, not only when the status *changes*. Gating it on the
@@ -221,13 +223,13 @@ internal class BlePairingFlow(
                     if (status == 0x01) onPaired()
                 }
                 0x46 -> {
-                    logLine("PAIRING <- 0x07/46 APPROVED  [${p.toHex()}]")
+                    logLine("PAIRING <- 0x07/46 APPROVED")
                     onPaired()
                 }
-                0x47 -> logLine("WIFI <- 0x07/47 result  [${p.toHex()}]")
+                0x47 -> logLine("WIFI <- 0x07/47 result received")
                 0x07 -> parseStatusPackString(p)?.takeIf { it.isNotEmpty() }?.let { // GetWifiSsid reply
                     offload.offloadSsid = it
-                    logLine("WIFI <- 0x07/07 SSID = \"$it\"")
+                    logLine("WIFI <- 0x07/07 SSID received")
                 }
                 0x0E -> { // GetWifiPassword reply — never log the value, only its length
                     val pass = parseStatusPackString(p)
@@ -238,7 +240,7 @@ internal class BlePairingFlow(
                         wifi.maybeStartOffload()
                     } else logLine("WIFI <- 0x07/0e no password in reply")
                 }
-                else -> logLine("CMD07 <- 0x07/%02x  [%s]".format(parsed.cmdId, p.toHex()))
+                else -> logLine("CMD07 <- 0x07/%02x".format(parsed.cmdId))
             }
             return
         }
@@ -263,8 +265,7 @@ internal class BlePairingFlow(
         if (parsed != null && parsed.cmdSet == 0x51 && parsed.cmdId == 0x01 && bleDroneSerial == null) {
             dev.konraditurbe.osmosis.drone.DroneSerial.inTunnelFrame(parsed.payload)?.let { (s, tag) ->
                 bleDroneSerial = s to tag
-                logLine("drone serial over BLE: ${String(s, Charsets.US_ASCII)} " +
-                    "(${s.size} chars, tag 0x%02x)".format(tag))
+                logLine("drone serial received over BLE")
             }
         }
 
@@ -272,8 +273,8 @@ internal class BlePairingFlow(
         val n = (typeCounts[key] ?: 0) + 1
         typeCounts[key] = n
         if (n == 1) {
-            if (parsed != null) logLine("NOTIFY ${parsed.format().truncatePayload()}")
-            else logLine("NOTIFY[${short(sourceChar)}] raw ${raw.toHex()}")
+            if (parsed != null) logLine("NOTIFY set=0x%02x cmd=0x%02x".format(parsed.cmdSet, parsed.cmdId))
+            else logLine("NOTIFY[${short(sourceChar)}] unparsed ${raw.size}B")
         } else if (n % 25 == 0) {
             val label = if (parsed != null)
                 "set=0x%02x cmd=0x%02x".format(parsed.cmdSet, parsed.cmdId) else "unparsed"
@@ -281,25 +282,19 @@ internal class BlePairingFlow(
         }
     }
 
+    override fun onFailed(reason: String) = setupFailed()
+
     override fun onDisconnected() {
         offload.connecting = false
         stopKeepalive()
         offload.lastPairStatus = -99
-        host.main.post {
-            dialogs.dismissPairingApproval()
-            if (!host.isUiAlive) return@post
-            // A BLE drop before the grid is the normal control→WiFi handoff (status=8) — ignore it.
-            // A drop while the gallery is up (status=19, camera terminated) means the camera is gone:
-            // the gallery is now stale, so tear the session down and return to the camera selector.
-            if (nav.galleryVisible) {
-                logLine("Camera link lost — returning to camera list.")
-                linkLost()
-            } else {
-                logLine("Disconnected.")
-                // A drop after pairing is the normal WiFi handoff (keep the progress bar going);
-                // a drop before pairing means the connection failed early — clear the bar.
-                if (!offload.offloadTriggered) setConnectProgress(0)
-            }
+        dialogs.dismissPairingApproval()
+        if (!host.isUiAlive) return
+        when {
+            nav.galleryVisible -> linkLost()
+            !offload.credsRequested && !offload.offloadTriggered -> setupFailed()
+            // After approval the normal BLE → WiFi handoff must leave the fallback timer intact.
+            else -> logLine("Disconnected after pairing.")
         }
     }
 

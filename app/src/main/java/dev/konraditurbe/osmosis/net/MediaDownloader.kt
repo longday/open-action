@@ -126,6 +126,7 @@ class MediaDownloader(
         val key = "dl_" + f.path
         // Manifest size is an estimate. Only a complete HTTP body can authorize publication.
         val completedKey = "dl_complete_" + f.path
+        val expectedKey = "dl_expected_" + f.path
         // Ignore malformed legacy preferences; there is no usable item to reopen.
         var pending = prefs.getString(key, null)?.let { runCatching { Uri.parse(it) }.getOrNull() }
 
@@ -159,7 +160,7 @@ class MediaDownloader(
             val uri = pending ?: run {
                 if (isAlreadyDownloaded(f)) { log("skip ${f.name} (already saved)"); return Result.Skipped }
                 val created = createPending(f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
-                prefs.edit().putString(key, created.toString()).remove(completedKey).apply()
+                prefs.edit().putString(key, created.toString()).remove(completedKey).remove(expectedKey).apply()
                 pending = created
                 created
             }
@@ -169,7 +170,7 @@ class MediaDownloader(
                 val result = failed(FailureStage.GALLERY, e)
                 val reason = result.failure.reason
                 if (!reason.endsJobImmediately && shouldDropResumeKey(reason, rowExists(uri))) {
-                    prefs.edit().remove(key).remove(completedKey).apply()
+                    prefs.edit().remove(key).remove(completedKey).remove(expectedKey).apply()
                     if (openingTracked) {
                         pending = null
                         continue
@@ -177,31 +178,22 @@ class MediaDownloader(
                 }
                 return result
             }
-            val offset: Long
-            val outcome: HttpClient.FetchResult?
-            val after: Long
-            try {
-                offset = pfd.statSize.coerceAtLeast(0L)
-                val completedLength = if (openingTracked) prefs.getLong(completedKey, -1L) else -1L
-                if (completedLength == offset) {
-                    outcome = null // Only publication remains after an earlier complete transfer.
-                    after = offset
-                } else {
-                    if (completedLength >= 0) prefs.edit().remove(completedKey).apply()
-                    if (attempt == 0 && offset > 0) log("resuming ${f.name} at ${offset / 1_000_000} MB")
-                    val fos = FileOutputStream(pfd.fileDescriptor)
-                    try {
-                        fos.channel.position(offset)
-                        outcome = http.downloadDetailed(f.urlPath(), fos, offset, tick)
-                        if (outcome.fetch == HttpClient.Fetch.RANGE_IGNORED) {
-                            // Appending a whole response at the old offset would corrupt the file.
-                            fos.channel.truncate(0L)
-                            log("camera ignored the resume range — restarting ${f.name} from 0")
-                        }
-                    } finally {
-                        runCatching { fos.close() } // Download flushed the sink; statSize governs resume.
-                    }
-                    after = pfd.statSize.coerceAtLeast(0L)
+            val item: PendingDownload
+            val outcome = try {
+                if (openingTracked) {
+                    val size = pfd.statSize
+                    if (size > 0) log("resuming ${f.name} at ${size / 1_000_000} MB")
+                }
+                item = PendingDownload(
+                    prefs.getLong(expectedKey, -1L), prefs.getLong(completedKey, -1L),
+                    { prefs.edit().putLong(expectedKey, it).apply() },
+                    { prefs.edit().putLong(completedKey, it).apply() },
+                )
+                val fos = FileOutputStream(pfd.fileDescriptor)
+                try {
+                    item.transfer(fos, http, f.urlPath(), tick)
+                } finally {
+                    runCatching { fos.close() }
                 }
             } catch (e: Exception) {
                 return failed(FailureStage.SINK_WRITE, e)
@@ -209,18 +201,18 @@ class MediaDownloader(
                 runCatching { pfd.close() } // Cleanup must not replace a transfer error.
             }
 
-            if (outcome == null || outcome.fetch == HttpClient.Fetch.DONE) {
-                // If publication fails, retry it without requesting a range past EOF.
-                if (outcome != null) prefs.edit().putLong(completedKey, after).apply()
-                checkInterrupted()
-                markComplete(uri)
-                prefs.edit().remove(key).remove(completedKey).apply()
+            checkInterrupted()
+            if (item.publishIfComplete { markComplete(uri) }) {
+                prefs.edit().remove(key).remove(completedKey).remove(expectedKey).apply()
                 return Result.Saved
             }
-            checkInterrupted()
+            if (outcome.fetch == HttpClient.Fetch.RANGE_IGNORED) {
+                log("camera ignored the resume range — restarting ${f.name} from 0")
+            }
+            val after = item.after
             val stage = if (outcome.sinkFailed) FailureStage.SINK_WRITE else FailureStage.FETCH
             val reason = classifyDownloadFailure(stage, outcome.cause, outcome.httpStatus)
-            if (after > offset) barren = 0 else barren++
+            if (after > item.offset) barren = 0 else barren++
             if (reason.endsJobImmediately || barren >= MAX_BARREN || attempt >= MAX_RESUMES) {
                 val detail = outcome.cause?.toString() ?: outcome.httpStatus?.let { "HTTP $it" } ?: outcome.fetch.name
                 return Result.Failed(DownloadFailure(reason, detail))

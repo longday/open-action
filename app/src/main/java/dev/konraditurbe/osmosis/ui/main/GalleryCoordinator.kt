@@ -14,7 +14,6 @@ import dev.konraditurbe.osmosis.net.ImageLoader
 import dev.konraditurbe.osmosis.net.MetaLoader
 import dev.konraditurbe.osmosis.ui.MediaGridAdapter
 import dev.konraditurbe.osmosis.ui.MediaPreviewActivity
-import dev.konraditurbe.osmosis.ui.StatusPillView
 
 internal interface GalleryQueue {
     val listed: Boolean
@@ -28,7 +27,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
     class Events(
         val queueChanged: () -> Unit,
         val mediaListed: () -> Unit,
-        val applyOrientationChrome: () -> Unit,
+        val renderStatus: () -> Unit,
         val unreachable: () -> Unit,
     )
 
@@ -68,7 +67,6 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
     private lateinit var chipFaved: MaterialButton
     private lateinit var chipSelect: MaterialButton
     private lateinit var fabDelete: ExtendedFloatingActionButton
-    private lateinit var statusPill: StatusPillView
     private lateinit var http: HttpClient
     private lateinit var nav: MainNavigation
     private lateinit var session: CameraSessionInfo
@@ -77,7 +75,6 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
 
     fun bind(
         views: GalleryViews,
-        statusPill: StatusPillView,
         http: HttpClient,
         nav: MainNavigation,
         session: CameraSessionInfo,
@@ -93,7 +90,6 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         chipFaved = views.chipFaved
         chipSelect = views.chipSelect
         fabDelete = views.fabDelete
-        this.statusPill = statusPill
         this.http = http
         this.nav = nav
         this.session = session
@@ -140,8 +136,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         // Reaching here = pairing + WiFi + datalink all worked → remember this camera, show the grid.
         events.mediaListed()
         nav.showGallery()
-        statusPill.render(session.pillName(), host.activity.getString(R.string.connected_wifi), session.status, showPower = session.isNano())
-        events.applyOrientationChrome()   // hide the pill if we're (re)entering the grid in landscape
+        events.renderStatus()
         if (!preserveFilters) resetGalleryChips()      // a fresh camera list starts unfiltered
         if (files.isEmpty()) {
             // Clear the grid before returning. The pill above has already been repainted with the

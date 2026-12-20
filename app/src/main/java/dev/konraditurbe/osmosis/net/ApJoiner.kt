@@ -7,6 +7,8 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiNetworkSpecifier
+import android.os.Handler
+import android.os.Looper
 import dev.konraditurbe.osmosis.core.describeFailure
 import java.net.DatagramSocket
 
@@ -46,10 +48,7 @@ class ApJoiner(context: Context, private val listener: Listener) {
         /** @param bindFailure null when the process is bound to [network]; otherwise why it is not. */
         fun onNetwork(network: Network, link: LinkProperties?, bindFailure: BindFailure?)
         fun onFailed(reason: String)
-        /**
-         * The AP went away after a successful join. Retry policy lives with the caller, which is the
-         * only thing that knows whether a session is still worth saving — call [rejoin] to try again.
-         */
+        /** The bound AP went away. Retry policy lives with the caller. */
         fun onLost()
     }
 
@@ -57,14 +56,15 @@ class ApJoiner(context: Context, private val listener: Listener) {
         .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     private var cb: ConnectivityManager.NetworkCallback? = null
 
-    // Remembered so [rejoin] can re-issue the identical request without the caller having to hold
-    // the credentials for the whole session.
-    private var lastSsid: String? = null
-    private var lastPassphrase: String = ""
-    private var lastWpa3: Boolean = false
+    // Serialize binding itself with release, not just the UI callback: a retired request must
+    // never re-route a replacement session's sockets.
+    private val main = Handler(Looper.getMainLooper())
+    private val attempt = JoinAttempt<Network> {
+        unregister()
+        listener.onFailed("WiFi: request timed out")
+    }
 
-    fun join(ssid: String, passphrase: String, wpa3: Boolean = false) {
-        lastSsid = ssid; lastPassphrase = passphrase; lastWpa3 = wpa3
+    fun join(ssid: String, passphrase: String, wpa3: Boolean, rejoining: Boolean) {
         val specBuilder = WifiNetworkSpecifier.Builder().setSsid(ssid)
         if (passphrase.isNotEmpty()) {
             // The Osmo 360 AP is WPA3-SAE; the rest are WPA2-PSK.
@@ -78,7 +78,13 @@ class ApJoiner(context: Context, private val listener: Listener) {
 
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                val bound = cm.bindProcessToNetwork(network)
+                if (!attempt.available(network)) return
+                main.removeCallbacks(attempt.deadline)
+                val bound = try {
+                    cm.bindProcessToNetwork(network)
+                } catch (_: SecurityException) {
+                    false
+                }
                 val link = runCatching { cm.getLinkProperties(network) }
                     .onFailure { listener.onLog(describeFailure("WiFi: get link properties", it)) }.getOrNull()
                 listener.onLog("WiFi: onAvailable, bindProcessToNetwork=$bound")
@@ -92,34 +98,24 @@ class ApJoiner(context: Context, private val listener: Listener) {
             }
 
             override fun onUnavailable() {
+                if (!attempt.unavailable()) return
+                main.removeCallbacks(attempt.deadline)
+                cb = null
                 listener.onFailed("WiFi: onUnavailable (wrong password, AP down, or user cancelled)")
             }
 
             override fun onLost(network: Network) {
+                if (!attempt.lost(network)) return
+                unregister()
                 listener.onLog("WiFi: onLost")
                 listener.onLost()
             }
         }
         cb = callback
-        listener.onLog("WiFi: requesting \"$ssid\" (${if (wpa3) "WPA3" else "WPA2"}, no-internet)...")
-        cm.requestNetwork(request, callback)
-    }
-
-    /**
-     * Re-issue the last [join] after the AP dropped.
-     *
-     * A `WifiNetworkSpecifier` request does not reconnect on its own — once the camera's AP goes away
-     * the process stays bound to a dead network and every socket fails `ENONET`, which is exactly how
-     * an interrupted transfer surfaced (a Pocket 4 Pro lost its AP 49 s into a download and nothing
-     * downstream could recover). Unregister and request again; `onAvailable` re-binds the process.
-     *
-     * @return false if there is nothing to retry because [join] was never called.
-     */
-    fun rejoin(): Boolean {
-        val ssid = lastSsid ?: return false
-        unregister()
-        join(ssid, lastPassphrase, lastWpa3)
-        return true
+        listener.onLog("WiFi: requesting camera network (${if (wpa3) "WPA3" else "WPA2"})")
+        cm.requestNetwork(request, callback, main)
+        // Initial Android approval is user-paced. Only a lost binding needs a retry deadline.
+        if (rejoining) main.postDelayed(attempt.deadline, 30_000L)
     }
 
     /**
@@ -141,9 +137,11 @@ class ApJoiner(context: Context, private val listener: Listener) {
 
     private fun unregister() {
         val callback = cb ?: return
+        cb = null
+        attempt.close()
+        main.removeCallbacks(attempt.deadline)
         runCatching { cm.unregisterNetworkCallback(callback) }
             .onFailure { listener.onLog(describeFailure("WiFi: unregister network callback", it)) }
-        cb = null
     }
 
     fun release() {

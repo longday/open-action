@@ -1,0 +1,4 @@
+<resources>
+    <string name="ble_setup_offload_failed">Не удалось подключиться к камере по Bluetooth для импорта файлов. Проверьте, что камера включена и находится рядом.</string>
+    <string name="ble_setup_retry">Повторить</string>
+</resources>

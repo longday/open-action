@@ -1,0 +1,4 @@
+<resources>
+    <string name="ble_setup_offload_failed">Bluetooth-Verbindung zur Kamera für den Medienimport fehlgeschlagen. Prüfe, ob die Kamera eingeschaltet und in der Nähe ist.</string>
+    <string name="ble_setup_retry">Erneut versuchen</string>
+</resources>

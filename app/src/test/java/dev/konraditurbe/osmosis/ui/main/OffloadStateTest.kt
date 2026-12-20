@@ -12,7 +12,9 @@ class OffloadStateTest {
         val failure = BindFailure(true, "bind failed")
         with(OffloadState()) {
             offloadMode = true; offloadTriggered = true; connecting = true
-            wifiUp = true; datalinkStarted = true; wifiRejoins = 2; resumeDownloadOnRejoin = true
+            val previous = network
+            previous.bound(previous.begin())
+            datalinkStarted = true
             lastPairStatus = 2; credsRequested = true; activateState = 0; reqSeen.add(42)
             offloadSsid = "camera"; offloadPass = "password"; brand = Brand.DJI
             model = camera; modelId = 24; address = "mac"
@@ -23,10 +25,10 @@ class OffloadStateTest {
             assertFalse(offloadMode)
             assertFalse(offloadTriggered)
             assertFalse(connecting)
-            assertFalse(wifiUp)
+            assertFalse(previous.connected)
+            assertNotSame(previous, network)
+            assertFalse(network.connected)
             assertFalse(datalinkStarted)
-            assertEquals(0, wifiRejoins)
-            assertFalse(resumeDownloadOnRejoin)
             assertEquals(-99, lastPairStatus)
             assertFalse(credsRequested)
             assertEquals(-1, activateState)

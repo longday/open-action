@@ -7,7 +7,8 @@ class GpsSyncStateTest {
     @Test fun failuresReachOnlyCurrentListenersWithoutReplay() {
         val received = mutableListOf<GpsSyncState.Failure>()
         val listener = GpsSyncState.FailureListener { received += it }
-        val failure = GpsSyncState.Failure(GpsSyncState.FailureKind.CONNECT_FAILED, "Camera A")
+        val target = RemoteCameraTarget("A", "Camera A", 6)
+        val failure = GpsSyncState.Failure.connectFailed(target)
         GpsSyncState.reportFailure(GpsSyncState.Failure(GpsSyncState.FailureKind.LOCATION_UNAVAILABLE))
         GpsSyncState.addFailureListener(listener)
         try {
@@ -17,5 +18,6 @@ class GpsSyncStateTest {
         }
         GpsSyncState.reportFailure(failure)
         assertEquals(listOf(failure), received)
+        assertEquals(target, received.single().retryTarget)
     }
 }

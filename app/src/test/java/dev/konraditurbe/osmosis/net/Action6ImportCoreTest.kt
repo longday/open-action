@@ -32,6 +32,34 @@ class Action6ImportCoreTest {
         assertNull(classifyAction6Fetch(Fetch.DONE, null, checker.complete))
     }
 
+    @Test fun zeroPaddedPhotoIsPreservedAcrossChunkBoundaries() {
+        val body = jpeg + ByteArray(872)
+        for (split in listOf(0, 1, jpeg.lastIndex, jpeg.size, jpeg.size + 1, body.size)) {
+            val bytes = ByteArrayOutputStream()
+            val checker = JpegOutput(bytes)
+            checker.write(body, 0, split)
+            checker.write(body, split, body.size - split)
+            assertArrayEquals(body, bytes.toByteArray())
+            assertNull(classifyAction6Fetch(Fetch.DONE, null, checker.complete))
+            assertEquals(NETWORK, classifyAction6Fetch(Fetch.INTERRUPTED, null, checker.complete))
+        }
+    }
+
+    @Test fun paddingCannotCompleteTruncatedImagesOrJoinSeparatedMarkerBytes() {
+        val thumbnail = jpeg + byteArrayOf(23, 45)
+        val separated = jpeg.copyOf(jpeg.size - 1) + byteArrayOf(0, -39)
+        val empty = byteArrayOf(-1, -40, -1, -39)
+        for (body in listOf(thumbnail, jpeg + byteArrayOf(0, 1), separated, empty)) {
+            val checker = JpegOutput(ByteArrayOutputStream())
+            for (b in body + ByteArray(4)) checker.write(b.toInt())
+            assertFalse(checker.complete)
+        }
+        val checker = JpegOutput(ByteArrayOutputStream())
+        checker.write(thumbnail)
+        checker.write(byteArrayOf(-1, -39, 0))
+        assertTrue(checker.complete)
+    }
+
     @Test fun rejectsEmptyTruncatedAndNonJpegBodies() {
         for (body in listOf(byteArrayOf(), jpeg.copyOf(5), "<html>".toByteArray())) {
             val checker = JpegOutput(ByteArrayOutputStream()).apply { write(body) }

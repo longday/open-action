@@ -2,6 +2,7 @@ package dev.konraditurbe.osmosis.ui.main
 
 import android.bluetooth.BluetoothDevice
 import android.view.View
+import androidx.appcompat.app.AlertDialog
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.Brand
@@ -13,6 +14,13 @@ import dev.konraditurbe.osmosis.core.MediaSession
 import dev.konraditurbe.osmosis.rsdk.GpsSyncState
 import dev.konraditurbe.osmosis.ui.CameraShortcuts
 import dev.konraditurbe.osmosis.ui.StatusPillView
+
+internal val CameraNetwork.galleryLabel: Int
+    get() = when (status) {
+        CameraNetwork.Status.CONNECTED -> R.string.connected_wifi
+        CameraNetwork.Status.RECONNECTING -> R.string.camera_wifi_reconnecting
+        CameraNetwork.Status.DISCONNECTED -> R.string.camera_wifi_disconnected
+    }
 
 internal interface CameraSessionInfo {
     val model: CameraModel
@@ -36,13 +44,12 @@ internal class ConnectionCoordinator(
     private val statusPill: StatusPillView,
     private val events: Events,
     hooks: LaunchHooks,
-    transfer: TransferGate,
     storage: MediaStorageResolver,
 ) : CameraSessionInfo {
     class Events(
         val mediaListed: (List<CameraFile>, Boolean) -> Unit,
         val autoImport: (List<CameraFile>, Int) -> Unit,
-        val resumeAfterRejoin: () -> Unit,
+        val networkChanged: () -> Unit,
         val selectorRequested: () -> Unit,
         val linkLost: () -> Unit,
     )
@@ -61,26 +68,26 @@ internal class ConnectionCoordinator(
     override val address get() = offload.address
     override val ssid get() = offload.offloadSsid
     val connecting get() = offload.connecting
-    val wifiUp get() = offload.wifiUp
-    val resumePending get() = offload.resumeDownloadOnRejoin
+    val network get() = offload.network
+    val wifiUp get() = network.connected
+    val resumePending get() = network.downloads.resumePending
     val gattHeld get() = gattClient != null
 
-    private val dialogs = OffloadDialogs(host, offload, ::pillName) { gattClient?.disconnect() }
+    private var retryDialog: AlertDialog? = null
+    private var requestedDevice: BluetoothDevice? = null
+    private val dialogs = OffloadDialogs(host, offload, ::pillName, ::teardown)
     private val pairing = BlePairingFlow(host, offload, dialogs, wifi, nav, { gattClient },
-        ::setConnectProgress, ::linkLost, hooks.pin)
+        ::setConnectProgress, ::linkLost, ::setupFailed, hooks.pin)
 
     init {
-        wifi.bind(offload, this, dialogs, storage, transfer, hooks, events,
+        wifi.bind(offload, this, dialogs, storage, hooks, events,
             { gattClient }, { pairing.bleDroneSerial }, ::setConnectProgress, ::onCameraStatus,
             { datalink = it })
     }
 
-    fun onScanStarting() { offload.connecting = false }
-
-    fun consumeResume(): Boolean {
-        if (!offload.resumeDownloadOnRejoin || !offload.wifiUp) return false
-        offload.resumeDownloadOnRejoin = false
-        return true
+    fun onScanStarting() {
+        if (offload.connecting && !offload.offloadTriggered) teardown()
+        offload.connecting = false
     }
 
     fun onMediaListed() {
@@ -104,9 +111,29 @@ internal class ConnectionCoordinator(
     }
 
     fun releaseRadios() {
-        gattClient?.disconnect()
-        gattClient?.close()
+        releaseBle()
         wifi.release()
+    }
+
+    private fun releaseBle() {
+        retryDialog?.dismiss()
+        retryDialog = null
+        requestedDevice = null
+        dialogs.dismissPairingApproval()
+        gattClient?.let {
+            host.main.removeCallbacksAndMessages(it)
+            it.close()
+        }
+        gattClient = null
+    }
+
+    private fun setupFailed() {
+        val device = requestedDevice ?: return
+        teardown()
+        if (!host.isUiAlive) return
+        retryDialog = host.showBleSetupFailure(host.activity.getString(R.string.ble_setup_offload_failed)) {
+            if (!GpsSyncState.locked) connectAndOffload(device)
+        }
     }
 
     /** Drop any live WiFi-offload session (BLE GATT + datalink + WiFi request) so the R-SDK GPS flow
@@ -117,8 +144,9 @@ internal class ConnectionCoordinator(
         dev.konraditurbe.osmosis.net.PreviewNav.clear()
         wifi.closePending()
         datalink?.close(); datalink = null
-        wifi.clearJoiner()
-        gattClient?.disconnect(); gattClient?.close(); gattClient = null
+        wifi.release()
+        currentStatus = CameraStatus()
+        releaseBle()
         offload.resetForTeardown()
         setConnectProgress(0)
     }
@@ -144,9 +172,6 @@ internal class ConnectionCoordinator(
         offload.modelId = cam?.modelId
         offload.address = device.address
         offload.offloadSsid = cam?.name ?: safeName(device) ?: "camera"
-        // Pairing token is per-device: a drone only releases its WiFi creds to "DJI FLY", cameras to
-        // "osmo". An explicit `--es pin` (pinOverride) still wins, for testing.
-        pairing.selectToken(offload.model)
         // No up-front password prompt: the camera hands us the passphrase over BLE after pairing
         // (see onPaired). savedPassFor seeds the fallback for models that don't expose it.
         connectAndOffload(device)
@@ -155,6 +180,7 @@ internal class ConnectionCoordinator(
     private fun connectAndOffload(device: BluetoothDevice) {
         teardown()   // fully release any prior camera (GATT, datalink, WiFi, keepalive) first —
                             // a leaked GATT/keepalive from the last camera otherwise stalls this connect
+        pairing.selectToken(offload.model)
         offload.offloadPass = dialogs.savedPassFor(device.address)
         offload.offloadMode = true
         offload.offloadTriggered = false
@@ -163,13 +189,14 @@ internal class ConnectionCoordinator(
         offload.wpa3FallbackDone = false
         offload.connecting = true
         setConnectProgress(3) // tap → offload.connecting
-        logLine("OFFLOAD [${offload.brand}] ${offload.offloadSsid} (${device.address})")
+        logLine("OFFLOAD [${offload.brand}]")
         // No wake broadcast here: an HCI snoop of Mimo waking a sleeping Nano showed it never
         // advertises. The sleeping camera keeps advertising ADV_IND itself, and Mimo simply connects
         // and drives it with DUML (0x00/0x2b -> pair -> 0x53/0x10). That's the sequence we follow in
         // onReady/onPaired. (DJI also documents a 'WKP' wake *broadcast*; an HCI snoop proved Mimo
         // never advertises, so it isn't used here — see MEDIA_PROTOCOL.md § "Waking a sleeping camera".)
-        val gc = GattClient(host.activity, pairing)
+        requestedDevice = device
+        val gc = GattClient(host.activity, pairing, retrySetup = true)
         gattClient = gc
         gc.connect(device)
     }
@@ -179,8 +206,12 @@ internal class ConnectionCoordinator(
     /** Live camera status → refresh the pill (only while the gallery is showing). */
     private fun onCameraStatus(s: CameraStatus) {
         currentStatus = s
-        if (nav.galleryVisible)
-            statusPill.render(pillName(), host.activity.getString(R.string.connected_wifi), s, showPower = isNano())
+        renderGalleryStatus()
+    }
+
+    fun renderGalleryStatus() {
+        if (!nav.galleryVisible) return
+        statusPill.render(pillName(), host.activity.getString(network.galleryLabel), currentStatus, isNano(), network.connected)
     }
 
     /** The `0x0d/0x02` power/dock frame was only mapped on the Nano, so its pill line is Nano-only. */

@@ -22,6 +22,7 @@ import kotlin.random.Random
  */
 class RsdkController(
     private val context: Context, private val listener: Listener, private val cameraSlot: Int = 0,
+    private val retrySetup: Boolean = true,
 ) : GattClient.Listener {
 
     interface Listener {
@@ -53,8 +54,8 @@ class RsdkController(
     }
 
     fun connect(device: BluetoothDevice) {
-        listener.onLog("R-SDK: connecting to ${device.address}")
-        val gc = GattClient(context, this, armPairing = false)
+        listener.onLog("R-SDK: connecting")
+        val gc = GattClient(context, this, armPairing = false, retrySetup = retrySetup)
         gatt = gc
         gc.connect(device)
     }
@@ -62,7 +63,8 @@ class RsdkController(
     fun disconnect() {
         main.removeCallbacks(approvalTimeout)
         main.removeCallbacks(statusPoll)
-        gatt?.disconnect(); gatt?.close(); gatt = null
+        connected = false
+        gatt?.close(); gatt = null
     }
 
     private fun nextSeq(): Int { seq = (seq + 1) and 0xFFFF; return seq }
@@ -146,7 +148,7 @@ class RsdkController(
             if (raw.isNotEmpty() && (raw[0].toInt() and 0xFF) == 0xAA && unparsed++ < 20) {
                 val len = if (raw.size >= 3) ((raw[1].toInt() and 0xFF) or ((raw[2].toInt() and 0xFF) shl 8)) and 0x03FF else -1
                 listener.onLog("R-SDK: unparsed frame, ${raw.size}B on the wire, header says ${len}B" +
-                    (if (len > raw.size) " (fragmented)" else "") + " — ${raw.take(16).joinToString("") { "%02x".format(it) }}")
+                    (if (len > raw.size) " (fragmented)" else ""))
             }
             return
         }
@@ -161,18 +163,12 @@ class RsdkController(
             f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH_NEW ->
                 RsdkProtocol.parseNewCameraStatus(f.payload)?.also { lastStatusMs = System.currentTimeMillis() }
                     ?.let { main.post { listener.onModeInfo(it) } }
-                    ?: listener.onLog("R-SDK: new status push not in the documented shape " +
-                        "(${f.payload.size}B) — ${f.payload.take(8).joinToString("") { "%02x".format(it) }}")
+                    ?: listener.onLog("R-SDK: new status push not in the documented shape (${f.payload.size}B)")
             // Anything else the camera volunteers: we asked for a subscription and this is what came
             // back, so name it rather than discard it.
             else -> if (unhandled++ < 20)
-                listener.onLog("R-SDK: unhandled %02x/%02x type=0x%02x %dB payload=%s  ascii=%s"
-                    .format(f.cmdSet, f.cmdId, f.cmdType, f.payload.size,
-                        f.payload.joinToString("") { "%02x".format(it) },
-                        f.payload.joinToString("") { b ->
-                            val c = b.toInt() and 0xFF
-                            if (c in 0x20..0x7E) c.toChar().toString() else "."
-                        }))
+                listener.onLog("R-SDK: unhandled %02x/%02x type=0x%02x %dB"
+                    .format(f.cmdSet, f.cmdId, f.cmdType, f.payload.size))
         }
     }
 
@@ -235,14 +231,14 @@ class RsdkController(
         listener.onLog("R-SDK: connected — subscribing to camera status")
         subscribeStatus()
         main.postDelayed(statusPoll, STATUS_POLL_MS)
-        main.post { listener.onConnected() }
+        listener.onConnected()
     }
 
     override fun onDisconnected() {
         main.removeCallbacks(approvalTimeout)
         main.removeCallbacks(statusPoll)
         connected = false
-        main.post { listener.onDisconnected() }
+        listener.onDisconnected()
     }
 
     private companion object {
@@ -255,6 +251,6 @@ class RsdkController(
     private fun fail(reason: String) {
         main.removeCallbacks(approvalTimeout)
         disconnect()
-        main.post { listener.onFailed(reason) }
+        listener.onFailed(reason)
     }
 }

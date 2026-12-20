@@ -122,6 +122,8 @@ class HttpClient(
 
     private class SinkWriteException(cause: IOException) : IOException(cause)
 
+    internal class ResponseOverrun : IOException("Response exceeds requested range")
+
     private class DownloadSink(out: OutputStream) : FilterOutputStream(out) {
         private inline fun writing(block: () -> Unit) {
             try {
@@ -136,44 +138,56 @@ class HttpClient(
         override fun flush() = writing { out.flush() }
     }
 
-    fun downloadDetailed(path: String, out: OutputStream, rangeStart: Long, onProgress: (Long) -> Unit): FetchResult {
+    fun downloadDetailed(path: String, out: OutputStream, rangeStart: Long, onProgress: (Long) -> Unit): FetchResult =
+        downloadPending(path, out, rangeStart, { true }, onProgress)
+
+    internal fun downloadPending(
+        path: String,
+        out: OutputStream,
+        rangeStart: Long,
+        acceptLength: (Long) -> Boolean,
+        onProgress: (Long) -> Unit,
+    ): FetchResult {
         val c = open(path, "GET", rangeStart).apply { setRequestProperty("Connection", "close") }
         return try {
             val code = c.responseCode
             if (code == -1) throw IOException("Invalid HTTP response")
             // EOF may have arrived before the previous length check could reach the camera.
-            if (code == 416 && rangeStart > 0 && head(path) == rangeStart) {
-                return FetchResult(Fetch.DONE)
+            if (code == 416 && rangeStart > 0) {
+                val length = head(path)
+                if (length >= 0 && (length < rangeStart || !acceptLength(length))) {
+                    return FetchResult(Fetch.RANGE_IGNORED)
+                }
+                if (length == rangeStart) return FetchResult(Fetch.DONE)
             }
             if (code !in 200..299) {
                 return FetchResult(Fetch.FAILED, httpStatus = code)
             }
-            // A range was asked for and the server answered with the whole file. Writing this body at
-            // the resume offset would splice the file's opening bytes into its middle, producing a
-            // plausible-sized but corrupt video — so report it and let the caller start over.
-            if (rangeStart > 0 && code != 206) {
-                return FetchResult(Fetch.RANGE_IGNORED)
-            }
+            if (code != 200 && code != 206) throw IOException("Unexpected download status $code")
             val start = rangeStart.coerceAtLeast(0)
             val length = c.contentLengthLong
             val chunked = c.getHeaderField("Transfer-Encoding").equals("chunked", ignoreCase = true)
             var expected = length
-            var last = Long.MAX_VALUE
-            if (code == 206) {
-                val range = contentRange.matchEntire(c.getHeaderField("Content-Range").orEmpty())
+            var last = if (length >= 0) length else Long.MAX_VALUE
+            val bounds = c.getHeaderField("Content-Range")
+            if (code == 206 || bounds != null) {
+                val range = contentRange.matchEntire(bounds.orEmpty())
                     ?: throw IOException("Missing or invalid Content-Range")
                 val (first, end, size) = range.destructured
                 expected = size.toLong()
                 val finalByte = end.toLong()
-                if (start > 0 && first.toLong() == 0L && finalByte == expected - 1) {
-                    return FetchResult(Fetch.RANGE_IGNORED)
-                }
-                if (first.toLong() != start || finalByte < start || finalByte >= expected) {
-                    throw IOException("Unexpected response range")
-                }
+                val firstByte = first.toLong()
+                if (finalByte < firstByte || finalByte >= expected) throw IOException("Unexpected response range")
                 last = finalByte + 1
-                if (length >= 0 && length != last - start) throw IOException("Conflicting response lengths")
-            } else if (code != 200) throw IOException("Unexpected download status $code")
+                if (length >= 0 && length != last - firstByte) throw IOException("Conflicting response lengths")
+                val whole = firstByte == 0L && last == expected
+                if (code == 200 && !whole) throw IOException("Partial body with whole-file status")
+                if (start > 0 && whole) return FetchResult(Fetch.RANGE_IGNORED)
+                if (firstByte != start) throw IOException("Unexpected response range")
+            } else if (start > 0) {
+                return FetchResult(Fetch.RANGE_IGNORED)
+            }
+            if (expected >= 0 && !acceptLength(expected)) return FetchResult(Fetch.RANGE_IGNORED)
             val sink = DownloadSink(out)
             val buf = ByteArray(65536)
             var total = start
@@ -181,7 +195,7 @@ class HttpClient(
                 while (true) {
                     val n = ins.read(buf)
                     if (n < 0) break
-                    if (n > last - total) throw IOException("Response exceeds requested range")
+                    if (n > last - total) throw ResponseOverrun()
                     sink.write(buf, 0, n)
                     total += n
                     onProgress(total)
@@ -191,6 +205,8 @@ class HttpClient(
             if (expected < 0 && !chunked) {
                 expected = head(path)
                 if (expected < 0) throw IOException("Cannot verify download length")
+                if (total > expected) throw ResponseOverrun()
+                if (!acceptLength(expected)) return FetchResult(Fetch.RANGE_IGNORED)
             }
             if (expected >= 0 && total != expected) throw EOFException("Incomplete download")
             sink.flush()

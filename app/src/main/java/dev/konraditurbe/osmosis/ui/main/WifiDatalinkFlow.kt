@@ -38,15 +38,17 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     @Volatile private var pendingSession: MediaSession? = null
 
     // Returning from the Wi-Fi settings panel: re-check and continue the camera Wi-Fi join.
+    private var panelOwner: CameraNetwork? = null
     private val wifiPanelLauncher = host.activity.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) { promptWifiConsent(offload.offloadSsid, offload.offloadPass) }
+    ) {
+        if (panelOwner === offload.network) promptWifiConsent(offload.offloadSsid, offload.offloadPass)
+    }
 
     private lateinit var offload: OffloadState
     private lateinit var session: CameraSessionInfo
     private lateinit var dialogs: OffloadDialogs
     private lateinit var storage: MediaStorageResolver
-    private lateinit var transfer: TransferGate
     private lateinit var hooks: LaunchHooks
     private lateinit var events: ConnectionCoordinator.Events
     private lateinit var gatt: () -> GattClient?
@@ -60,7 +62,6 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         session: CameraSessionInfo,
         dialogs: OffloadDialogs,
         storage: MediaStorageResolver,
-        transfer: TransferGate,
         hooks: LaunchHooks,
         events: ConnectionCoordinator.Events,
         gatt: () -> GattClient?,
@@ -73,7 +74,6 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         this.session = session
         this.dialogs = dialogs
         this.storage = storage
-        this.transfer = transfer
         this.hooks = hooks
         this.events = events
         this.gatt = gatt
@@ -97,8 +97,13 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         runCatching { pendingSession?.close() }; pendingSession = null
     }
 
-    fun release() { apJoiner?.release() }
-    fun clearJoiner() { release(); apJoiner = null }
+    fun release() {
+        panelOwner = null
+        offload.network.close()
+        apJoiner?.release()
+        apJoiner = null
+        events.networkChanged()
+    }
 
     fun maybeStartOffload() {
         if (!offload.offloadMode || offload.offloadTriggered) return
@@ -124,14 +129,19 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         // capture sees none of our traffic (and on this tablet the bind then fails outright, killing the
         // datalink). Joining the AP normally makes it the DEFAULT route, so our traffic goes through the
         // VPN, gets captured, and still reaches the drone.
+        val owner = offload.network
         if (hooks.noJoin) {
             logLine("OFFLOAD: --ez nojoin — skipping the WiFi join, using the current default network")
-            host.main.postDelayed({ startDatalink() }, 1500)
+            host.main.postDelayed({
+                if (owner === offload.network && offload.offloadMode && host.isUiAlive) startDatalink()
+            }, 1500)
             return
         }
         // AP needs a few seconds to come up; the WifiNetworkSpecifier dialog keeps searching
         // until it appears, so a modest delay before requesting the network is fine.
-        host.main.postDelayed({ promptWifiConsent(offload.offloadSsid, offload.offloadPass) }, 3000)
+        host.main.postDelayed({
+            if (owner === offload.network && offload.offloadMode) promptWifiConsent(offload.offloadSsid, offload.offloadPass)
+        }, 3000)
     }
 
     /** Kick off the camera Wi-Fi join. Android's own WifiNetworkSpecifier consent popup is explanatory
@@ -140,76 +150,101 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     private fun promptWifiConsent(ssid: String, pass: String) {
         if (!host.isUiAlive) return
         val wifi = host.activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
-        if (wifi != null && !wifi.isWifiEnabled) { dialogs.promptEnableWifi { wifiPanelLauncher.launch(it) }; return }
+        if (wifi != null && !wifi.isWifiEnabled) {
+            val owner = offload.network
+            dialogs.promptEnableWifi {
+                if (owner === offload.network) {
+                    panelOwner = owner
+                    wifiPanelLauncher.launch(it)
+                }
+            }
+            return
+        }
         startWifiFlow(ssid, pass)
     }
 
     fun startWifiFlow(ssid: String, pass: String) {
-        apJoiner?.release() // release any prior request so only one WiFi specifier is pending
-        setConnectProgress(35) // requesting the WiFi join
-        logLine("WiFi flow: ssid=\"$ssid\" passLen=${pass.length}")
-        offload.datalinkStarted = false; offload.wifiRejoins = 0; offload.resumeDownloadOnRejoin = false
-        offload.cameraBindFailure = null; offload.cameraUnreachable = false
+        if (!host.isUiAlive) return
+        release()
+        offload.clearNetwork()
+        offload.offloadSsid = ssid
+        offload.offloadPass = pass
+        offload.datalinkStarted = false
+        offload.cameraBindFailure = null
+        offload.cameraUnreachable = false
+        setConnectProgress(35)
+        join(offload.network.begin())
+    }
+
+    fun retryNetwork() {
+        if (!host.isUiAlive) return
+        offload.network.retry()?.let { join(it) }
+    }
+
+    private fun join(request: CameraNetwork.Request) {
+        val camera = offload.network
+        events.networkChanged()
         val joiner = ApJoiner(host.activity, object : ApJoiner.Listener {
             override fun onLog(s: String) = logLine(s)
-            override fun onFailed(reason: String) { logLine(reason); host.main.post { onWifiJoinFailed() } }
-            // Both callbacks arrive on a ConnectivityManager thread; hop to main so the download /
-            // AP-loss flags stay single-threaded and the check-and-set in onDownloadClicked is safe.
-            override fun onNetwork(network: Network, link: LinkProperties?, bindFailure: BindFailure?) {
-                val ip4 = link?.linkAddresses?.map { it.address }
-                    ?.firstOrNull { it is java.net.Inet4Address }
-                // Logged because every request goes to a hardcoded 192.168.2.1: a camera network
-                // whose gateway is anything else would fail the same way an unbound process does.
-                val gateway = link?.routes
-                    ?.firstOrNull { it.isDefaultRoute && it.gateway is java.net.Inet4Address }
-                    ?.gateway?.hostAddress
-                host.main.post {
-                    offload.wifiUp = true
-                    offload.cameraBindFailure = bindFailure
-                    // A second onAvailable is a rejoin. Do NOT re-run startDatalink: it would re-fetch
-                    // the whole manifest and rebuild the grid, throwing away the user's queue and
-                    // scroll position mid-transfer. Downloads only need HTTP, which the rebind in
-                    // onAvailable has just restored.
-                    if (offload.datalinkStarted) {
-                        logLine("WiFi: rejoined (ip=${ip4?.hostAddress}) — grid kept; " +
-                            "list/delete/paging may need a fresh Offload")
-                        events.resumeAfterRejoin()
-                        return@post
-                    }
-                    offload.datalinkStarted = true
-                    setConnectProgress(58) // WiFi joined + bound
-                    logLine("WiFi link: ip=${ip4?.hostAddress} gateway=$gateway")
-                    startDatalink()
-                }
+
+            override fun onFailed(reason: String) {
+                if (!camera.failed(request)) return
+                logLine(reason)
+                events.networkChanged()
+                // A failed rejoin must not fall through to the initial password/WPA fallback,
+                // which would start a fresh manifest and discard the queue.
+                if (!offload.datalinkStarted) onWifiJoinFailed()
             }
+
+            override fun onNetwork(network: Network, link: LinkProperties?, bindFailure: BindFailure?) {
+                if (bindFailure != null) {
+                    if (!camera.failed(request)) return
+                    offload.cameraBindFailure = bindFailure
+                    apJoiner?.release()
+                    events.networkChanged()
+                    if (!offload.datalinkStarted) {
+                        setConnectProgress(0)
+                        reportUnreachable()
+                    }
+                    return
+                }
+                if (!camera.bound(request)) return
+                offload.cameraBindFailure = null
+                events.networkChanged()
+                if (offload.datalinkStarted) {
+                    logLine("WiFi: rebound camera network; keeping gallery")
+                    return
+                }
+                offload.datalinkStarted = true
+                setConnectProgress(58)
+                startDatalink()
+            }
+
             override fun onLost() {
-                host.main.post {
-                    offload.wifiUp = false
-                    if (!offload.offloadMode) return@post
-                    // A rejoin restores HTTP for a grid that has a live session behind it. Here nothing
-                    // ever answered, so it would only bring back an AP we cannot talk to (#32).
-                    if (offload.cameraUnreachable) {
-                        logLine("WiFi: AP gone — not rejoining, the camera never answered over it")
-                        return@post
-                    }
-                    // Remember to pick the transfer back up: the in-flight run is about to fail out
-                    // with ENONET and its own resume loop can't help — with no network it moves zero
-                    // bytes, trips the "no progress" guard, and pauses on the first attempt.
-                    if (transfer.running) offload.resumeDownloadOnRejoin = true
-                    if (offload.wifiRejoins >= MAX_WIFI_REJOINS) {
-                        logLine("WiFi: AP gone and $MAX_WIFI_REJOINS rejoin attempts used — " +
-                            "giving up, tap Offload to restart")
-                        return@post
-                    }
-                    offload.wifiRejoins++
-                    logLine("WiFi: AP gone — rejoining (attempt ${offload.wifiRejoins}/$MAX_WIFI_REJOINS)")
-                    if (apJoiner?.rejoin() != true) logLine("WiFi: nothing to rejoin")
+                if (camera.request !== request || !camera.connected) return
+                val next = camera.lost(request)
+                if (next != null && !offload.cameraUnreachable && host.isUiAlive) {
+                    logLine("WiFi: camera network lost; requesting rejoin")
+                    join(next)
+                } else {
+                    if (next != null) camera.failed(next)
+                    logLine("WiFi: camera network lost; automatic recovery stopped")
+                    events.networkChanged()
                 }
             }
         })
         apJoiner = joiner
-        val useWpa3 = offload.model.wpa3 && !offload.wpa3FallbackDone
-        joiner.join(ssid, pass, useWpa3)
+        try {
+            joiner.join(offload.offloadSsid, offload.offloadPass,
+                wpa3 = offload.model.wpa3 && !offload.wpa3FallbackDone,
+                rejoining = offload.datalinkStarted)
+        } catch (_: SecurityException) {
+            if (!camera.failed(request)) return
+            joiner.release()
+            setConnectProgress(0)
+            events.networkChanged()
+            host.toast(host.activity.getString(R.string.download_reason_permission_denied))
+        }
     }
 
     /** Open the datalink and fetch the media list. Split out of the join callback so the `nojoin`
@@ -229,7 +264,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                         val c: MediaSession =
                             if (m.isDrone) DroneSession(::logLine, m.datalinkPort, serial())
                             else CameraSession(::logLine, m.datalinkPort, m.tcpPoke)
-                        c.onStatus = { s -> host.main.post { onCameraStatus(s) } }
+                        c.onStatus = { s -> host.main.post { if (generationCurrent(gen)) onCameraStatus(s) } }
                         c.onFetchProgress = { fp -> setConnectProgress(60 + fp * 38 / 100) } // 60→98
                         // Publish before the fetch, not after: fetchFileList owns the next 10-20 s and
                         // teardown has to be able to close this socket during it.
@@ -282,6 +317,8 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                         (if (dl.moreAvailable) " · more on scroll" else ""))
                     host.main.post {
                         if (gen != datalinkGen.get()) return@post
+                        // Debug-only nojoin bypasses the network request; require the camera handshake.
+                        if (hooks.noJoin && reached && apJoiner == null) offload.network.bound(offload.network.begin())
                         events.mediaListed(fixed, reached)
                         if (reached) events.autoImport(fixed, gen)
                     }
@@ -309,6 +346,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
             return
         }
         setConnectProgress(0)
+        val owner = offload.network
         val addr = offload.address ?: return
         if (dialogs.savedPassFor(addr).isEmpty()) return
         // If we already tried BOTH securities (WPA3 then the WPA2 fallback) and still failed, the
@@ -321,13 +359,17 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
             .setTitle(host.activity.getString(R.string.couldnt_join_wifi, offload.offloadSsid))
             .setMessage(message)
             .setPositiveButton(R.string.reenter_password) { _, _ ->
+                if (owner !== offload.network) return@setPositiveButton
                 dialogs.promptPasswordFor(addr) {
+                    if (owner !== offload.network) return@promptPasswordFor
                     offload.offloadPass = dialogs.savedPassFor(addr)
                     logLine("Retrying Wi-Fi join with the updated password…")
                     startWifiFlow(offload.offloadSsid, offload.offloadPass)
                 }
             }
-            .setNegativeButton(R.string.back_to_cameras) { _, _ -> events.selectorRequested() }
+            .setNegativeButton(R.string.back_to_cameras) { _, _ ->
+                if (owner === offload.network) events.selectorRequested()
+            }
             .setCancelable(false)
             .show()
     }
@@ -355,9 +397,4 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
             .show()
     }
 
-    private companion object {
-        /** Total AP rejoins allowed per offload session — a cap, deliberately not reset on success,
-         *  so a flapping AP ends in a clear "tap Offload" rather than an endless reconnect loop. */
-        private const val MAX_WIFI_REJOINS = 3
-    }
 }

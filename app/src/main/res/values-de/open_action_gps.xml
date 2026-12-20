@@ -39,7 +39,7 @@
     <string name="dashboard_sleep_confirm">Ausgewählte Kamera in den Ruhemodus versetzen? Prüfe zuerst, ob eine Aufnahme läuft.</string>
     <string name="dashboard_hold_lock">Halten zum Sperren</string>
     <string name="dashboard_hold_unlock">Halten zum Entsperren</string>
-    <string name="dashboard_remote_settings">Fernbedienungseinstellungen</string>
+    <string name="dashboard_remote_settings">Einstellungen der Fernbedienung</string>
     <string name="dashboard_keep_awake">Bildschirm eingeschaltet lassen</string>
     <string name="dashboard_enable_gestures">Gesten: zwei Finger hoch/runter für Start/Stopp; drei seitlich für QS</string>
 </resources>

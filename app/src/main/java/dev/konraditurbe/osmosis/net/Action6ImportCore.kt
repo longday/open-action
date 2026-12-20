@@ -112,14 +112,18 @@ internal class JpegOutput(out: OutputStream) : FilterOutputStream(out) {
     private var size = 0L
     private var first = 0
     private var second = 0
-    private var previous = 0
-    private var last = 0
-    val complete: Boolean get() =
-        size > 4 && first == 0xff && second == 0xd8 && previous == 0xff && last == 0xd9
+    private var lastWasFF = false
+    private var ended = false
+    val complete: Boolean get() = first == 0xff && second == 0xd8 && ended
 
     override fun write(value: Int) {
-        val data = byteArrayOf(value.toByte())
-        write(data, 0, 1)
+        out.write(value)
+        val byte = value and 255
+        if (size == 0L) first = byte
+        if (size == 1L) second = byte
+        size++
+        if (byte != 0) ended = size > 4 && lastWasFF && byte == 0xd9
+        lastWasFF = byte == 0xff
     }
 
     override fun write(data: ByteArray, offset: Int, count: Int) {
@@ -127,8 +131,14 @@ internal class JpegOutput(out: OutputStream) : FilterOutputStream(out) {
         if (count == 0) return
         if (size == 0L) first = data[offset].toInt() and 255
         if (size + count >= 2 && size < 2) second = data[offset + (1L - size).toInt()].toInt() and 255
-        previous = if (count == 1) last else data[offset + count - 2].toInt() and 255
-        last = data[offset + count - 1].toInt() and 255
+        // Action 6 pads after EOI. Only inspect the suffix: an embedded thumbnail may end earlier.
+        var end = offset + count - 1
+        while (end >= offset && data[end] == 0.toByte()) end--
+        if (end >= offset) {
+            val precededByFF = if (end == offset) lastWasFF else data[end - 1] == 0xff.toByte()
+            ended = size + (end - offset) >= 4 && precededByFF && data[end] == 0xd9.toByte()
+        }
+        lastWasFF = data[offset + count - 1] == 0xff.toByte()
         size += count
     }
 }

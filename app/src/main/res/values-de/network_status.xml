@@ -1,0 +1,7 @@
+<resources>
+    <string name="camera_wifi_reconnecting">WLAN wird verbunden…</string>
+    <string name="camera_wifi_disconnected">Kamera-WLAN getrennt</string>
+    <string name="camera_wifi_retry">WLAN erneut verbinden</string>
+    <string name="camera_download_retry">Download wiederholen</string>
+    <string name="camera_download_retrying">Neuer Downloadversuch…</string>
+</resources>

@@ -23,7 +23,16 @@ object GpsSyncState {
     enum class FailureKind {
         FOREGROUND_DENIED, FOREGROUND_NOT_ALLOWED, BLUETOOTH_UNAVAILABLE, CONNECT_FAILED, LINK_LOST, LOCATION_UNAVAILABLE,
     }
-    data class Failure(val kind: FailureKind, val cameraName: String? = null)
+    class Failure internal constructor(
+        val kind: FailureKind,
+        val cameraName: String? = null,
+        internal val retryTarget: RemoteCameraTarget? = null,
+    ) {
+        companion object {
+            internal fun connectFailed(camera: RemoteCameraTarget) =
+                Failure(FailureKind.CONNECT_FAILED, camera.name, camera)
+        }
+    }
     fun interface FailureListener { fun onFailure(failure: Failure) }
 
     // Unlike phase changes, failures must never replay when a screen attaches.

@@ -10,9 +10,10 @@ internal class ReconnectSession {
     private var connectedAtMs = 0L
     private var retries = 0
 
-    fun begin(retryInitial: Boolean = false): Long {
+    // Initial setup (including launcher requests) owns its single retry in GattSetup.
+    fun begin(): Long {
         phase = Phase.CONNECTING
-        allowRetries = retryInitial
+        allowRetries = false
         retries = 0
         return ++token
     }

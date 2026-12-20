@@ -11,19 +11,14 @@ class ReconnectSessionTest {
         assertFalse(s.connected(t, 100))
     }
 
-    @Test fun optedInLaunchRetriesIndependentlyAndStopsAtTheBudget() {
+    @Test fun exhaustedGattSetupDoesNotStartAnotherBudgetOrStopAnotherCamera() {
         val a = ReconnectSession()
         val b = ReconnectSession()
-        var token = a.begin(retryInitial = true)
-        val second = b.begin(retryInitial = true)
+        val first = a.begin()
+        val second = b.begin()
         assertTrue(b.connected(second, 0))
-        for (delay in listOf(1_000L, 3_000L, 6_000L)) {
-            val next = requireNotNull(a.lost(token, 12_000))
-            assertEquals(delay, next.delayMs)
-            assertTrue(a.beginRetry(next.token))
-            token = next.token
-        }
-        assertNull(a.lost(token, 12_000))
+        assertNull(a.lost(first, 24_000))
+        assertFalse(a.isCurrent(first))
         assertTrue(b.isCurrent(second))
     }
 

@@ -2,10 +2,14 @@ package dev.konraditurbe.osmosis.net
 
 import dev.konraditurbe.osmosis.net.HttpClient.Fetch.*
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.io.RandomAccessFile
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.FutureTask
@@ -13,6 +17,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 class HttpClientDownloadTest {
+    @get:Rule val temp = TemporaryFolder()
     private val out = ByteArrayOutputStream()
     private val logs = mutableListOf<String>()
 
@@ -26,6 +31,7 @@ class HttpClientDownloadTest {
         headLength: Int? = null,
         headStatus: Int = 200,
         sink: OutputStream = out,
+        transfer: ((HttpClient) -> HttpClient.FetchResult)? = null,
         progress: (Long) -> Unit = {},
     ): HttpClient.FetchResult = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
         val client = HttpClient("127.0.0.1:${server.localPort}") { logs.add(it) }
@@ -56,7 +62,7 @@ class HttpClientDownloadTest {
             }
         }
         thread(isDaemon = true) { response.run() }
-        val result = client.downloadDetailed("/", sink, offset, progress)
+        val result = transfer?.invoke(client) ?: client.downloadDetailed("/", sink, offset, progress)
         response.get(4, TimeUnit.SECONDS)
         result
     }
@@ -84,11 +90,118 @@ class HttpClientDownloadTest {
         assertEquals("ghijkl", out.toString())
     }
 
+    @Test fun twoInterruptionsAndConflictingRangesPublishOnlyOneExactCopy() {
+        val file = temp.newFile()
+        var expected = -1L
+        var completed = -1L
+        val published = mutableListOf<String>()
+        fun attempt(offset: Long, body: String, length: Int, range: String? = null): HttpClient.Fetch {
+            val result = download(if (range == null) 200 else 206, offset, body, length, range, transfer = { client ->
+                val pending = PendingDownload(expected, completed, { expected = it }, { completed = it })
+                val outcome = RandomAccessFile(file, "rw").use { item ->
+                    FileOutputStream(item.fd).use { pending.transfer(it, client, "/") {} }
+                }
+                pending.publishIfComplete { published.add(file.readText()) }
+                outcome
+            })
+            return result.fetch
+        }
+
+        assertEquals(INTERRUPTED, attempt(0, "a", 12))
+        assertEquals(INTERRUPTED, attempt(1, "bcdefgh", 11, "bytes 1-11/12"))
+        assertEquals("abcdefgh", file.readText())
+        assertEquals(INTERRUPTED, attempt(8, "XXXX", 4, "bytes 7-10/12"))
+        assertEquals("abcdefgh", file.readText())
+        assertTrue(published.isEmpty())
+        assertEquals(-1L, completed)
+        assertEquals(DONE, attempt(8, "ijkl", 4, "bytes 8-11/12"))
+        assertEquals(listOf("abcdefghijkl"), published)
+    }
+
+    @Test fun changedTotalOrIgnoredRangeRestartsFromZeroWithoutSplicing() {
+        for (range in listOf(null, "bytes 0-5/6", "bytes 3-5/6")) {
+            val file = temp.newFile().apply { writeText("old") }
+            var expected = 12L
+            val published = mutableListOf<String>()
+            fun attempt(offset: Long, bounds: String?): HttpClient.Fetch {
+                val pending = PendingDownload(expected, -1, { expected = it }, {})
+                val body = if (bounds == "bytes 3-5/6") "def" else "abcdef"
+                val result = download(if (bounds == null) 200 else 206, offset, body, range = bounds,
+                    transfer = { client ->
+                        RandomAccessFile(file, "rw").use { item ->
+                            FileOutputStream(item.fd).use { pending.transfer(it, client, "/") {} }
+                        }
+                    })
+                pending.publishIfComplete { published.add(file.readText()) }
+                return result.fetch
+            }
+            assertEquals(RANGE_IGNORED, attempt(3, range))
+            assertEquals(0L, file.length())
+            assertEquals(-1L, expected)
+            assertTrue(published.isEmpty())
+            assertEquals(DONE, attempt(0, null))
+            assertEquals(listOf("abcdef"), published)
+        }
+    }
+
+    @Test fun overlongRangeRollsBackEvenWhenTheFirstBufferFit() {
+        val file = temp.newFile().apply { writeText("abc") }
+        val pending = PendingDownload(65539, -1, {}, { fail("Incomplete file marked complete") })
+        val result = download(206, 3, "x".repeat(65537), length = null, range = "bytes 3-65538/65539",
+            transfer = { client ->
+                RandomAccessFile(file, "rw").use { item ->
+                    FileOutputStream(item.fd).use { pending.transfer(it, client, "/") {} }
+                }
+            })
+        assertEquals(INTERRUPTED, result.fetch)
+        assertEquals("abc", file.readText())
+        assertFalse(pending.publishIfComplete { fail("Corrupt response published") })
+    }
+
+    @Test fun completeHttpBodyCannotPublishAShortStoredFile() {
+        val file = temp.newFile()
+        val pending = PendingDownload(-1, -1, {}, { fail("Short file marked complete") })
+        assertThrows(IOException::class.java) {
+            download(transfer = { client ->
+                FileOutputStream(file).use { stream ->
+                    pending.transfer(stream, client, "/") { bytes ->
+                        if (bytes == 6L) stream.channel.truncate(4)
+                    }
+                }
+            })
+        }
+        assertFalse(pending.publishIfComplete { fail("Short file published") })
+    }
+
+    @Test fun failedPublicationRetriesWithoutFetchingOrPublishingTwice() {
+        val file = temp.newFile()
+        var completed = -1L
+        val first = PendingDownload(-1, -1, {}, { completed = it })
+        download(transfer = { client ->
+            FileOutputStream(file).use { first.transfer(it, client, "/") {} }
+        })
+        assertThrows(IOException::class.java) { first.publishIfComplete { throw IOException("Update failed") } }
+        val retry = PendingDownload(6, completed, {}, { fail("Already downloaded") })
+        RandomAccessFile(file, "rw").use { item ->
+            FileOutputStream(item.fd).use {
+                assertEquals(DONE, retry.transfer(it, HttpClient("127.0.0.1:0"), "/") {}.fetch)
+            }
+        }
+        val published = mutableListOf<String>()
+        repeat(2) { retry.publishIfComplete { published.add(file.readText()) } }
+        assertEquals(listOf("abcdef"), published)
+    }
+
     @Test fun invalidRangeCannotPollutePendingFile() {
-        for (range in listOf(null, "bytes 0-2/6", "bytes 3-5/*", "bytes 3-6/6", "bytes 3-4/6")) {
+        for (range in listOf(null, "bytes 0-2/6", "bytes 3-5/*", "bytes 3-6/6", "bytes 3-4/6", "bytes 0-5/6")) {
             assertEquals(INTERRUPTED, download(206, 3, "def", range = range).fetch)
             assertEquals(0, out.size())
         }
+    }
+
+    @Test fun partialResponseWithWholeBodyStatusCannotPublish() {
+        assertEquals(INTERRUPTED, download(200, body = "abc", range = "bytes 0-2/6").fetch)
+        assertEquals(0, out.size())
     }
 
     @Test fun closeDelimitedBodyNeedsIndependentLength() {
@@ -99,6 +212,7 @@ class HttpClientDownloadTest {
 
     @Test fun resumeAtEofRequiresAnIndependentFullLength() {
         assertEquals(DONE, download(416, offset = 6, headLength = 6).fetch)
+        assertEquals(RANGE_IGNORED, download(416, offset = 6, headLength = 5).fetch)
         assertEquals(FAILED, download(416, offset = 6, headLength = 12).fetch)
         assertEquals(FAILED, download(416, offset = 6, headLength = 6, headStatus = 206).fetch)
         assertEquals(RANGE_IGNORED, download(206, offset = 3, range = "bytes 0-5/6").fetch)

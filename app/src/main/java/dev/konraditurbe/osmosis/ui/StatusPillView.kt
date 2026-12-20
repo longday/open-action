@@ -72,7 +72,16 @@ class StatusPillView @JvmOverloads constructor(
      * mapped on the Nano (by docking/undocking one and diffing the frame), so other models could show
      * garbage. The caller passes `true` only for the Nano.
      */
-    fun render(name: String, connection: String, s: CameraStatus, showPower: Boolean) {
+    fun render(name: String, connection: String, s: CameraStatus, showPower: Boolean, connected: Boolean) {
+        // Keep the connection visible even when the full telemetry card would crowd out the grid.
+        val compact = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val vertical = dp(if (compact) 4 else 16)
+        setPadding(dp(20), vertical, dp(20), vertical)
+        (nameView.parent as View).visibility = if (compact) GONE else VISIBLE
+        batteryBar.visibility = if (compact) GONE else VISIBLE
+        rows.removeAllViews()
+        row(if (connected) green else gray, connection)
+        if (compact) return
         nameView.text = name
         val pct = s.batteryPercent
         // A charging bolt REPLACES the battery next to the percentage — the camera reports charging
@@ -100,8 +109,6 @@ class StatusPillView @JvmOverloads constructor(
             when { pct < 0 -> track; s.charging -> green; pct <= 15 -> red; pct <= 35 -> orange; else -> green }
         )
 
-        rows.removeAllViews()
-        row(green, connection)
         // One line per store the camera actually has, so a card is never mislabelled as built-in
         // (which is what happened while we showed only the active store under a fixed "Internal").
         for ((label, free, total) in storeLines(s)) row(storageDot(free, total), storeLabel(label, free, total))

@@ -24,6 +24,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import dev.konraditurbe.osmosis.R
+import dev.konraditurbe.osmosis.ble.GattSetup
 import dev.konraditurbe.osmosis.core.FileLog
 import dev.konraditurbe.osmosis.core.LaunchReconnect
 import dev.konraditurbe.osmosis.core.BatteryHistory
@@ -222,8 +223,8 @@ class GpsService : Service() {
                 val adapter = checkNotNull(getSystemService(BluetoothManager::class.java)?.adapter) { "No Bluetooth adapter" }
                 adapter.getRemoteDevice(address)
             }.onFailure {
-                FileLog.failure("GPS sync: get remote device", it)
-                GpsSyncState.reportFailure(Failure(FailureKind.CONNECT_FAILED, name))
+                log("GPS sync: get remote device failed (${it.javaClass.simpleName})")
+                GpsSyncState.reportFailure(Failure.connectFailed(RemoteCameraTarget(address, name, model)))
             }.getOrNull() ?: continue
             peers.add(address) { slot -> Session(device, name, slot, model) }?.let(added::add)
         }
@@ -238,7 +239,7 @@ class GpsService : Service() {
         }
         if (auto) peers.select(peers.values.first().address)
         publishSelected()
-        for (peer in added) connect(peer, peer.value.retry.begin(retryInitial = auto), retry = false)
+        for (peer in added) connect(peer, peer.value.retry.begin(), retry = false)
         return START_NOT_STICKY
     }
 
@@ -301,7 +302,6 @@ class GpsService : Service() {
 
             override fun onStatus(status: RsdkProtocol.CameraStatus) {
                 val current = link() ?: return
-                if (current.numeric?.mode != status.mode) current.text = null
                 current.observeNumeric(status, android.os.SystemClock.elapsedRealtime())
                 if (current.connected) status.battery?.let { level ->
                     BatteryHistory.record(this@GpsService, BatterySeries.camera(peer.address), level)
@@ -322,15 +322,15 @@ class GpsService : Service() {
             override fun onDisconnected() = linkLost(peer, key, "Bluetooth disconnected")
             override fun onFailed(reason: String) = linkLost(peer, key, reason)
         }
-        val transport = RsdkController(this, listener, cameraSlot = peer.slot)
+        val transport = RsdkController(this, listener, cameraSlot = peer.slot, retrySetup = !retry)
         links.open(key, transport)
         session.key = key
         session.timeout = Runnable { linkLost(peer, key, "Camera connection timed out") }.also {
-            main.postDelayed(it, if (retry) 12_000L else 50_000L)
+            main.postDelayed(it, if (retry) GattSetup.DEADLINE_MS else 50_000L)
         }
         runCatching { transport.connect(session.device) }
             .onFailure {
-                FileLog.failure("GPS sync: connect slot ${peer.slot}", it)
+                log("GPS sync: connect slot ${peer.slot} failed (${it.javaClass.simpleName})")
                 linkLost(peer, key, "Camera connection unavailable")
             }
     }
@@ -345,12 +345,13 @@ class GpsService : Service() {
             removePeer(peer.address)
             return
         }
-        val retry = session.retry.lost(key.generation, now)
+        val retry = if (!session.everConnected || bluetoothReady(this)) session.retry.lost(key.generation, now) else null
         closeTransport(session)
         cancelTimeout(session)
         if (retry == null) {
-            val kind = if (session.everConnected) FailureKind.LINK_LOST else FailureKind.CONNECT_FAILED
-            GpsSyncState.reportFailure(Failure(kind, session.name))
+            val failure = if (session.everConnected) Failure(FailureKind.LINK_LOST, session.name)
+                else Failure.connectFailed(RemoteCameraTarget(peer.address, session.name, session.modelId))
+            GpsSyncState.reportFailure(failure)
             removePeer(peer.address)
             return
         }
@@ -400,7 +401,7 @@ class GpsService : Service() {
         GpsSyncState.setSelected(
             selected.value.phase, cameraName, selected.address,
             peers.values.associate { it.address to it.value.phase },
-            remoteTelemetry(status, modeInfo),
+            links.get(currentKey)?.telemetry() ?: GpsSyncState.RemoteStatus(),
         )
         updateNotification()
     }

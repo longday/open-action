@@ -44,9 +44,11 @@ internal class GpsSyncCoordinator(
         host.main.post { events.stateChanged() }
     }
 
+    private val retryDialogs = mutableMapOf<String, AlertDialog>()
+
     private val failureListener = GpsSyncState.FailureListener { failure ->
-        host.main.post {
-            if (!host.isUiAlive) return@post
+        host.main.postDelayed({
+            if (!host.isUiAlive) return@postDelayed
             val message = when (failure.kind) {
                 FailureKind.FOREGROUND_DENIED -> host.activity.getString(R.string.gps_failed_foreground_denied)
                 FailureKind.FOREGROUND_NOT_ALLOWED -> host.activity.getString(R.string.gps_failed_foreground_not_allowed)
@@ -55,8 +57,16 @@ internal class GpsSyncCoordinator(
                 FailureKind.LINK_LOST -> host.activity.getString(R.string.gps_failed_link_lost, failure.cameraName)
                 FailureKind.LOCATION_UNAVAILABLE -> host.activity.getString(R.string.gps_failed_location_unavailable)
             }
-            host.toast(message)
-        }
+            val target = failure.retryTarget
+            if (target == null) {
+                host.toast(message)
+            } else if (target.address !in GpsSyncState.peers) {
+                retryDialogs.remove(target.address)?.dismiss()
+                retryDialogs[target.address] = host.showBleSetupFailure(message) {
+                    if (target.address !in GpsSyncState.peers) startGpsMode(target)
+                }.apply { setOnDismissListener { retryDialogs.remove(target.address, this) } }
+            }
+        }, retryDialogs, 0L)
     }
 
     fun attach() {
@@ -69,6 +79,9 @@ internal class GpsSyncCoordinator(
     fun detach() {
         GpsSyncState.removeListener(gpsStateListener)
         GpsSyncState.removeFailureListener(failureListener)
+        host.main.removeCallbacksAndMessages(retryDialogs)
+        retryDialogs.values.forEach { it.dismiss() }
+        retryDialogs.clear()
     }
 
     fun onPostResume() {
@@ -142,7 +155,7 @@ internal class GpsSyncCoordinator(
             host.toast(host.activity.getString(R.string.dashboard_reconnect_bluetooth_unavailable))
             return
         }
-        logLine("GPS sync: connecting R-SDK to $name ($mac)")
+        logLine("GPS sync: connecting R-SDK")
         // Cross-flow interlock: free the BLE GATT from any offload session first, so the R-SDK link
         // owns it exclusively. Running both at once is what caused the field disconnections. An RTMP
         // stream holds the same link, so it stops too — the camera is on the home network by then.

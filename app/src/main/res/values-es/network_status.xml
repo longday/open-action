@@ -1,0 +1,7 @@
+<resources>
+    <string name="camera_wifi_reconnecting">Reconectando al Wi-Fi…</string>
+    <string name="camera_wifi_disconnected">Wi-Fi de la cámara desconectado</string>
+    <string name="camera_wifi_retry">Reconectar Wi-Fi</string>
+    <string name="camera_download_retry">Reintentar descarga</string>
+    <string name="camera_download_retrying">Reintentando descarga…</string>
+</resources>

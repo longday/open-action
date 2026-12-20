@@ -10,6 +10,8 @@ import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import dev.konraditurbe.osmosis.core.BoundedFailureLog
 import dev.konraditurbe.osmosis.core.describeFailure
@@ -23,7 +25,7 @@ import java.util.UUID
  *   -> write [01 00] to fff4 (arm pairing) -> onReady().
  * All notifications (raw + best-effort DUML parse) are surfaced to the listener.
  *
- * Callbacks arrive on a binder thread; the listener implementation must marshal to UI.
+ * Platform callbacks, setup deadlines and owner cancellation share the main looper.
  */
 @SuppressLint("MissingPermission")
 class GattClient(
@@ -32,39 +34,73 @@ class GattClient(
     // Media path arms pairing by writing [01 00] to fff4 before onReady. The R-SDK flow doesn't
     // (it drives its own 0x00/0x19 handshake), so it connects with armPairing = false.
     private val armPairing: Boolean = true,
+    private val retrySetup: Boolean = false,
 ) {
     interface Listener {
         fun onLog(s: String)
         fun onReady(gatt: GattClient)
         fun onNotification(sourceChar: UUID, raw: ByteArray, parsed: DjiMessage?)
         fun onDisconnected()
-        fun onFailed(reason: String) {}
+        fun onFailed(reason: String) = onDisconnected()
     }
 
-    private var gatt: BluetoothGatt? = null
+    private val main = Handler(Looper.getMainLooper())
+    @Volatile private var gatt: BluetoothGatt? = null
+    @Volatile private var setup: GattSetup? = null
     private val keepaliveFailures = BoundedFailureLog(15_000)
-    private val cccdQueue = ArrayDeque<BluetoothGattCharacteristic>()
 
     @Volatile
     var negotiatedMtu: Int = 23
         private set
 
     fun connect(device: BluetoothDevice) {
-        listener.onLog("GATT: connecting to ${device.address} ...")
-        gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+        setup?.close()
+        val request = GattSetup(
+            schedule = { timer, delay -> main.postDelayed(timer, delay) },
+            unschedule = { main.removeCallbacks(it) },
+            open = { attempt ->
+                negotiatedMtu = 23
+                listener.onLog("GATT: connecting")
+                gatt = device.connectGatt(context, false, Callback(attempt), BluetoothDevice.TRANSPORT_LE,
+                    BluetoothDevice.PHY_LE_1M_MASK, main)
+                if (gatt == null) attempt.fail("rejected")
+            },
+            release = ::release,
+            ready = { listener.onReady(this) },
+            failed = listener::onFailed,
+            disconnected = listener::onDisconnected,
+            log = listener::onLog,
+            retry = retrySetup,
+        )
+        setup = request
+        request.start()
     }
 
-    fun disconnect() {
-        gatt?.disconnect()
-    }
+    fun disconnect() = close()
 
     fun close() {
-        try {
-            gatt?.close()
-        } catch (e: Exception) {
-            listener.onLog(describeFailure("GATT: close", e))
+        if (Looper.myLooper() != main.looper) {
+            val owner = setup
+            main.post { if (setup === owner) close() }
+            return
         }
+        setup?.close()
+        setup = null
+    }
+
+    private fun release() {
+        val old = gatt ?: return
         gatt = null
+        try {
+            old.disconnect()
+        } catch (_: SecurityException) {
+            listener.onLog("GATT: disconnect permission denied")
+        }
+        try {
+            old.close()
+        } catch (_: SecurityException) {
+            listener.onLog("GATT: close permission denied")
+        }
     }
 
     internal fun writeKeepalive(bytes: ByteArray) = writeCommand(bytes, "GATT: keepalive", keepaliveFailures)
@@ -117,51 +153,47 @@ class GattClient(
         }
     }
 
-    private val callback = object : BluetoothGattCallback() {
+    private inner class Callback(private val attempt: GattSetup.Attempt) : BluetoothGattCallback() {
+        private val cccdQueue = ArrayDeque<BluetoothGattCharacteristic>()
+        private var pending: BluetoothGattDescriptor? = null
+
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
-            when (newState) {
-                BluetoothProfile.STATE_CONNECTED -> {
-                    listener.onLog("GATT: connected (status=$status); requesting MTU 517")
-                    if (!g.requestMtu(517)) listener.onLog("GATT: request MTU rejected")
-                }
-                BluetoothProfile.STATE_DISCONNECTED -> {
-                    listener.onLog("GATT: disconnected (status=$status)")
-                    listener.onDisconnected()
-                }
+            if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
+                attempt.dropped(status)
+            } else if (newState == BluetoothProfile.STATE_CONNECTED) {
+                attempt.connected { g.requestMtu(517) }
             }
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
-            negotiatedMtu = mtu
-            listener.onLog("GATT: MTU=$mtu (status=$status); discovering services")
-            if (!g.discoverServices()) listener.onLog("GATT: discover services rejected")
+            attempt.mtu(status) {
+                negotiatedMtu = mtu
+                listener.onLog("GATT: MTU=$mtu; discovering services")
+                g.discoverServices()
+            }
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-            val svc = g.getService(BleConstants.SERVICE_FFF0)
-            if (status != BluetoothGatt.GATT_SUCCESS || svc == null) {
-                val reason = "Camera services not found (status=$status)"
-                listener.onLog("GATT: $reason. Present: " + g.services.joinToString { short(it.uuid) })
-                listener.onFailed(reason)
-                return
-            }
-            listener.onLog("GATT: fff0 chars: " + svc.characteristics.joinToString { short(it.uuid) })
-            cccdQueue.clear()
-            for (u in listOf(BleConstants.CHAR_FFF4, BleConstants.CHAR_FFF5)) {
-                svc.getCharacteristic(u)?.let {
-                    if (!g.setCharacteristicNotification(it, true)) {
-                        listener.onLog("GATT: enable notifications on ${short(it.uuid)} rejected")
+            attempt.services(status) {
+                val svc = g.getService(BleConstants.SERVICE_FFF0)
+                    ?: return@services attempt.fail("fff0 missing", transient = false)
+                for (u in listOf(BleConstants.CHAR_FFF4, BleConstants.CHAR_FFF5)) {
+                    val ch = svc.getCharacteristic(u)
+                        ?: return@services attempt.fail("${short(u)} missing", transient = false)
+                    if (!g.setCharacteristicNotification(ch, true)) {
+                        return@services attempt.fail("enable ${short(u)} rejected")
                     }
-                    cccdQueue.add(it)
+                    cccdQueue.add(ch)
                 }
+                writeNextCccd(g)
             }
-            writeNextCccd(g)
         }
 
         @Suppress("DEPRECATION")
         private fun writeNextCccd(g: BluetoothGatt) {
             val ch = cccdQueue.poll() ?: run {
-                if (armPairing) writeArmPairing(g) else listener.onReady(this@GattClient)
+                attempt.notificationsEnabled(armPairing)
+                if (armPairing) writeArmPairing(g)
                 return
             }
             val d = ch.getDescriptor(BleConstants.CCCD)
@@ -170,54 +202,48 @@ class GattClient(
                 writeNextCccd(g)
                 return
             }
+            pending = d
             val value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
             if (Build.VERSION.SDK_INT >= 33) {
-                val status = g.writeDescriptor(d, value)
-                if (status != BluetoothStatusCodes.SUCCESS) {
-                    listener.onLog("GATT: write CCCD for ${short(ch.uuid)} rejected (status=$status)")
-                }
+                checkWrite(g.writeDescriptor(d, value))
             } else {
                 d.value = value
-                if (!g.writeDescriptor(d)) listener.onLog("GATT: write CCCD for ${short(ch.uuid)} rejected")
+                if (!g.writeDescriptor(d)) attempt.fail("write rejected")
             }
         }
 
-        override fun onDescriptorWrite(
-            g: BluetoothGatt,
-            descriptor: BluetoothGattDescriptor,
-            status: Int,
-        ) {
-            listener.onLog("GATT: notify enabled on ${short(descriptor.characteristic.uuid)} (status=$status)")
-            writeNextCccd(g)
+        private fun checkWrite(status: Int?) {
+            if (status != BluetoothGatt.GATT_SUCCESS) {
+                val denied = Build.VERSION.SDK_INT >= 33 &&
+                    status == BluetoothStatusCodes.ERROR_MISSING_BLUETOOTH_CONNECT_PERMISSION
+                attempt.fail("write rejected${statusText(status)}", transient = !denied)
+            }
+        }
+
+        override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+            if (pending !== descriptor) return
+            pending = null
+            attempt.request {
+                if (status == BluetoothGatt.GATT_SUCCESS) writeNextCccd(g)
+                else attempt.operationFailed(status)
+            }
         }
 
         private fun writeArmPairing(g: BluetoothGatt) {
             val ch = g.getService(BleConstants.SERVICE_FFF0)?.getCharacteristic(BleConstants.CHAR_FFF4)
-            if (ch == null) {
-                listener.onReady(this@GattClient)
-                return
-            }
-            // Write-with-response so we can sequence pairing AFTER this completes (onCharacteristicWrite).
-            val status = writeChar(g, ch, byteArrayOf(0x01, 0x00), BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
-            val ok = status == BluetoothGatt.GATT_SUCCESS
-            listener.onLog("GATT: writing [01 00] to fff4 (arm pairing) issued=$ok${statusText(status)}")
+                ?: return attempt.fail("fff4 missing", transient = false)
+            // Write-with-response so pairing follows onCharacteristicWrite.
+            checkWrite(writeChar(g, ch, byteArrayOf(0x01, 0x00), BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT))
         }
 
-        override fun onCharacteristicWrite(
-            g: BluetoothGatt,
-            ch: BluetoothGattCharacteristic,
-            status: Int,
-        ) {
-            if (ch.uuid == BleConstants.CHAR_FFF4) {
-                listener.onLog("GATT: fff4 arm write complete (status=$status)")
-                listener.onReady(this@GattClient)
-            }
+        override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+            if (ch.uuid == BleConstants.CHAR_FFF4) attempt.armed(status)
         }
 
         // API <= 32 delivers notifications here.
         @Suppress("DEPRECATION")
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic) {
-            dispatch(ch.uuid, ch.value ?: ByteArray(0))
+            if (attempt.usable) dispatch(ch.uuid, ch.value ?: ByteArray(0))
         }
 
         // API 33+ delivers notifications here (value passed explicitly).
@@ -226,7 +252,7 @@ class GattClient(
             ch: BluetoothGattCharacteristic,
             value: ByteArray,
         ) {
-            dispatch(ch.uuid, value)
+            if (attempt.usable) dispatch(ch.uuid, value)
         }
     }
 

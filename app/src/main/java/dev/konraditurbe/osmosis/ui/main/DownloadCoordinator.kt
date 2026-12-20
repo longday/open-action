@@ -45,7 +45,8 @@ internal class DownloadCoordinator(
     private val http: HttpClient,
     private val queue: GalleryQueue,
     private val transfer: TransferGate,
-    private val consumeResume: () -> Boolean,
+    private val network: () -> CameraNetwork,
+    private val retryNetwork: () -> Unit,
     private val updateBulkDeleteFab: () -> Unit,
     private val overallBar: ProgressBar,
     private val fileBar: ProgressBar,
@@ -55,6 +56,7 @@ internal class DownloadCoordinator(
     private val fabDownload: ExtendedFloatingActionButton,
 ) {
     private val hideProgress = Runnable { progressArea.visibility = View.INVISIBLE }
+    private var worker: Thread? = null
 
     init {
         fabDownload.setOnClickListener { onDownloadClicked() }
@@ -64,52 +66,87 @@ internal class DownloadCoordinator(
     /** Reflect the queued count on the Download FAB: "Download", "Download (1)", "Download (2)", … */
     fun updateFab() {
         val n = queue.selectedCount()
+        val camera = network()
+        val waiting = camera.downloads.resumePending && !camera.downloads.needsRetry
         fabDownload.apply {
             text = when {
+                camera.status == CameraNetwork.Status.DISCONNECTED -> host.activity.getString(R.string.camera_wifi_retry)
+                camera.status == CameraNetwork.Status.RECONNECTING -> host.activity.getString(R.string.camera_wifi_reconnecting)
+                camera.downloads.needsRetry -> host.activity.getString(R.string.camera_download_retry)
+                waiting -> host.activity.getString(R.string.camera_download_retrying)
                 transfer.running -> host.activity.getString(R.string.download_running)
                 n > 0 -> host.activity.getString(R.string.download_count, n)
                 else -> host.activity.getString(R.string.download)
             }
-            // Belt to the guard's braces: the guard is what actually prevents a second run, this
-            // just stops the button looking tappable while one is in flight.
-            isEnabled = !transfer.running
+            isEnabled = when (camera.status) {
+                CameraNetwork.Status.DISCONNECTED -> camera.request != null
+                CameraNetwork.Status.RECONNECTING -> false
+                CameraNetwork.Status.CONNECTED -> !transfer.running && !waiting
+            }
         }
         updateBulkDeleteFab()
     }
 
-    /**
-     * Pick a transfer back up after the AP dropped and we got it back.
-     *
-     * Only fires when the previous run has actually finished — the loss and the rejoin race each
-     * other, so this is called from both the rejoin and the run's teardown and whichever lands last
-     * does the work. Failed items are still queued (`dequeuePaths` only drops what landed), and
-     * `downloadOne` resumes from the partial file's size, so this continues rather than restarts.
-     */
+    private fun selection(): Map<String, MediaDownloader.Job> {
+        val entries = queue.selectedEntries()
+        // A burst is queued under its lead's path, not necessarily the downloaded frame's path.
+        return buildMap(entries.size) {
+            queue.selectedKeys().forEachIndexed { i, key ->
+                val (file, trim) = entries[i]
+                put(key, MediaDownloader.Job(file, trim))
+            }
+        }
+    }
+
+    fun onQueueChanged() {
+        val recovery = network().downloads
+        if (recovery.tracking) recovery.retainSelection(selection())
+        updateFab()
+    }
+
+    fun onNetworkChanged() {
+        if (network().request == null) {
+            worker?.interrupt()
+            host.main.removeCallbacks(hideProgress)
+            progressArea.visibility = View.INVISIBLE
+        }
+        updateFab()
+        resumeAfterRejoin()
+    }
+
+    /** Called on both bind and worker exit; only the last to arrive can claim interrupted work. */
     fun resumeAfterRejoin() {
-        if (transfer.running || !consumeResume()) return
-        if (queue.selectedCount() == 0) return
-        logLine("resuming interrupted download after the WiFi rejoin")
-        onDownloadClicked()
+        val camera = network()
+        if (transfer.running || !camera.connected || !camera.downloads.resumePending) return
+        camera.downloads.resume(selection())?.let { launch(camera, it) }
     }
 
     private fun onDownloadClicked() {
-        // Re-entrancy guard. Main-thread confined, so a plain read/write is enough.
-        if (transfer.running) {
-            logLine("Download already running — ignoring the extra tap.")
+        val camera = network()
+        if (!camera.connected) {
+            retryNetwork()
             return
         }
-        if (!queue.listed) run { logLine("Nothing listed yet — tap Offload first."); return }
-        val jobs = queue.selectedEntries().map { MediaDownloader.Job(it.first, it.second) }
-        // Queue keys parallel to [jobs] — used to drop each cell from the queue once it lands. Bursts queue
-        // under the lead's path (the map key), which is NOT job.file.path, so we map by index, not by file.
-        val keys = queue.selectedKeys()
-        if (jobs.isEmpty()) {
-            logLine("No files queued (tap a cell to preview + queue).")
-            return
+        if (transfer.running || !queue.listed) return
+        val recovery = camera.downloads
+        val run = when {
+            recovery.needsRetry -> recovery.resume(selection(), manual = true)
+            recovery.resumePending -> null
+            else -> recovery.start(selection())
         }
+        if (run != null) launch(camera, run)
+    }
+
+    private fun launch(camera: CameraNetwork, run: DownloadRecovery.Run) {
+        val jobs = run.jobs.values.toList()
+        val keys = run.jobs.keys.toList()
         val trimmed = jobs.count { it.trim != null }
         logLine("Downloading ${jobs.size} item(s)${if (trimmed > 0) " ($trimmed trimmed)" else ""} to gallery...")
-        val doneKeys = java.util.Collections.synchronizedList(mutableListOf<String>())
+        fun render(action: () -> Unit) {
+            host.main.post {
+                if (network() === camera && camera.request != null && host.isUiAlive) action()
+            }
+        }
         val listener = object : MediaDownloader.Progress {
             private var totalBytes = 0L
             private var fileTotal = 0L
@@ -121,7 +158,7 @@ internal class DownloadCoordinator(
             private var firstFailure: Pair<String, DownloadFailureReason>? = null
 
             override fun onFileDone(index: Int, done: Boolean, failure: DownloadFailure?) {
-                if (done) keys.getOrNull(index)?.let { doneKeys.add(it) }
+                run.record(keys[index], done, failure?.reason)
                 if (failure != null) {
                     if (firstFailure == null) firstFailure = currentName to failure.reason
                     logLine("fail $currentName: ${failure.reason} (${failure.detail})")
@@ -130,7 +167,7 @@ internal class DownloadCoordinator(
 
             override fun onStart(totalFiles: Int, totalBytes: Long) {
                 this.totalBytes = totalBytes; count = totalFiles
-                host.main.post {
+                render {
                     progressArea.visibility = View.VISIBLE
                     overallText.text = host.activity.getString(R.string.overall_progress_bytes, totalFiles, fmtBytes(host.activity, totalBytes))
                     overallBar.progress = 0; fileBar.progress = 0
@@ -140,7 +177,7 @@ internal class DownloadCoordinator(
             override fun onFileStart(index: Int, name: String, fileBytes: Long) {
                 currentName = name
                 fileTotal = fileBytes; lastF = -1
-                host.main.post {
+                render {
                     overallText.text = host.activity.getString(R.string.overall_progress_files, index + 1, count)
                     fileText.text = name; fileBar.progress = 0
                 }
@@ -151,7 +188,7 @@ internal class DownloadCoordinator(
                 val fp = if (fileTotal > 0) (fileDone * 100 / fileTotal).toInt() else 0
                 if (op == lastO && fp == lastF) return
                 lastO = op; lastF = fp
-                host.main.post {
+                render {
                     overallBar.progress = op
                     fileBar.progress = fp
                     fileText.text = host.activity.getString(R.string.file_progress, fp, fmtBytes(host.activity, fileDone), fmtBytes(host.activity, fileTotal))
@@ -159,11 +196,7 @@ internal class DownloadCoordinator(
             }
 
             override fun onComplete(saved: Int, skipped: Int, failed: Int) {
-                host.main.post {
-                    // Everything now on the device leaves the queue (saved + already-present); only
-                    // failed/paused items stay so a later Download resumes them.
-                    queue.dequeuePaths(doneKeys.toList())
-                    updateFab()
+                render {
                     overallBar.progress = 100
                     overallText.text = host.activity.getString(R.string.download_done, saved, skipped, failed)
                     val first = firstFailure
@@ -188,17 +221,31 @@ internal class DownloadCoordinator(
         fileText.text = ""
         overallText.text = host.activity.getString(R.string.download_running)
         transfer.begin()
-        Thread {
+        worker = Thread {
             try {
                 MediaDownloader(host.activity, http, ::logLine).run(jobs, listener)
             } finally {
                 // In a finally, not in onComplete: a throw anywhere in the run would otherwise wedge
                 // the guard on and leave Download dead for the rest of the session.
                 host.main.post {
+                    worker = null
+                    val recovery = camera.downloads
+                    val done = recovery.finish(run)
+                    if (network() === camera && camera.request != null) queue.dequeuePaths(done)
                     transfer.end()
+                    if (network() !== camera || !host.isUiAlive) return@post
                     resumeAfterRejoin()
+                    // An HTTP failure may precede onLost, or the AP may never drop. Give the
+                    // transport one delayed opportunity without claiming a Wi-Fi disconnect.
+                    if (camera.connected && recovery.resumePending && !recovery.needsRetry) {
+                        host.main.postDelayed({
+                            if (network() === camera && camera.connected && !transfer.running && host.isUiAlive) {
+                                recovery.resume(selection(), timer = run)?.let { launch(camera, it) }
+                            }
+                        }, 2_000L)
+                    }
                 }
             }
-        }.start()
+        }.also { it.start() }
     }
 }

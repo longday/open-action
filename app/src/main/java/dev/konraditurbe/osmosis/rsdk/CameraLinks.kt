@@ -8,14 +8,28 @@ internal class CameraLinks<T> {
         var connected = false
             private set
         var numeric: RsdkProtocol.CameraStatus? = null
+            private set
         var numericAtMs: Long? = null
+            private set
+        private var format: CaptureFormat? = null
         var text: RsdkProtocol.ModeInfo? = null
+            set(value) {
+                field = value
+                if (value != null) format = CaptureFormat.fromText(value, format)
+            }
+
+        fun telemetry(): GpsSyncState.RemoteStatus = remoteTelemetry(numeric, text, format?.details)
 
         var stopPending = false
             private set
 
         fun markConnected() { connected = true }
         fun observeNumeric(status: RsdkProtocol.CameraStatus, receivedAtMs: Long) {
+            if (numeric?.mode != status.mode) text = null
+            val reported = text
+            if (reported == null || reported.name.equals(status.modeName, ignoreCase = true)) {
+                format = CaptureFormat.fromNumeric(status, format)
+            }
             numeric = status
             numericAtMs = receivedAtMs
             if (status.status in 0..2) stopPending = false

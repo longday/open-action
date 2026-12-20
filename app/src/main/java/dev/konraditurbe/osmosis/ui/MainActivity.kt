@@ -145,19 +145,22 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             ConnectionCoordinator.Events(
                 mediaListed = { files, reached -> gallery.show(files, reached = reached) },
                 autoImport = { files, generation -> autoImport.run(files, generation) },
-                resumeAfterRejoin = { download.resumeAfterRejoin() },
+                networkChanged = {
+                    connection.renderGalleryStatus()
+                    download.onNetworkChanged()
+                },
                 selectorRequested = ::showSelector,
                 linkLost = gallery::clear,
-            ), creationHooks, transfer, storage)
-        download = DownloadCoordinator(this, http, gallery, transfer, connection::consumeResume,
+            ), creationHooks, storage)
+        download = DownloadCoordinator(this, http, gallery, transfer, connection::network, wifi::retryNetwork,
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
             views.fileText, views.progressArea, views.fabDownload)
         autoImport = Action6AutoImportCoordinator(this, http, connection, transfer,
             wifi::generationCurrent, download::resumeAfterRejoin, views.autoImport)
-        gallery.bind(views.gallery, views.statusPill, http, this, connection, transfer, GalleryCoordinator.Events(
-                queueChanged = download::updateFab,
+        gallery.bind(views.gallery, http, this, connection, transfer, GalleryCoordinator.Events(
+                queueChanged = download::onQueueChanged,
                 mediaListed = connection::onMediaListed,
-                applyOrientationChrome = ::applyOrientationChrome,
+                renderStatus = connection::renderGalleryStatus,
                 unreachable = wifi::reportUnreachable,
             ), storage, creationHooks.pageAuto, views.loadMoreSpinner)
         LogExportController(this, views.saveLogs)
@@ -206,7 +209,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         if (creationHooks.wifi) {
             val ssid = creationHooks.ssid
             val pass = creationHooks.pass
-            main.postDelayed({ wifi.startWifiFlow(ssid, pass) }, 500)
+            val owner = connection.network
+            main.postDelayed({ if (owner === connection.network) wifi.startWifiFlow(ssid, pass) }, 500)
         }
         // Full offload (test): `--ez offload true [--es pick <name|brand>]` — auto-picks a camera.
         if (creationHooks.offload) {
@@ -311,17 +315,10 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
      */
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        applyOrientationChrome()
+        connection.renderGalleryStatus()
+        download.updateFab()
         appearance.updateIfIdle()
         gallery.onOrientationChanged()
-    }
-
-    /** Per-orientation chrome that the old land layout used to do — now dynamic since we don't recreate the
-     *  Activity on rotation. Landscape: hide the status pill to give the grid the full height. */
-    private fun applyOrientationChrome() {
-        val landscape = resources.configuration.orientation ==
-            android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        views.statusPill.visibility = if (landscape) View.GONE else View.VISIBLE
     }
 
     private fun selfTestDuml() {
