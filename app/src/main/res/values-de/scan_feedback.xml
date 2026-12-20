@@ -12,4 +12,5 @@
     <string name="scan_open_location_settings">Standorteinstellungen öffnen</string>
     <string name="scan_failed_throttled">Android begrenzt die Suchhäufigkeit. Warte etwa 30 Sekunden und versuche es erneut.</string>
     <string name="scan_failed_code">Bluetooth-Suche fehlgeschlagen (Code %1$d)</string>
+    <string name="scan_start_unavailable">Bluetooth-Suche konnte nicht gestartet werden.</string>
 </resources>

@@ -12,4 +12,5 @@
     <string name="scan_open_location_settings">Настройки геолокации</string>
     <string name="scan_failed_throttled">Android ограничивает частоту поиска. Подождите около 30 секунд и повторите попытку.</string>
     <string name="scan_failed_code">Ошибка поиска по Bluetooth (код %1$d)</string>
+    <string name="scan_start_unavailable">Не удалось запустить поиск по Bluetooth.</string>
 </resources>

@@ -369,7 +369,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
                 ScanBlock.PERMISSION, ScanBlock.PERMISSION_PERMANENT -> context.getString(R.string.scan_permission_needed)
                 ScanBlock.BLUETOOTH_OFF -> context.getString(R.string.scan_bluetooth_off)
                 ScanBlock.LOCATION_OFF -> context.getString(R.string.scan_location_off)
-                ScanBlock.NO_SCANNER -> context.getString(R.string.no_bluetooth)
+                ScanBlock.NO_SCANNER -> context.getString(
+                    if (status.code == null) R.string.no_bluetooth else R.string.scan_start_unavailable
+                )
                 ScanBlock.THROTTLED -> context.getString(R.string.scan_failed_throttled)
                 ScanBlock.FAILED -> context.getString(R.string.scan_failed_code, status.code)
             }

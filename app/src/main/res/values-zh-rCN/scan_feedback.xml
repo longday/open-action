@@ -12,4 +12,5 @@
     <string name="scan_open_location_settings">打开位置设置</string>
     <string name="scan_failed_throttled">Android 限制了搜索频率。请等待约 30 秒后重试。</string>
     <string name="scan_failed_code">蓝牙搜索失败（代码 %1$d）</string>
+    <string name="scan_start_unavailable">无法启动蓝牙扫描。</string>
 </resources>

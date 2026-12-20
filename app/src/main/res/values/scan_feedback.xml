@@ -12,4 +12,5 @@
     <string name="scan_open_location_settings">Open location settings</string>
     <string name="scan_failed_throttled">Android limits how often you can scan. Wait about 30 seconds and try again.</string>
     <string name="scan_failed_code">Bluetooth scan failed (code %1$d)</string>
+    <string name="scan_start_unavailable">Could not start Bluetooth scanning.</string>
 </resources>

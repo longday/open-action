@@ -166,7 +166,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         current = OsmoScanner(adapter, object : OsmoScanner.Listener {
             override fun onLog(s: String) = logLine(s)
             override fun onFailed(code: Int) {
-                host.main.post { finishScan(current, code) }
+                finishScan(current, code)
             }
             override fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?) {
                 if (scanner === current) recordHit(device, rssi, name, modelId)
@@ -249,11 +249,11 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         if (discovered.put(addr, ScannedCamera(device, name, brand, rssi, modelId, model)) == null) {
             logLine("found ${model.name} [$brand] (${name ?: addr}) rssi=$rssi" +
                 if (!model.verified) "  🧪" else "")
-            host.main.post { events.onCamerasChanged() }
+            events.onCamerasChanged()
             // App Shortcut target just appeared — connect immediately, no tap, as onCamRowClick would.
             if (!connecting() && addr.equals(autoPickMac, ignoreCase = true)) {
                 autoPickMac = null
-                host.main.post { events.onShortcutCameraSeen(addr) }
+                events.onShortcutCameraSeen(addr)
             }
         }
     }
