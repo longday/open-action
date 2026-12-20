@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_unavailable_touch_locked">Керування заблоковано. Для розблокування утримуйте кнопку блокування.</string>
+    <string name="remote_unavailable_livestream_holds_link">Пряма трансляція займає канал зв’язку з камерою. Спочатку зупиніть її.</string>
+    <string name="remote_unavailable_no_camera">Камеру не підключено.</string>
+    <string name="remote_unavailable_connecting">Камера ще підключається.</string>
+    <string name="remote_unavailable_reconnecting">Відновлюється зв’язок із камерою.</string>
+    <string name="remote_unavailable_link_not_ready">Канал дистанційного керування ще не готовий.</string>
+    <string name="remote_unavailable_sleeping">Камера переходить у режим сну.</string>
+    <string name="remote_unavailable_model_lacks_feature">На цій моделі не можна змінювати режим зйомки із застосунку.</string>
+    <string name="remote_unavailable_no_fresh_status">Чекаємо на дані про стан камери.</string>
+    <string name="remote_unavailable_camera_busy">Камера зайнята або веде трансляцію.</string>
+    <string name="remote_unavailable_recording">Недоступно під час запису.</string>
+    <string name="remote_unavailable_pre_recording">Недоступно під час попереднього запису.</string>
+    <string name="remote_unavailable_session_active">Спочатку від’єднайте поточну камеру.</string>
+    <string name="remote_unavailable_scan_running">Пошук уже триває.</string>
+    <string name="remote_unavailable_gps_link_active">Щоб змінити частоту передавання GPS, від’єднайте камеру.</string>
+</resources>

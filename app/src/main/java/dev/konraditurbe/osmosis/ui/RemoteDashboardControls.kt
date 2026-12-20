@@ -1,6 +1,52 @@
 package dev.konraditurbe.osmosis.ui
 
 import dev.konraditurbe.osmosis.rsdk.GpsSyncState
+import dev.konraditurbe.osmosis.rsdk.GpsSyncState.Phase
+import dev.konraditurbe.osmosis.rsdk.SwitchAvailability
+import dev.konraditurbe.osmosis.ui.RemoteDashboardControls.Inputs
+
+internal enum class RemoteControl {
+    SCAN, DISCONNECT, SHUTTER, STOP, QUICK_SWITCH, MODE, GPS_SETTINGS, GROUP_START, GROUP_STOP, TOUCH_GUARDED
+}
+
+internal enum class UnavailableReason {
+    TOUCH_LOCKED, LIVESTREAM_HOLDS_LINK, NO_CAMERA, CONNECTING, RECONNECTING, LINK_NOT_READY,
+    SLEEPING, MODEL_LACKS_FEATURE, NO_FRESH_STATUS, CAMERA_BUSY, RECORDING, PRE_RECORDING,
+    SESSION_ACTIVE, SCAN_RUNNING, GPS_LINK_ACTIVE
+}
+
+internal fun reason(control: RemoteControl, inputs: Inputs): UnavailableReason? = with(inputs) {
+    if (touchLocked) return UnavailableReason.TOUCH_LOCKED
+    when (control) {
+        RemoteControl.SCAN -> when {
+            phase != Phase.STOPPED -> UnavailableReason.SESSION_ACTIVE
+            scanning -> UnavailableReason.SCAN_RUNNING
+            else -> null
+        }
+        RemoteControl.DISCONNECT -> if (phase == Phase.STOPPED) UnavailableReason.NO_CAMERA else null
+        RemoteControl.GPS_SETTINGS -> if (phase != Phase.STOPPED) UnavailableReason.GPS_LINK_ACTIVE else null
+        RemoteControl.STOP, RemoteControl.GROUP_START, RemoteControl.GROUP_STOP, RemoteControl.TOUCH_GUARDED -> null
+        RemoteControl.SHUTTER, RemoteControl.QUICK_SWITCH, RemoteControl.MODE -> when (phase) {
+            Phase.STOPPED -> if (livestreamActive) UnavailableReason.LIVESTREAM_HOLDS_LINK else UnavailableReason.NO_CAMERA
+            Phase.STARTING -> UnavailableReason.CONNECTING
+            Phase.RECONNECTING -> UnavailableReason.RECONNECTING
+            Phase.ACTIVE -> when {
+                !controlReady -> UnavailableReason.LINK_NOT_READY
+                control == RemoteControl.MODE -> when (modeSwitch) {
+                    SwitchAvailability.AVAILABLE -> null
+                    SwitchAvailability.NO_LINK -> UnavailableReason.LINK_NOT_READY
+                    SwitchAvailability.SLEEPING -> UnavailableReason.SLEEPING
+                    SwitchAvailability.MODEL_UNSUPPORTED -> UnavailableReason.MODEL_LACKS_FEATURE
+                    SwitchAvailability.NO_FRESH_STATUS -> UnavailableReason.NO_FRESH_STATUS
+                    SwitchAvailability.BUSY -> UnavailableReason.CAMERA_BUSY
+                }
+                control == RemoteControl.QUICK_SWITCH && telemetry.recording == true -> UnavailableReason.RECORDING
+                control == RemoteControl.QUICK_SWITCH && telemetry.preRecording -> UnavailableReason.PRE_RECORDING
+                else -> null
+            }
+        }
+    }
+}
 
 internal data class RemoteDashboardControls(
     val canScan: Boolean,
@@ -10,15 +56,25 @@ internal data class RemoteDashboardControls(
     val start: Boolean,
     val photoMode: Boolean,
 ) {
+    data class Inputs(
+        val phase: Phase,
+        val telemetry: GpsSyncState.RemoteStatus,
+        val controlReady: Boolean,
+        val scanning: Boolean,
+        val touchLocked: Boolean,
+        val modeSwitch: SwitchAvailability,
+        val livestreamActive: Boolean,
+    )
+
     companion object {
-        fun from(phase: GpsSyncState.Phase, telemetry: GpsSyncState.RemoteStatus, controlReady: Boolean, scanning: Boolean):
-            RemoteDashboardControls {
-            val active = phase == GpsSyncState.Phase.ACTIVE && controlReady
+        fun from(inputs: Inputs): RemoteDashboardControls {
+            val telemetry = inputs.telemetry
+            val active = inputs.phase == Phase.ACTIVE && inputs.controlReady
             val photo = telemetry.mode?.substringBefore('·')?.trim()?.equals("PHOTO", ignoreCase = true) == true
             return RemoteDashboardControls(
-                canScan = phase == GpsSyncState.Phase.STOPPED && !scanning,
-                canDisconnect = phase != GpsSyncState.Phase.STOPPED,
-                canShutter = active,
+                canScan = reason(RemoteControl.SCAN, inputs) == null,
+                canDisconnect = reason(RemoteControl.DISCONNECT, inputs) == null,
+                canShutter = reason(RemoteControl.SHUTTER, inputs) == null,
                 showExplicitStop = active && !photo && telemetry.recording == null,
                 start = photo || telemetry.recording != true,
                 photoMode = photo,
