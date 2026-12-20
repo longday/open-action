@@ -1,0 +1,50 @@
+# Tasks
+
+## 1. Failure formatter and log helper
+
+- [ ] 1.1 Add pure `core/FailureLog.kt` with `describeFailure(operation, cause)` and `BoundedFailureLog(intervalMs)`; verify with new `core/FailureLogTest` covering: class name only for null/blank message, multi-line message collapsed to one line, message capped at 160 chars, first failure logged, second inside the interval suppressed, logged again after the interval, and logged again right after `succeeded()`.
+- [ ] 1.2 Add `FileLog.failure(operation, cause)` (logcat warning plus `FileLog.write` of `describeFailure`); verify by code inspection that it adds no coordinates, credentials or stack traces and that `FileLog` internals (`FileLog.kt:52-92`) are unchanged.
+
+## 2. Bluetooth layer (`ble/`, `RsdkController`)
+
+- [ ] 2.1 `GattClient`: log the `close()` catch through `listener.onLog`; catch `SecurityException`/`RuntimeException` in `writeCommand`, return `false`, log through a `BoundedFailureLog(15_000)` that resets on a successful write; keep `dispatch()` silent and add the comment explaining why. Verify by inspection that no command bytes, ordering or delays changed (rows 2, 3, 7).
+- [ ] 2.2 `GattClient.Listener.onFailed(reason)` with a default empty body; call it from `onServicesDiscovered` for a non-success status or missing fff0 after logging the status; verify `MainActivity` and `RtmpStreamer` compile unchanged (row 5).
+- [ ] 2.3 `RsdkController`: override `onFailed` to call `fail(reason)`; log a rejected `writeCommand` result in `send()`; verify by inspection that GPS pushes (`sendGps`) are not logged per call (rows 5, 49).
+- [ ] 2.4 `OsmoScanner.stop()`: log the caught exception through `listener.onLog`; leave `start()`, `onScanFailed` and `safeName` untouched (rows 10, 12; rows 8, 9, 11 belong to `improve-camera-scan-feedback`).
+- [ ] 2.5 `CameraWakeAdvertiser`: log each caught exception class, the `onStartFailure` error code, the watchdog result (`started` flag), the reason for each `UNAVAILABLE`, and the `cancel()` cleanup failure; verify the `Outcome` mapping and `MainActivity` toasts are byte-for-byte unchanged by inspection (rows 13-19).
+
+## 3. Wi-Fi join diagnostics (`net/ApJoiner.kt`)
+
+- [ ] 3.1 Make `BindFailure.vpnActive` a `Boolean?` with `describe()` printing `unknown`; log the probe failure; log the `getLinkProperties`, `rejoin` and `release` cleanup failures through `onLog`. Verify with a new `BindFailureTest` (yes / no / unknown, `socketBindError` present and absent) and by checking that `MainActivity.kt:2095-2105` compiles unchanged (rows 20, 23, 24, 26).
+
+## 4. GPS-sync failure delivery (`rsdk/`)
+
+- [ ] 4.1 Add `GpsSyncState.FailureKind`, `Failure`, `FailureListener`, `addFailureListener`/`removeFailureListener` and `internal reportFailure`; verify with new `rsdk/GpsSyncStateTest`: a listener receives the reported failure, a removed listener does not, and a failure reported with no listener is not delivered to one added later.
+- [ ] 4.2 `HighlightDispatch.sendOnce` and `RecordingGroup.enqueue`: add the `onError` parameter, invoked from the existing `runCatching`; verify with extended `HighlightDispatchTest` and `RecordingGroupTest` that a throwing `send` still yields `false` / `NOT_QUEUED`, is not retried, and calls `onError` exactly once with the thrown exception (rows 44, 45).
+- [ ] 4.3 `GpsService.RemoteBinder`: route the five `runCatching{}.getOrDefault(false)` calls and the `requestGroup`/`requestHighlight` senders through one `attempt(operation)` helper that logs with `FileLog.failure`; verify by inspection that return values and early-return guards are unchanged (rows 36-42).
+- [ ] 4.4 `GpsService` start path: log and report `FOREGROUND_DENIED` / `FOREGROUND_NOT_ALLOWED` in the two foreground-start catches; log and report `CONNECT_FAILED` for `getRemoteDevice` failures; log the `transport.connect` cause before `linkLost`; add `Session.everConnected` and report `CONNECT_FAILED` or `LINK_LOST` from the `retry == null` branch of `linkLost`, leaving the sleep-pending branch silent (rows 29, 30, 34, 35).
+- [ ] 4.5 `GpsService` location: log provider rejections through `describeFailure`, report `LOCATION_UNAVAILABLE` once when no provider subscribes and cadence is not OFF, log the GNSS callback and last-known seed failures, and fold the duplicated stop/destroy cleanup into `releaseLocation()` that logs each cause and continues (rows 31-33, 43).
+- [ ] 4.6 `GpsService` companion: `start()` catches, logs and returns `Boolean`; `startOnLaunch` and `bluetoothReady` log their causes; update the two `MainActivity` `GpsService.start` call sites to use the result directly and keep the `remote_not_sent` toast (rows 46-48). Verify by inspection that no other caller of `start` exists (use `lsp` references).
+
+## 4b. Battery telemetry (`core/BatteryHistory.kt`)
+
+- [ ] 4b.1 Replace the `Log.w` in `record`'s write/prune `onFailure` with `FileLog.failure` behind a `BoundedFailureLog(15_000)` (reset after a successful write), and log the `load` `runCatching` cause with `FileLog.failure` while still calling `receive(null)`. Verify by inspection that `BatteryHistoryDialog.kt:60` still maps `null` to `battery_history_unavailable`, that schema, retention and return types are unchanged, and that no new UI string is added (rows 52, 53).
+
+## 5. UI message and strings
+
+- [ ] 5.1 Add strings `gps_failed_foreground_denied`, `gps_failed_foreground_not_allowed`, `gps_failed_connect` (`%1$s` camera), `gps_failed_link_lost` (`%1$s`), `gps_failed_location_unavailable` to `values/strings.xml`, and the same keys in `values-de`, `-es`, `-uk`, `-zh-rCN` (`strings.xml`) and `values-ru/remote_ui.xml`; no `tools:ignore="MissingTranslation"`. Verify `:app:lintDebug` reports no missing translation for these keys.
+- [ ] 5.2 `MainActivity`: register a `GpsSyncState.FailureListener` alongside `gpsStateListener` (add in the same place, remove in the matching teardown), post to the main thread, and show one toast per failure using the strings above; ignore it when `isFinishing || isDestroyed`. Verify by inspection that registration and removal are paired and that no failure is stored for later.
+
+## 6. Final checks
+
+- [ ] 6.1 Run `bash tools/build-debug.sh` (unit tests, lint, assemble) and confirm the per-site table in `design.md` has no remaining unhandled `catch`/`runCatching` in the audited files: `grep -nE "runCatching|catch \(" ble/*.kt net/ApJoiner.kt rsdk/GpsService.kt rsdk/HighlightDispatch.kt rsdk/RecordingGroup.kt` shows only rows classified 4, 5 or with a log call.
+
+## Manual device checks
+
+- [ ] M.1 Start GPS sync with a camera that is off and in range: after the connect timeout the main screen shows the "couldn't connect" message naming the camera, and the saved log has the cause line.
+- [ ] M.2 Connect a camera, walk out of range until the retries are used up: the "lost connection" message appears; turning the camera off through the sleep button shows no failure message.
+- [ ] M.3 Revoke Bluetooth permission (Nearby devices) while a session runs: the app does not crash on the next GPS push and the log has one write-failure line followed by at most one per 15 s.
+- [ ] M.4 Deny location permission and start GPS sync: the "location unavailable" message shows once and the notification reads "not healthy".
+- [ ] M.5 Trigger the wake advertisement with Bluetooth off, then with advertising unsupported: the existing toasts show and the log names the cause.
+- [ ] M.6 Join the camera Wi-Fi with an always-on VPN that blocks bypass: the log shows `VPN active: yes` and the single-socket error; with the probe unavailable it shows `unknown`.
+- [ ] M.7 Start sync from a launch-time reconnect while the app is backgrounded (system refuses the foreground start): the log names the exception class and no crash occurs.
