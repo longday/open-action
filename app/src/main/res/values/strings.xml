@@ -17,7 +17,6 @@
     <string name="save_logs">Save logs</string>
     <string name="rescan">Rescan</string>
     <string name="scanning">Scanning…</string>
-    <string name="no_cameras_hint">No cameras yet — turn one on and tap Rescan.</string>
     <string name="cameras_in_range">%1$d/%2$d saved in range · %3$d new</string>
     <string name="new_tag">NEW</string>
     <string name="no_bluetooth">This device has no Bluetooth.</string>

@@ -6,6 +6,8 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
+import android.os.SystemClock
+import dev.konraditurbe.osmosis.core.ScanDiagnosis
 import dev.konraditurbe.osmosis.core.describeFailure
 
 /**
@@ -28,7 +30,13 @@ class OsmoScanner(
     private val adapter: BluetoothAdapter,
     private val listener: Listener,
 ) {
+    companion object {
+        const val SCAN_WINDOW_MS = 4000L
+        const val FAILED_NO_SCANNER = ScanDiagnosis.FAILED_NO_SCANNER
+    }
+
     interface Listener {
+        fun onFailed(code: Int)
         fun onLog(s: String)
         fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?)
     }
@@ -38,21 +46,28 @@ class OsmoScanner(
     /** Distinct non-camera devices this scan — reported as a number, never as names. */
     private var others = 0
 
-    fun isScanning() = scanning
+    private var startedAt = 0L
 
     fun start() {
-        val scanner = adapter.bluetoothLeScanner
-        if (scanner == null) {
-            listener.onLog("Scan: no LE scanner (is Bluetooth on?)")
-            return
-        }
-        seen.clear()
-        others = 0
-        scanning = true
+        startedAt = SystemClock.elapsedRealtime()
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
-        scanner.startScan(null, settings, cb)
+        try {
+            val scanner = adapter.bluetoothLeScanner
+            if (scanner == null) {
+                listener.onLog("Scan: no LE scanner (is Bluetooth on?)")
+                listener.onFailed(FAILED_NO_SCANNER)
+                return
+            }
+            scanning = true
+            scanner.startScan(null, settings, cb)
+        } catch (e: RuntimeException) {
+            scanning = false
+            listener.onLog("Scan: start failed (${e.javaClass.simpleName})")
+            listener.onFailed(FAILED_NO_SCANNER)
+            return
+        }
         listener.onLog("Scan: started")
     }
 
@@ -64,11 +79,12 @@ class OsmoScanner(
         } catch (e: Exception) {
             listener.onLog(describeFailure("Scan: stop", e))
         }
-        listener.onLog("Scan: stopped ($others other BLE device(s) seen, not logged)")
+        listener.onLog("Scan: stopped after ${SystemClock.elapsedRealtime() - startedAt} ms ($others other BLE device(s) seen, not logged)")
     }
 
     private val cb = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
+            if (!scanning) return
             val dev = result.device
             val rec = result.scanRecord
             val name = rec?.deviceName ?: safeName(dev)
@@ -107,6 +123,7 @@ class OsmoScanner(
             if (!seen.add(key)) return // one line per device per scan
 
             if (looksCamera) {
+                if (seen.size == others + 1) listener.onLog("Scan: first camera after ${SystemClock.elapsedRealtime() - startedAt} ms")
                 listener.onLog(
                     "HIT [%s] %s rssi=%d name=%s model=%s%s".format(
                         brand, dev.address, result.rssi, name ?: "?", modelGuess ?: "?",
@@ -124,6 +141,7 @@ class OsmoScanner(
         override fun onScanFailed(errorCode: Int) {
             scanning = false
             listener.onLog("Scan: FAILED code=$errorCode")
+            listener.onFailed(errorCode)
         }
     }
 

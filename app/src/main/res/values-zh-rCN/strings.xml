@@ -16,7 +16,6 @@
     <string name="save_logs">保存日志</string>
     <string name="rescan">重新扫描</string>
     <string name="scanning">正在扫描…</string>
-    <string name="no_cameras_hint">还没有相机——请开启相机，然后点按“重新扫描”。</string>
     <string name="cameras_in_range">%1$d/%2$d 台已保存相机在范围内 · %3$d 台新设备</string>
     <string name="new_tag">新设备</string>
     <string name="no_bluetooth">此设备没有蓝牙功能。</string>

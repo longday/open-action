@@ -9,16 +9,16 @@ Order: land after `split-main-activity` (see design.md, Dependencies). Verificat
 
 ## 2. Scanner changes (ble/OsmoScanner.kt)
 
-- [ ] 2.1 Add `SCAN_WINDOW_MS = 4000` and `FAILED_NO_SCANNER = -1` to a companion object; keep the scan mode, the null filter and the class comment about not logging other devices unchanged. Verify by inspection that `SCAN_MODE_LOW_LATENCY` and `startScan(null, settings, cb)` are untouched.
-- [ ] 2.2 Add `onFailed(code: Int)` to `OsmoScanner.Listener`; call it with `FAILED_NO_SCANNER` from `start()` when `bluetoothLeScanner` is null and with the platform code from `onScanFailed`; keep the existing log lines. Verify by inspection that every `Listener` implementer (`MainActivity`) is updated and compiles.
-- [ ] 2.3 Record the start time and log `Scan: first camera after N ms` on the first camera hit and the elapsed time on the stop line; no device name or address is added to any log line. Verify by inspection of the log call sites.
+- [x] 2.1 Add `SCAN_WINDOW_MS = 4000` and `FAILED_NO_SCANNER = -1` to a companion object; keep the scan mode, the null filter and the class comment about not logging other devices unchanged. Verify by inspection that `SCAN_MODE_LOW_LATENCY` and `startScan(null, settings, cb)` are untouched.
+- [x] 2.2 Add `onFailed(code: Int)` to `OsmoScanner.Listener`; call it with `FAILED_NO_SCANNER` from `start()` when `bluetoothLeScanner` is null and with the platform code from `onScanFailed`; keep the existing log lines. Verify by inspection that every `Listener` implementer (`MainActivity`) is updated and compiles.
+- [x] 2.3 Record the start time and log `Scan: first camera after N ms` on the first camera hit and the elapsed time on the stop line; no device name or address is added to any log line. Verify by inspection of the log call sites.
 
 ## 3. Scan lifecycle and preflight (ui/MainActivity.kt)
 
 - [ ] 3.1 Replace the `postDelayed(..., 4000)` lambda in `startCameraScan` with a stored `Runnable` using `OsmoScanner.SCAN_WINDOW_MS` and a single `finishScan(scanner, failureCode)` as in design.md Decision 4; keep the `scanner !== s` guard, the `connecting` guard and the `autoPick` block byte-for-byte equivalent in behavior; remove the callback in `onDestroy`. Verify by inspection and that `lintDebug` passes.
-- [ ] 3.2 Implement `onFailed` in `MainActivity`: post to the main thread and call `finishScan` immediately, so a failed or scanner-less start does not wait for the timer. Verify by inspection that no code path starts a second timer for the same scan.
-- [ ] 3.3 Gather the Android facts (permissions granted, permanent denial via `shouldShowRequestPermissionRationale`, adapter enabled, `SDK_INT < 31` and `LocationManagerCompat.isLocationEnabled`) and route them through `ScanDiagnosis.preflight` in `startCameraScan`; do not start a scan when a block is returned. Verify by inspection that the permission request, the Bluetooth prompt and the pending-scan resume still work as before.
-- [ ] 3.4 Set the blocked status in `onRequestPermissionsResult` (denied once vs permanent; an empty result array counts as denied once), in the Cancel button of `promptEnableBluetooth`, and in the refused-enable branch of `enableBtLauncher`. Verify by inspection that the existing log lines remain.
+- [x] 3.2 Implement `onFailed` in `MainActivity`: post to the main thread and call `finishScan` immediately, so a failed or scanner-less start does not wait for the timer. Verify by inspection that no code path starts a second timer for the same scan.
+- [x] 3.3 Gather the Android facts (permissions granted, permanent denial via `shouldShowRequestPermissionRationale`, adapter enabled, `SDK_INT < 31` and `LocationManagerCompat.isLocationEnabled`) and route them through `ScanDiagnosis.preflight` in `startCameraScan`; do not start a scan when a block is returned. Verify by inspection that the permission request, the Bluetooth prompt and the pending-scan resume still work as before.
+- [x] 3.4 Set the blocked status in `onRequestPermissionsResult` (denied once vs permanent; an empty result array counts as denied once), in the Cancel button of `promptEnableBluetooth`, and in the refused-enable branch of `enableBtLauncher`. Verify by inspection that the existing log lines remain.
 - [ ] 3.5 Wire the status actions: `ALLOW`, `ENABLE_BLUETOOTH`, `SCAN_AGAIN` re-enter `startCameraScan(select = true)`; `APP_SETTINGS` and `LOCATION_SETTINGS` open the system pages and set `settingsScan`; `onResume` consumes `settingsScan` and starts the scan only if preflight now passes. Verify by inspection that `pendingScan` is not reused and its two "busy" call sites are unchanged.
 - [ ] 3.6 Compute and render the status: `Scanning(discovered.size)` on start and from `rebuildCameraList` while scanning; `ScanDiagnosis.finish` at the end of `finishScan` using saved/in-range/new counts from the same rows `rebuildCameraList` builds; stop writing `selectorHint`. Verify by inspection that `selectorHint` has no remaining writers and the `cameras_in_range` format arguments are unchanged.
 
@@ -29,7 +29,7 @@ Order: land after `split-main-activity` (see design.md, Dependencies). Verificat
 
 ## 5. Strings and localization
 
-- [ ] 5.1 Add the strings listed in design.md Decision 7 to `values/strings.xml` as a new block, without `tools:ignore="MissingTranslation"`; remove `no_cameras_hint` everywhere (including `values-ru/additional_ui.xml`). Verify `grep` finds no remaining `no_cameras_hint` reference in `app/src`.
+- [x] 5.1 Add the strings listed in design.md Decision 7 to `values/strings.xml` as a new block, without `tools:ignore="MissingTranslation"`; remove `no_cameras_hint` everywhere (including `values-ru/additional_ui.xml`). Verify `grep` finds no remaining `no_cameras_hint` reference in `app/src`.
 - [ ] 5.2 Add translations of every new string to `values-de`, `values-es`, `values-uk`, `values-zh-rCN` (in `strings.xml`) and `values-ru` (in the file where the Russian scan strings live), keeping format specifiers (`%1$d`) identical. Verify `:app:lintDebug` reports no `MissingTranslation`, `StringFormatMatches` or `StringFormatInvalid` issue for them.
 
 ## 6. Final integration check

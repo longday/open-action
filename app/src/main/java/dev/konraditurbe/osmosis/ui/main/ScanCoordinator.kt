@@ -7,7 +7,15 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.widget.TextView
+import android.content.Intent
+import android.location.LocationManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.core.location.LocationManagerCompat
+import dev.konraditurbe.osmosis.core.ScanAction
+import dev.konraditurbe.osmosis.core.ScanBlock
+import dev.konraditurbe.osmosis.core.ScanDiagnosis
+import dev.konraditurbe.osmosis.core.ScanStatus
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
@@ -17,18 +25,19 @@ import dev.konraditurbe.osmosis.ble.Brand
 import dev.konraditurbe.osmosis.ble.CameraModel
 import dev.konraditurbe.osmosis.ble.OsmoScanner
 import dev.konraditurbe.osmosis.ui.CamRow
-import dev.konraditurbe.osmosis.ui.CameraShortcuts
 
 internal data class ScannedCamera(val device: BluetoothDevice, val name: String?, val brand: Brand, val rssi: Int, val modelId: Int?, val model: CameraModel)
 
 internal interface ScanResults {
     val isScanning: Boolean
+    val status: ScanStatus?
+    fun recover(action: ScanAction)
     fun lookup(mac: String): ScannedCamera?
     fun all(): List<ScannedCamera>
     fun modelIdFor(mac: String): Int?
 }
 
-internal class ScanCoordinator(private val host: MainHost) : OsmoScanner.Listener, ScanResults {
+internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     private var btAdapter: BluetoothAdapter? = null
     private var scanner: OsmoScanner? = null
     // The scan the user asked for, held while we send them to enable Bluetooth; resumed when they return.
@@ -36,8 +45,13 @@ internal class ScanCoordinator(private val host: MainHost) : OsmoScanner.Listene
     private val enableBtLauncher = host.activity.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        if (btAdapter?.isEnabled == true) pendingScan?.let { (sel, pk) -> pendingScan = null; start(sel, pk) }
-        else logLine("Bluetooth still off — tap Rescan once it's on.")
+        val request = pendingScan
+        pendingScan = null
+        if (btAdapter?.isEnabled == true) request?.let { (sel, pk) -> start(sel, pk) }
+        else {
+            logLine("Bluetooth still off — tap Rescan once it's on.")
+            blocked(ScanBlock.BLUETOOTH_OFF)
+        }
     }
     private val discovered = LinkedHashMap<String, ScannedCamera>()
     private var autoPick: String? = null
@@ -54,67 +68,132 @@ internal class ScanCoordinator(private val host: MainHost) : OsmoScanner.Listene
     )
 
     val hasPendingScan get() = pendingScan != null
-    override val isScanning get() = scanner?.isScanning() == true
+    override val isScanning get() = scanner != null
     override fun lookup(mac: String) = discovered[mac]
     override fun all() = discovered.values.toList()
     override fun modelIdFor(mac: String) = discovered[mac]?.modelId
 
-    private lateinit var selectorHint: TextView
     private lateinit var connecting: () -> Boolean
     private lateinit var events: Events
 
     fun bind(
-        selectorHint: TextView,
         connecting: () -> Boolean,
         events: Events,
     ) {
-        this.selectorHint = selectorHint
         this.connecting = connecting
         this.events = events
         btAdapter = (host.activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
     }
 
     fun armShortcut(mac: String) { autoPickMac = mac }
-    fun onDestroy() { scanner?.stop() }
+    private var scanEnd: Runnable? = null
+    private var settingsScan = false
+    private var lastFailure: Int? = null
+    override var status: ScanStatus? = null
+        private set
 
-    fun renderHint(savedRows: List<CamRow>, newRows: List<CamRow>) {
-        if (!isScanning) {
-            selectorHint.text = if (savedRows.isEmpty() && newRows.isEmpty()) host.activity.getString(R.string.no_cameras_hint)
-            else host.activity.getString(R.string.cameras_in_range, savedRows.count { it.inRange }, savedRows.size, newRows.size)
+    private fun stopScan() {
+        scanEnd?.let(host.main::removeCallbacks)
+        scanEnd = null
+        scanner?.stop()
+        scanner = null
+    }
+
+    fun onDestroy() = stopScan()
+
+    private fun blocked(reason: ScanBlock) {
+        status = ScanStatus.Blocked(reason)
+        events.onScanStateChanged()
+    }
+
+    fun updateStatus(savedRows: List<CamRow>, newRows: List<CamRow>) {
+        if (isScanning) status = ScanStatus.Scanning(discovered.size)
+        else if (status is ScanStatus.Scanning || status is ScanStatus.Result || status is ScanStatus.Empty) {
+            status = ScanDiagnosis.finish(discovered.size, savedRows.count { it.inRange }, savedRows.size, newRows.size, lastFailure)
         }
     }
 
-    /** Scan ~4s for DJI/Xtra cameras (bonds aren't reliable for these), then feed the selector list. */
-    fun start(select: Boolean, pick: String? = null) {
-        val adapter = btAdapter ?: run { logLine("No Bluetooth adapter."); host.toast(host.activity.getString(R.string.no_bluetooth)); return }
+    override fun recover(action: ScanAction) {
+        when (action) {
+            ScanAction.APP_SETTINGS, ScanAction.LOCATION_SETTINGS -> {
+                val intent = if (action == ScanAction.APP_SETTINGS) {
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${host.activity.packageName}"))
+                } else Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                settingsScan = true
+                host.activity.startActivity(intent)
+            }
+            else -> start(select = true)
+        }
+    }
+
+    fun onResume() {
+        if (!settingsScan) return
+        settingsScan = false
+        start(select = true, returning = true)
+    }
+
+    fun start(select: Boolean, pick: String? = null, returning: Boolean = false) {
+        stopScan()
+        val adapter = btAdapter ?: run {
+            logLine("No Bluetooth adapter.")
+            blocked(ScanBlock.NO_SCANNER)
+            return
+        }
         val missing = requiredPerms().filter {
             ContextCompat.checkSelfPermission(host.activity, it) != PackageManager.PERMISSION_GRANTED
         }
-        if (missing.isNotEmpty()) {
-            ActivityCompat.requestPermissions(host.activity, missing.toTypedArray(), MainRequestCodes.REQ_PERMS)
+        val locationRequired = Build.VERSION.SDK_INT < 31
+        val block = ScanDiagnosis.preflight(
+            granted = missing.isEmpty(),
+            permanentlyDenied = returning && missing.any { !ActivityCompat.shouldShowRequestPermissionRationale(host.activity, it) },
+            bluetoothEnabled = missing.isEmpty() && adapter.isEnabled,
+            locationRequired = locationRequired,
+            locationEnabled = !locationRequired || LocationManagerCompat.isLocationEnabled(host.activity.getSystemService(LocationManager::class.java)),
+        )
+        if (block != null) {
+            if (returning) blocked(block)
+            else when (block) {
+                ScanBlock.PERMISSION -> ActivityCompat.requestPermissions(host.activity, missing.toTypedArray(), MainRequestCodes.REQ_PERMS)
+                ScanBlock.BLUETOOTH_OFF -> promptEnableBluetooth(select, pick)
+                else -> blocked(block)
+            }
             return
         }
-        if (!adapter.isEnabled) { promptEnableBluetooth(select, pick); return }
-        scanner?.stop()
         autoPick = pick
         discovered.clear()
-        events.onScanStarting()
-        selectorHint.text = host.activity.getString(R.string.scanning)
-        events.onCamerasChanged()
-        val s = OsmoScanner(adapter, this); scanner = s; s.start()
-        events.onScanStateChanged()
-        host.main.postDelayed({
-            s.stop()
-            if (scanner !== s) return@postDelayed
-            if (connecting()) return@postDelayed // auto-pick already connected
-            events.onCamerasChanged()
-            // Test-hook auto-pick (`--es pick <name|brand>`) connects without a tap.
-            autoPick?.let { pk ->
-                discovered.values.firstOrNull {
-                    (it.name ?: "").contains(pk, true) || it.brand.name.equals(pk, true)
-                }?.let { events.onAutoPick(it.device) }
+        lastFailure = null
+        lateinit var current: OsmoScanner
+        current = OsmoScanner(adapter, object : OsmoScanner.Listener {
+            override fun onLog(s: String) = logLine(s)
+            override fun onFailed(code: Int) {
+                host.main.post { finishScan(current, code) }
             }
-        }, SCAN_WINDOW_MS)
+            override fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?) {
+                if (scanner === current) recordHit(device, rssi, name, modelId)
+            }
+        })
+        scanner = current
+        status = ScanStatus.Scanning(0)
+        events.onScanStarting()
+        events.onCamerasChanged()
+        scanEnd = Runnable { finishScan(current, null) }.also { host.main.postDelayed(it, OsmoScanner.SCAN_WINDOW_MS) }
+        current.start()
+    }
+
+    private fun finishScan(current: OsmoScanner, failureCode: Int?) {
+        if (current !== scanner) return
+        stopScan()
+        lastFailure = failureCode
+        if (connecting()) {
+            status = null
+            return
+        }
+        events.onCamerasChanged()
+        autoPick?.let { pk ->
+            discovered.values.firstOrNull {
+                (it.name ?: "").contains(pk, true) || it.brand.name.equals(pk, true)
+            }?.let { events.onAutoPick(it.device) }
+        }
     }
 
     /** Bluetooth is off — scanning would silently find nothing, so ask the user to turn it on and resume
@@ -125,13 +204,15 @@ internal class ScanCoordinator(private val host: MainHost) : OsmoScanner.Listene
         AlertDialog.Builder(host.activity)
             .setTitle(R.string.bluetooth_off_title)
             .setMessage(R.string.bluetooth_off_message)
-            .setNegativeButton(R.string.cancel, null)
+            .setNegativeButton(R.string.cancel) { _, _ -> blocked(ScanBlock.BLUETOOTH_OFF) }
+            .setOnCancelListener { blocked(ScanBlock.BLUETOOTH_OFF) }
             .setPositiveButton(R.string.turn_on) { _, _ ->
                 pendingScan = select to pick
                 runCatching { enableBtLauncher.launch(android.content.Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
                     .onFailure {
                         logLine("BT enable request failed (${it.javaClass.simpleName}) — opening settings.")
-                        runCatching { host.activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                        runCatching { enableBtLauncher.launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                            .onFailure { pendingScan = null; blocked(ScanBlock.BLUETOOTH_OFF) }
                     }
             }
             .show()
@@ -144,15 +225,20 @@ internal class ScanCoordinator(private val host: MainHost) : OsmoScanner.Listene
             listOf(Manifest.permission.ACCESS_FINE_LOCATION)
         }
 
-    fun onPermissionResult(grantResults: IntArray) {
+    fun onPermissionResult(permissions: Array<out String>, grantResults: IntArray) {
         if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
             start(select = true)
         } else {
             logLine("Permissions denied — cannot scan.")
+            val permanent = grantResults.indices.any {
+                grantResults[it] != PackageManager.PERMISSION_GRANTED &&
+                    !ActivityCompat.shouldShowRequestPermissionRationale(host.activity, permissions[it])
+            }
+            blocked(if (permanent) ScanBlock.PERMISSION_PERMANENT else ScanBlock.PERMISSION)
         }
     }
 
-    override fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?) {
+    private fun recordHit(device: BluetoothDevice, rssi: Int, name: String?, modelId: Int?) {
         val addr = device.address
         // Brand matters, not just the model id: the Xtra rebrand shares model 0x0015 with the DJI
         // Osmo Action 5 Pro but uses a different datalink port. Its OUI gives it away.
@@ -172,9 +258,4 @@ internal class ScanCoordinator(private val host: MainHost) : OsmoScanner.Listene
         }
     }
 
-    override fun onLog(s: String) = logLine(s)
-
-    private companion object {
-        const val SCAN_WINDOW_MS = 4000L
-    }
 }

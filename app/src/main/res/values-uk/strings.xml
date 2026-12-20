@@ -17,7 +17,6 @@
     <string name="save_logs">Зберігати журнали</string>
     <string name="rescan">Сканувати знову</string>
     <string name="scanning">Сканування…</string>
-    <string name="no_cameras_hint">Камер поки немає — увімкніть одну й торкніться «Сканувати знову».</string>
     <string name="cameras_in_range">%1$d/%2$d збережених у зоні дії · %3$d нових</string>
     <string name="new_tag">НОВА</string>
     <string name="no_bluetooth">На цьому пристрої немає Bluetooth.</string>

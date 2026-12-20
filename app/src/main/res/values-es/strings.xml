@@ -17,7 +17,6 @@
     <string name="save_logs">Guardar logs</string>
     <string name="rescan">Volver a escanear</string>
     <string name="scanning">Escaneando…</string>
-    <string name="no_cameras_hint">Aún no hay cámaras: enciende una y vuelve a escanear.</string>
     <string name="cameras_in_range">%1$d/%2$d guardadas en rango · %3$d nuevas</string>
     <string name="new_tag">NUEVA</string>
     <string name="no_bluetooth">Este dispositivo no tiene Bluetooth.</string>
