@@ -46,7 +46,7 @@ class HttpClient(
     fun head(path: String): Long {
         val c = open(path, "HEAD")
         return try {
-            if (c.responseCode in 200..299) c.getHeaderField("Content-Length")?.toLongOrNull() ?: -1
+            if (c.responseCode == 200) c.getHeaderField("Content-Length")?.toLongOrNull() ?: -1
             else -1
         } catch (_: Exception) {
             -1
@@ -116,6 +116,10 @@ class HttpClient(
         val sinkFailed: Boolean = false,
     )
 
+    private companion object {
+        val contentRange = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)", RegexOption.IGNORE_CASE)
+    }
+
     private class SinkWriteException(cause: IOException) : IOException(cause)
 
     private class DownloadSink(out: OutputStream) : FilterOutputStream(out) {
@@ -137,6 +141,10 @@ class HttpClient(
         return try {
             val code = c.responseCode
             if (code == -1) throw IOException("Invalid HTTP response")
+            // EOF may have arrived before the previous length check could reach the camera.
+            if (code == 416 && rangeStart > 0 && head(path) == rangeStart) {
+                return FetchResult(Fetch.DONE)
+            }
             if (code !in 200..299) {
                 return FetchResult(Fetch.FAILED, httpStatus = code)
             }
@@ -146,21 +154,45 @@ class HttpClient(
             if (rangeStart > 0 && code != 206) {
                 return FetchResult(Fetch.RANGE_IGNORED)
             }
+            val start = rangeStart.coerceAtLeast(0)
+            val length = c.contentLengthLong
+            val chunked = c.getHeaderField("Transfer-Encoding").equals("chunked", ignoreCase = true)
+            var expected = length
+            var last = Long.MAX_VALUE
+            if (code == 206) {
+                val range = contentRange.matchEntire(c.getHeaderField("Content-Range").orEmpty())
+                    ?: throw IOException("Missing or invalid Content-Range")
+                val (first, end, size) = range.destructured
+                expected = size.toLong()
+                val finalByte = end.toLong()
+                if (start > 0 && first.toLong() == 0L && finalByte == expected - 1) {
+                    return FetchResult(Fetch.RANGE_IGNORED)
+                }
+                if (first.toLong() != start || finalByte < start || finalByte >= expected) {
+                    throw IOException("Unexpected response range")
+                }
+                last = finalByte + 1
+                if (length >= 0 && length != last - start) throw IOException("Conflicting response lengths")
+            } else if (code != 200) throw IOException("Unexpected download status $code")
             val sink = DownloadSink(out)
             val buf = ByteArray(65536)
-            val start = rangeStart.coerceAtLeast(0)
             var total = start
             c.inputStream.use { ins ->
                 while (true) {
                     val n = ins.read(buf)
                     if (n < 0) break
+                    if (n > last - total) throw IOException("Response exceeds requested range")
                     sink.write(buf, 0, n)
                     total += n
                     onProgress(total)
                 }
             }
-            // Some URLConnection implementations signal a short fixed-length body with plain EOF.
-            if (total - start < c.contentLengthLong) throw EOFException("unexpected end of stream")
+            // A close-delimited response alone cannot distinguish EOF from a dropped connection.
+            if (expected < 0 && !chunked) {
+                expected = head(path)
+                if (expected < 0) throw IOException("Cannot verify download length")
+            }
+            if (expected >= 0 && total != expected) throw EOFException("Incomplete download")
             sink.flush()
             FetchResult(Fetch.DONE)
         } catch (e: Exception) {
