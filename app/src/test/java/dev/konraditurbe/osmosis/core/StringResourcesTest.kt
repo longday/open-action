@@ -11,11 +11,17 @@ class StringResourcesTest {
     private val res = File("src/main/res")
     private val parser = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
     private val localeFolder = Regex("values-[a-z]{2}(-r[A-Z]{2})?")
-    private val placeholder = Regex("""%\d+\$[-#+ 0,(]*\d*(?:\.\d+)?[tT]?[a-zA-Z]""")
+    private val placeholder = Regex("""%%|%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[tT]?[a-zA-Z]""")
 
     private fun NodeList.elements() = (0 until length).asSequence().mapNotNull { item(it) as? Element }
 
-    private fun Element.placeholders() = placeholder.findAll(textContent).map { it.value }.sorted().toList()
+    private fun Element.placeholders(): List<String> {
+        var position = 0
+        return placeholder.findAll(textContent).map { match ->
+            val format = match.value
+            if ('$' in format || format == "%%") format else "${++position}:$format"
+        }.sorted().toList()
+    }
 
     @Test fun translationsCoverSupportedLocales() {
         val errors = mutableListOf<String>()
