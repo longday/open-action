@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hint_rtmp_link">Камера передає відео на ваш RTMP-сервер через указану нижче мережу Wi-Fi. Трансляція займає Bluetooth-з’єднання камери. Поки ви її не зупините, перегляд файлів і синхронізація GPS недоступні.</string>
+    <string name="hint_gps_cadence">Частота задає верхню межу для надсилання координат на камеру. Фактична частота залежить від того, як часто телефон визначає місцеперебування. Зміна набуде чинності під час наступного запуску синхронізації GPS.</string>
+    <string name="hint_gps_models">Синхронізація GPS працює на таких моделях: %1$s. Версії Xtra не підтримуються.</string>
+    <string name="hint_tile_stream">Трансляція на RTMP-сервер. Bluetooth-з’єднання камери зайняте, доки ви не зупините трансляцію.</string>
+    <string name="hint_tile_gps">Передавання координат телефона на камеру. Bluetooth-з’єднання зайняте, доки ви не зупините синхронізацію.</string>
+    <string name="hint_unavailable_livestream">На %1$s недоступна трансляція через RTMP.</string>
+    <string name="hint_unavailable_gps">На %1$s недоступна синхронізація GPS.</string>
+    <string name="hint_unavailable_both">На %1$s недоступні трансляція через RTMP і синхронізація GPS.</string>
+    <string name="hint_trim_keyframe">Обрізання не дає точності до кадру. Фрагмент починається з ключового кадру, який може бути раніше за позначку [.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hint_rtmp_link">Streams over the Wi-Fi network below to your RTMP server. While live, the camera\'s Bluetooth link stays busy, so media browsing and GPS sync are unavailable until you stop the stream.</string>
+    <string name="hint_gps_cadence">The rate is an upper target for location updates sent to the camera. The real rate depends on how often your phone gets a new fix. A change applies the next time GPS sync starts.</string>
+    <string name="hint_gps_models">GPS sync works on %1$s. Xtra versions aren\'t supported.</string>
+    <string name="hint_tile_stream">Livestream to an RTMP server. Holds the camera\'s Bluetooth link until you stop.</string>
+    <string name="hint_tile_gps">Send this phone\'s location to the camera. Holds the Bluetooth link until you stop.</string>
+    <string name="hint_unavailable_livestream">RTMP livestream isn\'t available on %1$s.</string>
+    <string name="hint_unavailable_gps">GPS sync isn\'t available on %1$s.</string>
+    <string name="hint_unavailable_both">RTMP livestream and GPS sync aren\'t available on %1$s.</string>
+    <string name="hint_trim_keyframe">Trims aren\'t frame-exact. The clip starts on a keyframe and may begin before your [ mark.</string>
+</resources>

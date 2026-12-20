@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hint_rtmp_link">La cámara transmite a tu servidor RTMP por la red Wi-Fi indicada abajo. La transmisión ocupa la conexión Bluetooth de la cámara. Hasta que la detengas, no podrás explorar los archivos ni sincronizar el GPS.</string>
+    <string name="hint_gps_cadence">La frecuencia indica el máximo previsto de actualizaciones de ubicación que se envían a la cámara. La frecuencia real depende de cada cuánto el teléfono obtiene una nueva ubicación. El cambio se aplica la próxima vez que inicies la sincronización GPS.</string>
+    <string name="hint_gps_models">La sincronización GPS funciona en %1$s. Las versiones Xtra no son compatibles.</string>
+    <string name="hint_tile_stream">Transmite en directo a un servidor RTMP. La conexión Bluetooth de la cámara queda ocupada hasta que detengas la transmisión.</string>
+    <string name="hint_tile_gps">Envía la ubicación del teléfono a la cámara. La conexión Bluetooth queda ocupada hasta que detengas la sincronización.</string>
+    <string name="hint_unavailable_livestream">La transmisión en directo por RTMP no está disponible en %1$s.</string>
+    <string name="hint_unavailable_gps">La sincronización GPS no está disponible en %1$s.</string>
+    <string name="hint_unavailable_both">La transmisión en directo por RTMP y la sincronización GPS no están disponibles en %1$s.</string>
+    <string name="hint_trim_keyframe">El recorte no es exacto al fotograma. El vídeo empieza en un fotograma clave y puede comenzar antes de la marca [ de inicio.</string>
+</resources>

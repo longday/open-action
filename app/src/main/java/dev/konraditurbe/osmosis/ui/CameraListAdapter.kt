@@ -6,12 +6,15 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.CameraModel
+import dev.konraditurbe.osmosis.ble.CapabilityHints
+import dev.konraditurbe.osmosis.ble.Limit
 
 /**
  * One row in the camera selector: a saved or freshly-scanned camera. [inRange] drives the 📶/🚫
@@ -121,6 +124,21 @@ class CameraListAdapter(private val actions: Actions) : RecyclerView.Adapter<Cam
             val r = h.row ?: return@setOnClickListener
             // With another row open, a tap elsewhere only closes it, like tapping outside a menu.
             if (openMac != null) closeOpen() else actions.onTap(r)
+        }
+        val ctx = h.itemView.context
+        h.stream.tooltipText = ctx.getString(R.string.hint_tile_stream)
+        h.gps.tooltipText = ctx.getString(R.string.hint_tile_gps)
+        h.card.setOnLongClickListener {
+            val model = h.row?.model ?: return@setOnLongClickListener false
+            val limits = CapabilityHints.unavailable(model)
+            val message = when {
+                limits.isEmpty() -> return@setOnLongClickListener false
+                limits.size == 2 -> R.string.hint_unavailable_both
+                Limit.LIVESTREAM in limits -> R.string.hint_unavailable_livestream
+                else -> R.string.hint_unavailable_gps
+            }
+            Toast.makeText(ctx, ctx.getString(message, model.name), Toast.LENGTH_SHORT).show()
+            true
         }
         h.stream.setOnClickListener {
             val r = h.row ?: return@setOnClickListener
