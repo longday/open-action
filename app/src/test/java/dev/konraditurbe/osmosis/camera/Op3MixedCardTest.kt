@@ -20,7 +20,7 @@ import org.junit.Test
 class Op3MixedCardTest {
 
     /**
-     * The FULL decode, not [CameraSession.decodeCompositeForTest] — the collision guard runs after the
+     * The FULL decode, not [ManifestDecoder.decodeComposite] — the collision guard runs after the
      * struct decode, and it is half of what this fixture is for. Note the log's own `11 deletable` is
      * the count *before* that guard.
      *
@@ -28,8 +28,7 @@ class Op3MixedCardTest {
      * purpose: the decoder anchors on the record marker rather than counting from byte 0, so a
      * real-world dump beginning in the middle of a filename is a free test of that.
      */
-    private fun decode() = CameraSession(log = {}, port = 9004, tcpPoke = true)
-        .decodeManifestForTest(
+    private fun decode() = ManifestDecoder({}).decode(
             javaClass.classLoader!!.getResourceAsStream("manifests/op3_29.bin")!!.readBytes()
         )
 

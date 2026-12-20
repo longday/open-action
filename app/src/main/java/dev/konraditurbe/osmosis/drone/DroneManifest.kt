@@ -201,7 +201,7 @@ object DroneManifest {
     /**
      * Favourite / unfavourite one file — DUML **`0x02/0xbf`**, addressed by packed **`file_index`**.
      *
-     * Byte-identical to the camera's favourite payload ([CameraSession.favoritePayload]) with the index
+     * Byte-identical to the camera's favourite payload ([dev.konraditurbe.osmosis.camera.MediaCommands.favoritePayload]) with the index
      * in the handle slot: `01 01 [index:u32-LE][counter:u32-LE] 00 [on] 00 00 00`. Verified byte-exact
      * against a Mavic 3 capture (files 603 and 604 favourited in DJI Fly, 2026-08-22).
      */
@@ -214,7 +214,7 @@ object DroneManifest {
     /**
      * Delete files by packed **`file_index`** — DUML **`0x00/0x28`**, batch-capable.
      *
-     * The camera's delete payload ([CameraSession.deletePayload]) **minus the trailing `01 01 00 00`**
+     * The camera's delete payload ([dev.konraditurbe.osmosis.camera.MediaCommands.deletePayload]) **minus the trailing `01 01 00 00`**
      * storage selector, which the aircraft does not send: `[count:u8][index:u32-LE × count]
      * [counter:u32-LE] 00 [count:u32-LE]`. Verified byte-exact against a Mavic 3 capture that deleted
      * three files (600, 601, 602) in one command. **Irreversible.**

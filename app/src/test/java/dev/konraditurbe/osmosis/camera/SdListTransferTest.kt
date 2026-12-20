@@ -1,8 +1,8 @@
 package dev.konraditurbe.osmosis.camera
 
-import dev.konraditurbe.osmosis.camera.CameraSession.Answer
-import dev.konraditurbe.osmosis.camera.CameraSession.ListTransfer
-import dev.konraditurbe.osmosis.camera.CameraSession.ListTransfer.Action
+import dev.konraditurbe.osmosis.camera.Answer
+import dev.konraditurbe.osmosis.camera.ListTransfer
+import dev.konraditurbe.osmosis.camera.ListTransfer.Action
 import dev.konraditurbe.osmosis.drone.DroneManifest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -17,8 +17,6 @@ import org.junit.Test
  * chance. These tests pin how an answer is read off the wire and what the transfer does about it.
  */
 class SdListTransferTest {
-
-    private val s = CameraSession(log = {}, port = 9004, tcpPoke = true)
 
     private fun raw(fixture: String): ByteArray =
         javaClass.classLoader!!.getResourceAsStream("manifests/$fixture")!!.readBytes()
@@ -51,9 +49,9 @@ class SdListTransferTest {
     fun `the raw captures read as an empty card and a finished internal list`() {
         for (fixture in listOf("nano_45.bin", "xtra_13.bin")) {
             val blob = raw(fixture)
-            assertEquals("$fixture SD", Answer.EMPTY, s.answerState(blob, 1))
-            assertEquals("$fixture internal", Answer.DONE, s.answerState(blob, 2))
-            assertEquals("$fixture, a counter never asked", Answer.SILENT, s.answerState(blob, 3))
+            assertEquals("$fixture SD", Answer.EMPTY, ListWire.answerState(blob, 1))
+            assertEquals("$fixture internal", Answer.DONE, ListWire.answerState(blob, 2))
+            assertEquals("$fixture, a counter never asked", Answer.SILENT, ListWire.answerState(blob, 3))
         }
     }
 
@@ -61,18 +59,18 @@ class SdListTransferTest {
     @Test
     fun `state frames with no data are a camera that is waiting, not one that has finished`() {
         val blob = state(1) + state(1) + state(1) + data(2) + data(2, final = true) + state(2)
-        assertEquals(Answer.WAITING, s.answerState(blob, 1))
-        assertEquals(Answer.DONE, s.answerState(blob, 2))
+        assertEquals(Answer.WAITING, ListWire.answerState(blob, 1))
+        assertEquals(Answer.DONE, ListWire.answerState(blob, 2))
     }
 
     @Test
     fun `an answer is done at its final chunk, and a state frame never closes it`() {
-        assertEquals("mid-stream", Answer.STREAMING, s.answerState(data(1) + data(1), 1))
-        assertEquals("final chunk", Answer.DONE, s.answerState(data(1) + data(1, final = true), 1))
+        assertEquals("mid-stream", Answer.STREAMING, ListWire.answerState(data(1) + data(1), 1))
+        assertEquals("final chunk", Answer.DONE, ListWire.answerState(data(1) + data(1, final = true), 1))
         assertEquals("final chunk, then the state frames that follow it", Answer.DONE,
-            s.answerState(data(1) + data(1, final = true) + state(1) + state(1), 1))
+            ListWire.answerState(data(1) + data(1, final = true) + state(1) + state(1), 1))
         // The waiting camera that then starts sending is streaming, not done: its state frames came first.
-        assertEquals("state before data", Answer.STREAMING, s.answerState(state(1) + state(1) + data(1), 1))
+        assertEquals("state before data", Answer.STREAMING, ListWire.answerState(state(1) + state(1) + data(1), 1))
     }
 
     /**
@@ -82,28 +80,28 @@ class SdListTransferTest {
      */
     @Test
     fun `a state frame in the middle of a stream is not its end`() {
-        assertEquals(Answer.STREAMING, s.answerState(data(2) + data(2) + state(2), 2))
+        assertEquals(Answer.STREAMING, ListWire.answerState(data(2) + data(2) + state(2), 2))
         assertEquals("and the rest still counts", Answer.DONE,
-            s.answerState(data(2) + state(2) + data(2, final = true), 2))
+            ListWire.answerState(data(2) + state(2) + data(2, final = true), 2))
     }
 
     /** The internal query follows the SD one on the same blob, where an earlier transfer may still be talking. */
     @Test
     fun `the internal answer is judged from where its query went out`() {
         val before = data(1) + data(1, final = true) + state(2)      // a state frame left over under counter 2
-        assertEquals("nothing of the new answer yet", Answer.SILENT, s.answerState(before, 2, from = before.size))
-        assertEquals(Answer.WAITING, s.answerState(before + state(2), 2, from = before.size))
-        assertEquals(Answer.DONE, s.answerState(before + state(2) + data(2, final = true), 2, from = before.size))
+        assertEquals("nothing of the new answer yet", Answer.SILENT, ListWire.answerState(before, 2, from = before.size))
+        assertEquals(Answer.WAITING, ListWire.answerState(before + state(2), 2, from = before.size))
+        assertEquals(Answer.DONE, ListWire.answerState(before + state(2) + data(2, final = true), 2, from = before.size))
     }
 
     /** The SD retry appends to a blob that already holds the first, empty answer under the same counter. */
     @Test
     fun `a re-asked query is judged by its own frames`() {
         val first = frame(0x04, 1)                           // not mounted yet: start frame, no data
-        assertEquals(Answer.EMPTY, s.answerState(first, 1))
-        assertEquals("nothing yet for the retry", Answer.SILENT, s.answerState(first, 1, from = first.size))
+        assertEquals(Answer.EMPTY, ListWire.answerState(first, 1))
+        assertEquals("nothing yet for the retry", Answer.SILENT, ListWire.answerState(first, 1, from = first.size))
         val retried = first + data(1) + data(1, final = true)
-        assertEquals(Answer.DONE, s.answerState(retried, 1, from = first.size))
+        assertEquals(Answer.DONE, ListWire.answerState(retried, 1, from = first.size))
     }
 
     // ---- releasing the transfer --------------------------------------------------------------------
@@ -180,18 +178,18 @@ class SdListTransferTest {
     /** The release is the frame this file always sent; the proceed is the drone's, for counter 1. */
     @Test
     fun `the control frames are the transfer family's, for the SD counter`() {
-        assertEquals("4a040e1001000000000001000000", s.SD_RELEASE.joinToString("") { "%02x".format(it) })
-        assertArrayEquals(DroneManifest.listAck(1), s.SD_RELEASE)
-        assertArrayEquals(DroneManifest.transferGo(1), s.SD_PROCEED)
+        assertEquals("4a040e1001000000000001000000", ListWire.SD_RELEASE.joinToString("") { "%02x".format(it) })
+        assertArrayEquals(DroneManifest.listAck(1), ListWire.SD_RELEASE)
+        assertArrayEquals(DroneManifest.transferGo(1), ListWire.SD_PROCEED)
     }
 
     /** The internal store's transfer is released and proceeded with its own counter, 2. */
     @Test
     fun `each store's control frames carry its own counter`() {
-        assertArrayEquals(s.SD_RELEASE, s.listRelease(1))
-        assertArrayEquals(DroneManifest.listAck(2), s.listRelease(2))
-        assertArrayEquals(DroneManifest.transferGo(2), s.listProceed(2))
+        assertArrayEquals(ListWire.SD_RELEASE, ListWire.listRelease(1))
+        assertArrayEquals(DroneManifest.listAck(2), ListWire.listRelease(2))
+        assertArrayEquals(DroneManifest.transferGo(2), ListWire.listProceed(2))
         assertEquals("the SD frame itself is left alone", "4a040e1001000000000001000000",
-            s.SD_RELEASE.joinToString("") { "%02x".format(it) })
+            ListWire.SD_RELEASE.joinToString("") { "%02x".format(it) })
     }
 }

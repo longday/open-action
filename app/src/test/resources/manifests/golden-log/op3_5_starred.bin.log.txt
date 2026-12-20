@@ -1,0 +1,18 @@
+datalink: handle fit (list 0): base=0x40000 step=0x10
+datalink: 2 record(s) took their handle from the fixed marker (fit agrees)
+datalink: decoded 5 CompositePack records (3 fps, 0 proxies, 1 starred, 5 deletable, 5 sized)
+datalink:   DJI_20260817125611_0006_D.JPG                handle=0x00040060
+datalink:   DJI_20260817125555_0005_D.MP4                handle=0x00040050
+datalink:   DJI_20260817125125_0003_D.MP4                handle=0x00040030
+datalink:   DJI_20260817125118_0002_D.JPG                handle=0x00040020
+datalink:   DJI_20260817125104_0001_D.MP4                handle=0x00040010
+datalink: SD slice empty — reply frames by request counter: none; SD control frames: none
+datalink: handle fit (list 0): base=0x40000 step=0x10
+datalink: 2 record(s) took their handle from the fixed marker (fit agrees)
+datalink: decoded 5 CompositePack records (3 fps, 0 proxies, 1 starred, 5 deletable, 5 sized)
+datalink:   DJI_20260817125611_0006_D.JPG                handle=0x00040060
+datalink:   DJI_20260817125555_0005_D.MP4                handle=0x00040050
+datalink:   DJI_20260817125125_0003_D.MP4                handle=0x00040030
+datalink:   DJI_20260817125118_0002_D.JPG                handle=0x00040020
+datalink:   DJI_20260817125104_0001_D.MP4                handle=0x00040010
+datalink: store split unavailable (no counter echo) — 5 files, storage resolved per file

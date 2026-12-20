@@ -1,6 +1,6 @@
 package dev.konraditurbe.osmosis.core
 
-import dev.konraditurbe.osmosis.camera.CameraSession
+import dev.konraditurbe.osmosis.camera.RecordReader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -78,9 +78,8 @@ class VideoFormatsTest {
      */
     @Test
     fun `every camera format code has a name`() {
-        val dl = CameraSession({}, 9004, true)
         for (code in 0..0xFF) {
-            val px = dl.resolutionForIndex(code) ?: continue
+            val px = RecordReader.resolutionForIndex(code) ?: continue
             assertTrue(
                 "format code $code (0x%02x) decodes to $px, which has no name in VideoFormats".format(code),
                 VideoFormats.isNamed(px),
@@ -96,9 +95,8 @@ class VideoFormatsTest {
      */
     @Test
     fun `no camera format falls back to its pixel size`() {
-        val dl = CameraSession({}, 9004, true)
         for (code in 0..0xFF) {
-            val px = dl.resolutionForIndex(code) ?: continue
+            val px = RecordReader.resolutionForIndex(code) ?: continue
             assertFalse(
                 "code $code fell through to its pixels — name $px in VideoFormats",
                 VideoFormats.label(px) == px.replace("x", "×"),

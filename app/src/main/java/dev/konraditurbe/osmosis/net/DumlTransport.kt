@@ -411,6 +411,10 @@ class DumlTransport(
             return null
         }
 
+        fun u32le(b: ByteArray, o: Int): Long =
+            (b[o].toLong() and 0xFF) or ((b[o + 1].toLong() and 0xFF) shl 8) or
+                ((b[o + 2].toLong() and 0xFF) shl 16) or ((b[o + 3].toLong() and 0xFF) shl 24)
+
         fun hex(s: String): ByteArray {
             val clean = s.filter { !it.isWhitespace() }
             return ByteArray(clean.length / 2) {

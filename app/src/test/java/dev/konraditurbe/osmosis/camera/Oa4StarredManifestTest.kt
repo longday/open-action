@@ -17,7 +17,7 @@ import org.junit.Test
  * Two things this page pins that no other fixture does:
  *
  *  - **Stars on stills.** Both favourites are JPGs; no clip is starred. The flag is read by signature
- *    ([CameraSession.starFlagBySignature]), and this is the first Action-family capture where the
+ *    ([RecordReader.starFlagBySignature]), and this is the first Action-family capture where the
  *    signature has to match a still's layout rather than a clip's.
  *  - **A clock that moved mid-card.** `_0011_` is stamped `22:45:57`, six hours past `_0012_` at
  *    `16:50:23` although it was shot first (lower sequence number). Six hours is UTC+8, DJI's factory
@@ -28,8 +28,7 @@ import org.junit.Test
  */
 class Oa4StarredManifestTest {
 
-    private fun decode() = CameraSession(log = {}, port = 9004, tcpPoke = true)
-        .decodeManifestForTest(
+    private fun decode() = ManifestDecoder({}).decode(
             javaClass.classLoader!!.getResourceAsStream("manifests/oa4_45.bin")!!.readBytes()
         )
 

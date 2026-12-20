@@ -59,7 +59,7 @@ data class CameraFile(
     // encode it in the filename ([timestamp]). 0 = unknown.
     val mtimeEpoch: Long = 0L,
     // True when [storage] came from the store-specific query that returned this record, rather than
-    // from a handle-bit guess confirmed by a HEAD. Set by CameraSession.collectStores; when it is set
+    // from a handle-bit guess confirmed by a HEAD. Set by ListingState.collectStores; when it is set
     // there is nothing left to resolve and no probe to run. Deliberately last in the parameter list —
     // several call sites still construct a CameraFile positionally, so inserting anywhere else
     // silently rebinds their arguments.
@@ -103,7 +103,7 @@ data class CameraFile(
      *
      * This is the value that *would* be the handle if the fixed position is right. It is promoted to
      * [handle] only when the independent `base + seq*step` fit over the manifest's own confirmed
-     * handles agrees with it exactly — see `CameraSession.withCmdHandles`. Two sources agreeing is the
+     * handles agrees with it exactly — see `ManifestDecoder.withCmdHandles`. Two sources agreeing is the
      * bar for an irreversible command; one source is not.
      *
      * Last in the parameter list, like the fields before it, because several call sites construct a
