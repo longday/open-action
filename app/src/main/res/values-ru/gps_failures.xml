@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_failed_foreground_denied">Для запуска синхронизации GPS нужно разрешение.</string>
+    <string name="gps_failed_foreground_not_allowed">Android сейчас не разрешает запустить синхронизацию GPS.</string>
+    <string name="gps_failed_connect">Не удалось подключиться к %1$s.</string>
+    <string name="gps_failed_link_lost">Потеряна связь с %1$s.</string>
+    <string name="gps_failed_location_unavailable">Для синхронизации GPS нет данных о местоположении.</string>
+</resources>

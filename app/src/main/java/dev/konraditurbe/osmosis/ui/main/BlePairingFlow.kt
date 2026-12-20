@@ -41,7 +41,7 @@ internal class BlePairingFlow(
             // Mimo keeps the paired link alive with 0x00/0x2b `01 01` roughly every 0.5-1 s (HCI
             // snoop), not by re-sending SetPairingPIN as we used to — re-pairing every tick is both
             // noisier and, on a sleeping camera, part of what got us dropped.
-            currentGatt()?.writeCommand(
+            currentGatt()?.writeKeepalive(
                 dev.konraditurbe.osmosis.duml.OsmoCommands.sessionPing(
                     dev.konraditurbe.osmosis.duml.OsmoCommands.SESSION_KEEPALIVE
                 )

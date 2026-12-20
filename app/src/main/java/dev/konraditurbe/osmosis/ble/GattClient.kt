@@ -10,6 +10,9 @@ import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
+import dev.konraditurbe.osmosis.core.BoundedFailureLog
+import dev.konraditurbe.osmosis.core.describeFailure
 import dev.konraditurbe.osmosis.duml.DjiMessage
 import java.util.ArrayDeque
 import java.util.UUID
@@ -35,9 +38,11 @@ class GattClient(
         fun onReady(gatt: GattClient)
         fun onNotification(sourceChar: UUID, raw: ByteArray, parsed: DjiMessage?)
         fun onDisconnected()
+        fun onFailed(reason: String) {}
     }
 
     private var gatt: BluetoothGatt? = null
+    private val keepaliveFailures = BoundedFailureLog(15_000)
     private val cccdQueue = ArrayDeque<BluetoothGattCharacteristic>()
 
     @Volatile
@@ -56,18 +61,45 @@ class GattClient(
     fun close() {
         try {
             gatt?.close()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            listener.onLog(describeFailure("GATT: close", e))
         }
         gatt = null
     }
 
-    /** Write a DUML command frame to fff5 (write-without-response). */
-    fun writeCommand(bytes: ByteArray): Boolean {
-        val g = gatt ?: return false
-        val ch = g.getService(BleConstants.SERVICE_FFF0)?.getCharacteristic(BleConstants.CHAR_FFF5)
-            ?: run { listener.onLog("GATT: fff5 missing, cannot write"); return false }
-        return writeChar(g, ch, bytes, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
+    internal fun writeKeepalive(bytes: ByteArray) = writeCommand(bytes, "GATT: keepalive", keepaliveFailures)
+
+    /** Each periodic sender owns a separate limit; user commands always report their own cause. */
+    internal fun writeCommand(
+        bytes: ByteArray, operation: String = "GATT: write", failures: BoundedFailureLog? = null,
+    ): Boolean {
+        val g = gatt
+        if (g == null) {
+            if (failures.shouldReport()) listener.onLog("$operation failed: GATT closed")
+            return false
+        }
+        return try {
+            val ch = g.getService(BleConstants.SERVICE_FFF0)?.getCharacteristic(BleConstants.CHAR_FFF5)
+            if (ch == null) {
+                if (failures.shouldReport()) listener.onLog("$operation failed: fff5 missing")
+                return false
+            }
+            val status = writeChar(g, ch, bytes, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
+            val sent = status == BluetoothGatt.GATT_SUCCESS
+            if (sent) failures?.succeeded()
+            else if (failures.shouldReport()) listener.onLog("$operation rejected${statusText(status)}")
+            sent
+        } catch (e: RuntimeException) {
+            if (failures.shouldReport()) listener.onLog(describeFailure(operation, e))
+            false
+        }
     }
+
+    private fun BoundedFailureLog?.shouldReport() = this == null || shouldLog(SystemClock.elapsedRealtime())
+
+    private fun statusText(status: Int?) = if (status == null) "" else " (status=$status)"
+
+    // Pre-33 reports only a Boolean. Preserve the platform status when available.
 
     @Suppress("DEPRECATION")
     private fun writeChar(
@@ -75,13 +107,13 @@ class GattClient(
         ch: BluetoothGattCharacteristic,
         value: ByteArray,
         writeType: Int,
-    ): Boolean {
+    ): Int? {
         return if (Build.VERSION.SDK_INT >= 33) {
-            g.writeCharacteristic(ch, value, writeType) == BluetoothStatusCodes.SUCCESS
+            g.writeCharacteristic(ch, value, writeType)
         } else {
             ch.writeType = writeType
             ch.value = value
-            g.writeCharacteristic(ch)
+            if (g.writeCharacteristic(ch)) BluetoothGatt.GATT_SUCCESS else null
         }
     }
 
@@ -90,7 +122,7 @@ class GattClient(
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
                     listener.onLog("GATT: connected (status=$status); requesting MTU 517")
-                    g.requestMtu(517)
+                    if (!g.requestMtu(517)) listener.onLog("GATT: request MTU rejected")
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     listener.onLog("GATT: disconnected (status=$status)")
@@ -102,23 +134,24 @@ class GattClient(
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
             negotiatedMtu = mtu
             listener.onLog("GATT: MTU=$mtu (status=$status); discovering services")
-            g.discoverServices()
+            if (!g.discoverServices()) listener.onLog("GATT: discover services rejected")
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             val svc = g.getService(BleConstants.SERVICE_FFF0)
-            if (svc == null) {
-                listener.onLog(
-                    "GATT: service fff0 NOT found. Present: " +
-                        g.services.joinToString { short(it.uuid) }
-                )
+            if (status != BluetoothGatt.GATT_SUCCESS || svc == null) {
+                val reason = "Camera services not found (status=$status)"
+                listener.onLog("GATT: $reason. Present: " + g.services.joinToString { short(it.uuid) })
+                listener.onFailed(reason)
                 return
             }
             listener.onLog("GATT: fff0 chars: " + svc.characteristics.joinToString { short(it.uuid) })
             cccdQueue.clear()
             for (u in listOf(BleConstants.CHAR_FFF4, BleConstants.CHAR_FFF5)) {
                 svc.getCharacteristic(u)?.let {
-                    g.setCharacteristicNotification(it, true)
+                    if (!g.setCharacteristicNotification(it, true)) {
+                        listener.onLog("GATT: enable notifications on ${short(it.uuid)} rejected")
+                    }
                     cccdQueue.add(it)
                 }
             }
@@ -139,10 +172,13 @@ class GattClient(
             }
             val value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
             if (Build.VERSION.SDK_INT >= 33) {
-                g.writeDescriptor(d, value)
+                val status = g.writeDescriptor(d, value)
+                if (status != BluetoothStatusCodes.SUCCESS) {
+                    listener.onLog("GATT: write CCCD for ${short(ch.uuid)} rejected (status=$status)")
+                }
             } else {
                 d.value = value
-                g.writeDescriptor(d)
+                if (!g.writeDescriptor(d)) listener.onLog("GATT: write CCCD for ${short(ch.uuid)} rejected")
             }
         }
 
@@ -162,8 +198,9 @@ class GattClient(
                 return
             }
             // Write-with-response so we can sequence pairing AFTER this completes (onCharacteristicWrite).
-            val ok = writeChar(g, ch, byteArrayOf(0x01, 0x00), BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
-            listener.onLog("GATT: writing [01 00] to fff4 (arm pairing) issued=$ok")
+            val status = writeChar(g, ch, byteArrayOf(0x01, 0x00), BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+            val ok = status == BluetoothGatt.GATT_SUCCESS
+            listener.onLog("GATT: writing [01 00] to fff4 (arm pairing) issued=$ok${statusText(status)}")
         }
 
         override fun onCharacteristicWrite(
@@ -197,6 +234,7 @@ class GattClient(
         val parsed = try {
             DjiMessage.fromBytes(value)
         } catch (_: Exception) {
+            // R-SDK notifications are not DUML; the listener still receives their raw bytes.
             null
         }
         listener.onNotification(sourceChar, value, parsed)

@@ -28,6 +28,9 @@ import dev.konraditurbe.osmosis.core.FileLog
 import dev.konraditurbe.osmosis.core.LaunchReconnect
 import dev.konraditurbe.osmosis.core.BatteryHistory
 import dev.konraditurbe.osmosis.core.BatterySeries
+import dev.konraditurbe.osmosis.core.describeFailure
+import dev.konraditurbe.osmosis.rsdk.GpsSyncState.Failure
+import dev.konraditurbe.osmosis.rsdk.GpsSyncState.FailureKind
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.cos
@@ -53,6 +56,7 @@ class GpsService : Service() {
         var retryTask: Runnable? = null
         var key: CameraLinks.Key? = null
         var phase = GpsSyncState.Phase.STARTING
+        var everConnected = false
     }
 
     private val peers = RemotePeers<Session>()
@@ -62,6 +66,7 @@ class GpsService : Service() {
     private val modeInfo get() = links.get(currentKey)?.text
     private var locationManager: LocationManager? = null
     private var gpsCadence = GpsCadence.ONE
+    private var locationDenied = false
     private var lastHealthUpdate = 0L
     private var lastHealthLog = 0L
 
@@ -167,7 +172,7 @@ class GpsService : Service() {
         }
         val auto = intent?.action == ACTION_LAUNCH
         if (auto && started) return START_NOT_STICKY
-        if (intent == null || !bluetoothReady(this)) {
+        if (intent == null) {
             if (!started) stopSelf()
             return START_NOT_STICKY
         }
@@ -185,18 +190,26 @@ class GpsService : Service() {
             if (!started) stopSelf()
             return START_NOT_STICKY
         }
+        if (!bluetoothReady(this)) {
+            GpsSyncState.reportFailure(Failure(FailureKind.BLUETOOTH_UNAVAILABLE))
+            if (!started) stopSelf()
+            return START_NOT_STICKY
+        }
         if (!started) {
             val wanted = GpsCadence.fromStored(intent.getIntExtra(EXTRA_GPS_RATE, 1))
-            gpsCadence = if (locationGranted(this)) wanted else GpsCadence.OFF
+            locationDenied = wanted != GpsCadence.OFF && !locationGranted(this)
+            gpsCadence = if (locationDenied) GpsCadence.OFF else wanted
             cameraName = requested.first().name
             try {
                 startForegroundCompat(buildNotification())
             } catch (e: SecurityException) {
-                log("Foreground service permission unavailable: ${e.javaClass.simpleName}")
+                FileLog.failure("GPS sync: foreground permission", e)
+                GpsSyncState.reportFailure(Failure(FailureKind.FOREGROUND_DENIED))
                 stop()
                 return START_NOT_STICKY
             } catch (e: IllegalStateException) {
-                log("Foreground service start not allowed: ${e.javaClass.simpleName}")
+                FileLog.failure("GPS sync: enter foreground", e)
+                GpsSyncState.reportFailure(Failure(FailureKind.FOREGROUND_NOT_ALLOWED))
                 stop()
                 return START_NOT_STICKY
             }
@@ -206,7 +219,11 @@ class GpsService : Service() {
             if (peers.select(address)) continue
             if (peers.full) break
             val device = runCatching {
-                getSystemService(BluetoothManager::class.java)?.adapter?.getRemoteDevice(address)
+                val adapter = checkNotNull(getSystemService(BluetoothManager::class.java)?.adapter) { "No Bluetooth adapter" }
+                adapter.getRemoteDevice(address)
+            }.onFailure {
+                FileLog.failure("GPS sync: get remote device", it)
+                GpsSyncState.reportFailure(Failure(FailureKind.CONNECT_FAILED, name))
             }.getOrNull() ?: continue
             peers.add(address) { slot -> Session(device, name, slot, model) }?.let(added::add)
         }
@@ -227,7 +244,10 @@ class GpsService : Service() {
 
     @SuppressLint("MissingPermission")
     private fun startLocation() {
-        // Start location + satellite feed (permission checked by the caller before starting us).
+        if (locationDenied) {
+            log("GPS: location permission denied")
+            GpsSyncState.reportFailure(Failure(FailureKind.LOCATION_UNAVAILABLE))
+        }
         // Subscribe to EVERY provider we can, not just GPS: on many devices GPS_PROVIDER delivers
         // sparsely (or not at all once backgrounded), which used to leave us pushing the seeded
         // last-known fix for the whole recording.
@@ -240,12 +260,18 @@ class GpsService : Service() {
             }
             val live = wanted.filter { p ->
                 runCatching { lm.requestLocationUpdates(p, intervalMs, 0f, locListener, mainLooper); true }
-                    .getOrElse { log("GPS: provider '$p' unavailable: ${it.message}"); false }
+                    .getOrElse { log(describeFailure("GPS: subscribe to $p", it)); false }
             }
             log("GPS: subscribed to providers=$live")
+            if (live.isEmpty()) GpsSyncState.reportFailure(Failure(FailureKind.LOCATION_UNAVAILABLE))
             runCatching { lm.registerGnssStatusCallback(gnssCallback, main) }
+                .onFailure { FileLog.failure("GPS: register satellite callback", it) }
+                .onSuccess { if (!it) log("GPS: satellite callback rejected") }
             // Seed only for the notification — freshFix() decides whether it's recent enough to send.
-            latest = wanted.firstNotNullOfOrNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }
+            latest = wanted.firstNotNullOfOrNull { p ->
+                runCatching { lm.getLastKnownLocation(p) }
+                    .onFailure { FileLog.failure("GPS: last known location from $p", it) }.getOrNull()
+            }
         }
 
         main.removeCallbacks(pushTick)
@@ -267,6 +293,7 @@ class GpsService : Service() {
                 if (!session.retry.connected(token, android.os.SystemClock.elapsedRealtime())) return
                 cancelTimeout(session)
                 current.markConnected()
+                session.everConnected = true
                 CameraWake.recentSleep.clear(key.address)
                 session.phase = GpsSyncState.Phase.ACTIVE
                 publishSelected()
@@ -298,7 +325,10 @@ class GpsService : Service() {
             main.postDelayed(it, if (retry) 12_000L else 50_000L)
         }
         runCatching { transport.connect(session.device) }
-            .onFailure { linkLost(peer, key, "Camera connection unavailable") }
+            .onFailure {
+                FileLog.failure("GPS sync: connect slot ${peer.slot}", it)
+                linkLost(peer, key, "Camera connection unavailable")
+            }
     }
 
     private fun linkLost(peer: RemotePeers.Peer<Session>, key: CameraLinks.Key, reason: String) {
@@ -314,7 +344,12 @@ class GpsService : Service() {
         val retry = session.retry.lost(key.generation, now)
         closeTransport(session)
         cancelTimeout(session)
-        if (retry == null) { removePeer(peer.address); return }
+        if (retry == null) {
+            val kind = if (session.everConnected) FailureKind.LINK_LOST else FailureKind.CONNECT_FAILED
+            GpsSyncState.reportFailure(Failure(kind, session.name))
+            removePeer(peer.address)
+            return
+        }
         session.phase = GpsSyncState.Phase.RECONNECTING
         publishSelected()
         session.retryTask = Runnable {
@@ -430,12 +465,13 @@ class GpsService : Service() {
         private fun sleepPending(key: CameraLinks.Key): Boolean =
             peers[key.address]?.value?.sleep?.pending(key, android.os.SystemClock.elapsedRealtime()) == true
 
+        private inline fun attempt(operation: String, send: () -> Boolean): Boolean =
+            runCatching(send).onFailure { FileLog.failure("Remote: $operation", it) }.getOrDefault(false)
+
         internal fun requestGroup(targets: List<RecordingGroup.Target>, start: Boolean) =
             RecordingGroup.enqueue(links, targets.map { target ->
                 if (target.key?.let(::sleepPending) == true) target.copy(key = null) else target
-            }, start) { transport, record ->
-                transport.requestRecording(record)
-            }
+            }, start, RsdkController::requestRecording, onError = { FileLog.failure("Remote: group recording", it) })
 
         internal fun disconnectSelected(expectedAddress: String): Boolean {
             if (expectedAddress != peers.selectedAddress) return false
@@ -447,11 +483,11 @@ class GpsService : Service() {
         internal fun request(key: CameraLinks.Key, start: Boolean): Boolean {
             if (key !== currentKey || sleepPending(key)) return false
             val link = links.ready(key) ?: return false
-            return runCatching {
+            return attempt("shutter") {
                 val photo = link.numeric?.photoMode ?: (link.text?.name?.equals("PHOTO", ignoreCase = true) == true)
                 if (photo) start && link.transport.requestPhoto()
                 else link.dispatchRecording(start, RsdkController::requestRecording)
-            }.getOrDefault(false)
+            }
         }
 
         internal fun requestGestureRecording(key: CameraLinks.Key, start: Boolean): Boolean {
@@ -460,7 +496,7 @@ class GpsService : Service() {
             val isVideo = link.text?.name?.equals("VIDEO", ignoreCase = true)
                 ?: (link.numeric?.mode == ShootingMode.VIDEO.wireId)
             if (!isVideo) return false
-            return runCatching { link.dispatchRecording(start, RsdkController::requestRecording) }.getOrDefault(false)
+            return attempt("gesture recording") { link.dispatchRecording(start, RsdkController::requestRecording) }
         }
 
         internal fun requestSleep(key: CameraLinks.Key): Boolean {
@@ -468,7 +504,7 @@ class GpsService : Service() {
             val link = links.ready(key) ?: return false
             if (link.numeric?.recording == true || link.numeric?.preRecording == true) return false
             val session = peers[key.address]?.value ?: return false
-            if (!runCatching { link.transport.requestSleep() }.getOrDefault(false)) return false
+            if (!attempt("sleep") { link.transport.requestSleep() }) return false
             val queuedAt = android.os.SystemClock.elapsedRealtime()
             session.sleep.markQueued(key, queuedAt)
             CameraWake.recentSleep.mark(key.address, session.modelId, queuedAt)
@@ -479,7 +515,7 @@ class GpsService : Service() {
             if (key !== currentKey || sleepPending(key)) return false
             val link = links.ready(key) ?: return false
             if (link.numeric?.recording == true || link.numeric?.preRecording == true) return false
-            return runCatching { link.transport.requestQuickSwitch() }.getOrDefault(false)
+            return attempt("quick switch") { link.transport.requestQuickSwitch() }
         }
 
         internal fun canRequestHighlight(key: CameraLinks.Key?): Boolean =
@@ -492,7 +528,8 @@ class GpsService : Service() {
             if (sleepPending(key)) return false
             return HighlightDispatch.sendOnce(
                 links, key, currentKey, peers[key.address]?.value?.modelId,
-                android.os.SystemClock.elapsedRealtime(), RsdkController::requestQuickSwitch,
+                android.os.SystemClock.elapsedRealtime(), RsdkController::requestHighlight,
+                onError = { FileLog.failure("Remote: highlight", it) },
             )
         }
 
@@ -511,7 +548,7 @@ class GpsService : Service() {
             if (mode !in modeChoices(key) || mode == observedMode(key)) return false
             val link = links.ready(key) ?: return false
             val model = peers[key.address]?.value?.modelId ?: return false
-            return runCatching { link.transport.requestMode(model, mode) }.getOrDefault(false)
+            return attempt("switch mode") { link.transport.requestMode(model, mode) }
         }
     }
 
@@ -538,6 +575,7 @@ class GpsService : Service() {
             else -> R.string.dashboard_unavailable
         })
         val gps = getString(when {
+            locationDenied -> R.string.gps_notif_not_healthy
             gpsCadence == GpsCadence.OFF -> R.string.dashboard_gps_off
             gpsHealthy() -> R.string.gps_notif_healthy
             else -> R.string.gps_notif_not_healthy
@@ -567,14 +605,22 @@ class GpsService : Service() {
         else startForeground(NOTIF_ID, n)
     }
 
+    private fun releaseLocation() {
+        val manager = locationManager ?: return
+        locationManager = null
+        runCatching { manager.removeUpdates(locListener) }
+            .onFailure { FileLog.failure("GPS: remove updates", it) }
+        runCatching { manager.unregisterGnssStatusCallback(gnssCallback) }
+            .onFailure { FileLog.failure("GPS: unregister satellite callback", it) }
+    }
+
     private fun stop() {
         started = false
         peers.values.forEach { peers.remove(it.address)?.let { p -> dispose(p.value) } }
         GpsSyncState.set(GpsSyncState.Phase.STOPPED) // service ending → UI unlocks
         main.removeCallbacks(pushTick)
         main.removeCallbacks(phoneBatteryTick)
-        runCatching { locationManager?.removeUpdates(locListener) }
-        runCatching { locationManager?.unregisterGnssStatusCallback(gnssCallback) }
+        releaseLocation()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -585,8 +631,7 @@ class GpsService : Service() {
         peers.values.forEach { peers.remove(it.address)?.let { p -> dispose(p.value) } }
         main.removeCallbacks(pushTick)
         main.removeCallbacks(phoneBatteryTick)
-        runCatching { locationManager?.removeUpdates(locListener) }
-        runCatching { locationManager?.unregisterGnssStatusCallback(gnssCallback) }
+        releaseLocation()
         if (wasStarted) GpsSyncState.set(GpsSyncState.Phase.STOPPED)
         super.onDestroy()
     }
@@ -615,25 +660,40 @@ class GpsService : Service() {
         @SuppressLint("MissingPermission")
         internal fun bluetoothReady(ctx: Context): Boolean {
             if (Build.VERSION.SDK_INT >= 31 && ContextCompat.checkSelfPermission(
-                    ctx, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return false
-            return runCatching { ctx.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true }
-                .getOrDefault(false)
+                    ctx, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                FileLog.warning("GPS sync: Bluetooth connect permission denied")
+                return false
+            }
+            return runCatching {
+                val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter
+                when {
+                    adapter == null -> FileLog.warning("GPS sync: no Bluetooth adapter")
+                    adapter.isEnabled -> return true
+                    else -> FileLog.warning("GPS sync: Bluetooth turned off")
+                }
+                false
+            }.onFailure { FileLog.failure("GPS sync: check Bluetooth", it) }.getOrDefault(false)
         }
 
+        private inline fun startService(ctx: Context, intent: () -> Intent): Boolean =
+            runCatching { ctx.startForegroundService(intent()) }
+                .onFailure { FileLog.failure("GPS sync: start service", it) }.isSuccess
+
         internal fun startOnLaunch(ctx: Context, peers: List<RemoteCameraTarget>, cadence: GpsCadence): Boolean =
-            runCatching {
-                ctx.startForegroundService(Intent(ctx, GpsService::class.java).setAction(ACTION_LAUNCH)
+            startService(ctx) {
+                Intent(ctx, GpsService::class.java).setAction(ACTION_LAUNCH)
                     .putStringArrayListExtra(EXTRA_ADDRESSES, ArrayList(peers.map { it.address }))
                     .putStringArrayListExtra(EXTRA_NAMES, ArrayList(peers.map { it.name }))
                     .putExtra(EXTRA_MODELS, peers.map { it.modelId ?: 0 }.toIntArray())
-                    .putExtra(EXTRA_GPS_RATE, cadence.hertz))
-            }.isSuccess
+                    .putExtra(EXTRA_GPS_RATE, cadence.hertz)
+            }
 
-        internal fun start(ctx: Context, camera: RemoteCameraTarget, cadence: GpsCadence) {
-            ctx.startForegroundService(Intent(ctx, GpsService::class.java)
-                .putExtra(EXTRA_MAC, camera.address).putExtra(EXTRA_NAME, camera.name)
-                .putExtra(EXTRA_MODEL, camera.modelId ?: 0).putExtra(EXTRA_GPS_RATE, cadence.hertz))
-        }
+        internal fun start(ctx: Context, camera: RemoteCameraTarget, cadence: GpsCadence): Boolean =
+            startService(ctx) {
+                Intent(ctx, GpsService::class.java)
+                    .putExtra(EXTRA_MAC, camera.address).putExtra(EXTRA_NAME, camera.name)
+                    .putExtra(EXTRA_MODEL, camera.modelId ?: 0).putExtra(EXTRA_GPS_RATE, cadence.hertz)
+            }
 
         /** Stop the running GPS-sync service (the satellite button's job when a link is bound). */
         fun stop(ctx: Context) {

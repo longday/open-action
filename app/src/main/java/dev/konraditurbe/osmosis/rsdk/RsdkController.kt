@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import dev.konraditurbe.osmosis.ble.GattClient
+import dev.konraditurbe.osmosis.core.BoundedFailureLog
 import dev.konraditurbe.osmosis.duml.DjiMessage
 import java.util.UUID
 import kotlin.random.Random
@@ -36,6 +37,8 @@ class RsdkController(
     private var gatt: GattClient? = null
     private var seq = 0
     private var connected = false
+    private val subscriptionFailures = BoundedFailureLog(15_000)
+    private val gpsFailures = BoundedFailureLog(15_000)
     private val approvalTimeout = Runnable { fail("Camera didn't approve the R-SDK connection (approve it on-screen, then retry)") }
 
     // Stable per-install controller identity (the camera remembers us by these).
@@ -65,7 +68,12 @@ class RsdkController(
     private fun nextSeq(): Int { seq = (seq + 1) and 0xFFFF; return seq }
 
     private fun send(cmdSet: Int, cmdId: Int, cmdType: Int, payload: ByteArray, useSeq: Int = nextSeq()) {
-        gatt?.writeCommand(RsdkProtocol.frame(cmdSet, cmdId, cmdType, payload, useSeq))
+        // A silent camera triggers a subscription poll every 1.5 seconds.
+        val subscription = cmdSet == RsdkProtocol.SET_CAMERA && cmdId == RsdkProtocol.ID_STATUS_SUB
+        gatt?.writeCommand(
+            RsdkProtocol.frame(cmdSet, cmdId, cmdType, payload, useSeq),
+            "R-SDK: write ($cmdSet/$cmdId)", if (subscription) subscriptionFailures else null,
+        )
     }
 
     /** Enqueue an explicit camera command; acceptance here does not confirm camera execution. */
@@ -74,33 +82,34 @@ class RsdkController(
         return gatt?.writeCommand(RsdkProtocol.frame(
             RsdkProtocol.SET_CAMERA, RsdkProtocol.ID_RECORD_CTRL, RsdkProtocol.CMD_WAIT_RESULT,
             RsdkProtocol.recordControl(deviceId, start), nextSeq(),
-        )) ?: false
+        ), if (start) "Remote: start recording" else "Remote: stop recording") ?: false
     }
 
     internal fun requestMode(modelId: Int, mode: ShootingMode): Boolean = connected &&
         gatt?.writeCommand(RsdkProtocol.frame(
             RsdkProtocol.SET_CAMERA, RsdkProtocol.ID_MODE_SWITCH, RsdkProtocol.CMD_OPTIONAL_RESPONSE,
             RsdkProtocol.modeSwitch(modelId, mode), nextSeq(),
-        )) == true
+        ), "Remote: switch mode") == true
 
-    internal fun requestPhoto(): Boolean = requestKey(RsdkProtocol.shutterPress())
-    internal fun requestQuickSwitch(): Boolean = requestKey(RsdkProtocol.quickSwitchPress())
+    internal fun requestPhoto(): Boolean = requestKey(RsdkProtocol.shutterPress(), "Remote: photo")
+    internal fun requestQuickSwitch(): Boolean = requestKey(RsdkProtocol.quickSwitchPress(), "Remote: quick switch")
+    internal fun requestHighlight(): Boolean = requestKey(RsdkProtocol.quickSwitchPress(), "Remote: highlight")
 
     internal fun requestSleep(): Boolean = connected &&
         gatt?.writeCommand(RsdkProtocol.frame(
             RsdkProtocol.SET_GENERAL, RsdkProtocol.ID_POWER_MODE, RsdkProtocol.CMD_WAIT_RESULT,
             RsdkProtocol.sleepMode(), nextSeq(),
-        )) == true
+        ), "Remote: sleep") == true
 
-    private fun requestKey(key: ByteArray): Boolean = connected &&
+    private fun requestKey(key: ByteArray, operation: String): Boolean = connected &&
         gatt?.writeCommand(RsdkProtocol.frame(
             RsdkProtocol.SET_GENERAL, RsdkProtocol.ID_KEY_REPORT, RsdkProtocol.CMD_WAIT_RESULT,
             key, nextSeq(),
-        )) == true
+        ), operation) == true
 
     /** Push one GPS fix (0x00/0x17). Fields already in DJI units — see [RsdkProtocol.gpsPush].
      *  Returns whether the BLE write was actually issued, so a silently dying link is visible. */
-    fun sendGps(frame: ByteArray): Boolean = gatt?.writeCommand(frame) ?: false
+    fun sendGps(frame: ByteArray): Boolean = gatt?.writeCommand(frame, "GPS: push", gpsFailures) ?: false
 
     fun gpsFrame(
         yearMonthDay: Int, hourMinuteSecond: Int, lon1e7: Int, lat1e7: Int, heightMm: Int,
@@ -116,6 +125,8 @@ class RsdkController(
     // ---- GattClient.Listener -------------------------------------------------
 
     override fun onLog(s: String) = listener.onLog(s)
+
+    override fun onFailed(reason: String) = fail(reason)
 
     override fun onReady(g: GattClient) {
         // STEP 1: send the Connection Request. verify_mode=0 → camera decides / shows a code popup.

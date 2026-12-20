@@ -7,12 +7,13 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
+import android.os.SystemClock
 import java.util.concurrent.Executors
 
 /** Only persist received measurements, never re-stamp a cached camera status. */
 internal object BatteryHistory {
     private val io = Executors.newSingleThreadExecutor()
+    private val writeFailures = BoundedFailureLog(15_000)
     private val latestSlots = LinkedHashMap<String, Long>()
     private var helper: SQLiteOpenHelper? = null
     private var lastPrune = 0L
@@ -62,7 +63,10 @@ internal object BatteryHistory {
                     db.execSQL("DELETE FROM samples WHERE rowid IN (SELECT rowid FROM samples ORDER BY ts DESC, rowid DESC LIMIT -1 OFFSET 300000)")
                     lastPrune = now
                 }
-            }.onFailure { Log.w("OpenAction", "Battery history write unavailable", it) }
+                writeFailures.succeeded()
+            }.onFailure {
+                if (writeFailures.shouldLog(SystemClock.elapsedRealtime())) FileLog.failure("Battery history: write", it)
+            }
         }
     }
 
@@ -77,7 +81,7 @@ internal object BatteryHistory {
                             if (rows.isNull(1)) null else rows.getInt(1)))
                     }, end, window)
                 }
-            }.getOrNull()
+            }.onFailure { FileLog.failure("Battery history: load", it) }.getOrNull()
             main.post { receive(snapshot) }
         }
     }

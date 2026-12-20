@@ -7,6 +7,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiNetworkSpecifier
+import dev.konraditurbe.osmosis.core.describeFailure
 import java.net.DatagramSocket
 
 /**
@@ -20,12 +21,18 @@ import java.net.DatagramSocket
 data class BindFailure(
     /** A VPN applies to this app. One that does not allow bypass makes Android refuse any request to
      *  use another network, which is the usual cause. */
-    val vpnActive: Boolean,
+    val vpnActive: Boolean?,
     /** What binding a single socket to the network threw (e.g. `EPERM`), or null if that bind worked. */
     val socketBindError: String?,
 ) {
-    fun describe(): String =
-        "VPN active: ${if (vpnActive) "yes" else "no"}, single-socket bind: ${socketBindError ?: "worked"}"
+    fun describe(): String {
+        val vpn = when (vpnActive) {
+            true -> "yes"
+            false -> "no"
+            null -> "unknown"
+        }
+        return "VPN active: $vpn, single-socket bind: ${socketBindError ?: "worked"}"
+    }
 }
 
 /**
@@ -72,7 +79,8 @@ class ApJoiner(context: Context, private val listener: Listener) {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 val bound = cm.bindProcessToNetwork(network)
-                val link = runCatching { cm.getLinkProperties(network) }.getOrNull()
+                val link = runCatching { cm.getLinkProperties(network) }
+                    .onFailure { listener.onLog(describeFailure("WiFi: get link properties", it)) }.getOrNull()
                 listener.onLog("WiFi: onAvailable, bindProcessToNetwork=$bound")
                 val failure = if (bound) null else diagnoseBindFailure(network).also {
                     listener.onLog("WiFi: Android refused to route this app over the camera network " +
@@ -109,8 +117,7 @@ class ApJoiner(context: Context, private val listener: Listener) {
      */
     fun rejoin(): Boolean {
         val ssid = lastSsid ?: return false
-        cb?.let { runCatching { cm.unregisterNetworkCallback(it) } }
-        cb = null
+        unregister()
         join(ssid, lastPassphrase, lastWpa3)
         return true
     }
@@ -122,17 +129,27 @@ class ApJoiner(context: Context, private val listener: Listener) {
      */
     private fun diagnoseBindFailure(network: Network): BindFailure {
         val vpn = runCatching {
-            cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
-                ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-        }.getOrDefault(false)
+            val active = cm.activeNetwork ?: return@runCatching false
+            val capabilities = cm.getNetworkCapabilities(active)
+            if (capabilities == null) listener.onLog("WiFi: check VPN failed: network capabilities unavailable")
+            capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        }.onFailure { listener.onLog(describeFailure("WiFi: check VPN", it)) }.getOrNull()
         val socketError = runCatching { DatagramSocket().use { network.bindSocket(it) } }
-            .exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
+            .exceptionOrNull()?.let { describeFailure("bind", it) }
         return BindFailure(vpn, socketError)
     }
 
-    fun release() {
-        cb?.let { runCatching { cm.unregisterNetworkCallback(it) } }
-        runCatching { cm.bindProcessToNetwork(null) }
+    private fun unregister() {
+        val callback = cb ?: return
+        runCatching { cm.unregisterNetworkCallback(callback) }
+            .onFailure { listener.onLog(describeFailure("WiFi: unregister network callback", it)) }
         cb = null
+    }
+
+    fun release() {
+        unregister()
+        runCatching { cm.bindProcessToNetwork(null) }
+            .onFailure { listener.onLog(describeFailure("WiFi: clear network binding", it)) }
+            .onSuccess { if (!it) listener.onLog("WiFi: clearing network binding rejected") }
     }
 }

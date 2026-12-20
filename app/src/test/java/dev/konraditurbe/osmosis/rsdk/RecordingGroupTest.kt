@@ -18,17 +18,17 @@ class RecordingGroupTest {
     @Test fun explicitCommandGoesToBothAndEachQueueResultIsVisible() {
         val targets = listOf(open("A", "VIDEO"), open("B", "Video"))
         val calls = mutableListOf<Pair<String, Boolean>>()
-        val result = RecordingGroup.enqueue(links, targets, false) { peer, start ->
+        val result = RecordingGroup.enqueue(links, targets, false, send = { peer, start ->
             calls += peer to start
             peer == "A"
-        }
+        })
         assertEquals(listOf("A" to false, "B" to false), calls)
         assertEquals(listOf("A" to RecordingGroup.Outcome.QUEUED, "B" to RecordingGroup.Outcome.NOT_QUEUED), result)
     }
 
     @Test fun refusesPhotoUnknownAndNotReady() {
         val targets = listOf(open("A", "PHOTO"), open("B", null), open("C", "VIDEO", ready = false))
-        val result = RecordingGroup.enqueue(links, targets, true) { _, _ -> error("Unexpected write") }
+        val result = RecordingGroup.enqueue(links, targets, true, send = { _, _ -> error("Unexpected write") })
         assertEquals(listOf(RecordingGroup.Outcome.MODE, RecordingGroup.Outcome.MODE,
             RecordingGroup.Outcome.UNAVAILABLE), result.map { it.second })
     }
@@ -39,10 +39,13 @@ class RecordingGroupTest {
         links.close(old.key)
         open("A", "VIDEO")
         val calls = mutableListOf<String>()
-        val result = RecordingGroup.enqueue(links, listOf(old, b), true) { peer, _ ->
+        val cause = IllegalStateException("Write failed")
+        val errors = mutableListOf<Throwable>()
+        val result = RecordingGroup.enqueue(links, listOf(old, b), true, send = { peer, _ ->
             calls += peer
-            error("Write failed")
-        }
+            throw cause
+        }, onError = { errors += it })
+        assertEquals(listOf(cause), errors)
         assertEquals(listOf("B"), calls)
         assertEquals(listOf(RecordingGroup.Outcome.UNAVAILABLE, RecordingGroup.Outcome.NOT_QUEUED),
             result.map { it.second })

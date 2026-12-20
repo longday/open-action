@@ -83,9 +83,9 @@ internal class RemoteDashboardCoordinator(
                 return
             }
             // The first link already owns this foreground service and its GPS permission.
-            if (!GpsService.bluetoothReady(host.activity) || !runCatching {
-                    GpsService.start(host.activity, selected.remoteTarget(), settings.selectedGpsCadence())
-                }.isSuccess) host.toast(host.activity.getString(R.string.remote_not_sent))
+            if (!GpsService.bluetoothReady(host.activity) ||
+                !GpsService.start(host.activity, selected.remoteTarget(), settings.selectedGpsCadence())
+            ) host.toast(host.activity.getString(R.string.remote_not_sent))
         } else {
             dashboardSelected = selected
             gps.onRowGps(selected)
