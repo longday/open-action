@@ -6,12 +6,15 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.CameraModel
+import dev.konraditurbe.osmosis.ble.CapabilityHints
+import dev.konraditurbe.osmosis.ble.Limit
 
 /**
  * One row in the camera selector: a saved or freshly-scanned camera. [inRange] drives the 📶/🚫
@@ -122,6 +125,22 @@ class CameraListAdapter(private val actions: Actions) : RecyclerView.Adapter<Cam
             // With another row open, a tap elsewhere only closes it, like tapping outside a menu.
             if (openMac != null) closeOpen() else actions.onTap(r)
         }
+        val ctx = h.itemView.context
+        h.stream.contentDescription = ctx.getString(R.string.rtmp_start)
+        h.stream.tooltipText = ctx.getString(R.string.hint_tile_stream)
+        h.gps.tooltipText = ctx.getString(R.string.hint_tile_gps)
+        h.card.setOnLongClickListener {
+            val model = h.row?.model ?: return@setOnLongClickListener false
+            val limits = CapabilityHints.unavailable(model)
+            val message = when {
+                limits.isEmpty() -> return@setOnLongClickListener false
+                limits.size == 2 -> R.string.hint_unavailable_both
+                Limit.LIVESTREAM in limits -> R.string.hint_unavailable_livestream
+                else -> R.string.hint_unavailable_gps
+            }
+            Toast.makeText(ctx, ctx.getString(message, model.name), Toast.LENGTH_SHORT).show()
+            true
+        }
         h.stream.setOnClickListener {
             val r = h.row ?: return@setOnClickListener
             h.swipe.close()
@@ -177,9 +196,9 @@ class CameraListAdapter(private val actions: Actions) : RecyclerView.Adapter<Cam
         h.stream.visibility = if (canStream) View.VISIBLE else View.GONE
         h.gps.visibility = if (r.model.gpsSync) View.VISIBLE else View.GONE
         h.delete.visibility = if (r.saved) View.VISIBLE else View.GONE
-        // TalkBack can't drag the card, so the same actions sit on the card itself.
-        h.streamAction = syncAction(h, h.streamAction, canStream, R.string.rtmp_start, actions::onLivestream)
-        h.gpsAction = syncAction(h, h.gpsAction, r.model.gpsSync, R.string.gps_sync, actions::onGpsSync)
+        // TalkBack uses the card actions while the tray and its tooltips are hidden.
+        h.streamAction = syncAction(h, h.streamAction, canStream, R.string.hint_tile_stream, actions::onLivestream)
+        h.gpsAction = syncAction(h, h.gpsAction, r.model.gpsSync, R.string.hint_tile_gps, actions::onGpsSync)
         h.deleteAction = syncAction(h, h.deleteAction, r.saved, R.string.delete, actions::onDelete)
         applyLock(h)
         if (!h.swipe.isDragging) h.swipe.snap(open = r.mac == openMac)

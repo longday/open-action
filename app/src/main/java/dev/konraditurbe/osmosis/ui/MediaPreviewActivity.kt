@@ -64,6 +64,7 @@ class MediaPreviewActivity : AppCompatActivity() {
     private lateinit var btnMarkIn: Button
     private lateinit var btnMarkOut: Button
     private lateinit var trimRow: View
+    private lateinit var trimHint: TextView
     private lateinit var controls: View
     private lateinit var seekBar: HighlightSeekBar
     private lateinit var txtCur: TextView
@@ -170,6 +171,7 @@ class MediaPreviewActivity : AppCompatActivity() {
         btnMarkIn = findViewById(R.id.btnMarkIn)
         btnMarkOut = findViewById(R.id.btnMarkOut)
         trimRow = findViewById(R.id.trimRow)
+        trimHint = findViewById(R.id.trimHint)
         controls = findViewById(R.id.controls)
         seekBar = findViewById(R.id.seekBar)
         seekBar.setMarkColor(ContextCompat.getColor(this, R.color.osmo_accent))
@@ -549,6 +551,7 @@ class MediaPreviewActivity : AppCompatActivity() {
     }
 
     private fun updateTrimUi() {
+        trimHint.visibility = if (trimStartMs >= 0 || trimEndMs >= 0) View.VISIBLE else View.GONE
         btnMarkIn.text = if (trimStartMs >= 0) "[ ${mmss(trimStartMs)}" else "["
         btnMarkOut.text = if (trimEndMs >= 0) "] ${mmss(trimEndMs)}" else "]"
         refreshQueueButton()   // adding a trim re-enables the button even if the whole file is saved

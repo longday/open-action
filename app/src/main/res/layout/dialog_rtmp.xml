@@ -12,6 +12,15 @@
         android:paddingHorizontal="24dp"
         android:paddingTop="8dp">
 
+        <TextView
+            android:id="@+id/rtmpHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="@string/hint_rtmp_link"
+            android:textColor="@color/osmo_muted"
+            android:textSize="12sp" />
+
         <EditText
             android:id="@+id/rtmpUrl"
             android:layout_width="match_parent"

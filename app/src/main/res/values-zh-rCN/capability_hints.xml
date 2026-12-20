@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hint_rtmp_link">相机通过下方指定的 Wi-Fi 网络向你的 RTMP 服务器推流。直播会占用相机的蓝牙连接，停止直播后才能浏览媒体文件或同步 GPS 数据。</string>
+    <string name="hint_gps_cadence">此频率是向相机发送位置更新的目标上限。实际频率取决于手机获取新位置的频率。更改将在下次启动 GPS 同步时生效。</string>
+    <string name="hint_gps_models">以下机型支持 GPS 同步：%1$s。Xtra 版本不支持此功能。</string>
+    <string name="hint_tile_stream">向 RTMP 服务器推流。直播会占用相机的蓝牙连接，停止直播后才能浏览媒体文件。</string>
+    <string name="hint_tile_gps">将本机位置发送到相机。同步会占用相机的蓝牙连接，停止同步后才能浏览媒体文件。</string>
+    <string name="hint_unavailable_livestream">%1$s 不支持 RTMP 直播。</string>
+    <string name="hint_unavailable_gps">%1$s 不支持 GPS 同步。</string>
+    <string name="hint_unavailable_both">%1$s 不支持 RTMP 直播和 GPS 同步。</string>
+    <string name="hint_trim_keyframe">裁剪无法精确到帧。片段从关键帧开始，可能早于你设置的起点标记 [。</string>
+</resources>
