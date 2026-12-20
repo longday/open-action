@@ -233,6 +233,17 @@
     <string name="remote_recording">Aufnahme läuft</string>
     <string name="remote_idle">Keine Aufnahme</string>
     <string name="remote_record_unknown">Aufnahmestatus nicht verfügbar</string>
+    <string name="dashboard_scan">Meine Kameras suchen</string>
+    <string name="dashboard_saved">Gespeicherte Kamera</string>
+    <string name="dashboard_nearby">In der Nähe</string>
+    <string name="dashboard_unsupported">Fernbedienung für diese Kamera nicht verfügbar</string>
+    <string name="dashboard_disconnect_first">Trenne die aktuelle Kamera, bevor du wechselst.</string>
+    <string name="dashboard_no_camera">Keine Kamera verbunden</string>
+    <string name="dashboard_ready">Kamera suchen oder auswählen</string>
+    <string name="dashboard_camera_battery">Kamera-Akku</string>
+    <string name="dashboard_phone_battery">Telefon-Akku</string>
+    <string name="dashboard_photo">Foto aufnehmen</string>
+    <string name="dashboard_reconnecting">Verbindung zur Kamera wird wiederhergestellt…</string>
     <string name="dashboard_reconnect_enable">Beim App-Start verbinden</string>
     <string name="dashboard_reconnect_disable">Beim App-Start nicht verbinden</string>
     <string name="dashboard_reconnect_enable_done">Verbindung beim Start aktiviert</string>

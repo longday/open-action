@@ -1,4 +1,4 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <string name="app_name" translatable="false">Open Action</string>
     <string name="action_share">Share the downloaded file</string>
     <string name="action_edit">Edit the downloaded file in another app</string>
@@ -235,19 +235,19 @@
     <string name="remote_idle">Not recording</string>
     <string name="remote_record_unknown">Recording status unavailable</string>
     <string name="remote_status" translatable="false">%1$s\n%2$s</string>
-    <string name="dashboard_scan" tools:ignore="MissingTranslation">Find my cameras</string>
-    <string name="dashboard_saved" tools:ignore="MissingTranslation">Saved camera</string>
-    <string name="dashboard_nearby" tools:ignore="MissingTranslation">Nearby</string>
-    <string name="dashboard_unsupported" tools:ignore="MissingTranslation">Remote unavailable for this camera</string>
-    <string name="dashboard_disconnect_first" tools:ignore="MissingTranslation">Disconnect the current camera before switching.</string>
-    <string name="dashboard_no_camera" tools:ignore="MissingTranslation">No camera connected</string>
-    <string name="dashboard_ready" tools:ignore="MissingTranslation">Find or select a camera</string>
-    <string name="dashboard_camera_battery" tools:ignore="MissingTranslation">Camera battery</string>
-    <string name="dashboard_phone_battery" tools:ignore="MissingTranslation">Phone battery</string>
+    <string name="dashboard_scan">Find my cameras</string>
+    <string name="dashboard_saved">Saved camera</string>
+    <string name="dashboard_nearby">Nearby</string>
+    <string name="dashboard_unsupported">Remote unavailable for this camera</string>
+    <string name="dashboard_disconnect_first">Disconnect the current camera before switching.</string>
+    <string name="dashboard_no_camera">No camera connected</string>
+    <string name="dashboard_ready">Find or select a camera</string>
+    <string name="dashboard_camera_battery">Camera battery</string>
+    <string name="dashboard_phone_battery">Phone battery</string>
     <string name="dashboard_unavailable" translatable="false">—</string>
     <string name="dashboard_percent" translatable="false">%1$d%%</string>
-    <string name="dashboard_photo" tools:ignore="MissingTranslation">Take a photo</string>
-    <string name="dashboard_reconnecting" tools:ignore="MissingTranslation">Reconnecting to camera…</string>
+    <string name="dashboard_photo">Take a photo</string>
+    <string name="dashboard_reconnecting">Reconnecting to camera…</string>
     <string name="dashboard_group_start">Start group</string>
     <string name="dashboard_group_stop">Stop group</string>
     <string name="dashboard_group_unavailable">Skipped: connection unavailable</string>

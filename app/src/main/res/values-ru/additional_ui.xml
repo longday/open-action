@@ -70,6 +70,20 @@
     <string name="yesterday">ВЧЕРА</string>
     <string name="date_unknown">ДАТА НЕИЗВЕСТНА</string>
     <string name="date_header">%1$s %2$s %3$s</string>
+    <string-array name="month_abbreviations">
+        <item>ЯНВ</item>
+        <item>ФЕВ</item>
+        <item>МАР</item>
+        <item>АПР</item>
+        <item>МАЙ</item>
+        <item>ИЮН</item>
+        <item>ИЮЛ</item>
+        <item>АВГ</item>
+        <item>СЕН</item>
+        <item>ОКТ</item>
+        <item>НОЯ</item>
+        <item>ДЕК</item>
+    </string-array>
     <string name="favorite">В избранное</string>
     <string name="unfavorite">Убрать из избранного</string>
     <string name="favoriting">Добавление %1$s в избранное…</string>

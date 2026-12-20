@@ -18,6 +18,10 @@ android {
     compileSdk 36
     buildToolsVersion "35.0.0"
 
+    lint {
+        error 'MissingTranslation'
+    }
+
     defaultConfig {
         applicationId "io.github.longday.openaction"
         minSdk 29

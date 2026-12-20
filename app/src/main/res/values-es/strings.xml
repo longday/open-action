@@ -233,6 +233,17 @@
     <string name="remote_recording">Grabando</string>
     <string name="remote_idle">Sin grabación</string>
     <string name="remote_record_unknown">Estado de grabación no disponible</string>
+    <string name="dashboard_scan">Buscar mis cámaras</string>
+    <string name="dashboard_saved">Cámara guardada</string>
+    <string name="dashboard_nearby">Cerca</string>
+    <string name="dashboard_unsupported">Control remoto no disponible para esta cámara</string>
+    <string name="dashboard_disconnect_first">Desconecta la cámara actual antes de cambiar.</string>
+    <string name="dashboard_no_camera">Ninguna cámara conectada</string>
+    <string name="dashboard_ready">Busca o selecciona una cámara</string>
+    <string name="dashboard_camera_battery">Batería de la cámara</string>
+    <string name="dashboard_phone_battery">Batería del teléfono</string>
+    <string name="dashboard_photo">Hacer una foto</string>
+    <string name="dashboard_reconnecting">Reconectando con la cámara…</string>
     <string name="dashboard_reconnect_enable">Conectar al abrir la app</string>
     <string name="dashboard_reconnect_disable">No conectar al abrir la app</string>
     <string name="dashboard_reconnect_enable_done">Conexión al inicio activada</string>
