@@ -1,5 +1,5 @@
 <resources>
-    <string name="scan_progress_found">Scanning… %1$d found</string>
+    <string name="scan_progress_found">Scanning… Found: %1$d</string>
     <string name="scan_empty_title">No cameras found</string>
     <string name="scan_empty_hints">• Turn the camera on. Press the power button to wake it if asleep.\n• Activate a new camera once in DJI Mimo.\n• Stay close to the camera.</string>
     <string name="scan_again">Scan again</string>

@@ -15,7 +15,11 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.ViewCompat
 import dev.konraditurbe.osmosis.R
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import dev.konraditurbe.osmosis.core.DashboardPalette
+import dev.konraditurbe.osmosis.core.ScanAction
+import dev.konraditurbe.osmosis.core.ScanBlock
+import dev.konraditurbe.osmosis.core.ScanStatus
 import dev.konraditurbe.osmosis.rsdk.GpsSyncState
 import dev.konraditurbe.osmosis.rsdk.SwitchAvailability
 import dev.konraditurbe.osmosis.ui.RemoteDashboardControls.Inputs
@@ -73,6 +77,26 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val stop = button(context.getString(R.string.remote_stop), panel, ink)
     private val disconnect = button(context.getString(R.string.remote_disconnect), panel, ink)
     private val scan = button(context.getString(R.string.dashboard_scan), palette.blue, palette.onBlue)
+    private val scanProgress = LinearProgressIndicator(context).apply {
+        isIndeterminate = true
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+    private val scanMessage = text(15f, ink, true).apply {
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private val scanHint = text(13f, muted, false)
+    private val scanAction = button("", palette.blue, palette.onBlue)
+    private val scanStatusCard = column().apply {
+        background = shape(panel, 14)
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        addView(scanProgress, LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        addView(scanMessage)
+        addView(scanHint, LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        addView(scanAction, LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        visibility = View.GONE
+    }
+    var onScanAction: (ScanAction) -> Unit = {}
+    private var recoveryAction = ScanAction.SCAN_AGAIN
     private val modeButton = button(context.getString(R.string.dashboard_mode_title), panel, ink)
     private val gpsSettings = button(context.getString(R.string.dashboard_gps_settings), panel, ink)
     private val groupStart = button(context.getString(R.string.dashboard_group_start), panel, ink)
@@ -149,6 +173,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             addView(tray)
         }, LayoutParams(-1,-2).apply { bottomMargin = dp(12) })
         body.addView(scan, LayoutParams(-1,dp(46)).apply { bottomMargin = dp(14) })
+        body.addView(scanStatusCard, LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
         livePanel.apply {
             background = shape(panel,18)
             setPadding(dp(16),dp(13),dp(16),dp(15))
@@ -187,6 +212,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             addView(stop, LayoutParams(0,dp(46),1f).apply { marginStart = dp(5) })
         }, LayoutParams(-1,-2).apply { topMargin = dp(8) })
         scan.bindControl(RemoteControl.SCAN) { onScan() }
+        scanAction.bindControl(RemoteControl.SCAN) { onScanAction(recoveryAction) }
         bindings[modeButton] = Binding(RemoteControl.MODE, false)
         modeButton.setOnClickListener { onModePress(true) }
         modeButton.setOnLongClickListener { onModePress(false); true }
@@ -326,6 +352,47 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             }
         }
         return eatingTouch || super.dispatchTouchEvent(event)
+    }
+
+    fun renderScanStatus(status: ScanStatus?) {
+        if (status == null) {
+            scanStatusCard.visibility = View.GONE
+            return
+        }
+        scanStatusCard.visibility = View.VISIBLE
+        scanProgress.visibility = if (status is ScanStatus.Scanning) View.VISIBLE else View.GONE
+        val message = when (status) {
+            is ScanStatus.Scanning -> context.getString(R.string.scan_progress_found, status.found)
+            is ScanStatus.Result -> context.getString(R.string.cameras_in_range, status.inRange, status.saved, status.new)
+            ScanStatus.Empty -> context.getString(R.string.scan_empty_title)
+            is ScanStatus.Blocked -> when (status.block) {
+                ScanBlock.PERMISSION, ScanBlock.PERMISSION_PERMANENT -> context.getString(R.string.scan_permission_needed)
+                ScanBlock.BLUETOOTH_OFF -> context.getString(R.string.scan_bluetooth_off)
+                ScanBlock.LOCATION_OFF -> context.getString(R.string.scan_location_off)
+                ScanBlock.NO_SCANNER -> context.getString(R.string.no_bluetooth)
+                ScanBlock.THROTTLED -> context.getString(R.string.scan_failed_throttled)
+                ScanBlock.FAILED -> context.getString(R.string.scan_failed_code, status.code)
+            }
+        }
+        if (scanMessage.text != message) scanMessage.text = message
+        val hint = when {
+            status == ScanStatus.Empty -> R.string.scan_empty_hints
+            status is ScanStatus.Blocked && status.block == ScanBlock.PERMISSION_PERMANENT -> R.string.scan_permission_settings_hint
+            else -> null
+        }
+        scanHint.visibility = if (hint == null) View.GONE else View.VISIBLE
+        if (hint != null) scanHint.setText(hint)
+        scanAction.visibility = if (status is ScanStatus.Scanning) View.GONE else View.VISIBLE
+        if (status is ScanStatus.Scanning) return
+        val action = (status as? ScanStatus.Blocked)?.block?.action() ?: ScanAction.SCAN_AGAIN
+        scanAction.setText(when (action) {
+            ScanAction.ALLOW -> R.string.scan_allow
+            ScanAction.APP_SETTINGS -> R.string.scan_open_app_settings
+            ScanAction.ENABLE_BLUETOOTH -> R.string.turn_on
+            ScanAction.LOCATION_SETTINGS -> R.string.scan_open_location_settings
+            ScanAction.SCAN_AGAIN -> R.string.scan_again
+        })
+        recoveryAction = action
     }
 
     fun renderHighlight(available: Boolean) {

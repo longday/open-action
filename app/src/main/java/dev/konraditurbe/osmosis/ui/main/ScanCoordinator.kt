@@ -9,7 +9,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.content.Intent
 import android.location.LocationManager
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.core.location.LocationManagerCompat
 import dev.konraditurbe.osmosis.core.ScanAction
@@ -117,7 +117,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         when (action) {
             ScanAction.APP_SETTINGS, ScanAction.LOCATION_SETTINGS -> {
                 val intent = if (action == ScanAction.APP_SETTINGS) {
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${host.activity.packageName}"))
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${host.activity.packageName}".toUri())
                 } else Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
                 settingsScan = true
                 host.activity.startActivity(intent)
