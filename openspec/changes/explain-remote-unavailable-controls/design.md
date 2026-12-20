@@ -74,7 +74,7 @@ New file `res/values*/remote_unavailable.xml` in all six locales (default, `de`,
 | Reason | English message |
 |---|---|
 | TOUCH_LOCKED | Controls are locked. Hold the lock button to unlock. |
-| LIVESTREAM_HOLDS_LINK | A livestream is using the camera's link. Stop it from the banner first. |
+| LIVESTREAM_HOLDS_LINK | A livestream is using the camera connection. Stop the stream first. |
 | NO_CAMERA | No camera is connected. |
 | CONNECTING | The camera is still connecting. |
 | RECONNECTING | Reconnecting to the camera. |

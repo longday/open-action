@@ -8,6 +8,7 @@ import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.CapabilityHints
 import dev.konraditurbe.osmosis.core.BatterySeries
 import dev.konraditurbe.osmosis.core.FirstRunGuide
+import dev.konraditurbe.osmosis.rsdk.CameraLinks
 import dev.konraditurbe.osmosis.rsdk.GpsCadence
 import dev.konraditurbe.osmosis.rsdk.GpsService
 import dev.konraditurbe.osmosis.rsdk.GpsSyncState
@@ -88,12 +89,7 @@ internal class SettingsDialogs(
         ShootingMode.SINGLE_LENS_SUPERNIGHT -> R.string.dashboard_mode_single_night
     })
 
-    fun chooseShootingMode() {
-        val remote = remoteBinder() ?: return
-        val target = remote.target() ?: return
-        val choices = remote.modeChoices(target)
-        if (choices.isEmpty()) return
-        val actual = remote.observedMode(target)
+    fun chooseShootingMode(target: CameraLinks.Key, choices: List<ShootingMode>, actual: ShootingMode?) {
         AlertDialog.Builder(host.activity).setTitle(R.string.dashboard_mode_title)
             .setSingleChoiceItems(choices.map(::modeLabel).toTypedArray(), actual?.let(choices::indexOf) ?: -1) { dialog, index ->
                 dialog.dismiss()

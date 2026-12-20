@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_unavailable_touch_locked">控件已锁定。长按锁定按钮即可解锁。</string>
+    <string name="remote_unavailable_livestream_holds_link">直播正在使用相机连接。请先停止直播。</string>
+    <string name="remote_unavailable_no_camera">未连接相机。</string>
+    <string name="remote_unavailable_connecting">正在连接相机。</string>
+    <string name="remote_unavailable_reconnecting">正在重新连接相机。</string>
+    <string name="remote_unavailable_link_not_ready">相机遥控连接尚未就绪。</string>
+    <string name="remote_unavailable_sleeping">相机即将进入休眠状态。</string>
+    <string name="remote_unavailable_model_lacks_feature">此型号不支持通过应用切换拍摄模式。</string>
+    <string name="remote_unavailable_no_fresh_status">正在等待相机上报最新状态。</string>
+    <string name="remote_unavailable_camera_busy">相机正忙或正在直播。</string>
+    <string name="remote_unavailable_recording">录制期间不可用。</string>
+    <string name="remote_unavailable_pre_recording">预录期间不可用。</string>
+    <string name="remote_unavailable_session_active">请先断开当前相机的连接。</string>
+    <string name="remote_unavailable_scan_running">正在搜索相机，请勿重复搜索。</string>
+    <string name="remote_unavailable_gps_link_active">请断开相机连接后再更改 GPS 发送频率。</string>
+</resources>
