@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action6_import_title">Ошибки импорта фото</string>
+    <string name="action6_import_storage_full">Не хватило места: %1$d. Освободите место на телефоне и снова откройте выгрузку.</string>
+    <string name="action6_import_permission">Нет доступа: %1$d. Проверьте доступ к папке Pictures/Action6 на телефоне.</string>
+    <string name="action6_import_storage">Не удалось сохранить: %1$d. Проверьте хранилище телефона и снова откройте выгрузку.</string>
+    <string name="action6_import_network">Сбой передачи: %1$d. Подойдите ближе к камере и снова откройте выгрузку.</string>
+    <string name="action6_import_unsupported">Неполные или некорректные JPEG: %1$d. Попробуйте скачать эти фото вручную.</string>
+    <string name="action6_import_examples">Например: %1$s</string>
+</resources>

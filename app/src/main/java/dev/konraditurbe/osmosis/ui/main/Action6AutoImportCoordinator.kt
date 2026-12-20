@@ -5,7 +5,10 @@ import android.widget.CheckBox
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.Brand
 import dev.konraditurbe.osmosis.core.CameraFile
+import dev.konraditurbe.osmosis.net.Action6PhotoImporter
 import dev.konraditurbe.osmosis.net.HttpClient
+import dev.konraditurbe.osmosis.net.summarizeAction6Import
+import dev.konraditurbe.osmosis.ui.showAction6ImportSummary
 
 internal class Action6AutoImportCoordinator(
     private val host: MainHost,
@@ -38,12 +41,18 @@ internal class Action6AutoImportCoordinator(
         transfer.begin()
         Thread {
             try {
-                val importer = dev.konraditurbe.osmosis.net.Action6PhotoImporter(ctx, http, prefs)
+                val importer = Action6PhotoImporter(ctx, http, prefs, ::logLine)
                 val result = importer.run(address, photos) { generationCurrent(generation) }
-                logLine("Action 6 auto-import: ${result.saved} saved, ${result.skipped} skipped, ${result.failed} failed")
+                if (result.interrupted) return@Thread
+                val summary = summarizeAction6Import(result)
                 host.main.post {
-                    if (generationCurrent(generation)) {
-                        host.toast(host.activity.getString(R.string.action6_auto_import_done, result.saved, result.skipped, result.failed))
+                    if (!generationCurrent(generation) || !host.isUiAlive) return@post
+                    if (summary.failed > 0) {
+                        showAction6ImportSummary(host.activity, summary)
+                    } else {
+                        host.toast(host.activity.getString(
+                            R.string.action6_auto_import_done, summary.saved, summary.duplicates, summary.failed,
+                        ))
                     }
                 }
             } catch (e: Exception) {
