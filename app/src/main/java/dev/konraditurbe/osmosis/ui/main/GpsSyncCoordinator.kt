@@ -1,0 +1,146 @@
+package dev.konraditurbe.osmosis.ui.main
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import dev.konraditurbe.osmosis.R
+import dev.konraditurbe.osmosis.core.LaunchReconnect
+import dev.konraditurbe.osmosis.rsdk.GpsCadence
+import dev.konraditurbe.osmosis.rsdk.GpsService
+import dev.konraditurbe.osmosis.rsdk.GpsSyncState
+import dev.konraditurbe.osmosis.rsdk.RemoteCameraTarget
+import dev.konraditurbe.osmosis.ui.CamRow
+
+internal class GpsSyncCoordinator(
+    private val host: MainHost,
+    savedInstanceState: Bundle?,
+    private val roster: CameraRoster,
+    private val settings: SettingsDialogs,
+    private val guards: RowGuards,
+    private val stream: RtmpCoordinator,
+    private val events: Events,
+) {
+    class Events(
+        val stateChanged: () -> Unit,
+        val teardown: () -> Unit,
+    )
+
+    private var pendingGpsTarget: RemoteCameraTarget? = null
+    private var gpsCadenceAtPermissionRequest: GpsCadence? = null
+    val permissionPending get() = pendingGpsTarget != null
+    private val launchReconnect = LaunchReconnect.Once(
+        savedInstanceState?.getString("launch_reconnect_process") == LaunchReconnect.processMarker &&
+            savedInstanceState?.getBoolean("launch_reconnect_consumed") == true,
+    )
+
+    private val gpsStateListener = GpsSyncState.Listener { _, _ ->
+        host.main.post { events.stateChanged() }
+    }
+
+    fun attach() {
+        // Registering re-delivers the current phase immediately, so returning to the app restores the
+        // lockout if a GPS link is still bound.
+        GpsSyncState.addListener(gpsStateListener)
+    }
+
+    fun detach() {
+        GpsSyncState.removeListener(gpsStateListener)
+    }
+
+    fun onPostResume() {
+        if (!launchReconnect.consume() || host.activity.isFinishing || GpsSyncState.locked ||
+            LaunchHooks.read(IntentExtras(host.activity.intent)).special) return
+        val eligible = roster.rows.filter { it.saved && it.model.gpsSync }
+            .mapNotNull { row -> LaunchReconnect.address(row.mac)?.let { it to row.remoteTarget().copy(address = it) } }
+            .toMap()
+        val ids = LaunchReconnect.targets(eligible.keys.toList(), LaunchReconnect.enabled(host.activity))
+        if (ids.isEmpty()) return
+        if (!GpsService.bluetoothReady(host.activity)) {
+            host.toast(host.activity.getString(R.string.dashboard_reconnect_bluetooth_unavailable))
+            return
+        }
+        if (!GpsService.startOnLaunch(host.activity, ids.map(eligible::getValue), settings.selectedGpsCadence())) {
+            host.toast(host.activity.getString(R.string.remote_not_sent))
+        }
+    }
+
+    fun save(outState: Bundle) {
+        outState.putString("launch_reconnect_process", LaunchReconnect.processMarker)
+        outState.putBoolean("launch_reconnect_consumed", launchReconnect.consumed)
+    }
+
+    /** Swipe menu → GPS sync: connect over R-SDK (BLE only, no WiFi) via the foreground service. */
+    fun onRowGps(r: CamRow) {
+        if (!r.model.gpsSync) return   // the row only offers it on R-SDK models; belt and braces
+        if (GpsSyncState.locked) {
+            host.toast(host.activity.getString(R.string.gps_active_select_blocked))
+            return
+        }
+        if (r.device == null && !r.saved) {
+            guards.notInRange(r)
+            return
+        }
+        // A livestream holds the BLE link GPS sync needs: starting GPS ends it, so ask rather than cut it.
+        if (stream.holdsLink) {
+            AlertDialog.Builder(host.activity)
+                .setTitle(R.string.rtmp_stop_for_gps_title)
+                .setMessage(R.string.rtmp_stop_for_gps_message)
+                .setPositiveButton(R.string.rtmp_stop_button) { _, _ -> startGpsMode(r.remoteTarget()) }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+            return
+        }
+        startGpsMode(r.remoteTarget())
+    }
+
+    /** Start the R-SDK GPS-sync foreground service for [mac], requesting location/notification perms first. */
+    private fun startGpsMode(camera: RemoteCameraTarget, promptPermissions: Boolean = true) {
+        val (mac, name) = camera
+        val permissions = mutableListOf<String>()
+        val cadence = settings.selectedGpsCadence()
+        if (promptPermissions && Build.VERSION.SDK_INT >= 31 &&
+            ContextCompat.checkSelfPermission(host.activity, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) permissions.add(Manifest.permission.BLUETOOTH_CONNECT)
+        if (promptPermissions && cadence.hertz != 0 && ContextCompat.checkSelfPermission(host.activity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            permissions.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            permissions.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        if (promptPermissions && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(host.activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (permissions.isNotEmpty()) {
+            pendingGpsTarget = camera
+            gpsCadenceAtPermissionRequest = cadence
+            ActivityCompat.requestPermissions(host.activity, permissions.toTypedArray(), MainRequestCodes.REQ_GPS_PERMS)
+            return
+        }
+        if (!GpsService.bluetoothReady(host.activity)) {
+            host.toast(host.activity.getString(R.string.dashboard_reconnect_bluetooth_unavailable))
+            return
+        }
+        logLine("GPS sync: connecting R-SDK to $name ($mac)")
+        // Cross-flow interlock: free the BLE GATT from any offload session first, so the R-SDK link
+        // owns it exclusively. Running both at once is what caused the field disconnections. An RTMP
+        // stream holds the same link, so it stops too — the camera is on the home network by then.
+        events.teardown()
+        stream.stop()
+        if (!runCatching { GpsService.start(host.activity, camera, cadence) }.isSuccess) {
+            host.toast(host.activity.getString(R.string.remote_not_sent))
+            return
+        }
+        Toast.makeText(host.activity, host.activity.getString(R.string.dashboard_link_starting, name), Toast.LENGTH_LONG).show()
+    }
+
+    fun onPermissionResult() {
+        val target = pendingGpsTarget; pendingGpsTarget = null
+        val cadence = gpsCadenceAtPermissionRequest; gpsCadenceAtPermissionRequest = null
+        if (target != null && cadence == settings.selectedGpsCadence()) {
+            startGpsMode(target, promptPermissions = false)
+        }
+    }
+}
