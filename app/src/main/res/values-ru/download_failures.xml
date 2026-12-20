@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_failure_line">%1$s — %2$s</string>
+    <plurals name="download_failure_more">
+        <item quantity="one">ещё %1$d</item>
+        <item quantity="few">ещё %1$d</item>
+        <item quantity="many">ещё %1$d</item>
+        <item quantity="other">ещё %1$d</item>
+    </plurals>
+    <string name="download_reason_connection_lost">Связь прервана. Подключитесь и нажмите «Скачать».</string>
+    <string name="download_reason_storage_full">Нет места. Освободите память и нажмите «Скачать».</string>
+    <string name="download_reason_permission_denied">Нет доступа. Разрешите доступ к галерее и нажмите «Скачать».</string>
+    <string name="download_reason_camera_busy">Камера занята. Нажмите «Скачать» позже.</string>
+    <string name="download_reason_unsupported">Не поддерживается. Выберите другой файл или отрезок.</string>
+    <string name="download_reason_cancelled">Отменено. Нажмите «Скачать» ещё раз.</string>
+    <string name="download_reason_unknown">Ошибка загрузки. Нажмите «Скачать» ещё раз.</string>
+</resources>
