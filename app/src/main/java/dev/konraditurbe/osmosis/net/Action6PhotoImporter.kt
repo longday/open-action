@@ -93,10 +93,10 @@ internal class Action6PhotoImporter(
                 ?: return CopyResult.Failed(Action6FailureReason.STORAGE)
             val sink = SinkCapture(stream)
             val checked = JpegOutput(sink)
-            val fetch = try {
+            val result = try {
                 sink.use {
                     if (!active()) return CopyResult.Cancelled
-                    http.download(file.urlPath(), checked, 0) {
+                    http.downloadDetailed(file.urlPath(), checked, 0) {
                         if (!active()) throw IOException("Camera session closed")
                     }
                 }
@@ -105,8 +105,8 @@ internal class Action6PhotoImporter(
                 throw sink.error ?: e
             }
             if (!active()) return CopyResult.Cancelled
-            val reason = classifyAction6Fetch(fetch, sink.error, checked.complete)
-            if (reason != null) return CopyResult.Failed(reason, sink.error?.javaClass?.simpleName)
+            val reason = classifyAction6Fetch(result.fetch, sink.error, checked.complete)
+            if (reason != null) return CopyResult.Failed(reason, (sink.error ?: result.cause)?.javaClass?.simpleName)
             published = resolver.update(uri, ContentValues().apply {
                 put(MediaStore.MediaColumns.IS_PENDING, 0)
             }, null, null) == 1
