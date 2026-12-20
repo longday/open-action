@@ -55,6 +55,8 @@ The script runs JVM tests and lint, then builds the debug-signed APK at `app/bui
 
 All steps are **device-only**. Use an Android phone, a test camera and expendable media. These checks require access to Offload with automatic import enabled; the current dashboard alone cannot provide that setup. Use previously unimported camera paths unless testing duplicates. Check the phone's `Pictures/Action6` folder after each run.
 
+The first list combines the newest page from **each** storage location. Use a test setup with no JPEGs on the other storage for count checks. For steps 5 and 13, take the newer photos on the same storage as the older photo.
+
 | Step | Action | Expected result |
 | --- | --- | --- |
 | 1 | Start Offload with two new JPGs and no other files on the card. Compare the copies with the originals. | The message says 2 imported, 0 already saved, 0 failed. Both suffixed files appear with EXIF intact. Both originals remain on the card. |
