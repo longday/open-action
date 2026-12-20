@@ -1,0 +1,7 @@
+<resources>
+    <string name="saved_camera_state_in_range">Saved · in range</string>
+    <string name="saved_camera_state_searching">Saved · searching…</string>
+    <string name="saved_camera_state_not_found">Saved · not found nearby</string>
+    <string name="saved_camera_searching_toast">Still looking for %1$s — wait for the scan to finish.</string>
+    <string name="saved_camera_trying_anyway">%1$s wasn’t found in the last scan. Trying to connect anyway — make sure it is powered on and nearby.</string>
+</resources>

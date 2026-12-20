@@ -1,0 +1,7 @@
+<resources>
+    <string name="saved_camera_state_in_range">Guardada · al alcance</string>
+    <string name="saved_camera_state_searching">Guardada · buscando…</string>
+    <string name="saved_camera_state_not_found">Guardada · no detectada</string>
+    <string name="saved_camera_searching_toast">Buscando %1$s. Espera a que termine la búsqueda.</string>
+    <string name="saved_camera_trying_anyway">No se encontró %1$s en la última búsqueda. Intentando conectar de todos modos. Comprueba que esté encendida y cerca.</string>
+</resources>
