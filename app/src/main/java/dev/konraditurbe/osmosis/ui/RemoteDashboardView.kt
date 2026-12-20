@@ -16,6 +16,7 @@ import android.widget.Toast
 import androidx.core.view.ViewCompat
 import dev.konraditurbe.osmosis.R
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import dev.konraditurbe.osmosis.core.Availability
 import dev.konraditurbe.osmosis.core.DashboardPalette
 import dev.konraditurbe.osmosis.core.ScanAction
 import dev.konraditurbe.osmosis.core.ScanBlock
@@ -29,13 +30,13 @@ import java.util.Locale
 /** Launch surface for the camera remote. Styling and graphics are independently authored. */
 internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     data class Camera(val id: String, val label: String, val remembered: Boolean, val compatible: Boolean,
-        val phase: GpsSyncState.Phase? = null)
+        val phase: GpsSyncState.Phase? = null, val availability: Availability = Availability.IN_RANGE)
     private val palette = DashboardPalette.forMode(AppearanceSettings.dark(resources.configuration))
     val surfaceColor get() = palette.background
     private val panel = palette.panel
     private val ink = palette.ink
     private val muted = palette.muted
-    private class Binding(val control: RemoteControl, val hasLongAction: Boolean) {
+    private class Binding(val control: RemoteControl, val hasLongAction: Boolean, val stateLabel: CharSequence?) {
         var blocked: UnavailableReason? = null
     }
     private val bindings = IdentityHashMap<View, Binding>()
@@ -213,7 +214,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }, LayoutParams(-1,-2).apply { topMargin = dp(8) })
         scan.bindControl(RemoteControl.SCAN) { onScan() }
         scanAction.bindControl(RemoteControl.SCAN) { onScanAction(recoveryAction) }
-        bindings[modeButton] = Binding(RemoteControl.MODE, false)
+        bindings[modeButton] = Binding(RemoteControl.MODE, false, null)
         modeButton.setOnClickListener { onModePress(true) }
         modeButton.setOnLongClickListener { onModePress(false); true }
         modeButton.isLongClickable = false
@@ -231,7 +232,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         longAction: (() -> Boolean)? = null,
         action: () -> Unit,
     ) {
-        val binding = Binding(control, longAction != null)
+        val binding = Binding(control, longAction != null, ViewCompat.getStateDescription(this))
         bindings[this] = binding
         setOnClickListener { if (!explain(binding)) action() }
         setOnLongClickListener { explain(binding) || longAction?.invoke() == true }
@@ -266,7 +267,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             binding.blocked = blocked
             view.alpha = if (blocked == null) 1f else .45f
             view.isLongClickable = binding.hasLongAction || blocked != null
-            ViewCompat.setStateDescription(view, blocked?.let { context.getString(it.message()) })
+            ViewCompat.setStateDescription(view, blocked?.let { context.getString(it.message()) } ?: binding.stateLabel)
         }
     }
 
@@ -420,16 +421,16 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
                     setPadding(dp(10),dp(8),dp(10),dp(9))
                     minimumHeight = dp(72)
                     addView(text(16f,ink,true).apply { text = camera.label; maxLines = 2 })
-                    addView(text(12f,muted,false).apply {
-                        setText(when {
-                            !camera.compatible -> R.string.dashboard_unsupported
-                            camera.phase == GpsSyncState.Phase.ACTIVE -> R.string.dashboard_camera_connected
-                            camera.phase == GpsSyncState.Phase.RECONNECTING -> R.string.dashboard_reconnecting
-                            camera.phase == GpsSyncState.Phase.STARTING -> R.string.gps_notif_connecting
-                            camera.remembered -> R.string.dashboard_saved
-                            else -> R.string.dashboard_nearby
-                        })
-                    })
+                    val subtitle = when {
+                        !camera.compatible -> R.string.dashboard_unsupported
+                        camera.phase == GpsSyncState.Phase.ACTIVE -> R.string.dashboard_camera_connected
+                        camera.phase == GpsSyncState.Phase.RECONNECTING -> R.string.dashboard_reconnecting
+                        camera.phase == GpsSyncState.Phase.STARTING -> R.string.gps_notif_connecting
+                        camera.remembered -> camera.availability.label() ?: R.string.dashboard_saved
+                        else -> R.string.dashboard_nearby
+                    }
+                    addView(text(12f,muted,false).apply { setText(subtitle) })
+                    if (camera.remembered) ViewCompat.setStateDescription(this, context.getString(subtitle))
                     bindControl(longAction = if (camera.remembered) ({ onManageCamera(camera.id) }) else null) {
                         onCamera(camera.id)
                     }

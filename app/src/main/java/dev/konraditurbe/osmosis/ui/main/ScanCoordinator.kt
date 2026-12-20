@@ -16,6 +16,7 @@ import dev.konraditurbe.osmosis.core.ScanAction
 import dev.konraditurbe.osmosis.core.ScanBlock
 import dev.konraditurbe.osmosis.core.ScanDiagnosis
 import dev.konraditurbe.osmosis.core.ScanStatus
+import dev.konraditurbe.osmosis.core.ScanPhase
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
@@ -31,6 +32,7 @@ internal data class ScannedCamera(val device: BluetoothDevice, val name: String?
 internal interface ScanResults {
     val isScanning: Boolean
     val status: ScanStatus?
+    val scanPhase: ScanPhase
     fun recover(action: ScanAction)
     fun lookup(mac: String): ScannedCamera?
     fun all(): List<ScannedCamera>
@@ -62,13 +64,14 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     class Events(
         val onScanStarting: () -> Unit,
         val onCamerasChanged: () -> Unit,
-        val onScanStateChanged: () -> Unit,
         val onAutoPick: (BluetoothDevice) -> Unit,
         val onShortcutCameraSeen: (String) -> Unit,
     )
 
     val hasPendingScan get() = pendingScan != null
     override val isScanning get() = scanner != null
+    override var scanPhase = ScanPhase.NOT_STARTED
+        private set
     override fun lookup(mac: String) = discovered[mac]
     override fun all() = discovered.values.toList()
     override fun modelIdFor(mac: String) = discovered[mac]?.modelId
@@ -103,7 +106,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
 
     private fun blocked(reason: ScanBlock) {
         status = ScanStatus.Blocked(reason)
-        events.onScanStateChanged()
+        events.onCamerasChanged()
     }
 
     fun updateStatus(savedRows: List<CamRow>, newRows: List<CamRow>) {
@@ -133,7 +136,12 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     fun start(select: Boolean, pick: String? = null, returning: Boolean = false) {
-        stopScan()
+        if (isScanning) {
+            stopScan()
+            status = null
+            scanPhase = ScanPhase.NOT_STARTED
+            events.onCamerasChanged()
+        }
         val adapter = btAdapter ?: run {
             logLine("No Bluetooth adapter.")
             blocked(ScanBlock.NO_SCANNER)
@@ -173,6 +181,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
             }
         })
         scanner = current
+        scanPhase = ScanPhase.RUNNING
         status = ScanStatus.Scanning(0)
         events.onScanStarting()
         events.onCamerasChanged()
@@ -184,8 +193,10 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         if (current !== scanner) return
         stopScan()
         lastFailure = failureCode
+        scanPhase = if (failureCode == null) ScanPhase.COMPLETED else ScanPhase.NOT_STARTED
         if (connecting()) {
             status = null
+            events.onCamerasChanged()
             return
         }
         events.onCamerasChanged()

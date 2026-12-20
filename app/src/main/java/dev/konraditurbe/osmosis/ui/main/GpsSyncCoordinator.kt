@@ -9,6 +9,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import dev.konraditurbe.osmosis.R
+import dev.konraditurbe.osmosis.core.Availability
 import dev.konraditurbe.osmosis.core.LaunchReconnect
 import dev.konraditurbe.osmosis.rsdk.GpsCadence
 import dev.konraditurbe.osmosis.rsdk.GpsService
@@ -151,7 +152,10 @@ internal class GpsSyncCoordinator(
             host.toast(host.activity.getString(R.string.remote_not_sent))
             return
         }
-        Toast.makeText(host.activity, host.activity.getString(R.string.dashboard_link_starting, name), Toast.LENGTH_LONG).show()
+        val availability = roster.rows.firstOrNull { it.mac.equals(mac, ignoreCase = true) }?.availability
+        val message = if (availability == Availability.NOT_FOUND) R.string.saved_camera_trying_anyway
+            else R.string.dashboard_link_starting
+        Toast.makeText(host.activity, host.activity.getString(message, name), Toast.LENGTH_LONG).show()
     }
 
     fun onPermissionResult() {

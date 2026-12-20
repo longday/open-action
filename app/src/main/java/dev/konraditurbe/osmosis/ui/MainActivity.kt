@@ -164,7 +164,6 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         scan.bind({ connection.connecting }, ScanCoordinator.Events(
             onScanStarting = connection::onScanStarting,
             onCamerasChanged = cameras::rebuild,
-            onScanStateChanged = dashboard::render,
             onAutoPick = { connection.choose(it) },
             onShortcutCameraSeen = dashboard::onShortcutCameraSeen,
         ))
