@@ -1,0 +1,15 @@
+<resources>
+    <string name="scan_progress_found">Suche läuft… %1$d gefunden</string>
+    <string name="scan_empty_title">Keine Kameras gefunden</string>
+    <string name="scan_empty_hints">• Schalte die Kamera ein. Drücke zum Aufwecken die Ein/Aus-Taste.\n• Aktiviere eine neue Kamera einmal in DJI Mimo.\n• Bleib in der Nähe der Kamera.</string>
+    <string name="scan_again">Erneut suchen</string>
+    <string name="scan_permission_needed">Zum Suchen von Kameras ist eine Berechtigung nötig</string>
+    <string name="scan_permission_settings_hint">Erteile die Berechtigung in den App-Einstellungen.</string>
+    <string name="scan_allow">Zulassen</string>
+    <string name="scan_open_app_settings">App-Einstellungen öffnen</string>
+    <string name="scan_bluetooth_off">Bluetooth ist aus</string>
+    <string name="scan_location_off">Standort ist aus. Android 10 und 11 benötigen den Standort für die Bluetooth-Suche.</string>
+    <string name="scan_open_location_settings">Standorteinstellungen öffnen</string>
+    <string name="scan_failed_throttled">Android begrenzt die Suchhäufigkeit. Warte etwa 30 Sekunden und versuche es erneut.</string>
+    <string name="scan_failed_code">Bluetooth-Suche fehlgeschlagen (Code %1$d)</string>
+</resources>

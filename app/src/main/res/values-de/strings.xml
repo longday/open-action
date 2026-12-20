@@ -17,7 +17,6 @@
     <string name="save_logs">Protokolle speichern</string>
     <string name="rescan">Neu suchen</string>
     <string name="scanning">Suche läuft…</string>
-    <string name="no_cameras_hint">Noch keine Kameras – schalte eine ein und tippe auf Neu suchen.</string>
     <string name="cameras_in_range">%1$d/%2$d gespeicherte in Reichweite · %3$d neue</string>
     <string name="new_tag">NEU</string>
     <string name="no_bluetooth">Dieses Gerät hat kein Bluetooth.</string>

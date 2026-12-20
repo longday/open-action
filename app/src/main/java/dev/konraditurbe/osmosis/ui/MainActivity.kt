@@ -121,7 +121,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 livestream = { stream.onRowLivestream(it) },
                 gps = { gps.onRowGps(it) },
                 renderDashboard = { dashboard.render() },
-                renderHint = scan::renderHint,
+                updateScanStatus = scan::updateStatus,
             ))
         settings = SettingsDialogs(this, cameras, appearance, { busySnapshot() },
             { dashboard.remote }, { dashboard.render() })
@@ -161,7 +161,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 unreachable = wifi::reportUnreachable,
             ), storage, creationHooks.pageAuto, views.loadMoreSpinner)
         LogExportController(this, views.saveLogs)
-        scan.bind(views.selectorHint, { connection.connecting }, ScanCoordinator.Events(
+        scan.bind({ connection.connecting }, ScanCoordinator.Events(
             onScanStarting = connection::onScanStarting,
             onCamerasChanged = cameras::rebuild,
             onScanStateChanged = dashboard::render,
@@ -254,6 +254,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     override fun onResume() {
         super.onResume()
         isForeground = true
+        scan.onResume()
         dashboard.renderGuide()
         settings.resume()
     }
@@ -364,7 +365,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
             MainRequestCodes.REQ_GPS_PERMS -> gps.onPermissionResult()
-            MainRequestCodes.REQ_PERMS -> scan.onPermissionResult(grantResults)
+            MainRequestCodes.REQ_PERMS -> scan.onPermissionResult(permissions, grantResults)
         }
     }
 }

@@ -42,7 +42,7 @@ internal class CameraListCoordinator(
         val livestream: (CamRow) -> Unit,
         val gps: (CamRow) -> Unit,
         val renderDashboard: () -> Unit,
-        val renderHint: (List<CamRow>, List<CamRow>) -> Unit,
+        val updateScanStatus: (List<CamRow>, List<CamRow>) -> Unit,
     )
 
     override val saved = SavedCameras(host.activity.getSharedPreferences("osmosis", Context.MODE_PRIVATE))
@@ -87,8 +87,8 @@ internal class CameraListCoordinator(
         }
         camRows = savedRows + newRows
         cameraAdapter.submit(camRows)
+        routes.updateScanStatus(savedRows, newRows)
         routes.renderDashboard()
-        routes.renderHint(savedRows, newRows)
     }
 
     override fun onTap(r: CamRow) {

@@ -1,0 +1,15 @@
+<resources>
+    <string name="scan_progress_found">正在搜索… 已找到 %1$d 台</string>
+    <string name="scan_empty_title">未找到相机</string>
+    <string name="scan_empty_hints">• 请开启相机。若相机处于休眠状态，请按电源键唤醒。\n• 新相机需先在 DJI Mimo 中激活一次。\n• 请靠近相机。</string>
+    <string name="scan_again">重新搜索</string>
+    <string name="scan_permission_needed">需要权限才能搜索相机</string>
+    <string name="scan_permission_settings_hint">请在应用设置中授予权限。</string>
+    <string name="scan_allow">允许</string>
+    <string name="scan_open_app_settings">打开应用设置</string>
+    <string name="scan_bluetooth_off">蓝牙已关闭</string>
+    <string name="scan_location_off">位置信息已关闭。Android 10 和 11 需要开启位置信息才能进行蓝牙搜索。</string>
+    <string name="scan_open_location_settings">打开位置设置</string>
+    <string name="scan_failed_throttled">Android 限制了搜索频率。请等待约 30 秒后重试。</string>
+    <string name="scan_failed_code">蓝牙搜索失败（代码 %1$d）</string>
+</resources>

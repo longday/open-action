@@ -1,0 +1,15 @@
+<resources>
+    <string name="scan_progress_found">Scanning… Found: %1$d</string>
+    <string name="scan_empty_title">No cameras found</string>
+    <string name="scan_empty_hints">• Turn the camera on. Press the power button to wake it if asleep.\n• Activate a new camera once in DJI Mimo.\n• Stay close to the camera.</string>
+    <string name="scan_again">Scan again</string>
+    <string name="scan_permission_needed">Permission needed to find cameras</string>
+    <string name="scan_permission_settings_hint">Grant the permission in app settings.</string>
+    <string name="scan_allow">Allow</string>
+    <string name="scan_open_app_settings">Open app settings</string>
+    <string name="scan_bluetooth_off">Bluetooth is off</string>
+    <string name="scan_location_off">Location is off. Android 10 and 11 need Location on for Bluetooth scanning.</string>
+    <string name="scan_open_location_settings">Open location settings</string>
+    <string name="scan_failed_throttled">Android limits how often you can scan. Wait about 30 seconds and try again.</string>
+    <string name="scan_failed_code">Bluetooth scan failed (code %1$d)</string>
+</resources>

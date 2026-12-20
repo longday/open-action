@@ -86,6 +86,7 @@ internal class RemoteDashboardCoordinator(
             view.onGuideSkip = { settings.dismissFirstRunGuide(view) }
             view.onPhoneLean = { settings.showPhoneLean() }
             view.onScan = { startScan() }
+            view.onScanAction = scan::recover
             view.onCamera = ::onCameraTapped
             view.onManageCamera = { id -> menu.manage(id) }
             view.onGpsSettings = { settings.chooseGpsCadence() }
@@ -167,6 +168,7 @@ internal class RemoteDashboardCoordinator(
             selection ?: dashboardSelected?.mac?.takeIf { phase != GpsSyncState.Phase.STOPPED },
             phase, GpsSyncState.remoteStatus, phone, target != null, scan.isScanning,
             modeState(target).availability, stream.holdsLink)
+        view.renderScanStatus(if (phase == GpsSyncState.Phase.STOPPED) scan.status else null)
     }
 
     fun releaseBinding() {

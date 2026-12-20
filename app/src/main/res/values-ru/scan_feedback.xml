@@ -1,0 +1,15 @@
+<resources>
+    <string name="scan_progress_found">Поиск… Найдено: %1$d</string>
+    <string name="scan_empty_title">Камеры не найдены</string>
+    <string name="scan_empty_hints">• Включите камеру. Если она спит, нажмите кнопку питания.\n• Новую камеру один раз активируйте в DJI Mimo.\n• Подойдите ближе к камере.</string>
+    <string name="scan_again">Повторить поиск</string>
+    <string name="scan_permission_needed">Для поиска камер нужно разрешение</string>
+    <string name="scan_permission_settings_hint">Дайте разрешение в настройках приложения.</string>
+    <string name="scan_allow">Разрешить</string>
+    <string name="scan_open_app_settings">Настройки приложения</string>
+    <string name="scan_bluetooth_off">Bluetooth выключен</string>
+    <string name="scan_location_off">Геолокация выключена. В Android 10 и 11 она нужна для поиска по Bluetooth.</string>
+    <string name="scan_open_location_settings">Настройки геолокации</string>
+    <string name="scan_failed_throttled">Android ограничивает частоту поиска. Подождите около 30 секунд и повторите попытку.</string>
+    <string name="scan_failed_code">Ошибка поиска по Bluetooth (код %1$d)</string>
+</resources>

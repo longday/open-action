@@ -11,7 +11,6 @@
     <string name="share">Поделиться</string>
     <string name="cameras">Камеры</string>
     <string name="save_logs">Сохранить журнал</string>
-    <string name="no_cameras_hint">Камер пока нет. Включите камеру и повторите поиск.</string>
     <string name="cameras_in_range">В зоне действия: %1$d из %2$d сохранённых · новых: %3$d</string>
     <string name="new_tag">НОВАЯ</string>
     <string name="unrecognized_model_title">Неизвестная модель</string>
