@@ -1,10 +1,13 @@
 package dev.konraditurbe.osmosis.ui.main
 
+import android.os.SystemClock
 import android.view.View
 import android.widget.LinearLayout
 import dev.konraditurbe.osmosis.R
+import dev.konraditurbe.osmosis.rsdk.CameraLinks
 import dev.konraditurbe.osmosis.rsdk.GpsService
 import dev.konraditurbe.osmosis.rsdk.GpsSyncState
+import dev.konraditurbe.osmosis.rsdk.ModeSwitchState
 import dev.konraditurbe.osmosis.ui.CamRow
 import dev.konraditurbe.osmosis.ui.RemoteDashboardView
 
@@ -15,19 +18,46 @@ internal class RemoteDashboardCoordinator(
     private val settings: SettingsDialogs,
     private val gps: GpsSyncCoordinator,
     private val menu: DashboardCameraMenu,
+    private val stream: RtmpCoordinator,
     private val startScan: () -> Unit,
 ) {
     private var dashboard: RemoteDashboardView? = null
     private var dashboardSelected: CamRow? = null
     private var dashboardBinding = false
     private var dashboardRemote: GpsService.RemoteBinder? = null
+    private val modeChanged: () -> Unit = { refreshMode() }
+    private val modeExpiry = Runnable { refreshMode() }
+    private var refreshAtMs: Long? = null
+
+    private fun modeState(target: CameraLinks.Key?): ModeSwitchState {
+        val state = dashboardRemote?.modeAvailability(target) ?: ModeSwitchState.noLink
+        if (state.refreshAtMs != refreshAtMs) {
+            host.main.removeCallbacks(modeExpiry)
+            refreshAtMs = state.refreshAtMs
+            state.refreshAtMs?.let { host.main.postDelayed(modeExpiry, it - SystemClock.elapsedRealtime()) }
+        }
+        return state
+    }
+
+    private fun refreshMode() {
+        dashboard?.renderModeSetting(modeState(dashboardRemote?.target()).availability)
+    }
+
+    private fun clearRemote() {
+        dashboardRemote?.modeListeners?.remove(modeChanged)
+        dashboardRemote = null
+        host.main.removeCallbacks(modeExpiry)
+        refreshAtMs = null
+    }
+
     private val dashboardConnection = object : android.content.ServiceConnection {
         override fun onServiceConnected(name: android.content.ComponentName, service: android.os.IBinder) {
             dashboardRemote = service as? GpsService.RemoteBinder
+            dashboardRemote?.modeListeners?.add(modeChanged)
             render()
         }
         override fun onServiceDisconnected(name: android.content.ComponentName) {
-            dashboardRemote = null
+            clearRemote()
             render()
         }
     }
@@ -59,7 +89,16 @@ internal class RemoteDashboardCoordinator(
             view.onCamera = ::onCameraTapped
             view.onManageCamera = { id -> menu.manage(id) }
             view.onGpsSettings = { settings.chooseGpsCadence() }
-            view.onMode = { settings.chooseShootingMode() }
+            view.onModePress = { openDialog ->
+                // A tap can beat the expiry callback. Use one snapshot for feedback and choices.
+                val remote = dashboardRemote
+                val target = remote?.target()
+                val state = modeState(target)
+                view.renderModeSetting(state.availability)
+                if (!view.explainModeIfBlocked() && openDialog && target != null) {
+                    settings.chooseShootingMode(target, state.choices, remote.observedMode(target))
+                }
+            }
         }
         selectorGroup.visibility = View.GONE
     }
@@ -120,19 +159,19 @@ internal class RemoteDashboardCoordinator(
         val groupTargets = dashboardRemote?.groupTargets().orEmpty()
         actions.bind(view, selection, target, groupTargets)
         view.renderHighlight(dashboardRemote?.canRequestHighlight(target) == true)
-        view.renderModeSetting(dashboardRemote?.modeChoices(target)?.isNotEmpty() == true)
-        view.renderGpsSetting(settings.gpsCadenceLabel(dashboardRemote?.effectiveGpsCadence() ?: settings.selectedGpsCadence()), !GpsSyncState.locked)
+        view.renderGpsSetting(settings.gpsCadenceLabel(dashboardRemote?.effectiveGpsCadence() ?: settings.selectedGpsCadence()))
         view.render(cameras.rows.map {
             RemoteDashboardView.Camera(it.mac, it.name ?: it.model.name, it.saved, it.model.gpsSync,
                 peerPhases[it.mac.uppercase(java.util.Locale.ROOT)])
         },
             selection ?: dashboardSelected?.mac?.takeIf { phase != GpsSyncState.Phase.STOPPED },
-            phase, GpsSyncState.remoteStatus, phone, target != null, scan.isScanning)
+            phase, GpsSyncState.remoteStatus, phone, target != null, scan.isScanning,
+            modeState(target).availability, stream.holdsLink)
     }
 
     fun releaseBinding() {
         if (dashboardBinding) host.activity.unbindService(dashboardConnection)
         dashboardBinding = false
-        dashboardRemote = null
+        clearRemote()
     }
 }

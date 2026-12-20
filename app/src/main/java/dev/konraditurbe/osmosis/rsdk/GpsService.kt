@@ -306,7 +306,11 @@ class GpsService : Service() {
                 if (current.connected) status.battery?.let { level ->
                     BatteryHistory.record(this@GpsService, BatterySeries.camera(peer.address), level)
                 }
-                if (peer.address == peers.selectedAddress) publishSelected()
+                if (peer.address == peers.selectedAddress) {
+                    publishSelected()
+                    // Identical telemetry still extends the mode-switch freshness window.
+                    binder.modeChanged()
+                }
             }
 
             override fun onModeInfo(info: RsdkProtocol.ModeInfo) {
@@ -508,6 +512,7 @@ class GpsService : Service() {
             val queuedAt = android.os.SystemClock.elapsedRealtime()
             session.sleep.markQueued(key, queuedAt)
             CameraWake.recentSleep.mark(key.address, session.modelId, queuedAt)
+            modeChanged()
             return true
         }
 
@@ -533,13 +538,20 @@ class GpsService : Service() {
             )
         }
 
-        internal fun modeChoices(key: CameraLinks.Key?): List<ShootingMode> {
-            if (key == null || key !== currentKey || sleepPending(key)) return emptyList()
-            val link = links.ready(key) ?: return emptyList()
-            if (!ShootingMode.canSwitch(link.numeric, link.numericAtMs, android.os.SystemClock.elapsedRealtime()))
-                return emptyList()
-            return ShootingMode.choices(peers[key.address]?.value?.modelId)
+        internal val modeListeners = mutableSetOf<() -> Unit>()
+
+        internal fun modeChanged() {
+            for (listener in modeListeners) listener()
         }
+
+        internal fun modeAvailability(key: CameraLinks.Key?): ModeSwitchState {
+            if (key == null || key !== currentKey) return ModeSwitchState.noLink
+            val session = peers[key.address]?.value ?: return ModeSwitchState.noLink
+            return ShootingMode.switchState(links.ready(key), session.sleep, session.modelId,
+                android.os.SystemClock.elapsedRealtime())
+        }
+
+        internal fun modeChoices(key: CameraLinks.Key?): List<ShootingMode> = modeAvailability(key).choices
 
         internal fun observedMode(key: CameraLinks.Key): ShootingMode? =
             if (key === currentKey) ShootingMode.observed(links.ready(key)?.numeric) else null

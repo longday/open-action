@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_unavailable_touch_locked">Controles bloqueados. Mantén pulsado el botón de bloqueo para desbloquearlos.</string>
+    <string name="remote_unavailable_livestream_holds_link">Una transmisión en directo usa la conexión de la cámara. Detén la transmisión primero.</string>
+    <string name="remote_unavailable_no_camera">No hay ninguna cámara conectada.</string>
+    <string name="remote_unavailable_connecting">La cámara todavía se está conectando.</string>
+    <string name="remote_unavailable_reconnecting">Reconectando con la cámara.</string>
+    <string name="remote_unavailable_link_not_ready">La conexión de control remoto aún no está lista.</string>
+    <string name="remote_unavailable_sleeping">La cámara está entrando en reposo.</string>
+    <string name="remote_unavailable_model_lacks_feature">Este modelo no permite cambiar el modo de captura desde la aplicación.</string>
+    <string name="remote_unavailable_no_fresh_status">Esperando a que la cámara informe de su estado.</string>
+    <string name="remote_unavailable_camera_busy">La cámara está ocupada o transmitiendo.</string>
+    <string name="remote_unavailable_recording">No disponible durante la grabación.</string>
+    <string name="remote_unavailable_pre_recording">No disponible durante la pregrabación.</string>
+    <string name="remote_unavailable_session_active">Desconecta primero la cámara actual.</string>
+    <string name="remote_unavailable_scan_running">Ya hay una búsqueda en curso.</string>
+    <string name="remote_unavailable_gps_link_active">Desconecta la cámara para cambiar la frecuencia del GPS.</string>
+</resources>
