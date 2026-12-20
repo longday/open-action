@@ -123,7 +123,7 @@
     <string name="battery_history_latest">Последний замер: %1$d%% в %2$s</string>
     <string name="rescan">Повторить поиск</string>
     <string name="no_bluetooth">На устройстве нет Bluetooth.</string>
-    <string name="camera_not_in_range">Камера %1$s вне зоны действия. Включите её и повторите поиск.</string>
+    <string name="camera_not_in_range">Убедитесь, что %1$s включена и находится в зоне действия Bluetooth. Затем запустите поиск камер снова.</string>
     <string name="turn_on">Включить</string>
     <string name="pairing_approval_title">Подтвердите сопряжение на %1$s</string>
     <string name="pairing_approval_message">Подтвердите сопряжение на экране камеры.</string>

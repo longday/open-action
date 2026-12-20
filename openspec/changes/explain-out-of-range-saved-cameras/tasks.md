@@ -4,12 +4,12 @@ Prerequisite: `split-main-activity` is merged; rebase symbol locations in design
 
 ## 1. Availability rule (pure, tested)
 
-- [ ] 1.1 Add `core/SavedCameraAvailability.kt` with `ScanPhase`, `Availability`, `availability(seen, scan)`, `swipeTiles(...)`, `statusIcon(saved, availability)` and `tapOutcome(availability)`; verify with a new `core/SavedCameraAvailabilityTest.kt` covering: seen wins in every phase; unseen maps RUNNING→SEARCHING, COMPLETED→NOT_FOUND, NOT_STARTED→UNKNOWN; Stream tile only for livestream model + IN_RANGE; GPS tile for gpsSync models in every state; Delete only for saved; `statusIcon` is IN_RANGE for IN_RANGE and unsaved, OUT_OF_RANGE only for NOT_FOUND, NONE for SEARCHING/UNKNOWN; `tapOutcome` returns CONNECT / SEARCHING / EXPLAIN. Verify that `SavedCameraAvailabilityTest` passes in the `:app:testDebugUnitTest` step of `bash tools/build-debug.sh`.
+- [x] 1.1 Add `core/SavedCameraAvailability.kt` with `ScanPhase`, `Availability`, `availability(seen, scan)`, `swipeTiles(...)`, `statusIcon(saved, availability)` and `tapOutcome(availability)`; verify with a new `core/SavedCameraAvailabilityTest.kt` covering: seen wins in every phase; unseen maps RUNNING→SEARCHING, COMPLETED→NOT_FOUND, NOT_STARTED→UNKNOWN; Stream tile only for livestream model + IN_RANGE; GPS tile for gpsSync models in every state; Delete only for saved; `statusIcon` is IN_RANGE for IN_RANGE and unsaved, OUT_OF_RANGE only for NOT_FOUND, NONE for SEARCHING/UNKNOWN; `tapOutcome` returns CONNECT / SEARCHING / EXPLAIN. Verify that `SavedCameraAvailabilityTest` passes in the `:app:testDebugUnitTest` step of `bash tools/build-debug.sh`.
 
 ## 2. Strings and translations
 
-- [ ] 2.1 Add `res/values/saved_camera_range.xml` with the five strings from design D7 and matching files in `values-de`, `-es`, `-ru`, `-uk`, `-zh-rCN`, no `tools:ignore`; verify `tools/build-debug.sh` lint reports no MissingTranslation for them.
-- [ ] 2.2 Reword `camera_not_in_range` in `values/strings.xml`, `values-de`, `-es`, `-uk`, `-zh-rCN` `strings.xml` and `values-ru/remote_ui.xml` to say the camera must be powered on and within Bluetooth range, then Rescan; verify by `git diff` that only that one line changed per file and that the `%1$s` placeholder is kept in all six.
+- [x] 2.1 Add `res/values/saved_camera_range.xml` with the five strings from design D7 and matching files in `values-de`, `-es`, `-ru`, `-uk`, `-zh-rCN`, no `tools:ignore`; verify `tools/build-debug.sh` lint reports no MissingTranslation for them.
+- [x] 2.2 Reword `camera_not_in_range` in `values/strings.xml`, `values-de`, `-es`, `-uk`, `-zh-rCN` `strings.xml` and `values-ru/remote_ui.xml` to say the camera must be powered on and within Bluetooth range, then Rescan; verify by `git diff` that only that one line changed per file and that the `%1$s` placeholder is kept in all six.
 
 ## 3. Scan phase and CamRow
 

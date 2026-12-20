@@ -21,7 +21,7 @@
     <string name="cameras_in_range">%1$d/%2$d gespeicherte in Reichweite · %3$d neue</string>
     <string name="new_tag">NEU</string>
     <string name="no_bluetooth">Dieses Gerät hat kein Bluetooth.</string>
-    <string name="camera_not_in_range">%1$s ist nicht in Reichweite – einschalten, dann neu suchen</string>
+    <string name="camera_not_in_range">Schalte %1$s ein, bleib in Bluetooth-Reichweite und tippe auf „Meine Kameras suchen“.</string>
 
     <!-- Bluetooth off dialog -->
     <string name="bluetooth_off_title">Bluetooth ist aus</string>
