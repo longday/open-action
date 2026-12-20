@@ -2,6 +2,7 @@ package dev.konraditurbe.osmosis.ui.main
 
 import android.content.Context
 import android.widget.CheckBox
+import android.widget.Toast
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.Brand
 import dev.konraditurbe.osmosis.core.CameraFile
@@ -50,9 +51,11 @@ internal class Action6AutoImportCoordinator(
                     if (summary.failed > 0) {
                         showAction6ImportSummary(host.activity, summary)
                     } else {
-                        host.toast(host.activity.getString(
+                        val message = host.activity.getString(
                             R.string.action6_auto_import_done, summary.saved, summary.duplicates, summary.failed,
-                        ))
+                        )
+                        // Show in this generation-checked callback; host.toast posts another callback.
+                        Toast.makeText(host.activity, message, Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {

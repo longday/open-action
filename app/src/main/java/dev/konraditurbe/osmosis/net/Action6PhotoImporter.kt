@@ -38,7 +38,10 @@ internal class Action6PhotoImporter(
             val key = action6PhotoIdentity(camera, file.storage, file.path)
             val name = file.name.substringBeforeLast('.') + "_" + key.take(12) + ".jpg"
             val outcome = try {
-                if (ledger.getBoolean(key, false) || alreadyPublished(name)) {
+                val duplicate = ledger.getBoolean(key, false) || alreadyPublished(name)
+                if (!active()) {
+                    null
+                } else if (duplicate) {
                     ledger.edit().putBoolean(key, true).apply()
                     Action6FileOutcome(file.name, Status.DUPLICATE)
                 } else when (val result = copy(file, name, active)) {
@@ -77,7 +80,6 @@ internal class Action6PhotoImporter(
     )?.use { it.moveToFirst() } == true
 
     private fun copy(file: CameraFile, name: String, active: () -> Boolean): CopyResult {
-        if (!active()) return CopyResult.Cancelled
         val uri = resolver.insert(collection, ContentValues().apply {
             put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
