@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_unavailable_touch_locked">Bedienung gesperrt. Zum Entsperren die Sperrtaste gedrückt halten.</string>
+    <string name="remote_unavailable_livestream_holds_link">Ein Livestream nutzt die Kameraverbindung. Zuerst den Stream beenden.</string>
+    <string name="remote_unavailable_no_camera">Keine Kamera verbunden.</string>
+    <string name="remote_unavailable_connecting">Die Verbindung zur Kamera wird noch aufgebaut.</string>
+    <string name="remote_unavailable_reconnecting">Die Verbindung zur Kamera wird wiederhergestellt.</string>
+    <string name="remote_unavailable_link_not_ready">Die Fernsteuerung der Kamera ist noch nicht bereit.</string>
+    <string name="remote_unavailable_sleeping">Die Kamera wechselt in den Ruhezustand.</string>
+    <string name="remote_unavailable_model_lacks_feature">Bei diesem Modell lässt sich der Aufnahmemodus nicht per App ändern.</string>
+    <string name="remote_unavailable_no_fresh_status">Warten auf eine aktuelle Statusmeldung der Kamera.</string>
+    <string name="remote_unavailable_camera_busy">Die Kamera ist beschäftigt oder streamt.</string>
+    <string name="remote_unavailable_recording">Während der Aufnahme nicht verfügbar.</string>
+    <string name="remote_unavailable_pre_recording">Während der Voraufnahme nicht verfügbar.</string>
+    <string name="remote_unavailable_session_active">Zuerst die aktuelle Kameraverbindung trennen.</string>
+    <string name="remote_unavailable_scan_running">Die Suche läuft bereits.</string>
+    <string name="remote_unavailable_gps_link_active">Zum Ändern der GPS-Rate die Kameraverbindung trennen.</string>
+</resources>

@@ -1,0 +1,17 @@
+<resources>
+    <string name="remote_unavailable_touch_locked">Controls are locked. Hold the lock button to unlock.</string>
+    <string name="remote_unavailable_livestream_holds_link">A livestream is using the camera connection. Stop the stream first.</string>
+    <string name="remote_unavailable_no_camera">No camera is connected.</string>
+    <string name="remote_unavailable_connecting">The camera is still connecting.</string>
+    <string name="remote_unavailable_reconnecting">Reconnecting to the camera.</string>
+    <string name="remote_unavailable_link_not_ready">The remote link to the camera is not ready yet.</string>
+    <string name="remote_unavailable_sleeping">The camera is going to sleep.</string>
+    <string name="remote_unavailable_model_lacks_feature">This camera model does not support mode switching from the app.</string>
+    <string name="remote_unavailable_no_fresh_status">Waiting for the camera to report its status.</string>
+    <string name="remote_unavailable_camera_busy">The camera is busy or streaming.</string>
+    <string name="remote_unavailable_recording">Not available while recording.</string>
+    <string name="remote_unavailable_pre_recording">Not available during pre-recording.</string>
+    <string name="remote_unavailable_session_active">Disconnect the current camera first.</string>
+    <string name="remote_unavailable_scan_running">A scan is already running.</string>
+    <string name="remote_unavailable_gps_link_active">Disconnect the camera to change the GPS rate.</string>
+</resources>

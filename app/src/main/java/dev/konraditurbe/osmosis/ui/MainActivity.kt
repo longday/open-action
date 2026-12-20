@@ -126,7 +126,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         settings = SettingsDialogs(this, cameras, appearance, { busySnapshot() },
             { dashboard.remote }, { dashboard.render() })
         stream = RtmpCoordinator(this, guards, creationHooks.pin, RtmpCoordinator.Events(
-            stateChanged = { banner.render() },
+            stateChanged = { banner.render(); dashboard.render() },
             ended = { scan.start(select = true) },
             selectorRequested = ::showSelector,
         ))
@@ -139,7 +139,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             ))
         wake.bind(cameras, ::busySnapshot)
         dashboard = RemoteDashboardCoordinator(this, cameras, scan, settings, gps,
-            DashboardCameraMenu(this, cameras, wake)) { scan.start(select = true) }
+            DashboardCameraMenu(this, cameras, wake), stream) { scan.start(select = true) }
         val storage = MediaStorageResolver(http) { connection.model }
         connection = ConnectionCoordinator(this, this, scan, cameras, wifi, views.connectBar, views.statusPill,
             ConnectionCoordinator.Events(
