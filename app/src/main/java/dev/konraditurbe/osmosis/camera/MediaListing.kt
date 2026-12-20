@@ -38,9 +38,9 @@ internal class MediaListing(
         // official app does it in this order too — playback first, list second.
         //
         // Safe on the bodies that do not need it: entering here is the same call the keep-alive would
-        // make a moment later, it is idempotent, and [startKeepAlive] skips it when it already state.holds.
+        // make a moment later, it is idempotent, and [startKeepAlive] skips it when it already holds.
         // Runs on this thread, which is the session thread and the only one sending right now, so the
-        // sequence-interleaving rule that puts this on the keep-alive thread still state.holds.
+        // sequence-interleaving rule that puts this on the keep-alive thread still holds.
         host.enterPlaybackConfirmed()
 
         // No retry on an empty answer, deliberately. There WAS one, added for a log where a camera
@@ -174,7 +174,7 @@ internal class MediaListing(
         for (batch in 0 until 6) {
             for (r in host.recvAll(700)) blob.write(r); host.sendAck()
             holdPlayback()
-            // Judge this query by its own frames: the blob still state.holds the first, empty answer.
+            // Judge this query by its own frames: the blob still holds the first, empty answer.
             if (!sd.released) stepTransfer(sd, batch, blob.toByteArray(), from = first.size)
         }
         val again = blob.toByteArray()

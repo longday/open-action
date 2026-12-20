@@ -147,7 +147,7 @@ class CameraSession(
         // Status subscriptions only feed the live pill; the delete session skips them to save ~4 s.
         if (subscribe) {
             // Back to back, like Mimo (all 80 of its frames inside 258 ms), then drain once. Waiting
-            // ~300 ms per key served no purpose — the camera doesn't gate the next SessionFrames.subscription on the
+            // ~300 ms per key served no purpose — the camera doesn't gate the next subscription on the
             // previous reply — and with 54 keys that pause would have cost 16 s of connect time.
             var subId = 0x69DF
             for ((i, p) in SessionFrames.paramSubs.withIndex()) {
