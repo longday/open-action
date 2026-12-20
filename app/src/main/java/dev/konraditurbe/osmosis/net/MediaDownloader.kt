@@ -8,11 +8,13 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import dev.konraditurbe.osmosis.core.CameraFile
 import dev.konraditurbe.osmosis.core.TrimRange
 import dev.konraditurbe.osmosis.core.urlPath
 import java.io.FileOutputStream
+import java.io.IOException
 import java.nio.ByteBuffer
 
 /**
@@ -37,11 +39,24 @@ class MediaDownloader(
         fun onTick(fileDone: Long, overallDone: Long)
         /** One job finished. [done] is true when it's now on the device (saved OR already-present/skipped) —
          *  i.e. safe to drop from the queue; false only when it failed/paused and should be retried. */
-        fun onFileDone(index: Int, done: Boolean)
+        fun onFileDone(index: Int, done: Boolean, failure: DownloadFailure?)
         fun onComplete(saved: Int, skipped: Int, failed: Int)
     }
 
-    private enum class Result { SAVED, SKIPPED, FAILED }
+    private sealed interface Result {
+        object Saved : Result
+        object Skipped : Result
+        class Failed(val failure: DownloadFailure) : Result
+    }
+
+    private fun failed(stage: FailureStage, e: Throwable): Result.Failed {
+        val reason = classifyDownloadFailure(stage, e)
+        return Result.Failed(DownloadFailure(reason, e.toString()))
+    }
+
+    private fun checkInterrupted() {
+        if (Thread.currentThread().isInterrupted) throw InterruptedException()
+    }
 
     private val prefs get() = context.getSharedPreferences("osmosis_dl", Context.MODE_PRIVATE)
 
@@ -53,15 +68,25 @@ class MediaDownloader(
         for ((i, job) in jobs.withIndex()) {
             val sz = sizes[i]
             p.onFileStart(i, displayName(job), sz)
-            val tick = { done: Long -> p.onTick(done, overallBase + done) }
-            val r = if (job.trim != null) downloadTrimmed(job.file, job.trim, tick)
-            else downloadOne(job.file, sz, tick)
-            when (r) {
-                Result.SAVED -> saved++
-                Result.SKIPPED -> skipped++
-                Result.FAILED -> failed++
+            val tick = { done: Long ->
+                checkInterrupted()
+                p.onTick(done, overallBase + done)
             }
-            p.onFileDone(i, r != Result.FAILED)
+            val r = try {
+                checkInterrupted()
+                if (job.trim != null) downloadTrimmed(job.file, job.trim, tick)
+                else downloadOne(job.file, tick)
+            } catch (e: Exception) {
+                failed(FailureStage.OTHER, e)
+            }
+            when (r) {
+                Result.Saved -> saved++
+                Result.Skipped -> skipped++
+                is Result.Failed -> failed++
+            }
+            val failure = (r as? Result.Failed)?.failure
+            p.onFileDone(i, failure == null, failure)
+            if (failure?.reason == DownloadFailureReason.CANCELLED) break
             overallBase += sz
         }
         p.onComplete(saved, skipped, failed)
@@ -85,28 +110,24 @@ class MediaDownloader(
 
     // ---- whole-file download (resumable) ------------------------------------
 
-    private fun downloadOne(f: CameraFile, remote: Long, tick: (Long) -> Unit): Result {
-        val resolver = context.contentResolver
+    private fun openPending(uri: Uri): ParcelFileDescriptor =
+        context.contentResolver.openFileDescriptor(uri, "rw") ?: throw IOException("Cannot open $uri")
+
+    private fun rowExists(uri: Uri): Boolean? = try {
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)
+            ?.use { it.moveToFirst() }
+    } catch (e: Exception) {
+        // An inconclusive probe must never discard a partial file or mask the open failure.
+        log("Cannot check $uri: $e")
+        null
+    }
+
+    private fun downloadOne(f: CameraFile, tick: (Long) -> Unit): Result {
         val key = "dl_" + f.path
-
-        var u = prefs.getString(key, null)?.let { runCatching { Uri.parse(it) }.getOrNull() }
-        val tracked = u
-        if (tracked != null && runCatching { resolver.openFileDescriptor(tracked, "rw")?.close() }.isFailure) u = null
-        if (u == null) {
-            if (isAlreadyDownloaded(f)) { log("skip ${f.name} (already saved)"); return Result.SKIPPED }
-            u = createPending(f, f.name) ?: run { log("insert failed: ${f.name}"); return Result.FAILED }
-            prefs.edit().putString(key, u.toString()).apply()
-        }
-        val uri: Uri = u!!
-
-        val pfd = runCatching { resolver.openFileDescriptor(uri, "rw") }.getOrNull()
-            ?: run { log("open failed: ${f.name}"); prefs.edit().remove(key).apply(); return Result.FAILED }
-        val startOffset = pfd.statSize.coerceAtLeast(0L)
-
-        if (remote > 0 && startOffset >= remote) {
-            pfd.close(); markComplete(uri); prefs.edit().remove(key).apply(); return Result.SAVED
-        }
-        if (startOffset > 0) log("resuming ${f.name} at ${startOffset / 1_000_000} MB")
+        // Manifest size is an estimate. Only a complete HTTP body can authorize publication.
+        val completedKey = "dl_complete_" + f.path
+        // Ignore malformed legacy preferences; there is no usable item to reopen.
+        var pending = prefs.getString(key, null)?.let { runCatching { Uri.parse(it) }.getOrNull() }
 
         // Resume in a loop rather than handing the user a failure to tap through.
         //
@@ -131,64 +152,116 @@ class MediaDownloader(
         //
         // Treating either as fatal turns a file that downloads fine into a permanent failure. Only a run
         // of [MAX_BARREN] consecutive no-progress attempts is allowed to end the job.
-        var offset = startOffset
         var attempt = 0
         var barren = 0                    // consecutive attempts that moved no bytes at all
         while (true) {
-            val pfdN = if (attempt == 0) pfd else runCatching { resolver.openFileDescriptor(uri, "rw") }.getOrNull()
-                ?: run { log("reopen failed: ${f.name}"); return Result.FAILED }
-            if (attempt > 0) offset = pfdN.statSize.coerceAtLeast(0L)
-
-            val fos = FileOutputStream(pfdN.fileDescriptor)
-            fos.channel.position(offset)
-            val outcome = http.download(f.urlPath(), fos, offset) { total -> tick(total) }
-            runCatching { fos.flush(); fos.close() }
-            var after = pfdN.statSize.coerceAtLeast(0L)
-
-            if (outcome == HttpClient.Fetch.RANGE_IGNORED) {
-                // The body we'd have appended starts at byte 0. Truncate and start the file over rather
-                // than write a corrupt one; the next pass runs with offset 0.
-                runCatching { FileOutputStream(pfdN.fileDescriptor).channel.use { it.truncate(0L) } }
-                after = 0L
-                log("camera ignored the resume range — restarting ${f.name} from 0")
+            val openingTracked = attempt == 0 && pending != null
+            val uri = pending ?: run {
+                if (isAlreadyDownloaded(f)) { log("skip ${f.name} (already saved)"); return Result.Skipped }
+                val created = createPending(f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
+                prefs.edit().putString(key, created.toString()).remove(completedKey).apply()
+                pending = created
+                created
             }
-            pfdN.close()
-
-            if (outcome == HttpClient.Fetch.DONE) {
-                markComplete(uri); prefs.edit().remove(key).apply(); return Result.SAVED
+            val pfd = try {
+                openPending(uri)
+            } catch (e: Exception) {
+                val result = failed(FailureStage.GALLERY, e)
+                val reason = result.failure.reason
+                if (!reason.endsJobImmediately && shouldDropResumeKey(reason, rowExists(uri))) {
+                    prefs.edit().remove(key).remove(completedKey).apply()
+                    if (openingTracked) {
+                        pending = null
+                        continue
+                    }
+                }
+                return result
             }
-            if (remote > 0 && after >= remote) {
-                markComplete(uri); prefs.edit().remove(key).apply(); return Result.SAVED
+            val offset: Long
+            val outcome: HttpClient.FetchResult?
+            val after: Long
+            try {
+                offset = pfd.statSize.coerceAtLeast(0L)
+                val completedLength = if (openingTracked) prefs.getLong(completedKey, -1L) else -1L
+                if (completedLength == offset) {
+                    outcome = null // Only publication remains after an earlier complete transfer.
+                    after = offset
+                } else {
+                    if (completedLength >= 0) prefs.edit().remove(completedKey).apply()
+                    if (attempt == 0 && offset > 0) log("resuming ${f.name} at ${offset / 1_000_000} MB")
+                    val fos = FileOutputStream(pfd.fileDescriptor)
+                    try {
+                        fos.channel.position(offset)
+                        outcome = http.downloadDetailed(f.urlPath(), fos, offset, tick)
+                        if (outcome.fetch == HttpClient.Fetch.RANGE_IGNORED) {
+                            // Appending a whole response at the old offset would corrupt the file.
+                            fos.channel.truncate(0L)
+                            log("camera ignored the resume range — restarting ${f.name} from 0")
+                        }
+                    } finally {
+                        runCatching { fos.close() } // Download flushed the sink; statSize governs resume.
+                    }
+                    after = pfd.statSize.coerceAtLeast(0L)
+                }
+            } catch (e: Exception) {
+                return failed(FailureStage.SINK_WRITE, e)
+            } finally {
+                runCatching { pfd.close() } // Cleanup must not replace a transfer error.
             }
 
+            if (outcome == null || outcome.fetch == HttpClient.Fetch.DONE) {
+                // If publication fails, retry it without requesting a range past EOF.
+                if (outcome != null) prefs.edit().putLong(completedKey, after).apply()
+                checkInterrupted()
+                markComplete(uri)
+                prefs.edit().remove(key).remove(completedKey).apply()
+                return Result.Saved
+            }
+            checkInterrupted()
+            val stage = if (outcome.sinkFailed) FailureStage.SINK_WRITE else FailureStage.FETCH
+            val reason = classifyDownloadFailure(stage, outcome.cause, outcome.httpStatus)
             if (after > offset) barren = 0 else barren++
-            if (barren >= MAX_BARREN || attempt >= MAX_RESUMES) {
-                log("paused ${f.name} at ${after / 1_000_000} MB (will resume on next Download)")
-                return Result.FAILED
+            if (reason.endsJobImmediately || barren >= MAX_BARREN || attempt >= MAX_RESUMES) {
+                val detail = outcome.cause?.toString() ?: outcome.httpStatus?.let { "HTTP $it" } ?: outcome.fetch.name
+                return Result.Failed(DownloadFailure(reason, detail))
             }
             attempt++
             val backoff = RESUME_BACKOFF_MS * barren.coerceAtLeast(1)
             // "dropped" vs "refused" matters when reading a log: a mid-stream cut is the camera pacing a
             // long read, whereas a refusal is it declining to start one. Both recover the same way.
-            val what = if (outcome == HttpClient.Fetch.INTERRUPTED) "link dropped" else "camera refused"
+            val what = when {
+                outcome.sinkFailed -> "write failed"
+                outcome.fetch == HttpClient.Fetch.INTERRUPTED -> "link dropped"
+                else -> "camera refused"
+            }
             log("$what at ${after / 1_000_000} MB — resuming ${f.name} in $backoff ms (attempt ${attempt + 1})")
-            runCatching { Thread.sleep(backoff) }
+            try {
+                Thread.sleep(backoff)
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return failed(FailureStage.OTHER, e)
+            }
         }
     }
 
     // ---- trimmed download (MediaExtractor → MediaMuxer stream copy) ----------
 
     private fun downloadTrimmed(f: CameraFile, trim: TrimRange, tick: (Long) -> Unit): Result {
-        if (!trim.isValid) { log("bad trim range: ${f.name}"); return Result.FAILED }
+        if (!trim.isValid) return Result.Failed(DownloadFailure(DownloadFailureReason.UNSUPPORTED, "Invalid trim range"))
         val resolver = context.contentResolver
         val name = trimmedName(f, trim)
-        val uri = createPending(f, name) ?: run { log("insert failed: $name"); return Result.FAILED }
-        val pfd = runCatching { resolver.openFileDescriptor(uri, "rw") }.getOrNull()
-            ?: run { log("open failed: $name"); runCatching { resolver.delete(uri, null, null) }; return Result.FAILED }
-
-        val extractor = MediaExtractor()
+        val uri = createPending(f, name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
+        var pfd: ParcelFileDescriptor? = null
+        var extractor: MediaExtractor? = null
         var muxer: MediaMuxer? = null
+        var saved = false
         try {
+            try {
+                pfd = openPending(uri)
+            } catch (e: Exception) {
+                return failed(FailureStage.GALLERY, e)
+            }
+            extractor = MediaExtractor()
             extractor.setDataSource(http.url(f.urlPath()))
             muxer = MediaMuxer(pfd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val trackMap = HashMap<Int, Int>()
@@ -204,7 +277,7 @@ class MediaDownloader(
                 if (mime.startsWith("video/") && fmt.containsKey(MediaFormat.KEY_ROTATION))
                     muxer.setOrientationHint(fmt.getInteger(MediaFormat.KEY_ROTATION))
             }
-            if (trackMap.isEmpty()) { log("no A/V tracks: $name"); resolver.delete(uri, null, null); return Result.FAILED }
+            if (trackMap.isEmpty()) return Result.Failed(DownloadFailure(DownloadFailureReason.UNSUPPORTED, "No A/V tracks"))
 
             val endUs = trim.endMs * 1000
             muxer.start()
@@ -234,17 +307,22 @@ class MediaDownloader(
                 extractor.advance()
             }
             muxer.stop()
-            markComplete(uri)
+            try {
+                markComplete(uri)
+            } catch (e: Exception) {
+                return failed(FailureStage.GALLERY, e)
+            }
+            saved = true
             log("trimmed ${f.name} → $name (${written / 1_000_000} MB of ${trim.durationMs} ms)")
-            return Result.SAVED
+            return Result.Saved
         } catch (e: Exception) {
-            log("trim FAILED ${f.name}: ${e.javaClass.simpleName} ${e.message}")
-            runCatching { resolver.delete(uri, null, null) }
-            return Result.FAILED
+            val reason = classifyTrimFailure(e) { http.headCode(f.urlPath()) > 0 }
+            return Result.Failed(DownloadFailure(reason, e.toString()))
         } finally {
-            runCatching { muxer?.release() }
-            runCatching { extractor.release() }
-            runCatching { pfd.close() }
+            runCatching { muxer?.release() } // A failed muxer may reject release.
+            runCatching { extractor?.release() } // Preserve the original extractor error.
+            runCatching { pfd?.close() } // Cleanup cannot change the export result.
+            if (!saved) runCatching { resolver.delete(uri, null, null) } // Abandoned trims cannot resume.
         }
     }
 
@@ -273,9 +351,10 @@ class MediaDownloader(
     }
 
     private fun markComplete(uri: Uri) {
-        context.contentResolver.update(
+        val updated = context.contentResolver.update(
             uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null
         )
+        if (updated == 0) throw IOException("Cannot publish $uri")
     }
 
     companion object {

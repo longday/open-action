@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_failure_line">%1$s — %2$s</string>
+    <plurals name="download_failure_more">
+        <item quantity="other">另有 %1$d 个</item>
+    </plurals>
+    <string name="download_reason_connection_lost">连接已断开。请重新连接并点按“下载”。</string>
+    <string name="download_reason_storage_full">存储空间已满。请释放空间并点按“下载”。</string>
+    <string name="download_reason_permission_denied">访问被拒绝。请允许访问相册并点按“下载”。</string>
+    <string name="download_reason_camera_busy">相机忙。请稍后点按“下载”。</string>
+    <string name="download_reason_unsupported">不支持。请换个文件或选择其他片段。</string>
+    <string name="download_reason_cancelled">已取消。请点按“下载”重试。</string>
+    <string name="download_reason_unknown">下载失败。请点按“下载”重试。</string>
+</resources>

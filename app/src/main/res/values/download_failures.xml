@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_failure_line">%1$s — %2$s</string>
+    <plurals name="download_failure_more">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
+    <string name="download_reason_connection_lost">Connection lost. Reconnect and tap Download.</string>
+    <string name="download_reason_storage_full">Storage full. Free space and tap Download.</string>
+    <string name="download_reason_permission_denied">Access denied. Allow gallery access and tap Download.</string>
+    <string name="download_reason_camera_busy">Camera busy. Tap Download later.</string>
+    <string name="download_reason_unsupported">Unsupported. Try another file or clip range.</string>
+    <string name="download_reason_cancelled">Cancelled. Tap Download to retry.</string>
+    <string name="download_reason_unknown">Download failed. Tap Download to retry.</string>
+</resources>

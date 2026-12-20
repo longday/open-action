@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_failure_line">%1$s — %2$s</string>
+    <plurals name="download_failure_more">
+        <item quantity="one">+%1$d weitere</item>
+        <item quantity="other">+%1$d weitere</item>
+    </plurals>
+    <string name="download_reason_connection_lost">Verbindung weg. Neu verbinden und auf „Herunterladen“ tippen.</string>
+    <string name="download_reason_storage_full">Speicher voll. Platz schaffen und auf „Herunterladen“ tippen.</string>
+    <string name="download_reason_permission_denied">Zugriff verweigert. Galerie freigeben und auf „Herunterladen“ tippen.</string>
+    <string name="download_reason_camera_busy">Kamera belegt. Später auf „Herunterladen“ tippen.</string>
+    <string name="download_reason_unsupported">Nicht unterstützt. Andere Datei oder anderen Abschnitt wählen.</string>
+    <string name="download_reason_cancelled">Abgebrochen. Erneut auf „Herunterladen“ tippen.</string>
+    <string name="download_reason_unknown">Fehlgeschlagen. Erneut auf „Herunterladen“ tippen.</string>
+</resources>

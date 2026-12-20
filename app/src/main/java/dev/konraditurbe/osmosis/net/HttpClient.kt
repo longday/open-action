@@ -1,5 +1,8 @@
 package dev.konraditurbe.osmosis.net
 
+import java.io.EOFException
+import java.io.FilterOutputStream
+import java.io.IOException
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -91,7 +94,7 @@ class HttpClient(
         /** A ranged request was answered `200` (whole file) instead of `206`. The body starts at byte 0,
          *  so appending it at the resume offset would corrupt the file — restart from zero instead. */
         RANGE_IGNORED,
-        /** No usable response at all (bad status, connect failure). Nothing was written. */
+        /** HTTP error status. Nothing was written. */
         FAILED,
     }
 
@@ -103,38 +106,67 @@ class HttpClient(
      * be reused, and Android's connection pool will otherwise hand the same dead socket to the very next
      * request — which then fails instantly with "unexpected end of stream" having moved no bytes.
      */
-    fun download(path: String, out: OutputStream, rangeStart: Long, onProgress: (Long) -> Unit): Fetch {
+    fun download(path: String, out: OutputStream, rangeStart: Long, onProgress: (Long) -> Unit): Fetch =
+        downloadDetailed(path, out, rangeStart, onProgress).fetch
+
+    class FetchResult(
+        val fetch: Fetch,
+        val httpStatus: Int? = null,
+        val cause: Throwable? = null,
+        val sinkFailed: Boolean = false,
+    )
+
+    private class SinkWriteException(cause: IOException) : IOException(cause)
+
+    private class DownloadSink(out: OutputStream) : FilterOutputStream(out) {
+        private inline fun writing(block: () -> Unit) {
+            try {
+                block()
+            } catch (e: IOException) {
+                throw SinkWriteException(e)
+            }
+        }
+
+        override fun write(b: Int) = writing { out.write(b) }
+        override fun write(b: ByteArray, off: Int, len: Int) = writing { out.write(b, off, len) }
+        override fun flush() = writing { out.flush() }
+    }
+
+    fun downloadDetailed(path: String, out: OutputStream, rangeStart: Long, onProgress: (Long) -> Unit): FetchResult {
         val c = open(path, "GET", rangeStart).apply { setRequestProperty("Connection", "close") }
         return try {
             val code = c.responseCode
+            if (code == -1) throw IOException("Invalid HTTP response")
             if (code !in 200..299) {
-                log("download $path -> HTTP $code")
-                return Fetch.FAILED
+                return FetchResult(Fetch.FAILED, httpStatus = code)
             }
             // A range was asked for and the server answered with the whole file. Writing this body at
             // the resume offset would splice the file's opening bytes into its middle, producing a
             // plausible-sized but corrupt video — so report it and let the caller start over.
             if (rangeStart > 0 && code != 206) {
-                log("download $path -> HTTP $code for a ranged request (Range ignored) — restarting at 0")
-                return Fetch.RANGE_IGNORED
+                return FetchResult(Fetch.RANGE_IGNORED)
             }
+            val sink = DownloadSink(out)
             val buf = ByteArray(65536)
-            var total = rangeStart.coerceAtLeast(0)
+            val start = rangeStart.coerceAtLeast(0)
+            var total = start
             c.inputStream.use { ins ->
                 while (true) {
                     val n = ins.read(buf)
                     if (n < 0) break
-                    out.write(buf, 0, n)
+                    sink.write(buf, 0, n)
                     total += n
                     onProgress(total)
                 }
             }
-            out.flush()
-            Fetch.DONE
+            // Some URLConnection implementations signal a short fixed-length body with plain EOF.
+            if (total - start < c.contentLengthLong) throw EOFException("unexpected end of stream")
+            sink.flush()
+            FetchResult(Fetch.DONE)
         } catch (e: Exception) {
             runCatching { out.flush() }   // keep whatever arrived, so the resume starts from it
-            log("download $path ERR ${e.javaClass.simpleName}: ${e.message}")
-            Fetch.INTERRUPTED
+            if (e is SinkWriteException) FetchResult(Fetch.INTERRUPTED, cause = e.cause, sinkFailed = true)
+            else FetchResult(Fetch.INTERRUPTED, cause = e)
         } finally {
             c.disconnect()
         }
