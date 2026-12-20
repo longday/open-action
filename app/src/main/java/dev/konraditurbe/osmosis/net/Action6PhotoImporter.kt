@@ -6,45 +6,68 @@ import android.content.SharedPreferences
 import android.provider.MediaStore
 import dev.konraditurbe.osmosis.core.CameraFile
 import dev.konraditurbe.osmosis.core.urlPath
+import dev.konraditurbe.osmosis.net.Action6FileOutcome.Status
 import java.io.IOException
 
 /** A read-only copy from the camera. Google Photos is responsible for all cloud operations. */
 internal class Action6PhotoImporter(
-    private val context: Context,
+    context: Context,
     private val http: HttpClient,
     private val ledger: SharedPreferences,
+    private val log: (String) -> Unit,
 ) {
-    data class Result(val saved: Int, val skipped: Int, val failed: Int)
+    private sealed interface CopyResult {
+        data object Saved : CopyResult
+        data object Cancelled : CopyResult
+        data class Failed(val reason: Action6FailureReason, val error: String? = null) : CopyResult
+    }
 
     private val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
     private val folder = "Pictures/Action6/"
     private val resolver = context.contentResolver
 
-    fun run(camera: String, files: List<CameraFile>, active: () -> Boolean): Result {
-        var saved = 0
-        var skipped = 0
-        var failed = 0
+    fun run(camera: String, files: List<CameraFile>, active: () -> Boolean): Action6ImportResult {
+        val outcomes = mutableListOf<Action6FileOutcome>()
+        var interrupted = false
         for (file in files) {
-            if (!active()) break
-            if (file.ext !in setOf("JPG", "JPEG")) continue
+            if (!active()) {
+                interrupted = true
+                break
+            }
+            if (file.ext != "JPG" && file.ext != "JPEG") continue
             val key = action6PhotoIdentity(camera, file.storage, file.path)
             val name = file.name.substringBeforeLast('.') + "_" + key.take(12) + ".jpg"
-            try {
-                if (ledger.getBoolean(key, false) || alreadyPublished(name)) {
+            val outcome = try {
+                val duplicate = ledger.getBoolean(key, false) || alreadyPublished(name)
+                if (!active()) {
+                    null
+                } else if (duplicate) {
                     ledger.edit().putBoolean(key, true).apply()
-                    skipped++
-                } else if (copy(file, name, active)) {
-                    // Keep independent history even if Google Photos later frees local space.
-                    ledger.edit().putBoolean(key, true).commit()
-                    saved++
-                } else {
-                    failed++
+                    Action6FileOutcome(file.name, Status.DUPLICATE)
+                } else when (val result = copy(file, name, active)) {
+                    CopyResult.Saved -> {
+                        // Keep independent history even if Google Photos later frees local space.
+                        ledger.edit().putBoolean(key, true).commit()
+                        Action6FileOutcome(file.name, Status.SAVED)
+                    }
+                    CopyResult.Cancelled -> null
+                    is CopyResult.Failed -> Action6FileOutcome(file.name, Status.FAILED, result.reason, result.error)
                 }
-            } catch (_: Exception) {
-                failed++
+            } catch (e: Exception) {
+                if (!active()) null
+                else Action6FileOutcome(file.name, Status.FAILED, classifyAction6Error(e), e.javaClass.simpleName)
             }
+            if (outcome == null || (outcome.status == Status.FAILED && !active())) {
+                interrupted = true
+                break
+            }
+            outcomes.add(outcome)
+            if (outcome.status != Status.SAVED) log(action6OutcomeLogLine(outcome))
         }
-        return Result(saved, skipped, failed)
+        val result = Action6ImportResult(outcomes, interrupted || !active())
+        log("Action 6 auto-import: ${result.saved} saved, ${result.duplicates} duplicates, " +
+            "${result.failed} failed, interrupted=${result.interrupted}")
+        return result
     }
 
     private fun alreadyPublished(name: String): Boolean = resolver.query(
@@ -56,29 +79,38 @@ internal class Action6PhotoImporter(
         null,
     )?.use { it.moveToFirst() } == true
 
-    private fun copy(file: CameraFile, name: String, active: () -> Boolean): Boolean {
+    private fun copy(file: CameraFile, name: String, active: () -> Boolean): CopyResult {
         val uri = resolver.insert(collection, ContentValues().apply {
             put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }) ?: return false
+        }) ?: return CopyResult.Failed(Action6FailureReason.STORAGE)
 
         var published = false
         try {
-            val stream = resolver.openOutputStream(uri, "w") ?: return false
-            val success = stream.use {
-                val checked = JpegOutput(it)
-                val fetch = http.download(file.urlPath(), checked, 0) {
-                    if (!active()) throw IOException("Camera session closed")
+            val stream = resolver.openOutputStream(uri, "w")
+                ?: return CopyResult.Failed(Action6FailureReason.STORAGE)
+            val sink = SinkCapture(stream)
+            val checked = JpegOutput(sink)
+            val fetch = try {
+                sink.use {
+                    if (!active()) return CopyResult.Cancelled
+                    http.download(file.urlPath(), checked, 0) {
+                        if (!active()) throw IOException("Camera session closed")
+                    }
                 }
-                fetch == HttpClient.Fetch.DONE && checked.complete
+            } catch (e: Exception) {
+                // Closing the stream may throw a second error after a failed write.
+                throw sink.error ?: e
             }
-            if (!success || !active()) return false
+            if (!active()) return CopyResult.Cancelled
+            val reason = classifyAction6Fetch(fetch, sink.error, checked.complete)
+            if (reason != null) return CopyResult.Failed(reason, sink.error?.javaClass?.simpleName)
             published = resolver.update(uri, ContentValues().apply {
                 put(MediaStore.MediaColumns.IS_PENDING, 0)
             }, null, null) == 1
-            return published
+            return if (published) CopyResult.Saved else CopyResult.Failed(Action6FailureReason.STORAGE)
         } finally {
             if (!published) runCatching { resolver.delete(uri, null, null) }
         }
