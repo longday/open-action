@@ -1,0 +1,8 @@
+datalink: handle fit (list 0): base=0x40000 step=0x10
+datalink: 20 record(s) took their handle from the fixed marker (fit agrees)
+datalink: decoded 29 CompositePack records (9 fps, 0 proxies, 2 starred, 29 deletable, 29 sized)
+datalink: SD slice empty — reply frames by request counter: none; SD control frames: none
+datalink: handle fit (list 0): base=0x40000 step=0x10
+datalink: 20 record(s) took their handle from the fixed marker (fit agrees)
+datalink: decoded 29 CompositePack records (9 fps, 0 proxies, 2 starred, 29 deletable, 29 sized)
+datalink: store split unavailable (no counter echo) — 29 files, storage resolved per file

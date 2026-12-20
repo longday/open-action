@@ -21,8 +21,7 @@ import org.junit.Test
  */
 class NanoLoopVideoTest {
 
-    private fun decode(f: String) = CameraSession(log = {}, port = 9004, tcpPoke = true)
-        .decodeManifestForTest(javaClass.classLoader!!.getResourceAsStream("manifests/$f")!!.readBytes())
+    private fun decode(f: String) = ManifestDecoder({}).decode(javaClass.classLoader!!.getResourceAsStream("manifests/$f")!!.readBytes())
 
     private val cardSizes = linkedMapOf(
         "DJI_20261103163418_0037_D_026.MP4" to 237_379_333L,

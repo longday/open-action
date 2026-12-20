@@ -31,8 +31,6 @@ class ManifestFuzzTest {
         "op3_15.bin", "op3_29.bin", "op4_45.bin", "mini3_21.bin",
     )
 
-    private fun session() = CameraSession(log = {}, port = 9004, tcpPoke = true)
-
     /** A file that would be offered for deletion whose handle the fit does not vouch for. */
     private fun unsafe(files: List<dev.konraditurbe.osmosis.core.CameraFile>) =
         files.filter { it.deletable && it.cmdHandle != 0L && it.handle != it.cmdHandle }
@@ -48,7 +46,7 @@ class ManifestFuzzTest {
             while (n <= b.size) {
                 cases++
                 try {
-                    val files = session().decodeManifestBlobForTest(b.copyOfRange(0, n))
+                    val files = decodeBlob(b.copyOfRange(0, n))
                     unsafe(files).forEach { unsafeAt.add("$f@$n ${it.name}") }
                 } catch (e: Throwable) {
                     throwsAt.add("$f@$n ${e::class.simpleName}: ${e.message}")
@@ -74,7 +72,7 @@ class ManifestFuzzTest {
                 c[i] = (c[i] + 1).toByte()
                 cases++
                 try {
-                    val files = session().decodeManifestBlobForTest(c)
+                    val files = decodeBlob(c)
                     unsafe(files).forEach { unsafeAt.add("$f@$i ${it.name}") }
                 } catch (e: Throwable) {
                     throwsAt.add("$f@$i ${e::class.simpleName}: ${e.message}")
@@ -90,7 +88,7 @@ class ManifestFuzzTest {
     /** Empty and tiny inputs are the commonest real edge (a store that answered with nothing). */
     @Test fun `empty and sub-header-length inputs decode to nothing`() {
         for (n in 0..16) {
-            assertEquals("$n bytes should decode empty", 0, session().decodeManifestBlobForTest(ByteArray(n)).size)
+            assertEquals("$n bytes should decode empty", 0, decodeBlob(ByteArray(n)).size)
         }
     }
 }

@@ -285,7 +285,7 @@ the raw payloads instead injects those 10 bytes mid-string wherever a path strad
 (`DCIM/DJI_` + `J….001/…`); the path is then unparseable and that one file silently drops — and which
 file drops depends on packet layout, so the loss looks random run-to-run. The reassembled manifest
 opens with a `u32-LE` file count. Don't seq-sort across pages: the per-file counter restarts per page.
-See [`manifestBytes`](../app/src/main/java/dev/konraditurbe/osmosis/camera/CameraSession.kt).
+See [`manifestBytes`](../app/src/main/java/dev/konraditurbe/osmosis/camera/ListWire.kt).
 
 ### 7d. Record layout
 
@@ -309,7 +309,7 @@ followed by **length-prefixed strings**. Per-record signature:
 
 ### 7e. Decode, don't scrape
 
-[`decodeManifest`](../app/src/main/java/dev/konraditurbe/osmosis/camera/CameraSession.kt) anchors on each
+[`ManifestDecoder.decode`](../app/src/main/java/dev/konraditurbe/osmosis/camera/ManifestDecoder.kt) anchors on each
 primary-extension filename, scopes that record's media/thumb/proxy paths and fps to its own byte window
 (no cross-record joins, no `±220 B` fps guessing), and **asserts decoded record count == the header
 `u32` count**. That assertion is the safety net — a record dropped by a reassembly bug fails the check

@@ -18,9 +18,7 @@ import org.junit.Test
  */
 class VideoFormatIndexTest {
 
-    private val dl = CameraSession({}, 9004, true)
-
-    private fun res(hex: String) = dl.resolutionForIndex(hex.toInt(16))
+    private fun res(hex: String) = RecordReader.resolutionForIndex(hex.toInt(16))
 
     @Test
     fun `the landscape formats decode`() {
@@ -68,11 +66,11 @@ class VideoFormatIndexTest {
      */
     @Test
     fun `decimal and hex spellings of the same digits are different formats`() {
-        assertEquals("3840x2160", dl.resolutionForIndex(0x10))   // hex 10 → 4K
-        assertEquals("1920x1080", dl.resolutionForIndex(10))     // decimal 10 → 1080p
+        assertEquals("3840x2160", RecordReader.resolutionForIndex(0x10))   // hex 10 → 4K
+        assertEquals("1920x1080", RecordReader.resolutionForIndex(10))     // decimal 10 → 1080p
 
-        assertEquals("1512x2688", dl.resolutionForIndex(0x43))   // hex 43 = 67 → 2.7K vertical
-        assertEquals("3840x2880", dl.resolutionForIndex(0x67))   // hex 67 = 103 → 4K 4:3
+        assertEquals("1512x2688", RecordReader.resolutionForIndex(0x43))   // hex 43 = 67 → 2.7K vertical
+        assertEquals("3840x2880", RecordReader.resolutionForIndex(0x67))   // hex 67 = 103 → 4K 4:3
     }
 
     /**
@@ -84,7 +82,7 @@ class VideoFormatIndexTest {
     @Test
     fun `codes present in both enums agree on pixels`() {
         for (code in 0..0xFF) {
-            val camera = dl.resolutionForIndex(code) ?: continue
+            val camera = RecordReader.resolutionForIndex(code) ?: continue
             val drone = DcfRecords.droneResolution(code) ?: continue
             assertEquals("code 0x%02x disagrees between the camera and drone tables".format(code),
                 drone, camera)
@@ -94,8 +92,8 @@ class VideoFormatIndexTest {
     /** An unmapped code yields null so the caller can log it by name, rather than a fabricated size. */
     @Test
     fun `an unmapped code is null, not a guess`() {
-        assertNull(dl.resolutionForIndex(0))
-        assertNull(dl.resolutionForIndex(0xFE))
-        assertNull(dl.resolutionForIndex(255))
+        assertNull(RecordReader.resolutionForIndex(0))
+        assertNull(RecordReader.resolutionForIndex(0xFE))
+        assertNull(RecordReader.resolutionForIndex(255))
     }
 }

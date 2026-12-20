@@ -13,7 +13,7 @@ import org.junit.Test
  *    10-13, count `0x2d`=45 at byte 14, counter at byte 4. `0x00000001` selects the newest page; older
  *    pages feed the oldest handle of the previous page. The cursor hex below are the *exact* values
  *    Mimo sent while scrolling this Nano's library, so a regression means the format moved.
- *  - [CameraSession.stepPagination]: the pure per-page advance (dedup + pick the next cursors + decide
+ *  - [Pagination.stepPagination]: the pure per-page advance (dedup + pick the next cursors + decide
  *    whether more remain), which is what the grid's infinite scroll drives.
  *
  * A page request is a **pair** of queries — counter 1 selects the SD store, counter 2 the internal one
@@ -22,9 +22,7 @@ import org.junit.Test
  */
 class PaginationTest {
 
-    private val dl = CameraSession({}, 9004, true)
-
-    /** The count in every list request; not readable from here, so the literal is repeated. */
+    /** The count in every list request; kept literal to pin the wire format. */
     private val pageSize = 45
 
     private val newestSd = 0x00000001L
@@ -51,7 +49,7 @@ class PaginationTest {
     @Test
     fun `newest-page request equals the proven osmo-download blob`() {
         // cursor 0x00000001 (+ counter 1) must reproduce the exact newest-list request byte for byte.
-        val cmd = dl.buildListCmdForTest(1, 0x00000001L)
+        val cmd = ListWire.listCmd(1, 0x00000001L, pageSize = 45)
         assertEquals(
             "4a002a10010000000000010000002d000d0100ffffffffffffffff000100000000000000000000000000",
             cmd.joinToString("") { "%02x".format(it) },
@@ -61,7 +59,7 @@ class PaginationTest {
     @Test
     fun `cursor is a 4-byte little-endian handle at bytes 10-13, count stays 45`() {
         // 0x401036c0 → bytes 10..13 = c0 36 10 40 (exactly Mimo's page-2 cursor).
-        val cmd = dl.buildListCmdForTest(2, 0x401036c0L)
+        val cmd = ListWire.listCmd(2, 0x401036c0L, pageSize = 45)
         assertEquals(0x02.toByte(), cmd[4])                              // command counter
         assertEquals(0xc0.toByte(), cmd[10]); assertEquals(0x36.toByte(), cmd[11])
         assertEquals(0x10.toByte(), cmd[12]); assertEquals(0x40.toByte(), cmd[13])
@@ -71,7 +69,7 @@ class PaginationTest {
     @Test
     fun `every real Mimo page cursor round-trips through the request`() {
         for (h in longArrayOf(0x40102b80L, 0x40101780L, 0x40100cc0L, 0x40100680L)) {
-            val cmd = dl.buildListCmdForTest(3, h)
+            val cmd = ListWire.listCmd(3, h, pageSize = 45)
             val readBack = (cmd[10].toLong() and 0xFF) or ((cmd[11].toLong() and 0xFF) shl 8) or
                 ((cmd[12].toLong() and 0xFF) shl 16) or ((cmd[13].toLong() and 0xFF) shl 24)
             assertEquals(h, readBack)
@@ -88,7 +86,7 @@ class PaginationTest {
      */
     @Test
     fun `an SD page cursor encodes the same way as an internal one`() {
-        val cmd = dl.buildListCmdForTest(1, 0x00040060L)
+        val cmd = ListWire.listCmd(1, 0x00040060L, pageSize = 45)
         assertEquals(0x01.toByte(), cmd[4])                              // SD query counter
         assertEquals(0x60.toByte(), cmd[10]); assertEquals(0x00.toByte(), cmd[11])
         assertEquals(0x04.toByte(), cmd[12]); assertEquals(0x00.toByte(), cmd[13])
@@ -99,16 +97,16 @@ class PaginationTest {
 
     @Test
     fun `a store-specific query's answer is taken at its word`() {
-        assertEquals(0, dl.storeOf(file(1, 0x40101280L, storage = 0)))   // handle bit says internal…
-        assertEquals(1, dl.storeOf(file(1, 0x00040060L, storage = 1)))   // …storageKnown wins
+        assertEquals(0, Pagination.storeOf(file(1, 0x40101280L, storage = 0)))   // handle bit says internal…
+        assertEquals(1, Pagination.storeOf(file(1, 0x00040060L, storage = 1)))   // …storageKnown wins
     }
 
     /** Without the counter echo, the handle's store bit decides — the same rule as the HTTP mount. */
     @Test
     fun `a merged list falls back to the handle store bit`() {
-        assertEquals(1, dl.storeOf(file(1, 0x40101280L)))
-        assertEquals(0, dl.storeOf(file(1, 0x00040060L)))
-        assertEquals(0, dl.storeOf(file(1, 0x00100580L)))
+        assertEquals(1, Pagination.storeOf(file(1, 0x40101280L)))
+        assertEquals(0, Pagination.storeOf(file(1, 0x00040060L)))
+        assertEquals(0, Pagination.storeOf(file(1, 0x00100580L)))
     }
 
     // ---- stepPagination: the per-page advance -----------------------------------
@@ -118,7 +116,7 @@ class PaginationTest {
         val seen = mutableSetOf<String>()
         val sd = page(pageSize, 0x000406C0L, step = 0x10, firstSeq = 500, storage = 0)
         val internal = page(pageSize, 0x40101400L, step = 0x40, firstSeq = 300, storage = 1)
-        val step = dl.stepPagination(0x00040700L, 0x40101500L, sd + internal, seen)
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, 0x00040700L, 0x40101500L, sd + internal, seen)
 
         assertEquals(90, step.fresh.size)
         assertEquals("oldest SD handle on the page", 0x00040400L, step.sdCursor)
@@ -137,7 +135,7 @@ class PaginationTest {
     fun `an SD-only library pages`() {
         val seen = mutableSetOf<String>()
         val sd = page(pageSize, 0x000406C0L, step = 0x10, storage = 0)
-        val step = dl.stepPagination(0x00040700L, newestInternal, sd, seen)
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, 0x00040700L, newestInternal, sd, seen)
 
         assertEquals(0x00040400L, step.sdCursor)
         assertEquals("no internal records, so that cursor must not move", newestInternal, step.internalCursor)
@@ -149,7 +147,7 @@ class PaginationTest {
     fun `an internal-only library pages and leaves the SD cursor alone`() {
         val seen = mutableSetOf<String>()
         val internal = page(pageSize, 0x40101400L, step = 0x40, storage = 1)
-        val step = dl.stepPagination(newestSd, 0x40101500L, internal, seen)
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, newestSd, 0x40101500L, internal, seen)
 
         assertEquals(0x40100900L, step.internalCursor)
         assertEquals("no SD records, so that cursor must not move", newestSd, step.sdCursor)
@@ -172,7 +170,7 @@ class PaginationTest {
             file(22, 0x00100580L, storage = 0),
             file(47, 0x401011C0L, storage = 1),
         )
-        val step = dl.stepPagination(0x00100600L, 0x40101300L, mixed, seen)
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, 0x00100600L, 0x40101300L, mixed, seen)
         assertEquals("the internal cursor takes the oldest INTERNAL handle", 0x401011C0L, step.internalCursor)
         assertEquals("the SD cursor takes the SD one", 0x00100580L, step.sdCursor)
     }
@@ -188,7 +186,7 @@ class PaginationTest {
         val seen = mutableSetOf<String>()
         val sd = page(5, 0x00040050L, step = 0x10, firstSeq = 5, storage = 0)
         val internal = page(pageSize, 0x40101400L, step = 0x40, firstSeq = 300, storage = 1)
-        val step = dl.stepPagination(0x00040100L, 0x40101500L, sd + internal, seen)
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, 0x00040100L, 0x40101500L, sd + internal, seen)
 
         assertTrue("internal came back full, so there is more", step.moreAvailable)
         assertEquals(0x40100900L, step.internalCursor)
@@ -197,14 +195,14 @@ class PaginationTest {
     // ---- wire facts about the page: end marker + truncation --------------------------
 
     private fun info(declared: Int, records: Int, endMarker: Boolean) =
-        CameraSession.SliceInfo(declared, records, endMarker, ended = true)
+        Pagination.SliceInfo(declared, records, endMarker, ended = true)
 
     /** The camera's `0c 01` marker is final, even when the page it sits on happens to be full. */
     @Test
     fun `the end marker ends pagination on a full page`() {
         val seen = mutableSetOf<String>()
         val internal = page(pageSize, 0x40101400L, step = 0x40, storage = 1)
-        val step = dl.stepPagination(newestSd, 0x40101500L, internal, seen,
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, newestSd, 0x40101500L, internal, seen,
             mapOf(1 to info(declared = pageSize, records = pageSize, endMarker = true)))
         assertEquals(pageSize, step.fresh.size)
         assertFalse("marker beats the count rule", step.moreAvailable)
@@ -220,7 +218,7 @@ class PaginationTest {
     fun `a truncated short page keeps paging`() {
         val seen = mutableSetOf<String>()
         val internal = page(18, 0x40040180L, step = 0x10, firstSeq = 24, storage = 1)
-        val step = dl.stepPagination(newestSd, 0x40040190L, internal, seen,
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, newestSd, 0x40040190L, internal, seen,
             mapOf(1 to info(declared = 21, records = 18, endMarker = false)))
         assertEquals(18, step.fresh.size)
         assertEquals("cursor moved to the oldest record that did arrive", 0x40040070L, step.internalCursor)
@@ -232,7 +230,7 @@ class PaginationTest {
     fun `a complete short page without a marker ends pagination`() {
         val seen = mutableSetOf<String>()
         val internal = page(18, 0x40040180L, step = 0x10, firstSeq = 24, storage = 1)
-        val step = dl.stepPagination(newestSd, 0x40040190L, internal, seen,
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, newestSd, 0x40040190L, internal, seen,
             mapOf(1 to info(declared = 18, records = 18, endMarker = false)))
         assertFalse(step.moreAvailable)
     }
@@ -243,7 +241,7 @@ class PaginationTest {
         val seen = mutableSetOf<String>()
         val sd = page(5, 0x00040050L, step = 0x10, firstSeq = 5, storage = 0)
         val internal = page(3, 0x40101400L, step = 0x40, firstSeq = 300, storage = 1)
-        val step = dl.stepPagination(0x00040100L, 0x40101500L, sd + internal, seen)
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, 0x00040100L, 0x40101500L, sd + internal, seen)
 
         assertEquals("still returns the files", 8, step.fresh.size)
         assertFalse(step.moreAvailable)
@@ -253,10 +251,10 @@ class PaginationTest {
     fun `dedups the one-file boundary overlap between pages`() {
         val seen = mutableSetOf<String>()
         val first = page(pageSize, 0x40101400L, step = 0x40, storage = 1)
-        dl.stepPagination(newestSd, 0x40101500L, first, seen)
+        Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, newestSd, 0x40101500L, first, seen)
         // The next page repeats the cursor file itself, as the camera does.
         val second = listOf(first.last()) + page(pageSize - 1, 0x401002C0L, step = 0x40, firstSeq = 455, storage = 1)
-        val step = dl.stepPagination(newestSd, first.last().handle, second, seen)
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, newestSd, first.last().handle, second, seen)
         assertEquals("the repeat is dropped", pageSize - 1, step.fresh.size)
     }
 
@@ -273,7 +271,7 @@ class PaginationTest {
             file(1, 0x00040010L, storage = 0),
             file(1, 0x40040010L, storage = 1),   // same path, other store
         )
-        val step = dl.stepPagination(0x00040100L, 0x40040100L, both, seen)
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, 0x00040100L, 0x40040100L, both, seen)
         assertEquals("both copies are new", 2, step.fresh.size)
     }
 
@@ -282,7 +280,7 @@ class PaginationTest {
         val seen = mutableSetOf<String>()
         val internal = page(pageSize, 0x40101400L, step = 0x40, storage = 1)
         // A cursor already older than everything on the page: nothing qualifies.
-        val step = dl.stepPagination(newestSd, 0x40100000L, internal, seen)
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, newestSd, 0x40100000L, internal, seen)
         assertEquals("cursor unchanged", 0x40100000L, step.internalCursor)
         assertFalse(step.moreAvailable)
     }
@@ -296,7 +294,7 @@ class PaginationTest {
         val seen = mutableSetOf<String>()
         val withHole = page(pageSize - 1, 0x40101400L, step = 0x40, storage = 1) +
             file(1, 0L, storage = 1)
-        val step = dl.stepPagination(newestSd, 0x40101500L, withHole, seen)
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, newestSd, 0x40101500L, withHole, seen)
         assertEquals(0x40101400L - (pageSize - 2) * 0x40L, step.internalCursor)
         assertTrue(step.internalCursor > 0L)
     }
@@ -305,9 +303,17 @@ class PaginationTest {
     fun `a page with nothing new ends pagination`() {
         val seen = mutableSetOf<String>()
         val internal = page(pageSize, 0x40101400L, step = 0x40, storage = 1)
-        dl.stepPagination(newestSd, 0x40101500L, internal, seen)          // seed → all seen
-        val step = dl.stepPagination(newestSd, 0x40100900L, internal, seen)  // same page again
+        Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, newestSd, 0x40101500L, internal, seen)          // seed → all seen
+        val step = Pagination.stepPagination(pageSize = Pagination.PAGE_SIZE, forceWalk = false, newestSd, 0x40100900L, internal, seen)  // same page again
         assertTrue(step.fresh.isEmpty())
         assertFalse(step.moreAvailable)
+    }
+
+    @Test fun `forced walk still needs fresh files`() {
+        val page = listOf(file(1, 0x40060L))
+        val seen = mutableSetOf<String>()
+        fun step() = Pagination.stepPagination(Pagination.PAGE_SIZE, true, 0x40100L, newestInternal, page, seen)
+        assertTrue(step().moreAvailable)
+        assertFalse(step().moreAvailable)
     }
 }

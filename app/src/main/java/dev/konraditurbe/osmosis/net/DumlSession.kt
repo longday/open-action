@@ -47,7 +47,7 @@ abstract class DumlSession(
      * Measured on a Nano: inline command **writes** stop being answered roughly 70 s after this, while
      * reads (pagination, manifest queries) keep working all session. Same session, deletes at 45/57/66 s
      * returned `status=0x0000` in ~1 s; at 74/94/124/142 s they got no reply at all. Callers use the age
-     * to refresh before a write rather than discover it by timing out. See CameraSession.refreshSession.
+     * to refresh before a write rather than discover it by timing out. See CameraSession.refreshSessionForWrite.
      */
     @Volatile protected var registeredAtMs = 0L
 
@@ -144,7 +144,7 @@ abstract class DumlSession(
      * sessions where it appeared, so this is real evidence and worth logging — but it is not the whole
      * story: of three sessions across our logs that returned no media, only two had the mismatch, and
      * the third recovered on a plain reconnect with base and channel equal throughout. Recovery
-     * therefore keys on the empty result itself (see `CameraSession.fetchFileList`), which covers every
+     * therefore keys on the empty result itself (see `MediaListing.fetchNewest`), which covers every
      * case observed rather than the two this signature explains.
      *
      * Drones are excluded: they bind a fixed local port and the comparison has never been checked there.
@@ -188,9 +188,7 @@ abstract class DumlSession(
 
     protected fun le32(v: Int) = DumlTransport.le32(v)
 
-    protected fun u32le(b: ByteArray, o: Int): Long =
-        (b[o].toLong() and 0xFF) or ((b[o + 1].toLong() and 0xFF) shl 8) or
-            ((b[o + 2].toLong() and 0xFF) shl 16) or ((b[o + 3].toLong() and 0xFF) shl 24)
+    protected fun u32le(b: ByteArray, o: Int): Long = DumlTransport.u32le(b, o)
 
     // ---- status ------------------------------------------------------------------------------------
 

@@ -21,8 +21,7 @@ import org.junit.Test
  */
 class Op3LiveCardTest {
 
-    private fun decode(name: String) = CameraSession(log = {}, port = 9004, tcpPoke = true)
-        .decodeManifestForTest(
+    private fun decode(name: String) = ManifestDecoder({}).decode(
             javaClass.classLoader!!.getResourceAsStream("manifests/$name")!!.readBytes()
         )
 

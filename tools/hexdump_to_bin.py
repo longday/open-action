@@ -7,7 +7,7 @@ model, or long-press "Save logs"), the log carries the raw file-list blob as a h
 that back into the bytes, so it can land in app/src/test/resources/manifests/ like the fixtures that
 came from pcaps.
 
-The log format, from CameraSession.dumpManifest:
+The log format, from ManifestDecoder.dumpManifest:
 
     datalink: --- MANIFEST-HEX BEGIN (37612B), report this to crack the layout ---
       0000  <32 bytes of hex, a space after the 16th>   <32 chars of ASCII>

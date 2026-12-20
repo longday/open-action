@@ -19,6 +19,10 @@ import org.junit.Test
  * tangled up with the socket.
  */
 class DumlTransportTest {
+    @Test fun `unsigned little endian spans the full range`() {
+        assertEquals(4294967295L, DumlTransport.u32le(DumlTransport.hex("ffffffff"), 0))
+        assertEquals(1L, DumlTransport.u32le(DumlTransport.hex("01000000"), 0))
+    }
 
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 
