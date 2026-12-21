@@ -510,11 +510,16 @@ class MediaPreviewActivity : AppCompatActivity() {
         // seven em per mark even before either time is set so editing cannot move the controls.
         val groups = findViewById<LinearLayout>(R.id.transportAndMarks)
         val transport = findViewById<View>(R.id.transport)
-        groups.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
-            groups.orientation = if (right - left >= transport.width + 14 * btnMarkIn.textSize) {
-                LinearLayout.HORIZONTAL
-            } else {
-                LinearLayout.VERTICAL
+        groups.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) {
+                // Changing orientation inside layout can lose requestLayout on rotation.
+                groups.post {
+                    groups.orientation = if (groups.width >= transport.width + 14 * btnMarkIn.textSize) {
+                        LinearLayout.HORIZONTAL
+                    } else {
+                        LinearLayout.VERTICAL
+                    }
+                }
             }
         }
         btnPlay.setOnClickListener { togglePlay() }

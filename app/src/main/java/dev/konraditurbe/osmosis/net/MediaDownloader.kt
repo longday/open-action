@@ -398,7 +398,7 @@ class MediaDownloader(
             val prefs = if (video) context.getSharedPreferences(DOWNLOAD_PREFS, Context.MODE_PRIVATE) else null
             val saved = prefs?.getString("saved_uri_${file.path}", null)?.let { Uri.parse(it) }
             val savedId = saved?.lastPathSegment?.toLongOrNull()
-            val published = if (savedId != null && prefs != null) {
+            val published = if (savedId != null) {
                 PublishedVideo(savedId, prefs.getString("saved_name_${file.path}", null),
                     prefs.getLong("saved_bytes_${file.path}", 0L))
             } else null
@@ -426,7 +426,7 @@ class MediaDownloader(
                 resolver.query(collection, columns, selection, args.toTypedArray(), null)?.use { c ->
                     while (c.moveToNext()) {
                         val id = c.getLong(0)
-                        val uri = if (id == savedId && saved != null) saved else ContentUris.withAppendedId(collection, id)
+                        val uri = if (id == savedId) saved else ContentUris.withAppendedId(collection, id)
                         val matches = download.matches(id, c.getString(1), c.getString(2), c.getInt(3) != 0) {
                             try {
                                 resolver.openFileDescriptor(uri, "r")?.use { it.statSize }

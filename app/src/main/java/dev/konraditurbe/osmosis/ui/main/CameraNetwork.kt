@@ -3,12 +3,14 @@ package dev.konraditurbe.osmosis.ui.main
 /** Main-thread state. A request is valid for one binding only, including its loss callback. */
 internal class CameraNetwork {
     enum class Status { CONNECTED, RECONNECTING, DISCONNECTED }
-    class Request
+    class Request {
+        internal var radioReady = false
+    }
     val downloads = DownloadRecovery(this)
 
     var status = Status.DISCONNECTED
         private set
-    var request: Request? = null
+    @Volatile var request: Request? = null
         private set
     private var attempts = 0
     val connected get() = status == Status.CONNECTED
@@ -17,6 +19,14 @@ internal class CameraNetwork {
         status = Status.RECONNECTING
         return Request().also { request = it }
     }
+
+    fun radioReady(owner: Request, enabled: Boolean): Boolean {
+        if (!enabled || owner !== request || owner.radioReady || status != Status.RECONNECTING) return false
+        owner.radioReady = true
+        return true
+    }
+
+    fun radioTimeout(owner: Request): Boolean = !owner.radioReady && failed(owner)
 
     fun bound(owner: Request): Boolean {
         if (request !== owner || status != Status.RECONNECTING) return false
@@ -31,7 +41,8 @@ internal class CameraNetwork {
     }
 
     fun lost(owner: Request): Request? {
-        if (request !== owner || !connected) return null
+        // onLost can also arrive while the replacement datalink is still registering.
+        if (request !== owner || !(connected || (status == Status.RECONNECTING && owner.radioReady))) return null
         status = Status.DISCONNECTED
         if (attempts >= 3) return null
         attempts++

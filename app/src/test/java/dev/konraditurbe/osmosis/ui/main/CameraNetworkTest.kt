@@ -5,6 +5,42 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CameraNetworkTest {
+    @Test fun waitForRadioConsumesOneEnableAndIgnoresLateEvents() {
+        val link = CameraNetwork()
+        val initial = link.begin()
+        link.bound(initial)
+        val first = checkNotNull(link.lost(initial))
+        assertFalse(link.radioReady(first, enabled = false))
+        assertEquals(CameraNetwork.Status.RECONNECTING, link.status)
+        assertTrue(link.radioReady(first, enabled = true))
+        assertFalse(link.radioReady(first, enabled = true))
+        assertFalse(link.radioTimeout(first))
+        assertTrue(link.bound(first))
+        val second = checkNotNull(link.lost(first))
+        assertFalse(link.radioReady(first, enabled = true))
+        assertTrue(link.radioTimeout(second))
+        assertEquals(CameraNetwork.Status.DISCONNECTED, link.status)
+        assertFalse(link.radioReady(second, enabled = true))
+        val retry = checkNotNull(link.retry())
+        assertFalse(link.radioTimeout(second))
+        link.close()
+        assertFalse(link.radioReady(retry, enabled = true))
+        assertFalse(link.radioTimeout(retry))
+    }
+
+    @Test fun lossDuringHandshakeCannotPublishOldBinding() {
+        val link = CameraNetwork()
+        val original = link.begin()
+        link.bound(original)
+        val restoring = checkNotNull(link.lost(original))
+        assertTrue(link.radioReady(restoring, enabled = true))
+        val replacement = checkNotNull(link.lost(restoring))
+        assertFalse(link.bound(restoring))
+        assertFalse(link.failed(restoring))
+        assertFalse(link.connected)
+        assertTrue(link.radioReady(replacement, enabled = true))
+        assertTrue(link.bound(replacement))
+    }
     @Test fun recreatingGalleryStatusDuringFailedRecoveryNeverUsesConnectedLabel() {
         val camera = CameraNetwork()
         val request = camera.begin()

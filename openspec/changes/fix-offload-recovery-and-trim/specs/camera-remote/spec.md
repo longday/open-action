@@ -31,3 +31,11 @@ The battery and Capture Settings tiles SHALL visibly indicate their actions, res
 #### Scenario: Change remote preferences
 - **WHEN** the user toggles keep-awake or gestures and opens appearance settings
 - **THEN** the toggle takes effect immediately and remains set after returning and relaunching
+
+### Requirement: Focus on recording
+The remote SHALL make confirmed recording distinct by text, color and the stop shape, preserving the shutter position across start and stop. It SHALL hide unavailable settings and keep the current format readable without presenting it as editable.
+
+#### Scenario: Recording progresses
+- **WHEN** the camera reports recording
+- **THEN** show a prominent recording status, reported duration when available, stop, supported highlight, battery and remaining time without unavailable settings
+- **AND** when the camera no longer confirms recording, do not synthesize elapsed time or claim it is still recording

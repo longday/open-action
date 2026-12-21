@@ -87,6 +87,28 @@ class CameraSession(
 
     override fun fetchFileList(ip: String): List<CameraFile> = listing.fetchNewest(ip)
 
+    private var keepAliveThread: Thread? = null
+
+    /** A bound UDP socket cannot migrate between Android networks. Keep the listing and its cursor. */
+    @Synchronized
+    internal fun restoreLink(current: () -> Boolean): Boolean {
+        if (!current()) return false
+        val ip = tx.peerIp ?: return false
+        keepAliveOn = false
+        val previous = keepAliveThread
+        previous?.join(2000)
+        if (previous?.isAlive == true || !current()) return false
+        tx.close()
+        val ready = try {
+            openAndRegister(ip) && current()
+        } catch (e: java.io.IOException) {
+            log("datalink: rejoin failed (${e.javaClass.simpleName})")
+            false
+        }
+        if (!ready) tx.close()
+        return ready
+    }
+
     @Synchronized
     override fun fetchNextPage(): List<CameraFile> = listing.fetchNextPage()
 
@@ -308,7 +330,11 @@ class CameraSession(
             // toggling per operation.
             if (playback.releaseOnExit && playback.held) playback.leave()
             playback.released = true
-        }.apply { isDaemon = true; name = "datalink-keepalive" }.start()
+        }.apply {
+            isDaemon = true
+            name = "datalink-keepalive"
+            keepAliveThread = this
+        }.start()
     }
 
     /**

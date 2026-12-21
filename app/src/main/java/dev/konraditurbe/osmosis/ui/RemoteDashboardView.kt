@@ -60,6 +60,14 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         setText(R.string.dashboard_hold_unlock)
         visibility = GONE
     }
+    // Reserve the hint's measured height during a session, even at large font scales.
+    private fun updateUnlockHint(locked: Boolean, session: Boolean) {
+        unlockHint.visibility = when {
+            locked -> VISIBLE
+            session -> INVISIBLE
+            else -> GONE
+        }
+    }
     private val touchLock = ImageButton(context).apply {
         background = actionShape(panel, 24)
         imageTintList = ColorStateList.valueOf(ink)
@@ -379,7 +387,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         touchLock.contentDescription = context.getString(if (value) R.string.dashboard_hold_unlock else R.string.dashboard_hold_lock)
         touchLock.setImageResource(if (value) R.drawable.ic_remote_locked else R.drawable.ic_remote_unlocked)
         touchLock.imageTintList = ColorStateList.valueOf(if (value) palette.blue else ink)
-        unlockHint.visibility = if (value) VISIBLE else GONE
+        updateUnlockHint(value, capture.visibility == VISIBLE)
         keepAwakeSwitch.isEnabled = !value
         gestureSwitch.isEnabled = !value
         onLockChanged()
@@ -509,6 +517,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         } else context.getString(R.string.app_name)
         if (title.text != identity) title.text = identity
         disconnected.visibility = if (session) GONE else VISIBLE
+        updateUnlockHint(controlsLocked, session)
         capture.visibility = if (session) VISIBLE else GONE
         disconnect.visibility = capture.visibility
         sdTile.visibility = capture.visibility
@@ -559,7 +568,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         liveBackground.setColor(if (recording) palette.recording else panel)
         val seconds = controls.elapsedSeconds
         metric.visibility = if (seconds == null) GONE else VISIBLE
-        if (seconds != null) metric.text = String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60)
+        if (seconds != null) {
+            metric.text = String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+        }
         val unknown = context.getString(R.string.dashboard_unavailable)
         mode.text = state.mode?.takeIf { connected }
         mode.visibility = if (mode.text.isEmpty()) GONE else VISIBLE
@@ -569,6 +580,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         modeTile.visibility = if (recording) GONE else VISIBLE
         quickSwitch.visibility = modeTile.visibility
         gpsSettings.visibility = modeTile.visibility
+        scan.visibility = modeTile.visibility
         shootingDetails.text = details ?: unknown
         sdRemaining.text = state.sdRemainingMb?.takeIf { connected }?.let {
             context.getString(R.string.dashboard_sd_mb, java.text.NumberFormat.getIntegerInstance().format(it))

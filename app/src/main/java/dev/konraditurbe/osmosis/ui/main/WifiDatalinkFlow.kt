@@ -1,11 +1,17 @@
 package dev.konraditurbe.osmosis.ui.main
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.LinkProperties
 import android.net.Network
+import android.net.wifi.WifiManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import dev.konraditurbe.osmosis.R
+import dev.konraditurbe.osmosis.ble.Brand
 import dev.konraditurbe.osmosis.ble.CameraModel
 import dev.konraditurbe.osmosis.ble.GattClient
 import dev.konraditurbe.osmosis.camera.CameraSession
@@ -18,6 +24,8 @@ import dev.konraditurbe.osmosis.net.BindFailure
 
 internal class WifiDatalinkFlow(private val host: MainHost) {
     private var apJoiner: ApJoiner? = null
+    private var radioReceiver: BroadcastReceiver? = null
+    private val radioToken = Any()
     /**
      * Generation stamp for the datalink worker, bumped on every start and every teardown.
      *
@@ -98,6 +106,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     }
 
     fun release() {
+        cancelRadioWait()
         panelOwner = null
         offload.network.close()
         apJoiner?.release()
@@ -178,7 +187,58 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
 
     fun retryNetwork() {
         if (!host.isUiAlive) return
-        offload.network.retry()?.let { join(it) }
+        offload.network.retry()?.let { rejoin(it) }
+    }
+
+    private fun cancelRadioWait() {
+        host.main.removeCallbacksAndMessages(radioToken)
+        radioReceiver?.let { host.activity.unregisterReceiver(it) }
+        radioReceiver = null
+    }
+
+    private val action6Gallery: Boolean
+        get() = offload.brand == Brand.DJI && offload.modelId == 0x0018 && session.datalink() is CameraSession
+
+    private fun rejoin(request: CameraNetwork.Request) {
+        val camera = offload.network
+        cancelRadioWait()
+        apJoiner?.release()
+        apJoiner = null
+        events.networkChanged()
+        val wifi = host.activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        fun whenEnabled(enabled: Boolean) {
+            if (!host.isUiAlive || !camera.radioReady(request, enabled)) return
+            cancelRadioWait()
+            if (!action6Gallery) {
+                join(request)
+                return
+            }
+            // The camera may have withdrawn its AP while the phone radio was off.
+            gatt()?.writeCommand(dev.konraditurbe.osmosis.duml.OsmoCommands.session5310())
+            host.main.postDelayed({
+                if (host.isUiAlive && camera.request === request) join(request)
+            }, radioToken, 3000)
+        }
+        if (wifi.isWifiEnabled) {
+            whenEnabled(true)
+            return
+        }
+        logLine("WiFi: waiting for phone radio")
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = whenEnabled(wifi.isWifiEnabled)
+        }
+        ContextCompat.registerReceiver(host.activity, receiver, IntentFilter(WifiManager.WIFI_STATE_CHANGED_ACTION),
+            ContextCompat.RECEIVER_NOT_EXPORTED)
+        radioReceiver = receiver
+        host.main.postDelayed({
+            if (camera.radioTimeout(request)) {
+                cancelRadioWait()
+                logLine("WiFi: phone radio still off")
+                events.networkChanged()
+            }
+        }, radioToken, 30_000)
+        // Also sample after registration: an enable broadcast can race onLost.
+        whenEnabled(wifi.isWifiEnabled)
     }
 
     private fun join(request: CameraNetwork.Request) {
@@ -208,6 +268,25 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                     }
                     return
                 }
+                val existing = session.datalink()
+                if (request.radioReady && action6Gallery && existing is CameraSession) {
+                    Thread {
+                        val ready = existing.restoreLink { camera.request === request }
+                        host.main.post {
+                            if (camera.request !== request || !host.isUiAlive) return@post
+                            if (ready && camera.bound(request)) {
+                                existing.startKeepAlive()
+                                offload.cameraBindFailure = null
+                                logLine("WiFi: camera datalink restored; keeping gallery")
+                            } else if (camera.failed(request)) {
+                                apJoiner?.release()
+                                logLine("WiFi: camera datalink unavailable after rejoin")
+                            }
+                            events.networkChanged()
+                        }
+                    }.start()
+                    return
+                }
                 if (!camera.bound(request)) return
                 offload.cameraBindFailure = null
                 events.networkChanged()
@@ -221,11 +300,11 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
             }
 
             override fun onLost() {
-                if (camera.request !== request || !camera.connected) return
+                if (camera.request !== request) return
                 val next = camera.lost(request)
                 if (next != null && !offload.cameraUnreachable && host.isUiAlive) {
                     logLine("WiFi: camera network lost; requesting rejoin")
-                    join(next)
+                    rejoin(next)
                 } else {
                     if (next != null) camera.failed(next)
                     logLine("WiFi: camera network lost; automatic recovery stopped")
