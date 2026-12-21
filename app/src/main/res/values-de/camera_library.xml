@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_remote">Steuern</string>
+    <string name="library_files">Dateien</string>
+    <string name="library_charge">Akku</string>
+    <string name="library_sd_gb">%1$s GB</string>
+    <string name="library_open_remote">Fernsteuerung für %1$s</string>
+    <string name="library_open_files">Dateien auf %1$s</string>
+    <string name="library_battery_history">Akkuverlauf für %1$s, %2$s</string>
+    <string name="library_storage_history">Verlauf des freien Speichers für %1$s, %2$s</string>
+    <string name="library_previous">letzter Messwert: %1$s</string>
+    <string name="library_camera_number">%1$s, Kamera %2$d</string>
+    <string name="library_live">Livestream</string>
+    <string name="library_uvc_live">UVC-Livestream</string>
+    <string name="library_tracking">Verfolgung</string>
+</resources>

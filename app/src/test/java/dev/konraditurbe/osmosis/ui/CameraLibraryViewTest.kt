@@ -1,0 +1,39 @@
+package dev.konraditurbe.osmosis.ui
+
+import dev.konraditurbe.osmosis.rsdk.CameraReadings.Field
+import dev.konraditurbe.osmosis.rsdk.CameraReadings.Reading
+import dev.konraditurbe.osmosis.rsdk.GpsSyncState.Phase
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class CameraLibraryViewTest {
+    private val samples = mapOf(
+        Field.BATTERY to Reading("75", 300_000),
+        Field.FORMAT to Reading("4K", 119_999),
+        Field.SPACE to Reading("23", 100_000),
+        Field.TIME_LEFT to Reading("40", 120_000),
+    )
+
+    @Test fun partialReconnectKeepsOldFormatAndStorageTogetherWithoutRefreshingTheirTime() {
+        val groups = libraryMeasurements(samples, Phase.ACTIVE, setOf(Field.BATTERY))
+        assertEquals(mapOf(
+            null to listOf(Field.BATTERY),
+            1L to listOf(Field.SPACE, Field.FORMAT),
+            2L to listOf(Field.TIME_LEFT),
+        ), groups)
+    }
+
+    @Test fun losingTheLinkDatesEvenPreviouslyFreshMeasurements() {
+        for (phase in listOf(null, Phase.STOPPED, Phase.RECONNECTING, Phase.STARTING)) {
+            val groups = libraryMeasurements(samples, phase, samples.keys)
+            assertEquals(setOf(1L, 2L, 5L), groups.keys)
+            assertEquals(listOf(Field.BATTERY), groups[5L])
+        }
+    }
+
+    @Test fun missingFieldsAndNormalTemperatureDoNotCreateReadings() {
+        val readings = mapOf(Field.TEMPERATURE to Reading("0", 60_000))
+        val groups = libraryMeasurements(readings, Phase.ACTIVE, setOf(Field.SPACE, Field.TEMPERATURE))
+        assertEquals(emptyMap<Long?, List<Field>>(), groups)
+    }
+}

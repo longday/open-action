@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_remote">遥控</string>
+    <string name="library_files">文件</string>
+    <string name="library_charge">电量</string>
+    <string name="library_sd_gb">%1$s GB</string>
+    <string name="library_open_remote">遥控 %1$s</string>
+    <string name="library_open_files">%1$s 的文件</string>
+    <string name="library_battery_history">%1$s 的电量历史记录，%2$s</string>
+    <string name="library_storage_history">%1$s 的可用空间历史记录，%2$s</string>
+    <string name="library_previous">上次测量值：%1$s</string>
+    <string name="library_camera_number">%1$s，第 %2$d 台相机</string>
+    <string name="library_live">直播</string>
+    <string name="library_uvc_live">UVC 直播</string>
+    <string name="library_tracking">跟踪</string>
+</resources>
