@@ -23,7 +23,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "io.github.longday.openaction"
+        applicationId "io.longday.openaction"
         minSdk 29
         targetSdk 36
         // Must exceed every code already in a tester's hands: 20 went out as

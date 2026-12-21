@@ -45,7 +45,7 @@ jobs:
           sdk_bin="${ANDROID_HOME}/build-tools/35.0.0"
           "${sdk_bin}/apksigner" verify --print-certs "$apk"
           package=$("${sdk_bin}/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
-          test "$package" = io.github.longday.openaction
+          test "$package" = io.longday.openaction
           mkdir -p dist
           cp "$apk" dist/Open-Action-debug.apk
           (

@@ -8,7 +8,7 @@ context: |
   Project: Open Action, Android (Kotlin) controller and photo importer for DJI
   cameras; initial version supports Osmo Action 6 only. Derived from
   KonradIT/osmosis (MIT); package dev.konraditurbe.osmosis, applicationId
-  io.github.longday.openaction. Views-based UI (no Compose), minSdk 29,
+  io.longday.openaction. Views-based UI (no Compose), minSdk 29,
   targetSdk 36, Kotlin 1.9.24, AGP 8.13.2, JDK 21.
   Locales: default English plus values-de, -es, -ru, -uk, -zh-rCN.
   Build and verify on the host (no containers): `bash tools/build-debug.sh`
