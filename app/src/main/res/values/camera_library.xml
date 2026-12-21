@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_remote">Remote</string>
+    <string name="library_files">Files</string>
+    <string name="library_charge">Battery</string>
+    <string name="library_sd_gb">%1$s GB</string>
+    <string name="library_open_remote">Remote for %1$s</string>
+    <string name="library_open_files">Files on %1$s</string>
+    <string name="library_battery_history">Battery history for %1$s, %2$s</string>
+    <string name="library_storage_history">Free space history for %1$s, %2$s</string>
+    <string name="library_previous">last reading: %1$s</string>
+    <string name="library_camera_number">%1$s, camera %2$d</string>
+    <string name="library_live">Livestream</string>
+    <string name="library_uvc_live">UVC livestream</string>
+    <string name="library_tracking">Tracking</string>
+</resources>

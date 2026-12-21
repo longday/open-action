@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_remote">Пульт</string>
+    <string name="library_files">Файлы</string>
+    <string name="library_charge">Заряд</string>
+    <string name="library_sd_gb">%1$s ГБ</string>
+    <string name="library_open_remote">Пульт камеры %1$s</string>
+    <string name="library_open_files">Файлы камеры %1$s</string>
+    <string name="library_battery_history">История заряда камеры %1$s, %2$s</string>
+    <string name="library_storage_history">История свободного места на SD камеры %1$s, %2$s</string>
+    <string name="library_previous">последнее значение: %1$s</string>
+    <string name="library_camera_number">%1$s, камера № %2$d</string>
+    <string name="library_live">Трансляция</string>
+    <string name="library_uvc_live">Трансляция UVC</string>
+    <string name="library_tracking">Отслеживание</string>
+</resources>
