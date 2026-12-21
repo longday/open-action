@@ -1,4 +1,9 @@
 <resources>
+    <string name="sd_history_title">Free space on SD card</string>
+    <string name="sd_history_latest">Last reading: %1$s at %2$s</string>
+    <string name="sd_history_single">One reading so far</string>
+    <string name="sd_history_range">Change: %1$s\nMinimum: %2$s\nMaximum: %3$s</string>
+    <string name="sd_history_unavailable">Storage history unavailable</string>
     <string name="battery_history_title">Battery history</string>
     <string name="battery_history_phone">Phone</string>
     <string name="battery_history_one_min">1 minute</string>

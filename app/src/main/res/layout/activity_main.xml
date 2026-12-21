@@ -7,9 +7,10 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- ===== CAMERA SELECTOR (shown on launch) ===== -->
+    <!-- Camera files and connection actions -->
     <LinearLayout
         android:id="@+id/selectorGroup"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -35,37 +36,14 @@
             tools:visibility="visible"
             tools:text="GPS sync active with OsmoNano-5A31\nMedia browsing is disabled while GPS is streaming. Tap this banner to stop." />
 
-        <LinearLayout
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:paddingVertical="4dp"
-                android:text="@string/cameras"
-                android:textColor="@color/osmo_ink"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSaveLogs"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checkable="true"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:text="@string/save_logs"
-                android:textSize="13sp"
-                app:cornerRadius="20dp"
-                app:icon="@null"
-                app:strokeWidth="2dp" />
-        </LinearLayout>
+            android:paddingVertical="4dp"
+            android:text="@string/camera_files"
+            android:textColor="@color/osmo_ink"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/selectorHint"
@@ -74,12 +52,6 @@
             android:paddingBottom="6dp"
             android:textColor="@color/osmo_muted"
             android:textSize="12sp" />
-
-        <CheckBox
-            android:id="@+id/autoImportAction6"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/action6_auto_import" />
 
         <!-- Connection progress: invisible by default, space reserved so the camera list doesn't jump
              when it appears (same idea as the grid's progressArea, one bar tall). -->

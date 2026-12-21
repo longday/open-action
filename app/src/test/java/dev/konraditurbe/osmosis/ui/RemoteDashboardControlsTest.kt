@@ -16,7 +16,7 @@ class RemoteDashboardControlsTest {
 
     @Test fun phaseAndLivestreamReasonsApplyOnlyToControlsThatNeedTheCamera() {
         val live = stopped.copy(livestreamActive = true)
-        for (control in listOf(SHUTTER, QUICK_SWITCH, MODE)) {
+        for (control in listOf(SHUTTER, QUICK_SWITCH, SLEEP, MODE)) {
             assertEquals(NO_CAMERA, reason(control, stopped))
             assertEquals(LIVESTREAM_HOLDS_LINK, reason(control, live))
             assertEquals(CONNECTING, reason(control, live.copy(phase = Phase.STARTING)))
@@ -40,13 +40,15 @@ class RemoteDashboardControlsTest {
         }
     }
 
-    @Test fun quickSwitchReportsRecordingOnlyAfterBinding() {
+    @Test fun quickSwitchAndSleepRejectRecordingAndPreRecording() {
         val recording = active.copy(telemetry = GpsSyncState.RemoteStatus(recording = true, preRecording = true))
-        assertEquals(LINK_NOT_READY, reason(QUICK_SWITCH, recording.copy(controlReady = false)))
-        assertEquals(RECORDING, reason(QUICK_SWITCH, recording))
-        assertEquals(PRE_RECORDING, reason(QUICK_SWITCH, active.copy(telemetry = GpsSyncState.RemoteStatus(preRecording = true))))
-        assertNull(reason(QUICK_SWITCH, active))
-        assertNull(reason(QUICK_SWITCH, active.copy(telemetry = GpsSyncState.RemoteStatus(recording = false))))
+        for (control in listOf(QUICK_SWITCH, SLEEP)) {
+            assertEquals(LINK_NOT_READY, reason(control, recording.copy(controlReady = false)))
+            assertEquals(RECORDING, reason(control, recording))
+            assertEquals(PRE_RECORDING, reason(control, active.copy(telemetry = GpsSyncState.RemoteStatus(preRecording = true))))
+            assertNull(reason(control, active))
+            assertNull(reason(control, active.copy(telemetry = GpsSyncState.RemoteStatus(recording = false))))
+        }
     }
 
     @Test fun modeReportsBinderReason() {
@@ -74,7 +76,7 @@ class RemoteDashboardControlsTest {
                     DISCONNECT -> session
                     GPS_SETTINGS -> !session
                     SHUTTER -> connected
-                    QUICK_SWITCH -> connected && recording != true && !pre
+                    QUICK_SWITCH, SLEEP -> connected && recording != true && !pre
                     MODE -> connected && mode == SwitchAvailability.AVAILABLE
                     STOP, GROUP_START, GROUP_STOP, TOUCH_GUARDED -> true
                 }

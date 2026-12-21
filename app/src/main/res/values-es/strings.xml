@@ -7,6 +7,8 @@
     <!-- Common buttons -->
     <string name="cancel">Cancelar</string>
     <string name="save">Guardar</string>
+    <string name="rename_camera">Cambiar nombre de la cámara</string>
+    <string name="reset_camera_name">Restablecer nombre</string>
     <string name="delete">Eliminar</string>
     <string name="share">Compartir</string>
     <string name="no">No</string>
@@ -14,7 +16,8 @@
 
     <!-- Camera selector -->
     <string name="cameras">Cámaras</string>
-    <string name="save_logs">Guardar logs</string>
+    <string name="camera_files">Archivos de la cámara</string>
+    <string name="save_logs">Guardar registros</string>
     <string name="rescan">Volver a escanear</string>
     <string name="scanning">Escaneando…</string>
     <string name="cameras_in_range">%1$d/%2$d guardadas en rango · %3$d nuevas</string>
@@ -173,8 +176,8 @@
     <string name="fmt_bytes_b">%1$d B</string>
 
     <!-- Log sharing -->
-    <string name="share_logs_title">¿Compartir registros con Konrad?</string>
-    <string name="share_logs_chooser">Compartir registros con Konrad</string>
+    <string name="share_logs_title">¿Compartir registros?</string>
+    <string name="share_logs_chooser">Compartir registros</string>
     <string name="share_logs_failed">No se pudieron compartir los registros: %1$s</string>
     <string name="logs_email_subject">Registros de Osmosis — %1$s</string>
 
@@ -224,8 +227,6 @@
     <string name="power_idle">inactivo</string>
     <string name="power_docked_suffix"> · acoplado</string>
     <string name="gps_sync_active_banner">Sincronización GPS activa con %1$s.\nToca para abrir el control remoto de la cámara.</string>
-    <string name="action6_auto_import">Importar JPG de Action 6 automáticamente al abrir la descarga</string>
-    <string name="action6_auto_import_done">Action 6: %1$d importados, %2$d ya guardados, %3$d fallidos</string>
     <string name="remote_start">Iniciar grabación</string>
     <string name="remote_stop">Detener grabación</string>
     <string name="remote_disconnect">Desconectar</string>
@@ -246,6 +247,13 @@
     <string name="dashboard_photo">Hacer una foto</string>
     <string name="dashboard_reconnecting">Reconectando con la cámara…</string>
     <string name="dashboard_reconnect_enable">Conectar al abrir la app</string>
+    <string name="camera_auto_connect">Conexión automática al iniciar</string>
+    <string name="camera_menu">Menú de cámara: %1$s</string>
+    <string name="camera_offline_history">Sin conexión · últimas lecturas</string>
+    <string name="camera_history">Últimas lecturas</string>
+    <string name="camera_no_data">Sin datos</string>
+    <string name="camera_last_battery">Batería: %1$s</string>
+    <string name="camera_last_space">Libre en SD: %1$s</string>
     <string name="dashboard_reconnect_disable">No conectar al abrir la app</string>
     <string name="dashboard_reconnect_enable_done">Conexión al inicio activada</string>
     <string name="dashboard_reconnect_disable_done">Conexión al inicio desactivada</string>

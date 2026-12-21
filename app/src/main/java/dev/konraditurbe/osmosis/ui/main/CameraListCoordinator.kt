@@ -82,7 +82,7 @@ internal class CameraListCoordinator(
         val savedMacs = saved.mapTo(HashSet()) { it.mac }
         val savedRows = saved.map { e ->
             val c = byMac[e.mac]
-            CamRow(e.mac, c?.name ?: e.name,
+            CamRow(e.mac, this.saved.alias(e.mac) ?: c?.name ?: e.name,
                 c?.model ?: CameraModel.resolve(e.modelId.takeIf { it >= 0 }, e.name, Brand.of(e.mac, e.name, djiCid = e.modelId >= 0)),
                 inRange = c != null, saved = true, device = c?.device,
                 availability = availability(c != null, scan.scanPhase))
@@ -112,7 +112,7 @@ internal class CameraListCoordinator(
     /** Swipe menu → Delete: confirm first. The row stays open behind the dialog; any way out but Delete closes it. */
     override fun onDelete(r: CamRow) {
         AlertDialog.Builder(host.activity)
-            .setTitle(host.activity.getString(R.string.delete_camera_title, r.model.name))
+            .setTitle(host.activity.getString(R.string.delete_camera_title, r.name ?: r.model.name))
             .setMessage(R.string.delete_camera_message)
             .setPositiveButton(R.string.delete) { _, _ -> forgetCamera(r) }
             .setNegativeButton(R.string.cancel, null)

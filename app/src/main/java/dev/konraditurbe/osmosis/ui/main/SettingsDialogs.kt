@@ -15,7 +15,7 @@ import dev.konraditurbe.osmosis.rsdk.GpsSyncState
 import dev.konraditurbe.osmosis.rsdk.ShootingMode
 import dev.konraditurbe.osmosis.ui.PhoneLeanDialog
 import dev.konraditurbe.osmosis.ui.RemoteDashboardView
-import dev.konraditurbe.osmosis.ui.showBatteryHistoryDialog
+import dev.konraditurbe.osmosis.ui.showHistoryDialog
 import java.util.Locale
 
 internal class SettingsDialogs(
@@ -32,7 +32,14 @@ internal class SettingsDialogs(
                 .map { BatterySeries.camera(it.mac) to (it.name ?: it.model.name) }
                 .distinctBy { it.first }
         val selected = if (phone) BatterySeries.PHONE else GpsSyncState.selectedAddress?.let(BatterySeries::camera)
-        showBatteryHistoryDialog(host.activity, sources, selected)
+        showHistoryDialog(host.activity, sources, selected)
+    }
+
+    fun showStorageHistory(address: String) {
+        val row = roster.rows.firstOrNull { it.mac.equals(address, ignoreCase = true) }
+        val name = row?.name ?: row?.model?.name ?: host.activity.getString(R.string.the_camera)
+        val key = BatterySeries.storage(address)
+        showHistoryDialog(host.activity, listOf(key to name), key, storage = true)
     }
 
     fun selectedGpsCadence() = GpsCadence.fromStored(

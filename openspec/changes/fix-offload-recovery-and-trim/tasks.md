@@ -21,6 +21,13 @@
 - [x] 4.4 Replace the modal remote settings with inline keep-awake and gesture toggles and a separate appearance action. Verify immediate persistence, lock behavior and no loss on theme navigation.
 - [x] 4.5 Distinguish confirmed recording with a prominent status and camera timer beside the fixed-position shutter, retain highlight and useful readouts, hide unavailable edits, and verify idle, active, unknown and locked presentations.
 - [x] 4.6 Center the shutter in the connected viewport. Measure both axes before and during recording, with unknown status and touch lock, in portrait and landscape with default and enlarged text.
+- [x] 4.7 Rename a saved camera locally. Check cancellation, blank input, rescan, relaunch, title, file selector, history, shortcut and reset without changing device identity.
+- [x] 4.8 Expose Sleep camera separately from Quick Switch. Check cancellation, lock, recording, pre-recording and stale targets.
+- [x] 4.9 Show the launch selection on the matching saved card. Verify immediate changes, cold launch and removal.
+- [x] 4.10 Show selected-camera SD statistics from real telemetry. Verify no data, one sample, changing space, period selection, source isolation and lock.
+- [x] 4.11 Use full-width cards with a visible menu and consistent navigation indicators. Verify locked and recording states.
+- [x] 4.12 Keep dated measurements per camera and show current versus historical fields. Check two cameras, disconnect, restart, missing data, partial reconnect and forgetting.
+- [x] 4.13 Remove automatic photo import, keep manual downloads, and record future transfer modes and video preparation in the backlog. Verify upgrading with the old option enabled.
 
 ## 5. Integration
 

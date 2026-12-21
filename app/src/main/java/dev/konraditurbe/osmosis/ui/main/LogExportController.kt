@@ -1,13 +1,13 @@
 package dev.konraditurbe.osmosis.ui.main
 
 import android.content.Context
-import com.google.android.material.button.MaterialButton
+import android.widget.CompoundButton
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.core.FileLog
 
 internal class LogExportController(
     private val host: MainHost,
-    saveLogs: MaterialButton,
+    saveLogs: CompoundButton,
 ) {
     init {
         // "Save logs" button (checkable outlined pill) → persist all log lines to a rotating .log file in
@@ -15,7 +15,7 @@ internal class LogExportController(
         val prefs = host.activity.getSharedPreferences("osmosis", Context.MODE_PRIVATE)
         saveLogs.isChecked = prefs.getBoolean("save_logs", false)
         if (saveLogs.isChecked) startFileLogging() // set state before the listener so this isn't double-fired
-        saveLogs.addOnCheckedChangeListener { _, checked ->
+        saveLogs.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("save_logs", checked).apply()
             if (checked) {
                 startFileLogging()
@@ -33,7 +33,6 @@ internal class LogExportController(
 
     private fun stopFileLogging() = FileLog.stop()
 
-    /** After the user turns "Save logs" off, ask whether to send the just-closed log to Konrad. */
     private fun offerToShareLogs(log: java.io.File) {
         androidx.appcompat.app.AlertDialog.Builder(host.activity)
             .setTitle(R.string.share_logs_title)

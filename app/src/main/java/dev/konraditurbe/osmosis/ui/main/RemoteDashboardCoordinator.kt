@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.LinearLayout
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.core.Availability
+import dev.konraditurbe.osmosis.core.LaunchReconnect
 import dev.konraditurbe.osmosis.rsdk.CameraLinks
 import dev.konraditurbe.osmosis.rsdk.GpsService
 import dev.konraditurbe.osmosis.rsdk.GpsSyncState
@@ -76,12 +77,14 @@ internal class RemoteDashboardCoordinator(
 
     fun renderGuide() { dashboard?.let(settings::renderFirstRunGuide) }
 
-    fun setup(root: LinearLayout, selectorGroup: View) {
-        dashboard = RemoteDashboardView(host.activity).also { view ->
+    fun setup(root: LinearLayout): RemoteDashboardView =
+        RemoteDashboardView(host.activity).also { view ->
+            dashboard = view
             root.addView(view, 0, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
             settings.configureDashboardOptions(view)
             view.onLockChanged = { render() }
             view.onBatteryHistory = settings::showBatteryHistory
+            view.onStorageHistory = settings::showStorageHistory
             view.onGuide = { settings.showQuickGuide(view) }
             view.onGuideSkip = { settings.dismissFirstRunGuide(view) }
             view.onPhoneLean = { settings.showPhoneLean() }
@@ -101,8 +104,6 @@ internal class RemoteDashboardCoordinator(
                 }
             }
         }
-        selectorGroup.visibility = View.GONE
-    }
 
     fun onShortcutCameraSeen(addr: String) {
         cameras.rows.firstOrNull { it.mac == addr && it.model.gpsSync }?.let {
@@ -165,9 +166,12 @@ internal class RemoteDashboardCoordinator(
         val groupTargets = dashboardRemote?.groupTargets().orEmpty()
         actions.bind(view, selection, target, groupTargets)
         view.renderGpsSetting(settings.gpsCadenceLabel(dashboardRemote?.effectiveGpsCadence() ?: settings.selectedGpsCadence()))
+        val launchTargets = LaunchReconnect.enabled(host.activity)
         view.render(cameras.rows.map {
             RemoteDashboardView.Camera(it.mac, it.name ?: it.model.name, it.saved, it.model.gpsSync,
-                peerPhases[it.mac.uppercase(java.util.Locale.ROOT)], it.availability)
+                peerPhases[it.mac.uppercase(java.util.Locale.ROOT)], it.availability,
+                it.saved && it.model.gpsSync && LaunchReconnect.address(it.mac) in launchTargets,
+                dashboardRemote?.freshFields(it.mac.uppercase(java.util.Locale.ROOT)).orEmpty())
         },
             selection ?: dashboardSelected?.mac?.takeIf { phase != GpsSyncState.Phase.STOPPED },
             phase, GpsSyncState.remoteStatus, phone, target != null, scan.isScanning,

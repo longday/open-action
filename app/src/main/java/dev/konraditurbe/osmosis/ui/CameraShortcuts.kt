@@ -27,11 +27,12 @@ object CameraShortcuts {
 
     fun refresh(ctx: Context) {
         val cap = MAX.coerceAtMost(ShortcutManagerCompat.getMaxShortcutCountPerActivity(ctx).coerceAtLeast(1))
-        val cameras = SavedCameras(ctx.getSharedPreferences("osmosis", Context.MODE_PRIVATE)).recent().take(cap)
-        val shortcuts = cameras.map { cam ->
+        val saved = SavedCameras(ctx.getSharedPreferences("osmosis", Context.MODE_PRIVATE))
+        val shortcuts = saved.recent().take(cap).map { cam ->
+            val label = saved.alias(cam.mac) ?: cam.name
             ShortcutInfoCompat.Builder(ctx, "cam_${cam.mac}")
-                .setShortLabel(cam.name)
-                .setLongLabel(cam.name)
+                .setShortLabel(label)
+                .setLongLabel(label)
                 .setIcon(IconCompat.createWithResource(ctx, R.drawable.ic_shortcut_camera))
                 .setIntent(
                     Intent(ctx, MainActivity::class.java).apply {

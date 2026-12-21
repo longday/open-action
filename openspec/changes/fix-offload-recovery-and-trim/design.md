@@ -16,6 +16,7 @@ Recover the current Action 6 job in place. Preserve manual retry, capture comman
 - Order the connected dashboard by use: active camera and compact status, shutter with stop/highlight as applicable, mode and quick switch, telemetry, occasional tools, GPS, search, settings and help, then a separated Disconnect. Center the shutter on both axes of the initial viewport, independent of recording and lock state. Put status above it in portrait or alongside it in short landscape windows. Do not reorder views on every status tick or place a different action under a gesture in progress. Keep a compact lock icon with localized accessible text and visible unlock guidance. Preserve the idle discovery route.
 
 - Reuse the existing history and shooting-mode actions on the corresponding tiles. Distinguish them from read-only values. Persist each inline preference independently and keep appearance separate.
+- Store an optional display name separately by Bluetooth address. Never use the display name for model detection or network credentials. Remove it when forgetting the camera.
 
 ## Risks / Trade-offs
 

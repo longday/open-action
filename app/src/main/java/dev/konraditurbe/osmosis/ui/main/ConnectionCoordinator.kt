@@ -48,7 +48,6 @@ internal class ConnectionCoordinator(
 ) : CameraSessionInfo {
     class Events(
         val mediaListed: (List<CameraFile>, Boolean) -> Unit,
-        val autoImport: (List<CameraFile>, Int) -> Unit,
         val networkChanged: () -> Unit,
         val selectorRequested: () -> Unit,
         val linkLost: () -> Unit,
@@ -201,7 +200,8 @@ internal class ConnectionCoordinator(
         gc.connect(device)
     }
 
-    override fun pillName() = "${offload.model.name} ${offload.offloadSsid.substringAfterLast('-', "")}".trim()
+    override fun pillName() = offload.address?.let(roster.saved::alias)
+        ?: "${offload.model.name} ${offload.offloadSsid.substringAfterLast('-', "")}".trim()
 
     /** Live camera status → refresh the pill (only while the gallery is showing). */
     private fun onCameraStatus(s: CameraStatus) {

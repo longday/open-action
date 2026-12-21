@@ -6,6 +6,8 @@
     <!-- Common buttons -->
     <string name="cancel">取消</string>
     <string name="save">保存</string>
+    <string name="rename_camera">重命名相机</string>
+    <string name="reset_camera_name">恢复原名</string>
     <string name="delete">删除</string>
     <string name="share">分享</string>
     <string name="no">不了</string>
@@ -13,6 +15,7 @@
 
     <!-- Camera selector -->
     <string name="cameras">相机</string>
+    <string name="camera_files">相机文件</string>
     <string name="save_logs">保存日志</string>
     <string name="rescan">重新扫描</string>
     <string name="scanning">正在扫描…</string>
@@ -175,8 +178,8 @@
     <string name="fmt_bytes_b">%1$d B</string>
 
     <!-- Log sharing -->
-    <string name="share_logs_title">与 Konrad 分享日志？</string>
-    <string name="share_logs_chooser">与 Konrad 分享日志</string>
+    <string name="share_logs_title">分享日志？</string>
+    <string name="share_logs_chooser">分享日志</string>
     <string name="share_logs_failed">无法分享日志：%1$s</string>
     <string name="logs_email_subject">Osmosis 日志 — %1$s</string>
 
@@ -226,8 +229,6 @@
     <string name="power_idle">空闲</string>
     <string name="power_docked_suffix"> · 已连接底座</string>
     <string name="gps_sync_active_banner">正与 %1$s 同步 GPS。\n点按可打开相机遥控器。</string>
-    <string name="action6_auto_import">打开传输界面时自动导入 Action 6 的 JPG</string>
-    <string name="action6_auto_import_done">Action 6：已导入 %1$d 张，已有 %2$d 张，失败 %3$d 张</string>
     <string name="remote_start">开始录制</string>
     <string name="remote_stop">停止录制</string>
     <string name="remote_disconnect">断开连接</string>
@@ -248,6 +249,13 @@
     <string name="dashboard_photo">拍照</string>
     <string name="dashboard_reconnecting">正在重新连接相机…</string>
     <string name="dashboard_reconnect_enable">打开应用时连接</string>
+    <string name="camera_auto_connect">启动时自动连接</string>
+    <string name="camera_menu">相机菜单：%1$s</string>
+    <string name="camera_offline_history">离线 · 上次读数</string>
+    <string name="camera_history">上次读数</string>
+    <string name="camera_no_data">暂无数据</string>
+    <string name="camera_last_battery">电量：%1$s</string>
+    <string name="camera_last_space">SD 卡可用空间：%1$s</string>
     <string name="dashboard_reconnect_disable">打开应用时不连接</string>
     <string name="dashboard_reconnect_enable_done">已开启启动时连接</string>
     <string name="dashboard_reconnect_disable_done">已关闭启动时连接</string>

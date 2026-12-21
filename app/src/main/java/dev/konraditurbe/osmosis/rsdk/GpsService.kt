@@ -52,6 +52,7 @@ class GpsService : Service() {
         val device: android.bluetooth.BluetoothDevice, val name: String, val slot: Int, val modelId: Int?,
     ) {
         val retry = ReconnectSession()
+        var readings: CameraReadings? = null
         val sleep = SleepIntent()
         var timeout: Runnable? = null
         var retryTask: Runnable? = null
@@ -294,6 +295,7 @@ class GpsService : Service() {
                 if (!session.retry.connected(token, android.os.SystemClock.elapsedRealtime())) return
                 cancelTimeout(session)
                 current.markConnected()
+                session.readings = CameraReadings(getSharedPreferences("osmosis", MODE_PRIVATE), peer.address)
                 session.everConnected = true
                 CameraWake.recentSleep.clear(key.address)
                 session.phase = GpsSyncState.Phase.ACTIVE
@@ -303,8 +305,12 @@ class GpsService : Service() {
             override fun onStatus(status: RsdkProtocol.CameraStatus) {
                 val current = link() ?: return
                 current.observeNumeric(status, android.os.SystemClock.elapsedRealtime())
+                session.readings?.numeric(status)
                 if (current.connected) status.battery?.let { level ->
                     BatteryHistory.record(this@GpsService, BatterySeries.camera(peer.address), level)
+                }
+                if (current.connected) status.sdRemainingMb?.let { freeMb ->
+                    BatteryHistory.recordStorage(this@GpsService, peer.address, freeMb)
                 }
                 if (peer.address == peers.selectedAddress) {
                     publishSelected()
@@ -316,6 +322,7 @@ class GpsService : Service() {
             override fun onModeInfo(info: RsdkProtocol.ModeInfo) {
                 val current = link() ?: return
                 current.text = info
+                session.readings?.mode(info)
                 if (peer.address == peers.selectedAddress) publishSelected()
             }
 
@@ -371,6 +378,8 @@ class GpsService : Service() {
     }
 
     private fun closeTransport(session: Session) {
+        session.readings?.flush()
+        session.readings = null
         val key = session.key
         if (key != null && links.ready(key) != null) {
             BatteryHistory.record(this, BatterySeries.camera(key.address), null)
@@ -462,6 +471,7 @@ class GpsService : Service() {
         internal fun effectiveGpsCadence(): GpsCadence = gpsCadence
 
         internal fun target(): CameraLinks.Key? = links.ready(currentKey)?.key
+        internal fun freshFields(address: String) = peers[address]?.value?.readings?.freshFields.orEmpty()
 
         internal fun groupTargets(): List<RecordingGroup.Target> = peers.values.map {
             RecordingGroup.Target(it.value.name, links.ready(it.value.key)?.key)

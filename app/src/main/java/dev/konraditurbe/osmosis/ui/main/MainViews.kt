@@ -1,7 +1,6 @@
 package dev.konraditurbe.osmosis.ui.main
 
 import android.view.View
-import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -38,8 +37,6 @@ internal class MainViews(activity: AppCompatActivity) {
     val statusPill: StatusPillView = activity.findViewById(R.id.statusPill)
     val lockBanner: TextView = activity.findViewById(R.id.lockBanner)
     val rescan: View = activity.findViewById(R.id.btnRescan)
-    val saveLogs: MaterialButton = activity.findViewById(R.id.btnSaveLogs)
-    val autoImport: CheckBox = activity.findViewById(R.id.autoImportAction6)
     val fabDownload: ExtendedFloatingActionButton = activity.findViewById(R.id.fabDownload)
     val loadMoreSpinner: View = activity.findViewById(R.id.loadMoreSpinner)
 }

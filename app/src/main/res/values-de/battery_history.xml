@@ -1,4 +1,9 @@
 <resources>
+    <string name="sd_history_title">Freier Speicher auf der SD-Karte</string>
+    <string name="sd_history_latest">Letzter Wert: %1$s um %2$s</string>
+    <string name="sd_history_single">Bisher nur ein Messwert</string>
+    <string name="sd_history_range">Änderung: %1$s\nMinimum: %2$s\nMaximum: %3$s</string>
+    <string name="sd_history_unavailable">Speicherverlauf nicht verfügbar</string>
     <string name="battery_history_title">Akkuverlauf</string>
     <string name="battery_history_phone">Telefon</string>
     <string name="battery_history_one_min">1 Minute</string>

@@ -39,7 +39,8 @@ internal class SessionLockBanner(
      */
     fun render() {
         val gps = GpsSyncState.phase
-        val gpsWho = GpsSyncState.cameraName ?: host.activity.getString(R.string.the_camera)
+        val gpsWho = GpsSyncState.selectedAddress?.let(cameras.saved::alias)
+            ?: GpsSyncState.cameraName ?: host.activity.getString(R.string.the_camera)
         val streamWho = stream.rtmpRow?.let { it.name ?: it.mac } ?: host.activity.getString(R.string.the_camera)
         val banner: Pair<Int, String>? = when {
             gps == GpsSyncState.Phase.ACTIVE ->

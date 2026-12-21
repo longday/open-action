@@ -26,8 +26,8 @@
     <string name="dashboard_group_video_only">Übersprungen: Videomodus nicht bestätigt</string>
     <string name="dashboard_group_queued">In Warteschlange; warte auf Kamerastatus</string>
     <string name="dashboard_group_row">%1$s: %2$s</string>
-    <string name="dashboard_move_earlier">Nach links</string>
-    <string name="dashboard_move_later">Nach rechts</string>
+    <string name="dashboard_move_earlier">Nach oben</string>
+    <string name="dashboard_move_later">Nach unten</string>
     <string name="dashboard_forget_camera">Auf diesem Telefon entfernen</string>
     <string name="dashboard_quick_switch">Schnellwechsel (QS)</string>
     <string name="dashboard_photos_remaining">Verbleibende Fotos: %1$s</string>

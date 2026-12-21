@@ -6,7 +6,7 @@ import dev.konraditurbe.osmosis.rsdk.SwitchAvailability
 import dev.konraditurbe.osmosis.ui.RemoteDashboardControls.Inputs
 
 internal enum class RemoteControl {
-    SCAN, DISCONNECT, SHUTTER, STOP, QUICK_SWITCH, MODE, GPS_SETTINGS, GROUP_START, GROUP_STOP, TOUCH_GUARDED
+    SCAN, DISCONNECT, SHUTTER, STOP, QUICK_SWITCH, SLEEP, MODE, GPS_SETTINGS, GROUP_START, GROUP_STOP, TOUCH_GUARDED
 }
 
 internal enum class UnavailableReason {
@@ -26,7 +26,7 @@ internal fun reason(control: RemoteControl, inputs: Inputs): UnavailableReason? 
         RemoteControl.DISCONNECT -> if (phase == Phase.STOPPED) UnavailableReason.NO_CAMERA else null
         RemoteControl.GPS_SETTINGS -> if (phase != Phase.STOPPED) UnavailableReason.GPS_LINK_ACTIVE else null
         RemoteControl.STOP, RemoteControl.GROUP_START, RemoteControl.GROUP_STOP, RemoteControl.TOUCH_GUARDED -> null
-        RemoteControl.SHUTTER, RemoteControl.QUICK_SWITCH, RemoteControl.MODE -> when (phase) {
+        RemoteControl.SHUTTER, RemoteControl.QUICK_SWITCH, RemoteControl.SLEEP, RemoteControl.MODE -> when (phase) {
             Phase.STOPPED -> if (livestreamActive) UnavailableReason.LIVESTREAM_HOLDS_LINK else UnavailableReason.NO_CAMERA
             Phase.STARTING -> UnavailableReason.CONNECTING
             Phase.RECONNECTING -> UnavailableReason.RECONNECTING
@@ -40,8 +40,9 @@ internal fun reason(control: RemoteControl, inputs: Inputs): UnavailableReason? 
                     SwitchAvailability.NO_FRESH_STATUS -> UnavailableReason.NO_FRESH_STATUS
                     SwitchAvailability.BUSY -> UnavailableReason.CAMERA_BUSY
                 }
-                control == RemoteControl.QUICK_SWITCH && telemetry.recording == true -> UnavailableReason.RECORDING
-                control == RemoteControl.QUICK_SWITCH && telemetry.preRecording -> UnavailableReason.PRE_RECORDING
+                control == RemoteControl.SHUTTER -> null
+                telemetry.recording == true -> UnavailableReason.RECORDING
+                telemetry.preRecording -> UnavailableReason.PRE_RECORDING
                 else -> null
             }
         }

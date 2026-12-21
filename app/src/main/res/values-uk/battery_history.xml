@@ -1,4 +1,9 @@
 <resources>
+    <string name="sd_history_title">Вільне місце на SD-карті</string>
+    <string name="sd_history_latest">Останній вимір: %1$s о %2$s</string>
+    <string name="sd_history_single">Поки що один вимір</string>
+    <string name="sd_history_range">Зміна: %1$s\nМінімум: %2$s\nМаксимум: %3$s</string>
+    <string name="sd_history_unavailable">Історія вільного місця недоступна</string>
     <string name="battery_history_title">Історія заряду</string>
     <string name="battery_history_phone">Телефон</string>
     <string name="battery_history_one_min">1 хвилина</string>

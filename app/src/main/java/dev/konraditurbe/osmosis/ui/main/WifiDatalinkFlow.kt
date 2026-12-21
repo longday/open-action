@@ -399,7 +399,6 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                         // Debug-only nojoin bypasses the network request; require the camera handshake.
                         if (hooks.noJoin && reached && apJoiner == null) offload.network.bound(offload.network.begin())
                         events.mediaListed(fixed, reached)
-                        if (reached) events.autoImport(fixed, gen)
                     }
                 }.start()
     }

@@ -7,6 +7,8 @@
     <!-- Common buttons -->
     <string name="cancel">Скасувати</string>
     <string name="save">Зберегти</string>
+    <string name="rename_camera">Перейменувати камеру</string>
+    <string name="reset_camera_name">Скинути назву</string>
     <string name="delete">Видалити</string>
     <string name="share">Поділитися</string>
     <string name="no">Ні</string>
@@ -14,7 +16,8 @@
 
     <!-- Camera selector -->
     <string name="cameras">Камери</string>
-    <string name="save_logs">Зберігати журнали</string>
+    <string name="camera_files">Файли камери</string>
+    <string name="save_logs">Вести журнал</string>
     <string name="rescan">Сканувати знову</string>
     <string name="scanning">Сканування…</string>
     <string name="cameras_in_range">%1$d/%2$d збережених у зоні дії · %3$d нових</string>
@@ -173,8 +176,8 @@
     <string name="fmt_bytes_b">%1$d B</string>
 
     <!-- Log sharing -->
-    <string name="share_logs_title">Поділитися журналами з Konrad?</string>
-    <string name="share_logs_chooser">Поділитися журналами з Konrad</string>
+    <string name="share_logs_title">Поділитися журналом?</string>
+    <string name="share_logs_chooser">Поділитися журналом</string>
     <string name="share_logs_failed">Не вдалося поділитися журналами: %1$s</string>
     <string name="logs_email_subject">Журнали Osmosis — %1$s</string>
 
@@ -224,8 +227,6 @@
     <string name="power_idle">очікування</string>
     <string name="power_docked_suffix"> · у док-станції</string>
     <string name="gps_sync_active_banner">Синхронізація GPS з %1$s активна.\nТоркніться, щоб відкрити пульт камери.</string>
-    <string name="action6_auto_import">Автоматично імпортувати JPG з Action 6 під час відкриття завантаження</string>
-    <string name="action6_auto_import_done">Action 6: імпортовано %1$d, уже збережено %2$d, помилок %3$d</string>
     <string name="remote_start">Почати запис</string>
     <string name="remote_stop">Зупинити запис</string>
     <string name="remote_disconnect">Від’єднатися</string>
@@ -246,6 +247,13 @@
     <string name="dashboard_photo">Зробити фото</string>
     <string name="dashboard_reconnecting">Повторне підключення до камери…</string>
     <string name="dashboard_reconnect_enable">Підключати під час запуску застосунку</string>
+    <string name="camera_auto_connect">Автопідключення під час запуску</string>
+    <string name="camera_menu">Меню камери: %1$s</string>
+    <string name="camera_offline_history">Не в мережі · останні дані</string>
+    <string name="camera_history">Останні дані</string>
+    <string name="camera_no_data">Немає даних</string>
+    <string name="camera_last_battery">Заряд: %1$s</string>
+    <string name="camera_last_space">Вільно на SD: %1$s</string>
     <string name="dashboard_reconnect_disable">Не підключати під час запуску застосунку</string>
     <string name="dashboard_reconnect_enable_done">Підключення під час запуску ввімкнено</string>
     <string name="dashboard_reconnect_disable_done">Підключення під час запуску вимкнено</string>

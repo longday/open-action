@@ -26,8 +26,8 @@
     <string name="dashboard_group_video_only">已跳过：未确认视频模式</string>
     <string name="dashboard_group_queued">已排队；等待相机状态</string>
     <string name="dashboard_group_row">%1$s：%2$s</string>
-    <string name="dashboard_move_earlier">向左移</string>
-    <string name="dashboard_move_later">向右移</string>
+    <string name="dashboard_move_earlier">向上移</string>
+    <string name="dashboard_move_later">向下移</string>
     <string name="dashboard_forget_camera">从此手机移除</string>
     <string name="dashboard_quick_switch">快速切换 (QS)</string>
     <string name="dashboard_photos_remaining">剩余照片：%1$s</string>

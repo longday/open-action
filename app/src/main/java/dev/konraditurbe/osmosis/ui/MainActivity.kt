@@ -47,7 +47,6 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private lateinit var gps: GpsSyncCoordinator
     private lateinit var remoteDialog: CameraRemoteDialog
     private lateinit var download: DownloadCoordinator
-    private lateinit var autoImport: Action6AutoImportCoordinator
 
     private fun busySnapshot(recentSleepReady: Boolean = false) = BusySnapshot(
         foreground = isForeground,
@@ -103,7 +102,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         // targetSdk 36 turns predictive back on by default, and onBackPressed() is no longer called.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (galleryVisible) {
+                if (galleryVisible || views.selectorGroup.visibility == View.VISIBLE) {
                     showSelector()
                 } else {
                     isEnabled = false
@@ -144,7 +143,6 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         connection = ConnectionCoordinator(this, this, scan, cameras, wifi, views.connectBar, views.statusPill,
             ConnectionCoordinator.Events(
                 mediaListed = { files, reached -> gallery.show(files, reached = reached) },
-                autoImport = { files, generation -> autoImport.run(files, generation) },
                 networkChanged = {
                     connection.renderGalleryStatus()
                     download.onNetworkChanged()
@@ -155,15 +153,21 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         download = DownloadCoordinator(this, http, gallery, transfer, connection::network, wifi::retryNetwork,
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
             views.fileText, views.progressArea, views.fabDownload)
-        autoImport = Action6AutoImportCoordinator(this, http, connection, transfer,
-            wifi::generationCurrent, download::resumeAfterRejoin, views.autoImport)
+        val remoteView = dashboard.setup(views.root)
+        remoteView.onCameraFiles = {
+            dashboard.setVisible(false)
+            views.selectorGroup.visibility = View.VISIBLE
+            appearance.updateMainSystemBars(views.root, null)
+            banner.render()
+            if (!GpsSyncState.locked && !stream.holdsLink && !scan.isScanning) scan.start(select = true)
+        }
         gallery.bind(views.gallery, http, this, connection, transfer, GalleryCoordinator.Events(
                 queueChanged = download::onQueueChanged,
                 mediaListed = connection::onMediaListed,
                 renderStatus = connection::renderGalleryStatus,
                 unreachable = wifi::reportUnreachable,
             ), storage, creationHooks.pageAuto, views.loadMoreSpinner)
-        LogExportController(this, views.saveLogs)
+        LogExportController(this, remoteView.saveLogs)
         scan.bind({ connection.connecting }, ScanCoordinator.Events(
             onScanStarting = connection::onScanStarting,
             onCamerasChanged = cameras::rebuild,
@@ -176,7 +180,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
 
         // Test hooks: `--es pin <v>` overrides the pairing PIN; `--ez autoscan true` auto-starts
         // a scan (perms permitting) so device testing doesn't depend on tapping. Dormant otherwise.
-        creationHooks.pin?.let { logLine("pairPin set to \"$it\"") }
+        if (creationHooks.pin != null) logLine("Pairing PIN override supplied")
         // `--ez nojoin true`: phone is already on the AP via Android WiFi settings, so skip the join +
         // bindProcessToNetwork. Needed to capture our own session — see maybeStartOffload.
         if (creationHooks.noJoin) {
@@ -218,9 +222,6 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             val pick = creationHooks.pick
             main.postDelayed({ scan.start(select = true, pick = pick) }, 500)
         }
-        // Camera selector is the launch screen: show saved cameras, then scan to mark which are in
-        // range and surface new ones (unless a test hook is already driving a scan/flow).
-        dashboard.setup(views.root, views.selectorGroup)
         appearance.updateMainSystemBars(views.root, dashboard.surfaceColor)
         cameras.rebuild()
         // Keep the launcher App Shortcuts in sync with the current paired-camera set on every launch.

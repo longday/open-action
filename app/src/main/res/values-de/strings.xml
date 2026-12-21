@@ -7,6 +7,8 @@
     <!-- Common buttons -->
     <string name="cancel">Abbrechen</string>
     <string name="save">Speichern</string>
+    <string name="rename_camera">Kamera umbenennen</string>
+    <string name="reset_camera_name">Name zurücksetzen</string>
     <string name="delete">Löschen</string>
     <string name="share">Teilen</string>
     <string name="no">Nein</string>
@@ -14,6 +16,7 @@
 
     <!-- Camera selector -->
     <string name="cameras">Kameras</string>
+    <string name="camera_files">Kameradateien</string>
     <string name="save_logs">Protokolle speichern</string>
     <string name="rescan">Neu suchen</string>
     <string name="scanning">Suche läuft…</string>
@@ -173,8 +176,8 @@
     <string name="fmt_bytes_b">%1$d B</string>
 
     <!-- Log sharing -->
-    <string name="share_logs_title">Protokolle mit Konrad teilen?</string>
-    <string name="share_logs_chooser">Protokolle mit Konrad teilen</string>
+    <string name="share_logs_title">Protokolle teilen?</string>
+    <string name="share_logs_chooser">Protokolle teilen</string>
     <string name="share_logs_failed">Protokolle konnten nicht geteilt werden: %1$s</string>
     <string name="logs_email_subject">Osmosis-Protokolle — %1$s</string>
 
@@ -224,8 +227,6 @@
     <string name="power_idle">inaktiv</string>
     <string name="power_docked_suffix"> · angedockt</string>
     <string name="gps_sync_active_banner">GPS-Synchronisierung mit %1$s aktiv.\nTippe hier, um die Kamerafernsteuerung zu öffnen.</string>
-    <string name="action6_auto_import">Action-6-JPGs beim Öffnen des Imports automatisch kopieren</string>
-    <string name="action6_auto_import_done">Action 6: %1$d importiert, %2$d bereits gespeichert, %3$d fehlgeschlagen</string>
     <string name="remote_start">Aufnahme starten</string>
     <string name="remote_stop">Aufnahme stoppen</string>
     <string name="remote_disconnect">Verbindung trennen</string>
@@ -246,6 +247,13 @@
     <string name="dashboard_photo">Foto aufnehmen</string>
     <string name="dashboard_reconnecting">Verbindung zur Kamera wird wiederhergestellt…</string>
     <string name="dashboard_reconnect_enable">Beim App-Start verbinden</string>
+    <string name="camera_auto_connect">Autoverbindung beim Start</string>
+    <string name="camera_menu">Kameramenü: %1$s</string>
+    <string name="camera_offline_history">Offline · letzte Messwerte</string>
+    <string name="camera_history">Letzte Messwerte</string>
+    <string name="camera_no_data">Keine Daten</string>
+    <string name="camera_last_battery">Akku: %1$s</string>
+    <string name="camera_last_space">Frei auf SD: %1$s</string>
     <string name="dashboard_reconnect_disable">Beim App-Start nicht verbinden</string>
     <string name="dashboard_reconnect_enable_done">Verbindung beim Start aktiviert</string>
     <string name="dashboard_reconnect_disable_done">Verbindung beim Start deaktiviert</string>

@@ -7,6 +7,8 @@
     <!-- Common buttons -->
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
+    <string name="rename_camera">Rename camera</string>
+    <string name="reset_camera_name">Reset name</string>
     <string name="delete">Delete</string>
     <string name="share">Share</string>
     <string name="no">No</string>
@@ -14,6 +16,7 @@
 
     <!-- Camera selector -->
     <string name="cameras">Cameras</string>
+    <string name="camera_files">Camera files</string>
     <string name="save_logs">Save logs</string>
     <string name="rescan">Rescan</string>
     <string name="scanning">Scanning…</string>
@@ -175,8 +178,8 @@
     <string name="fmt_bytes_b">%1$d B</string>
 
     <!-- Log sharing -->
-    <string name="share_logs_title">Share logs with Konrad?</string>
-    <string name="share_logs_chooser">Share logs with Konrad</string>
+    <string name="share_logs_title">Share logs?</string>
+    <string name="share_logs_chooser">Share logs</string>
     <string name="share_logs_failed">Couldn\'t share logs: %1$s</string>
     <string name="logs_email_subject">Open Action logs — %1$s</string>
 
@@ -225,8 +228,6 @@
     <string name="power_drawing">drawing %1$d mA</string>
     <string name="power_idle">idle</string>
     <string name="power_docked_suffix"> · docked</string>
-    <string name="action6_auto_import">Import Action 6 JPGs automatically on Offload</string>
-    <string name="action6_auto_import_done">Action 6: %1$d imported, %2$d already saved, %3$d failed</string>
     <string name="remote_start">Start recording</string>
     <string name="remote_stop">Stop recording</string>
     <string name="remote_disconnect">Disconnect</string>
@@ -255,10 +256,17 @@
     <string name="dashboard_group_video_only">Skipped: Video mode not confirmed</string>
     <string name="dashboard_group_queued">Queued; waiting for camera status</string>
     <string name="dashboard_group_row">%1$s: %2$s</string>
-    <string name="dashboard_move_earlier">Move left</string>
-    <string name="dashboard_move_later">Move right</string>
+    <string name="dashboard_move_earlier">Move up</string>
+    <string name="dashboard_move_later">Move down</string>
     <string name="dashboard_forget_camera">Forget on this phone</string>
     <string name="dashboard_reconnect_enable">Connect on app launch</string>
+    <string name="camera_auto_connect">Auto-connect on launch</string>
+    <string name="camera_menu">Camera menu: %1$s</string>
+    <string name="camera_offline_history">Offline · last readings</string>
+    <string name="camera_history">Last readings</string>
+    <string name="camera_no_data">No data</string>
+    <string name="camera_last_battery">Battery: %1$s</string>
+    <string name="camera_last_space">Free on SD: %1$s</string>
     <string name="dashboard_reconnect_disable">Don\'t connect on app launch</string>
     <string name="dashboard_reconnect_enable_done">Launch reconnect enabled</string>
     <string name="dashboard_reconnect_disable_done">Launch reconnect disabled</string>

@@ -80,7 +80,7 @@ internal class RtmpCoordinator(
         // first (it also does the teardown) so the user watches the BLE progress in the banner, not a
         // grid that can no longer load.
         events.selectorRequested()
-        logLine("RTMP: ${r.name ?: r.mac} -> \"$ssid\", ${url.substringBefore('?')} @ ${bitrateKbps}kbps")
+        logLine("RTMP: starting at ${bitrateKbps}kbps")
         val settings = RtmpStreamer.StreamSettings(
             ssid = ssid,
             psk = psk,

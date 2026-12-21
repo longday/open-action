@@ -9,6 +9,7 @@ internal object BatterySeries {
     val windows = longArrayOf(60_000, 300_000, 3_600_000, 86_400_000, RETENTION)
     const val PHONE = "phone"
     fun camera(address: String) = "camera:" + address.uppercase(Locale.ROOT)
+    fun storage(address: String) = "sd:" + address.uppercase(Locale.ROOT)
     fun slot(at: Long) = at / INTERVAL
 
     /** Null is an explicit disconnect marker, not a zero reading. */

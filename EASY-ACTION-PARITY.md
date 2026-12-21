@@ -43,7 +43,7 @@ Scope is the universal Android app's observable workflows; no customer accounts,
 
 Protocol reference: [DJI R-SDK](https://github.com/dji-sdk/Osmo-GPS-Controller-Demo/blob/main/docs/protocol_data_segment.md#camera-status-push-1d02). In 1D02, offsets 19/23 are little-endian counters and byte 30 is the camera-reported temperature state, not degrees. Zero and all-ones counters are treated as indeterminate; no inference about whether a card is present. A conflicting text mode suppresses numeric counters rather than showing stale mode-dependent values. The short QS sends 0011 key 02 without selecting an arbitrary mode or retrying it.
 
-A long QS press enqueues the documented 001A sleep command only after confirmation. It is guarded by the rendered connection identity and rejects known active recording. For eight seconds the app does not send capture/mode/GPS on that link, and an observed disconnect does not trigger its automatic reconnect. No sleep confirmation is inferred from enqueue, timeout, or disconnect. No wake advertisement is sent automatically.
+The separate **Sleep camera** button above Disconnect enqueues the documented 001A sleep command only after confirmation. It is guarded by the rendered connection identity and rejects known active recording. For eight seconds the app does not send capture/mode/GPS on that link, and an observed disconnect does not trigger its automatic reconnect. No sleep confirmation is inferred from enqueue, timeout, or disconnect. No wake advertisement is sent automatically.
 
 Dashboard settings persist keep-awake and gesture opt-in (off by default). Long-press the visible lock control to lock/unlock; the foreground camera service, live telemetry and GPS are unaffected. Two parallel fingers up/down start/stop confirmed Video mode on the captured connection, three sideways enqueue QS. A second finger cancels the underlying tap; the first release can fire at most once, with rejects for an unexpected finger count, late/short motion, pinch and diagonals. This is an independently chosen mapping matching described actions; Easy Action’s exact gesture mapping and Android touch delivery still require device comparison.
 
@@ -83,6 +83,10 @@ On an idle test camera, confirm the expected time and date in its menu and compa
 
 GPS reconnect acceptance is separate: with the connected service active and the phone locked, leave range long enough to exhaust all fast retries, return, then verify fresh fixes in a new original MP4. Test separately after service/process termination and after reboot. Current bounded retries and foreground launch reconnection do not demonstrate any of those results. Do not replay capture or Highlight on reconnect.
 
+### TODO: Camera-to-phone transfers and video preparation
+
+- Design separate transfer modes: direct copying requested by the phone and delivery initiated by the camera (push). Revisit automatic import as part of this workflow, not as a side effect of opening the gallery.
+- Prepare downloaded videos for Google Photos, including trimming and splitting clips. Define processing separately from copying originals.
 ### TODO: Last known camera telemetry offline
 
 - Keep the latest valid battery percentage, free SD space, shooting mode, resolution/FPS and other supported indicators locally per saved camera identity. Preserve each field's observation time across disconnects and app restarts. Absent data must not overwrite a valid cached value or appear as zero; do not share values across cameras or a reused slot.

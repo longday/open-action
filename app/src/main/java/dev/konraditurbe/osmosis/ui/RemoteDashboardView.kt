@@ -11,7 +11,8 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.widget.HorizontalScrollView
+import dev.konraditurbe.osmosis.rsdk.CameraReadings
+import dev.konraditurbe.osmosis.rsdk.CameraReadings.Field
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -35,7 +36,8 @@ import java.util.Locale
 /** Launch surface for the camera remote. Styling and graphics are independently authored. */
 internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     data class Camera(val id: String, val label: String, val remembered: Boolean, val compatible: Boolean,
-        val phase: GpsSyncState.Phase? = null, val availability: Availability = Availability.IN_RANGE)
+        val phase: GpsSyncState.Phase? = null, val availability: Availability = Availability.IN_RANGE,
+        val connectOnLaunch: Boolean = false, val freshFields: Set<Field> = emptySet())
     private val palette = DashboardPalette.forMode(AppearanceSettings.dark(resources.configuration))
     val surfaceColor get() = palette.background
     private val panel = palette.panel
@@ -49,7 +51,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         false, SwitchAvailability.NO_LINK, false)
     private var shutterStart = true
     private var explanation: Toast? = null
-    private val tray = strip()
+    private val tray = column()
     private val scroll = ScrollView(context)
     private val header = strip()
     private var viewportHeight = 0
@@ -78,7 +80,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
     private val keepAwakeSwitch = option(R.string.dashboard_keep_awake)
     private val gestureSwitch = option(R.string.dashboard_enable_gestures)
-    private val appearance = button(context.getString(R.string.appearance_title), panel, ink)
+    val saveLogs = option(R.string.save_logs)
+    private val cameraFiles = navigation(R.string.camera_files)
+    private val appearance = navigation(R.string.appearance_title)
     val controlsLocked get() = inputs.touchLocked
     val gesturesEnabled get() = gestureSwitch.isChecked
     private var eatingTouch = false
@@ -101,7 +105,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val shootingDetails = text(15f, ink, true)
     private val sdRemaining = text(15f, ink, true)
     private val cameraBattery = text(17f, ink, true)
-    private val phoneLean = button(context.getString(R.string.phone_lean_title), panel, ink).apply {
+    private val phoneLean = navigation(R.string.phone_lean_title).apply {
         bindControl { onPhoneLean() }
     }
     private val phoneBattery = text(17f, ink, true)
@@ -129,6 +133,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }.apply { backgroundTintList = null }
     private val highlight = button(context.getString(R.string.dashboard_highlight), palette.blue, palette.onBlue)
     private val stop = button(context.getString(R.string.remote_stop), panel, ink)
+    private val sleep = button(context.getString(R.string.dashboard_sleep_title), panel, ink)
     private val disconnect = button(context.getString(R.string.remote_disconnect), panel, ink)
     private val scan = button(context.getString(R.string.dashboard_scan), palette.blue, palette.onBlue)
     private val scanProgress = LinearProgressIndicator(context).apply {
@@ -154,12 +159,12 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val modeTile = tile(R.string.dashboard_shooting_details, shootingDetails, R.string.dashboard_mode_title)
     private val cameraTile = tile(R.string.dashboard_camera_battery, cameraBattery, R.string.battery_history_title)
     private val phoneTile = tile(R.string.dashboard_phone_battery, phoneBattery, R.string.battery_history_title)
-    private val sdTile = tile(R.string.dashboard_sd_remaining, sdRemaining)
+    private val sdTile = tile(R.string.dashboard_sd_remaining, sdRemaining, R.string.sd_history_title)
     private val capture = column()
     private val secondary = column()
     private val discovery = column()
     private val tools = column()
-    private val gpsSettings = button(context.getString(R.string.dashboard_gps_settings), panel, ink)
+    private val gpsSettings = navigation(R.string.dashboard_gps_settings)
     private val groupStart = button(context.getString(R.string.dashboard_group_start), panel, ink)
     private val groupStop = button(context.getString(R.string.dashboard_group_stop), panel, ink)
     private val group = strip().apply {
@@ -214,6 +219,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private var lastSelected: String? = null
 
     var onScan: () -> Unit = {}
+    var onCameraFiles: () -> Unit = {}
     var onCamera: (String) -> Unit = {}
     var onManageCamera: (String) -> Boolean = { false }
     var onShutter: (Boolean) -> Unit = {}
@@ -226,6 +232,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     var onSleep: () -> Unit = {}
     var onLockChanged: () -> Unit = {}
     var onBatteryHistory: (phone: Boolean) -> Unit = {}
+    var onStorageHistory: (String) -> Unit = {}
     var onPhoneLean: () -> Unit = {}
     var onGuide: () -> Unit = {}
     var onGuideSkip: () -> Unit = {}
@@ -287,19 +294,18 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         modeTile.setOnClickListener { onModePress(true) }
         modeTile.setOnLongClickListener { onModePress(false); true }
         modeTile.isLongClickable = false
-        quickSwitch.bindControl(RemoteControl.QUICK_SWITCH, longAction = { onSleep(); true }) { onQuickSwitch() }
+        quickSwitch.bindControl(RemoteControl.QUICK_SWITCH) { onQuickSwitch() }
         groupStart.bindControl(RemoteControl.GROUP_START) { onGroup(true) }
         groupStop.bindControl(RemoteControl.GROUP_STOP) { onGroup(false) }
 
         body.addView(guideCard, spaced())
         body.addView(secondary)
         secondary.addView(discovery)
-        discovery.addView(HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(tray)
-        }, spaced())
+        discovery.addView(tray)
         discovery.addView(scan, spaced())
         discovery.addView(scanStatusCard, spaced())
+        discovery.addView(cameraFiles, spaced())
+        cameraFiles.bindControl { onCameraFiles() }
         scan.bindControl(RemoteControl.SCAN) { onScan() }
         scanAction.bindControl(RemoteControl.SCAN) { onScanAction(recoveryAction) }
 
@@ -311,6 +317,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         cameraTile.bindControl { onBatteryHistory(false) }
         phoneTile.bindControl { onBatteryHistory(true) }
         tools.addView(sdTile, spaced())
+        sdTile.bindControl { lastSelected?.let(onStorageHistory) }
         tools.addView(phoneLean, spaced())
         tools.addView(gpsSettings, spaced())
         gpsSettings.bindControl(RemoteControl.GPS_SETTINGS) { onGpsSettings() }
@@ -319,11 +326,14 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             spaced().apply { topMargin = dp(12) })
         body.addView(keepAwakeSwitch, spaced())
         body.addView(gestureSwitch, spaced())
+        body.addView(saveLogs, spaced())
         body.addView(appearance, spaced())
-        body.addView(button(context.getString(R.string.guide_help), panel, ink).apply {
+        body.addView(navigation(R.string.guide_help).apply {
             bindControl { onGuide() }
         }, spaced())
-        body.addView(disconnect, LayoutParams(-1, -2).apply { topMargin = dp(24) })
+        body.addView(sleep, spaced().apply { topMargin = dp(24) })
+        sleep.bindControl(RemoteControl.SLEEP) { onSleep() }
+        body.addView(disconnect, LayoutParams(-1, -2))
         disconnect.bindControl(RemoteControl.DISCONNECT) { onDisconnect() }
         applyAvailability(inputs)
     }
@@ -421,6 +431,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         updateUnlockHint(value, capture.visibility == VISIBLE)
         keepAwakeSwitch.isEnabled = !value
         gestureSwitch.isEnabled = !value
+        saveLogs.isEnabled = !value
         onLockChanged()
     }
 
@@ -555,13 +566,19 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         if (rows != lastRows || selected != lastSelected) {
             lastRows = rows
             lastSelected = selected
-            for (i in 0 until tray.childCount) bindings.remove(tray.getChildAt(i))
+            for (i in 0 until tray.childCount) {
+                val card = tray.getChildAt(i) as LinearLayout
+                bindings.remove(card)
+                if (card.childCount > 1) bindings.remove(card.getChildAt(1))
+            }
             tray.removeAllViews()
             for (camera in rows) {
-                val card = column().apply {
-                    background = actionShape(if (camera.id.equals(selected, ignoreCase = true)) palette.selected else panel,14)
-                    setPadding(dp(10),dp(8),dp(10),dp(9))
+                val card = strip().apply {
+                    background = actionShape(if (camera.id.equals(selected, ignoreCase = true)) palette.selected else panel, 14)
+                    setPadding(dp(14), dp(10), dp(4), dp(10))
                     minimumHeight = dp(72)
+                }
+                card.addView(column().apply {
                     addView(text(16f,ink,true).apply { text = camera.label })
                     val subtitle = when {
                         !camera.compatible -> R.string.dashboard_unsupported
@@ -572,13 +589,30 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
                         else -> R.string.dashboard_nearby
                     }
                     addView(text(12f,muted,false).apply { setText(subtitle) })
-                    if (camera.remembered) ViewCompat.setStateDescription(this, context.getString(subtitle))
-                    bindControl(longAction = if (camera.remembered) ({ onManageCamera(camera.id) }) else null) {
-                        onCamera(camera.id)
+                    if (camera.connectOnLaunch) {
+                        addView(text(12f, palette.blue, true).apply { setText(R.string.camera_auto_connect) },
+                            LayoutParams(-1, -2).apply { topMargin = dp(4) })
                     }
-                    isFocusable = true
+                    if (camera.remembered) {
+                        val status = context.getString(subtitle)
+                        ViewCompat.setStateDescription(card, if (camera.connectOnLaunch)
+                            "$status, ${context.getString(R.string.camera_auto_connect)}" else status)
+                    }
+                    if (camera.remembered) history(camera)?.let { summary ->
+                        addView(text(13f, muted, false).apply { text = summary },
+                            LayoutParams(-1, -2).apply { topMargin = dp(6) })
+                    }
+                }, LayoutParams(0, -2, 1f))
+                card.bindControl(longAction = if (camera.remembered) ({ onManageCamera(camera.id) }) else null) {
+                    onCamera(camera.id)
                 }
-                tray.addView(card, LayoutParams(dp(128),-2).apply { marginEnd = dp(8) })
+                card.isFocusable = true
+                if (camera.remembered) card.addView(button("⋮", android.graphics.Color.TRANSPARENT, ink).apply {
+                    textSize = 24f
+                    contentDescription = context.getString(R.string.camera_menu, camera.label)
+                    bindControl { onManageCamera(camera.id) }
+                }, LayoutParams(dp(48), dp(48)))
+                tray.addView(card, spaced())
             }
         }
         val next = Inputs(phase, state, controlReady, scanning, controlsLocked, modeSwitch, livestreamActive)
@@ -610,8 +644,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         recordingFormat.text = details
         modeTile.visibility = if (recording) GONE else VISIBLE
         quickSwitch.visibility = modeTile.visibility
+        sleep.visibility = if (session && !recording && !state.preRecording) VISIBLE else GONE
         gpsSettings.visibility = modeTile.visibility
         scan.visibility = modeTile.visibility
+        cameraFiles.visibility = modeTile.visibility
         shootingDetails.text = details ?: unknown
         sdRemaining.text = state.sdRemainingMb?.takeIf { connected }?.let {
             context.getString(R.string.dashboard_sd_mb, java.text.NumberFormat.getIntegerInstance().format(it))
@@ -715,6 +751,52 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         return RippleDrawable(ColorStateList.valueOf(palette.ripple), face, null)
     }
 
+    private fun history(camera: Camera): String? {
+        val saved = CameraReadings.load(context.getSharedPreferences("osmosis", Context.MODE_PRIVATE), camera.id)
+        val readings = saved.filterKeys { it !in camera.freshFields }
+        val active = camera.phase == GpsSyncState.Phase.ACTIVE
+        val groups = linkedMapOf<Long, MutableList<String>>()
+        for ((field, sample) in readings) {
+            val value = sample.value
+            val label = when (field) {
+                Field.BATTERY -> context.getString(R.string.camera_last_battery, percent(value.toInt()))
+                Field.SPACE -> context.getString(R.string.camera_last_space, context.getString(R.string.dashboard_sd_mb,
+                    java.text.NumberFormat.getIntegerInstance().format(value.toLong())))
+                Field.MODE, Field.FORMAT -> value
+                Field.PHOTOS -> context.getString(R.string.dashboard_photos_remaining, value)
+                Field.TIME_LEFT -> value.toLong().let {
+                    context.getString(R.string.dashboard_time_remaining,
+                        String.format(Locale.ROOT, "%d:%02d:%02d", it / 3600, it / 60 % 60, it % 60))
+                }
+                Field.TEMPERATURE -> context.getString(when (value) {
+                    "1" -> R.string.dashboard_temp_warning
+                    "2" -> R.string.dashboard_temp_block
+                    "3" -> R.string.dashboard_temp_shutdown
+                    else -> continue
+                })
+            }
+            groups.getOrPut(sample.at / 60_000) { mutableListOf() }.add(label)
+        }
+        if (groups.isEmpty()) return if (active) null else context.getString(R.string.camera_no_data)
+        val date = android.text.format.DateFormat.getDateFormat(context)
+        val time = android.text.format.DateFormat.getTimeFormat(context)
+        return buildString {
+            append(context.getString(if (active) R.string.camera_history else R.string.camera_offline_history))
+            for ((minute, values) in groups) {
+                val at = java.util.Date(minute * 60_000)
+                append("\n").append(date.format(at)).append(" ").append(time.format(at))
+                append("\n").append(values.joinToString(" · "))
+            }
+        }
+    }
+
+    private fun navigation(label: Int) = button(context.getString(label), panel, ink).apply {
+        val icon = context.getDrawable(R.drawable.ic_remote_chevron)?.mutate()
+        icon?.setTint(palette.blue)
+        setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, icon, null)
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+    }
     private fun button(label: String, color: Int, content: Int) = android.widget.Button(context).apply {
         text = label
         isAllCaps = false

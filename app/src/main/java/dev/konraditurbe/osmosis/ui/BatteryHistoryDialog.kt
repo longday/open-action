@@ -18,7 +18,7 @@ import dev.konraditurbe.osmosis.core.BatterySeries
 import java.util.Date
 import kotlin.math.roundToInt
 
-internal fun showBatteryHistoryDialog(context: Context, sources: List<Pair<String, String>>, selected: String?) {
+internal fun showHistoryDialog(context: Context, sources: List<Pair<String, String>>, selected: String?, storage: Boolean = false) {
     val density = context.resources.displayMetrics.density
     fun dp(n: Int) = (n * density).roundToInt()
     fun spinner(labels: List<String>) = Spinner(context).apply {
@@ -33,25 +33,42 @@ internal fun showBatteryHistoryDialog(context: Context, sources: List<Pair<Strin
     range.setSelection(1)
 
     val message = TextView(context)
-    val chart = BatteryChart(context)
+    val chart = if (storage) null else BatteryChart(context)
     val content = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(20), dp(8), dp(20), dp(12))
-        addView(source, LinearLayout.LayoutParams(-1, dp(48)))
+        if (storage) addView(TextView(context).apply {
+            text = sources.single().second
+            textSize = 17f
+        }) else addView(source, LinearLayout.LayoutParams(-1, dp(48)))
         addView(range, LinearLayout.LayoutParams(-1, dp(48)))
-        addView(chart, LinearLayout.LayoutParams(-1, dp(178)))
+        if (chart != null) addView(chart, LinearLayout.LayoutParams(-1, dp(178)))
         addView(message)
     }
-    val dialog = AlertDialog.Builder(context).setTitle(R.string.battery_history_title)
-        .setView(content).setPositiveButton(android.R.string.ok, null).create()
+    val title = if (storage) R.string.sd_history_title else R.string.battery_history_title
+    val dialog = AlertDialog.Builder(context).setTitle(title)
+        .setView(android.widget.ScrollView(context).apply { addView(content) })
+        .setPositiveButton(android.R.string.ok, null).create()
     val main = Handler(Looper.getMainLooper())
     var revision = 0
     fun reload() {
         if (!dialog.isShowing) return
-        val key = sources.getOrNull(source.selectedItemPosition)?.first ?: return
+        val key = if (storage) sources.single().first else sources.getOrNull(source.selectedItemPosition)?.first ?: return
         val window = BatterySeries.windows.getOrNull(range.selectedItemPosition) ?: return
         val end = System.currentTimeMillis()
         val request = ++revision
+        if (chart == null) {
+            BatteryHistory.loadStorage(context, key, end, window) { result ->
+                if (!dialog.isShowing || request != revision) return@loadStorage
+                val data = result.getOrNull()
+                message.text = when {
+                    result.isFailure -> context.getString(R.string.sd_history_unavailable)
+                    data == null -> context.getString(R.string.battery_history_empty)
+                    else -> storageSummary(context, data)
+                }
+            }
+            return
+        }
         BatteryHistory.load(context, key, end, window) { segments ->
             if (dialog.isShowing && request == revision) {
                 chart.update(segments.orEmpty(), end, window)
@@ -77,7 +94,7 @@ internal fun showBatteryHistoryDialog(context: Context, sources: List<Pair<Strin
         override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
             message.text = ""
-            chart.update(emptyList(), System.currentTimeMillis(),
+            chart?.update(emptyList(), System.currentTimeMillis(),
                 BatterySeries.windows.getOrNull(range.selectedItemPosition) ?: BatterySeries.windows[1])
             reload()
         }
@@ -89,6 +106,15 @@ internal fun showBatteryHistoryDialog(context: Context, sources: List<Pair<Strin
     tick.run()
 }
 
+private fun storageSummary(context: Context, data: BatteryHistory.Storage): String {
+    val format = java.text.NumberFormat.getIntegerInstance()
+    fun mb(value: Long) = context.getString(R.string.dashboard_sd_mb, format.format(value))
+    val time = android.text.format.DateFormat.getTimeFormat(context).format(Date(data.at))
+    val latest = context.getString(R.string.sd_history_latest, mb(data.latest), time)
+    val change = data.change ?: return latest + "\n" + context.getString(R.string.sd_history_single)
+    val delta = if (change > 0) "+${mb(change)}" else mb(change)
+    return latest + "\n\n" + context.getString(R.string.sd_history_range, delta, mb(data.min), mb(data.max))
+}
 private class BatteryChart(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val density = resources.displayMetrics.density

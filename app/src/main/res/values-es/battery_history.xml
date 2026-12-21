@@ -1,4 +1,9 @@
 <resources>
+    <string name="sd_history_title">Espacio libre en la tarjeta SD</string>
+    <string name="sd_history_latest">Última lectura: %1$s a las %2$s</string>
+    <string name="sd_history_single">Solo hay una lectura</string>
+    <string name="sd_history_range">Cambio: %1$s\nMínimo: %2$s\nMáximo: %3$s</string>
+    <string name="sd_history_unavailable">Historial de espacio no disponible</string>
     <string name="battery_history_title">Historial de batería</string>
     <string name="battery_history_phone">Teléfono</string>
     <string name="battery_history_one_min">1 minuto</string>

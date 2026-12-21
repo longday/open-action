@@ -10,7 +10,8 @@
     <string name="drone_power_button_desc">Кнопка питания на задней стороне дрона</string>
     <string name="share">Поделиться</string>
     <string name="cameras">Камеры</string>
-    <string name="save_logs">Сохранить журнал</string>
+    <string name="camera_files">Файлы камеры</string>
+    <string name="save_logs">Вести журнал</string>
     <string name="cameras_in_range">В зоне действия: %1$d из %2$d сохранённых · новых: %3$d</string>
     <string name="new_tag">НОВАЯ</string>
     <string name="unrecognized_model_title">Неизвестная модель</string>
@@ -111,8 +112,8 @@
     <string name="fmt_bytes_mb">%.0f МБ</string>
     <string name="fmt_bytes_kb">%.0f КБ</string>
     <string name="fmt_bytes_b">%1$d Б</string>
-    <string name="share_logs_title">Поделиться журналом с Конрадом?</string>
-    <string name="share_logs_chooser">Поделиться журналом с Конрадом</string>
+    <string name="share_logs_title">Поделиться журналом?</string>
+    <string name="share_logs_chooser">Поделиться журналом</string>
     <string name="share_logs_failed">Не удалось поделиться журналом: %1$s</string>
     <string name="logs_email_subject">Журнал Open Action · %1$s</string>
     <string name="add_to_queue">Добавить в очередь</string>
@@ -155,7 +156,5 @@
     <string name="power_drawing">потребляет: %1$d мА</string>
     <string name="power_idle">без нагрузки</string>
     <string name="power_docked_suffix"> · на док-станции</string>
-    <string name="action6_auto_import">Автоматически импортировать JPG с Action 6 при выгрузке</string>
-    <string name="action6_auto_import_done">Action 6: импортировано %1$d, уже сохранено %2$d, ошибок %3$d</string>
     <string name="dashboard_group_row">%1$s: %2$s</string>
 </resources>

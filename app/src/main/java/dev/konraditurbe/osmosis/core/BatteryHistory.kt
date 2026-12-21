@@ -39,6 +39,14 @@ internal object BatteryHistory {
 
     fun record(context: Context, source: String, level: Int?, now: Long = System.currentTimeMillis()) {
         if (level != null && level !in 0..100) return
+        sample(context, source, level?.toLong(), now)
+    }
+
+    fun recordStorage(context: Context, address: String, freeMb: Long) {
+        sample(context, BatterySeries.storage(address), freeMb, System.currentTimeMillis())
+    }
+
+    private fun sample(context: Context, source: String, level: Long?, now: Long) {
         if (level != null) synchronized(latestSlots) {
             val slot = BatterySeries.slot(now)
             if (latestSlots[source] == slot) return
@@ -70,6 +78,31 @@ internal object BatteryHistory {
         }
     }
 
+    data class Storage(val at: Long, val latest: Long, val change: Long?, val min: Long, val max: Long)
+
+    fun loadStorage(context: Context, source: String, end: Long, window: Long, receive: (Result<Storage?>) -> Unit) {
+        val app = context.applicationContext
+        io.execute {
+            val result = runCatching {
+                // Summarize raw readings, not the downsampled points used by the battery chart.
+                db(app).rawQuery("""
+                    WITH readings AS (SELECT ts, level FROM samples
+                        WHERE source = ? AND ts BETWEEN ? AND ? AND level IS NOT NULL)
+                    SELECT COUNT(*), MAX(ts), MIN(level), MAX(level),
+                        (SELECT level FROM readings ORDER BY ts LIMIT 1),
+                        (SELECT level FROM readings ORDER BY ts DESC LIMIT 1) FROM readings
+                """.trimIndent(), arrayOf(source, (end - window).toString(), end.toString())).use { row ->
+                    row.moveToFirst()
+                    val count = row.getInt(0)
+                    if (count == 0) return@use null
+                    val last = row.getLong(5)
+                    Storage(row.getLong(1), last, if (count > 1) last - row.getLong(4) else null,
+                        row.getLong(2), row.getLong(3))
+                }
+            }.onFailure { FileLog.failure("SD history: load", it) }
+            main.post { receive(result) }
+        }
+    }
     fun load(context: Context, source: String, end: Long, window: Long, receive: (List<List<BatterySeries.Point>>?) -> Unit) {
         val app = context.applicationContext
         io.execute {

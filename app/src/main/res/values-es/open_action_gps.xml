@@ -26,8 +26,8 @@
     <string name="dashboard_group_video_only">Omitida: modo de vídeo sin confirmar</string>
     <string name="dashboard_group_queued">En cola; esperando el estado de la cámara</string>
     <string name="dashboard_group_row">%1$s: %2$s</string>
-    <string name="dashboard_move_earlier">Mover a la izquierda</string>
-    <string name="dashboard_move_later">Mover a la derecha</string>
+    <string name="dashboard_move_earlier">Mover arriba</string>
+    <string name="dashboard_move_later">Mover abajo</string>
     <string name="dashboard_forget_camera">Olvidar en este teléfono</string>
     <string name="dashboard_quick_switch">Cambio rápido (QS)</string>
     <string name="dashboard_photos_remaining">Fotos restantes: %1$s</string>
