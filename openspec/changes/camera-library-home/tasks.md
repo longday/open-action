@@ -22,4 +22,4 @@
 
 - [x] 4.1 Run affected JVM tests, :app:lintDebug and :app:assembleDebug. Verify the changed OpenSpec delta with strict validation.
 - [x] 4.2 Manual check on Pixel: compare empty, single and two-camera layouts, settings, large text, rotation, refresh, recording and lock. Verify card actions stay with their camera after sorting.
-- [ ] 4.3 Manual check on Samsung and Action 6: enter Remote, inspect readings, return without disconnecting, check the busy explanation, release the link explicitly and open Files without choosing the camera again. Verify gallery contents, no automatic copies and restore test preferences.
+- [x] 4.3 Manual check on Samsung and Action 6: enter Remote, inspect readings, return without disconnecting, check the busy explanation, release the link explicitly and open Files without choosing the camera again. Verify gallery contents, no automatic copies and restore test preferences.
