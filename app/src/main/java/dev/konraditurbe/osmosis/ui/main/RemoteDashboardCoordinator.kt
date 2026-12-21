@@ -81,8 +81,7 @@ internal class RemoteDashboardCoordinator(
             root.addView(view, 0, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
             settings.configureDashboardOptions(view)
             view.onLockChanged = { render() }
-            view.onRemoteSettings = { settings.showDashboardOptions(view) }
-            view.onBatteryHistory = { settings.showBatteryHistory() }
+            view.onBatteryHistory = settings::showBatteryHistory
             view.onGuide = { settings.showQuickGuide(view) }
             view.onGuideSkip = { settings.dismissFirstRunGuide(view) }
             view.onPhoneLean = { settings.showPhoneLean() }
@@ -165,7 +164,6 @@ internal class RemoteDashboardCoordinator(
         val target = dashboardRemote?.target()
         val groupTargets = dashboardRemote?.groupTargets().orEmpty()
         actions.bind(view, selection, target, groupTargets)
-        view.renderHighlight(dashboardRemote?.canRequestHighlight(target) == true)
         view.renderGpsSetting(settings.gpsCadenceLabel(dashboardRemote?.effectiveGpsCadence() ?: settings.selectedGpsCadence()))
         view.render(cameras.rows.map {
             RemoteDashboardView.Camera(it.mac, it.name ?: it.model.name, it.saved, it.model.gpsSync,
@@ -174,6 +172,7 @@ internal class RemoteDashboardCoordinator(
             selection ?: dashboardSelected?.mac?.takeIf { phase != GpsSyncState.Phase.STOPPED },
             phase, GpsSyncState.remoteStatus, phone, target != null, scan.isScanning,
             modeState(target).availability, stream.holdsLink)
+        view.renderHighlight(dashboardRemote?.canRequestHighlight(target) == true)
         view.renderScanStatus(if (phase == GpsSyncState.Phase.STOPPED) scan.status else null)
     }
 

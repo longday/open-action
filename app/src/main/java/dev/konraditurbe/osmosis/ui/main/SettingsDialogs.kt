@@ -26,12 +26,13 @@ internal class SettingsDialogs(
     private val remoteBinder: () -> GpsService.RemoteBinder?,
     private val renderDashboard: () -> Unit,
 ) {
-    fun showBatteryHistory() {
+    fun showBatteryHistory(phone: Boolean) {
         val sources = listOf(BatterySeries.PHONE to host.activity.getString(R.string.battery_history_phone)) +
             roster.rows.filter { it.saved || it.mac.uppercase(Locale.ROOT) in GpsSyncState.peers }
                 .map { BatterySeries.camera(it.mac) to (it.name ?: it.model.name) }
                 .distinctBy { it.first }
-        showBatteryHistoryDialog(host.activity, sources, GpsSyncState.selectedAddress?.let(BatterySeries::camera))
+        val selected = if (phone) BatterySeries.PHONE else GpsSyncState.selectedAddress?.let(BatterySeries::camera)
+        showBatteryHistoryDialog(host.activity, sources, selected)
     }
 
     fun selectedGpsCadence() = GpsCadence.fromStored(
@@ -101,28 +102,13 @@ internal class SettingsDialogs(
 
     fun configureDashboardOptions(view: RemoteDashboardView) {
         val prefs = host.activity.getSharedPreferences("open_action", Context.MODE_PRIVATE)
-        view.keepScreenOn = prefs.getBoolean("keep_awake", false)
-        view.gesturesEnabled = prefs.getBoolean("remote_gestures", false)
-    }
-
-    fun showDashboardOptions(view: RemoteDashboardView) {
-        if (view.controlsLocked) return
-        val prefs = host.activity.getSharedPreferences("open_action", Context.MODE_PRIVATE)
-        val values = booleanArrayOf(view.keepScreenOn, view.gesturesEnabled)
-        AlertDialog.Builder(host.activity)
-            .setTitle(R.string.dashboard_remote_settings)
-            .setMultiChoiceItems(
-                arrayOf(host.activity.getString(R.string.dashboard_keep_awake), host.activity.getString(R.string.dashboard_enable_gestures)),
-                values,
-            ) { _, index, checked -> values[index] = checked }
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                if (!view.controlsLocked) {
-                    prefs.edit().putBoolean("keep_awake", values[0]).putBoolean("remote_gestures", values[1]).apply()
-                    configureDashboardOptions(view)
-                }
-            }.setNeutralButton(R.string.appearance_title) { _, _ ->
-                if (!view.controlsLocked) appearance.showOptions()
-            }.setNegativeButton(R.string.cancel, null).show()
+        view.configureOptions(
+            keepAwake = prefs.getBoolean("keep_awake", false),
+            gestures = prefs.getBoolean("remote_gestures", false),
+            onKeepAwake = { prefs.edit().putBoolean("keep_awake", it).apply() },
+            onGestures = { prefs.edit().putBoolean("remote_gestures", it).apply() },
+            onAppearance = { appearance.showOptions() },
+        )
     }
 
     fun renderFirstRunGuide(view: RemoteDashboardView) {
