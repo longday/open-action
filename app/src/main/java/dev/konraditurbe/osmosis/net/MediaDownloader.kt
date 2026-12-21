@@ -58,7 +58,7 @@ class MediaDownloader(
         if (Thread.currentThread().isInterrupted) throw InterruptedException()
     }
 
-    private val prefs get() = context.getSharedPreferences("osmosis_dl", Context.MODE_PRIVATE)
+    private val prefs get() = context.getSharedPreferences(DOWNLOAD_PREFS, Context.MODE_PRIVATE)
 
     fun run(jobs: List<Job>, p: Progress) {
         val sizes = jobs.map { estimateBytes(it) }
@@ -158,7 +158,7 @@ class MediaDownloader(
         while (true) {
             val openingTracked = attempt == 0 && pending != null
             val uri = pending ?: run {
-                if (isAlreadyDownloaded(f)) { log("skip ${f.name} (already saved)"); return Result.Skipped }
+                if (isDownloaded(context, f)) { log("skip ${f.name} (already saved)"); return Result.Skipped }
                 val created = createPending(f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
                 prefs.edit().putString(key, created.toString()).remove(completedKey).remove(expectedKey).apply()
                 pending = created
@@ -203,7 +203,16 @@ class MediaDownloader(
 
             checkInterrupted()
             if (item.publishIfComplete { markComplete(uri) }) {
-                prefs.edit().remove(key).remove(completedKey).remove(expectedKey).apply()
+                val edit = prefs.edit().remove(key).remove(completedKey).remove(expectedKey)
+                if (f.isVideo) {
+                    // The provider can change DISPLAY_NAME at publication. Keep the actual name and
+                    // HTTP-verified length, not the requested name and approximate manifest length.
+                    val name = publishedName(uri)
+                    edit.putString("saved_uri_${f.path}", uri.toString())
+                        .putString("saved_name_${f.path}", name)
+                        .putLong("saved_bytes_${f.path}", item.after)
+                }
+                edit.apply()
                 return Result.Saved
             }
             if (outcome.fetch == HttpClient.Fetch.RANGE_IGNORED) {
@@ -320,22 +329,20 @@ class MediaDownloader(
 
     // ---- MediaStore plumbing ------------------------------------------------
 
-    // Collection + folder are keyed on isVideo/isImage (a DNG raw counts as an image, so it lands in
-    // Pictures next to its JPEG); only the MIME is refined per extension so a raw or an audio-backup
-    // sidecar is stored as what it actually is. downloadedUri mirrors the collection/folder choice.
-    private fun collectionFor(f: CameraFile): Triple<Uri, String, String> = when {
-        f.isVideo -> Triple(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "Movies/Osmosis", "video/mp4")
-        f.isImage -> Triple(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "Pictures/Osmosis",
-            if (f.ext == "DNG") "image/x-adobe-dng" else "image/jpeg")
-        else -> Triple(MediaStore.Downloads.EXTERNAL_CONTENT_URI, "Download/Osmosis",
-            if (f.ext == "WAV") "audio/x-wav" else "application/octet-stream")
+    private fun publishedName(uri: Uri): String? = try {
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+    } catch (e: RuntimeException) {
+        // Publication already succeeded. Standard names remain recognizable without this hint.
+        log("Cannot read published name for $uri: $e")
+        null
     }
 
     private fun createPending(f: CameraFile, displayName: String): Uri? {
-        val (collection, relPath, mime) = collectionFor(f)
+        val (collection, relPath) = destination(f)
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeOf(f))
             put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
@@ -373,54 +380,72 @@ class MediaDownloader(
         /** Pause before a resume, multiplied by the barren-attempt count (0.75 s, 1.5 s, 2.25 s, …). */
         private const val RESUME_BACKOFF_MS = 750L
 
-        /**
-         * True if [file] is already fully saved **in its Osmosis folder**. Matched by display name,
-         * relative path and **completed** state (`IS_PENDING=0`) — NOT by exact byte size. A completed
-         * row is only ever written after a full transfer, so name + folder is sufficient proof. (An
-         * exact-size match false-negatived files whose manifest size disagreed slightly with the stored
-         * bytes, re-saving them as duplicates every run.)
-         *
-         * The relative-path clause matters: this used to match on name alone, across the whole
-         * MediaStore, on the assumption that a capture name is globally unique. A camera name
-         * (`DJI_20260329115359_0211_D.MP4`) very nearly is — but a **drone**'s DCF name is just
-         * `DJI_0554.JPG`, one of the most common filenames there is, so any unrelated DJI photo already
-         * on the device made us declare the file downloaded and gray out the button for something never
-         * saved. Scoping the query to the folder we write to costs nothing and can't be wrong.
-         */
-        fun isDownloaded(context: Context, file: CameraFile): Boolean = downloadedUri(context, file) != null
+        private const val DOWNLOAD_PREFS = "osmosis_dl"
 
-        /**
-         * The saved copy's `content://` Uri, or null if it isn't in the gallery yet.
-         *
-         * The match [isDownloaded] documents — completed row, matched on name **and** our own relative
-         * path — but keeping the row id instead of discarding it, so the file can be handed to another
-         * app (share / edit). A MediaStore Uri is directly grantable, which a raw path would not be.
-         */
-        fun downloadedUri(context: Context, file: CameraFile): Uri? {
-            val collection = when {
-                file.isVideo -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                file.isImage -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
-            }
-            // Must agree with createPending's RELATIVE_PATH, or nothing we save is ever found again.
-            val relPath = when {
-                file.isVideo -> "Movies/Osmosis"
-                file.isImage -> "Pictures/Osmosis"
-                else -> "Download/Osmosis"
-            }
-            val proj = arrayOf(MediaStore.MediaColumns._ID)
-            val sel = "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.IS_PENDING}=0" +
-                " AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
-            return runCatching {
-                context.contentResolver
-                    .query(collection, proj, sel, arrayOf(file.name, "$relPath%"), null)
-                    ?.use { c ->
-                        if (c.moveToFirst()) ContentUris.withAppendedId(collection, c.getLong(0)) else null
-                    }
-            }.getOrNull()
+        private fun destination(file: CameraFile) = when {
+            file.isVideo -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI to "Movies/Osmosis"
+            file.isImage -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI to "Pictures/Osmosis"
+            else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI to "Download/Osmosis"
         }
 
-        /** MIME for a saved copy, matching what the download wrote (see [collectionFor]). */
+        fun isDownloaded(context: Context, file: CameraFile): Boolean = downloadedUri(context, file) != null
+
+        /** The same readable, published copy for download suppression and Share/Edit. */
+        fun downloadedUri(context: Context, file: CameraFile): Uri? {
+            val (collection, folder) = destination(file)
+            val resolver = context.contentResolver
+            val video = file.isVideo
+            val prefs = if (video) context.getSharedPreferences(DOWNLOAD_PREFS, Context.MODE_PRIVATE) else null
+            val saved = prefs?.getString("saved_uri_${file.path}", null)?.let { Uri.parse(it) }
+            val savedId = saved?.lastPathSegment?.toLongOrNull()
+            val published = if (savedId != null && prefs != null) {
+                PublishedVideo(savedId, prefs.getString("saved_name_${file.path}", null),
+                    prefs.getLong("saved_bytes_${file.path}", 0L))
+            } else null
+            val name = file.name
+            val download = SavedDownload(name, folder, video, file.sizeBytes, published)
+            val columns = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
+                MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.IS_PENDING)
+            // LIKE only narrows the cursor; underscores and percent signs in names are not
+            // literal in SQL patterns. Validate the entire name and folder before opening a row.
+            val args = mutableListOf(folder, "$folder/", name)
+            val selection = buildString {
+                append("${MediaStore.MediaColumns.RELATIVE_PATH} IN (?,?) AND (")
+                append("${MediaStore.MediaColumns.DISPLAY_NAME}=?")
+                if (video) {
+                    append(" OR ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?")
+                    args.add("${name.substringBeforeLast('.')} (%)%")
+                }
+                if (savedId != null) {
+                    append(" OR ${MediaStore.MediaColumns._ID}=?")
+                    args.add(savedId.toString())
+                }
+                append(")")
+            }
+            return try {
+                resolver.query(collection, columns, selection, args.toTypedArray(), null)?.use { c ->
+                    while (c.moveToNext()) {
+                        val id = c.getLong(0)
+                        val uri = if (id == savedId && saved != null) saved else ContentUris.withAppendedId(collection, id)
+                        val matches = download.matches(id, c.getString(1), c.getString(2), c.getInt(3) != 0) {
+                            try {
+                                resolver.openFileDescriptor(uri, "r")?.use { it.statSize }
+                            } catch (_: IOException) {
+                                null // Deleted between query and open; try another sibling.
+                            } catch (_: SecurityException) {
+                                null
+                            }
+                        }
+                        if (matches) return uri
+                    }
+                    null
+                }
+            } catch (_: SecurityException) {
+                null
+            }
+        }
+
+        /** MIME for a saved copy, matching what the download wrote. */
         fun mimeOf(file: CameraFile): String = when {
             file.isVideo -> "video/mp4"
             file.isImage -> if (file.ext == "DNG") "image/x-adobe-dng" else "image/jpeg"
@@ -428,7 +453,4 @@ class MediaDownloader(
             else -> "application/octet-stream"
         }
     }
-
-    /** See [isDownloaded]: a completed row with our unique capture-name = already saved (no size match). */
-    private fun isAlreadyDownloaded(f: CameraFile): Boolean = isDownloaded(context, f)
 }
