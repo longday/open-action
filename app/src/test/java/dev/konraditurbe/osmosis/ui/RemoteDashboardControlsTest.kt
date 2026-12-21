@@ -96,6 +96,26 @@ class RemoteDashboardControlsTest {
         assertTrue(state(null).showExplicitStop)
         assertFalse(state(false).showExplicitStop)
     }
+    @Test fun elapsedTimeRequiresCurrentCameraConfirmationEvenWhileLocked() {
+        val status = GpsSyncState.RemoteStatus("VIDEO", true, recordSeconds = 83)
+        val locked = RemoteDashboardControls.from(active.copy(telemetry = status, touchLocked = true))
+        assertTrue(locked.recording)
+        assertEquals(83, locked.elapsedSeconds)
+        assertFalse(locked.canShutter)
+        val noTimer = RemoteDashboardControls.from(active.copy(telemetry = status.copy(recordSeconds = null)))
+        assertTrue(noTimer.recording)
+        assertNull(noTimer.elapsedSeconds)
+        for (inputs in listOf(
+            active.copy(telemetry = status.copy(recording = false)),
+            active.copy(telemetry = status.copy(recording = null)),
+            active.copy(telemetry = status, phase = Phase.RECONNECTING),
+        )) {
+            val controls = RemoteDashboardControls.from(inputs)
+            assertFalse(controls.recording)
+            assertNull(controls.elapsedSeconds)
+        }
+    }
+
     @Test fun photoModeUsesShutterAndBindingLossDisablesIt() {
         val photo = GpsSyncState.RemoteStatus("PHOTO · 12MP")
         val connected = RemoteDashboardControls.from(active.copy(telemetry = photo))

@@ -55,6 +55,8 @@ internal data class RemoteDashboardControls(
     val showExplicitStop: Boolean,
     val start: Boolean,
     val photoMode: Boolean,
+    val recording: Boolean,
+    val elapsedSeconds: Int?,
 ) {
     data class Inputs(
         val phase: Phase,
@@ -70,14 +72,17 @@ internal data class RemoteDashboardControls(
         fun from(inputs: Inputs): RemoteDashboardControls {
             val telemetry = inputs.telemetry
             val active = inputs.phase == Phase.ACTIVE && inputs.controlReady
-            val photo = telemetry.mode?.substringBefore('·')?.trim()?.equals("PHOTO", ignoreCase = true) == true
+            val recording = inputs.phase == Phase.ACTIVE && telemetry.recording == true
+            val photo = !recording && telemetry.mode?.substringBefore('·')?.trim()?.equals("PHOTO", ignoreCase = true) == true
             return RemoteDashboardControls(
                 canScan = reason(RemoteControl.SCAN, inputs) == null,
                 canDisconnect = reason(RemoteControl.DISCONNECT, inputs) == null,
                 canShutter = reason(RemoteControl.SHUTTER, inputs) == null,
                 showExplicitStop = active && !photo && telemetry.recording == null,
-                start = photo || telemetry.recording != true,
+                start = !recording,
                 photoMode = photo,
+                recording = recording,
+                elapsedSeconds = telemetry.recordSeconds?.takeIf { recording },
             )
         }
     }
