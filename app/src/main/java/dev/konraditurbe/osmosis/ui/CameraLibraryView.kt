@@ -27,7 +27,13 @@ import java.util.Locale
 internal fun libraryMeasurements(
     readings: Map<Field, Reading>, phase: Phase?, fresh: Set<Field>,
 ): Map<Long?, List<Field>> = Field.entries.filter { field ->
-    field in readings && (field != Field.TEMPERATURE || readings.getValue(field).value.toInt() in 1..3)
+    val value = readings[field]?.value ?: return@filter false
+    when (field) {
+        Field.BATTERY -> (value.toIntOrNull() ?: -1) in 0..100
+        Field.SPACE, Field.TIME_LEFT, Field.PHOTOS -> (value.toLongOrNull() ?: -1L) >= 0
+        Field.MODE, Field.FORMAT -> value.isNotBlank()
+        Field.TEMPERATURE -> value == "1" || value == "2" || value == "3"
+    }
 }.groupBy { field ->
     if (phase == Phase.ACTIVE && field in fresh) null else readings.getValue(field).at / 60_000
 }
@@ -182,8 +188,9 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
         private fun showMeasurements(row: Camera) {
             val groups = libraryMeasurements(row.readings, row.phase, row.freshFields)
             val current = groups[null].orEmpty()
-            val charge = row.readings[Field.BATTERY]?.value?.toInt()?.let { context.getString(R.string.dashboard_percent, it) }
-            val free = row.readings[Field.SPACE]?.value?.toLong()?.let { mb ->
+            val charge = row.readings[Field.BATTERY]?.value?.toIntOrNull()?.takeIf { it in 0..100 }
+                ?.let { context.getString(R.string.dashboard_percent, it) }
+            val free = row.readings[Field.SPACE]?.value?.toLongOrNull()?.takeIf { it >= 0 }?.let { mb ->
                 if (mb < 1024) context.getString(R.string.dashboard_sd_mb, numbers.format(mb))
                 else context.getString(R.string.library_sd_gb, gigabytes.format(mb / 1024.0))
             }

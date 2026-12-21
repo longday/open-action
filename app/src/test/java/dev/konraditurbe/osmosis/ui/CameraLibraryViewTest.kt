@@ -31,6 +31,16 @@ class CameraLibraryViewTest {
         }
     }
 
+    @Test fun invalidCachedNumbersAreMissingWithoutHidingValidFields() {
+        val readings = mapOf(
+            Field.TEMPERATURE to Reading("abc", 60_000),
+            Field.BATTERY to Reading("", 60_000),
+            Field.TIME_LEFT to Reading("-1", 60_000),
+            Field.SPACE to Reading("0", 60_000),
+        )
+        assertEquals(mapOf(1L to listOf(Field.SPACE)), libraryMeasurements(readings, null, emptySet()))
+    }
+
     @Test fun missingFieldsAndNormalTemperatureDoNotCreateReadings() {
         val readings = mapOf(Field.TEMPERATURE to Reading("0", 60_000))
         val groups = libraryMeasurements(readings, Phase.ACTIVE, setOf(Field.SPACE, Field.TEMPERATURE))
