@@ -76,6 +76,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         override fun run() {
             if (!dashboard.installed) return
             BatteryHistory.phone(this@MainActivity)
+            if (GpsSyncState.locked && dashboard.visible) dashboard.refreshLibrary()
             appearance.updateIfIdle()
             main.postDelayed(this, BatterySeries.INTERVAL)
         }
@@ -102,11 +103,14 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         // targetSdk 36 turns predictive back on by default, and onBackPressed() is no longer called.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (galleryVisible || views.selectorGroup.visibility == View.VISIBLE) {
-                    showSelector()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                when {
+                    galleryVisible && (transfer.running || connection.resumePending) -> toast(getString(R.string.download_running))
+                    galleryVisible || views.selectorGroup.visibility == View.VISIBLE -> showSelector()
+                    scan.cancelFiles() || dashboard.back() -> Unit
+                    else -> {
+                        isEnabled = false
+                        try { onBackPressedDispatcher.onBackPressed() } finally { isEnabled = true }
+                    }
                 }
             }
         })
@@ -135,6 +139,10 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             GpsSyncCoordinator.Events(
                 stateChanged = { banner.render(); dashboard.render() },
                 teardown = { connection.teardown() },
+                remoteStarted = { address ->
+                    if (views.selectorGroup.visibility == View.VISIBLE) showSelector()
+                    dashboard.showRemote(address)
+                },
             ))
         wake.bind(cameras, ::busySnapshot)
         dashboard = RemoteDashboardCoordinator(this, cameras, scan, settings, gps,
@@ -154,12 +162,42 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
             views.fileText, views.progressArea, views.fabDownload)
         val remoteView = dashboard.setup(views.root)
-        remoteView.onCameraFiles = {
-            dashboard.setVisible(false)
-            views.selectorGroup.visibility = View.VISIBLE
-            appearance.updateMainSystemBars(views.root, null)
-            banner.render()
+        remoteView.onMore = {
+            scan.cancelFiles()
+            dashboard.home()
+            showConnections()
             if (!GpsSyncState.locked && !stream.holdsLink && !scan.isScanning) scan.start(select = true)
+        }
+        fun filesAllowed(): Boolean {
+            val reason = when {
+                GpsSyncState.locked || gps.permissionPending -> R.string.library_disconnect_first
+                stream.holdsLink -> R.string.remote_unavailable_camera_busy
+                transfer.running || connection.resumePending -> R.string.download_running
+                connection.connecting || galleryVisible -> R.string.remote_unavailable_camera_busy
+                else -> return true
+            }
+            toast(getString(reason))
+            return false
+        }
+        fun browse(address: String) {
+            val row = cameras.rows.firstOrNull { it.mac.equals(address, true) } ?: return
+            if (!filesAllowed()) return
+            if (!row.inRange || row.device == null) {
+                guards.notInRange(row)
+                return
+            }
+            showConnections(row.name ?: row.model.name)
+            cameras.onTap(row)
+        }
+        remoteView.library.onFiles = { address ->
+            val row = cameras.rows.firstOrNull { it.mac.equals(address, true) }
+            if (row != null && filesAllowed()) {
+                dashboard.home()
+                if (row.saved) scan.openFiles(address) else {
+                    scan.cancelFiles()
+                    browse(address)
+                }
+            }
         }
         gallery.bind(views.gallery, http, this, connection, transfer, GalleryCoordinator.Events(
                 queueChanged = download::onQueueChanged,
@@ -173,6 +211,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             onCamerasChanged = cameras::rebuild,
             onAutoPick = { connection.choose(it) },
             onShortcutCameraSeen = dashboard::onShortcutCameraSeen,
+            onFilesReady = ::browse,
         ))
 
         logLine("Osmosis $packageName started")
@@ -223,12 +262,13 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             main.postDelayed({ scan.start(select = true, pick = pick) }, 500)
         }
         appearance.updateMainSystemBars(views.root, dashboard.surfaceColor)
+        dashboard.restore(savedInstanceState)
         cameras.rebuild()
         // Keep the launcher App Shortcuts in sync with the current paired-camera set on every launch.
         CameraShortcuts.refresh(this)
         // App Shortcut launch: the user long-pressed the app icon and picked a paired camera. Assume
         // it's powered on and advertising, so scan and auto-connect to that MAC — same path as a tap.
-        val shortcutMac = creationHooks.shortcutMac
+        val shortcutMac = creationHooks.shortcutMac.takeIf { savedInstanceState == null }
         if (shortcutMac != null) { scan.armShortcut(shortcutMac); logLine("shortcut: connect to $shortcutMac") }
         when {
             shortcutMac != null -> main.postDelayed({ scan.start(select = true) }, 300)
@@ -245,11 +285,13 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         setIntent(intent)
         dashboard.renderGuide()
         val mac = LaunchHooks.read(IntentExtras(intent)).shortcutMac ?: return
-        if (GpsSyncState.locked) {
-            toast(getString(R.string.gps_active_select_blocked)); return
+        if (transfer.running || connection.resumePending) {
+            toast(getString(R.string.download_running)); return
+        }
+        if (GpsSyncState.locked || stream.holdsLink) {
+            toast(getString(R.string.remote_unavailable_session_active)); return
         }
         logLine("shortcut (running): connect to $mac")
-        connection.teardown()
         showSelector()
         scan.armShortcut(mac)
         scan.start(select = true)
@@ -271,6 +313,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     }
 
     override fun onDestroy() {
+        dashboard.destroy()
         settings.dismiss()
         remoteDialog.dismiss()
         wifi.invalidate()
@@ -291,6 +334,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        dashboard.save(outState)
         gps.save(outState)
         super.onSaveInstanceState(outState)
     }
@@ -334,6 +378,18 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         }
     }
 
+    private fun showConnections(target: String? = null) {
+        dashboard.setVisible(false)
+        views.selectorGroup.visibility = View.VISIBLE
+        views.cameraList.visibility = if (target == null) View.VISIBLE else View.GONE
+        views.rescan.visibility = views.cameraList.visibility
+        views.selectorHint.visibility = views.cameraList.visibility
+        findViewById<android.widget.TextView>(R.id.connectionTitle).text = if (target == null)
+            getString(R.string.library_connections) else getString(R.string.library_connecting, target)
+        appearance.updateMainSystemBars(views.root, null)
+        banner.render()
+    }
+
     override fun showGallery() {
         dashboard.setVisible(false)
         views.selectorGroup.visibility = View.GONE
@@ -351,9 +407,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         views.selectorGroup.visibility = View.GONE
         dashboard.setVisible(true)
         appearance.updateMainSystemBars(views.root, dashboard.surfaceColor)
-        dashboard.render()
+        dashboard.home()
     }
-
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,

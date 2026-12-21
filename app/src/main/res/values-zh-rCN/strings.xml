@@ -22,7 +22,7 @@
     <string name="cameras_in_range">%1$d/%2$d 台已保存相机在范围内 · %3$d 台新设备</string>
     <string name="new_tag">新设备</string>
     <string name="no_bluetooth">此设备没有蓝牙功能。</string>
-    <string name="camera_not_in_range">请确保 %1$s 已开启且在蓝牙范围内，然后点按“查找我的相机”。</string>
+    <string name="camera_not_in_range">请确保 %1$s 已开启且在蓝牙范围内，然后点按“添加”。</string>
 
     <!-- Bluetooth off dialog -->
     <string name="bluetooth_off_title">蓝牙已关闭</string>

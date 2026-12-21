@@ -26,12 +26,12 @@ internal class SettingsDialogs(
     private val remoteBinder: () -> GpsService.RemoteBinder?,
     private val renderDashboard: () -> Unit,
 ) {
-    fun showBatteryHistory(phone: Boolean) {
+    fun showBatteryHistory(address: String?) {
         val sources = listOf(BatterySeries.PHONE to host.activity.getString(R.string.battery_history_phone)) +
-            roster.rows.filter { it.saved || it.mac.uppercase(Locale.ROOT) in GpsSyncState.peers }
+            roster.rows.filter { it.saved || it.mac.equals(address, true) || it.mac.uppercase(Locale.ROOT) in GpsSyncState.peers }
                 .map { BatterySeries.camera(it.mac) to (it.name ?: it.model.name) }
                 .distinctBy { it.first }
-        val selected = if (phone) BatterySeries.PHONE else GpsSyncState.selectedAddress?.let(BatterySeries::camera)
+        val selected = address?.let(BatterySeries::camera) ?: BatterySeries.PHONE
         showHistoryDialog(host.activity, sources, selected)
     }
 

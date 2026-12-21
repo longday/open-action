@@ -4,7 +4,7 @@
     <string name="guide_title">Quick guide</string>
     <string name="guide_skip">Skip</string>
     <string name="guide_help">Help</string>
-    <string name="guide_pair">1. Turn on the camera. Tap Find my cameras, allow Nearby devices and choose your camera. Confirm on the camera if prompted.</string>
+    <string name="guide_pair">1. Turn on the camera. Tap Add, allow Nearby devices and tap Remote on its card. Confirm on the camera if prompted.</string>
     <string name="guide_capture">2. Use the shutter to take a photo or start/stop video. The camera status confirms what happened.</string>
     <string name="guide_location">3. GPS is optional. Enable it under GPS transmission and allow location only if you want to send it to the camera.</string>
     <string name="guide_reconnect">4. Hold a saved camera card to manage it or turn on reconnect at app launch.</string>

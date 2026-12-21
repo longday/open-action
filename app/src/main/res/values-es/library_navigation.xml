@@ -1,0 +1,12 @@
+<resources>
+    <string name="library_title">Mis cámaras</string>
+    <string name="library_add">Añadir</string>
+    <string name="library_settings">Ajustes de la aplicación</string>
+    <string name="library_back">Atrás</string>
+    <string name="library_refresh">Desliza hacia abajo para actualizar</string>
+    <string name="library_connections">Más opciones de conexión</string>
+    <string name="library_empty">Añade tu primera cámara</string>
+    <string name="library_disconnect_first">Desconecta el control remoto antes de abrir los archivos.</string>
+    <string name="library_connecting">Conectando con %1$s…</string>
+    <string name="library_not_found">Cámara no encontrada: %1$s</string>
+</resources>

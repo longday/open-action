@@ -73,6 +73,8 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
 
     val hasPendingScan get() = requests.current != null && !isScanning
     val pendingFiles get() = requests.current?.files
+    var missingFiles: String? = null
+        private set
     override val isScanning get() = scanner != null
     override var scanPhase = ScanPhase.NOT_STARTED
         private set
@@ -164,6 +166,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     private fun resetScan() {
+        missingFiles = null
         settingsScan = false
         bluetoothDialog?.dismiss()
         bluetoothDialog = null
@@ -249,6 +252,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         if (request.files != null) {
             // Other rows may still be in range, but none are results of this search.
             status = ScanDiagnosis.finish(0, 0, 0, 0, failureCode)
+            if (status == ScanStatus.Empty) missingFiles = request.files
             events.onCamerasChanged()
             return
         }

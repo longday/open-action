@@ -1,0 +1,12 @@
+<resources>
+    <string name="library_title">My cameras</string>
+    <string name="library_add">Add</string>
+    <string name="library_settings">App settings</string>
+    <string name="library_back">Back</string>
+    <string name="library_refresh">Pull down to refresh</string>
+    <string name="library_connections">More connection options</string>
+    <string name="library_empty">Add a camera to get started</string>
+    <string name="library_disconnect_first">Disconnect the remote before browsing files.</string>
+    <string name="library_connecting">Connecting to %1$s…</string>
+    <string name="library_not_found">Camera not found: %1$s</string>
+</resources>

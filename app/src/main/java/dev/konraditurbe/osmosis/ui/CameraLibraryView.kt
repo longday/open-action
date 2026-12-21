@@ -292,8 +292,14 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
     private fun column() = LinearLayout(context).apply { orientation = VERTICAL }
     private fun pair(first: View, second: View) = LinearLayout(context).apply {
         isBaselineAligned = false
-        addView(first, LayoutParams(0, -1, 1f).apply { marginEnd = dp(4) })
-        addView(second, LayoutParams(0, -1, 1f).apply { marginStart = dp(4) })
+        if (resources.configuration.screenWidthDp < 340 && resources.configuration.fontScale >= 1.3f) {
+            orientation = VERTICAL
+            addView(first, LayoutParams(-1, -2))
+            addView(second, spaced(8))
+        } else {
+            addView(first, LayoutParams(0, -1, 1f).apply { marginEnd = dp(4) })
+            addView(second, LayoutParams(0, -1, 1f).apply { marginStart = dp(4) })
+        }
     }
     private fun label(size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
         textSize = size
@@ -310,7 +316,7 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
     }
     private fun ripple(color: Int) = RippleDrawable(ColorStateList.valueOf(palette.ripple), shape(color, 14), null)
     private fun TextView.chevron(color: Int) {
-        val arrow = context.getDrawable(R.drawable.ic_remote_chevron)?.mutate()
+        val arrow = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.ic_remote_chevron)?.mutate()
         arrow?.setTint(color)
         setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, arrow, null)
     }

@@ -1,0 +1,12 @@
+<resources>
+    <string name="library_title">Meine Kameras</string>
+    <string name="library_add">Hinzufügen</string>
+    <string name="library_settings">App-Einstellungen</string>
+    <string name="library_back">Zurück</string>
+    <string name="library_refresh">Zum Aktualisieren nach unten ziehen</string>
+    <string name="library_connections">Weitere Verbindungsoptionen</string>
+    <string name="library_empty">Erste Kamera hinzufügen</string>
+    <string name="library_disconnect_first">Vor dem Öffnen der Dateien die Fernsteuerung trennen.</string>
+    <string name="library_connecting">Verbindung mit %1$s…</string>
+    <string name="library_not_found">Kamera nicht gefunden: %1$s</string>
+</resources>

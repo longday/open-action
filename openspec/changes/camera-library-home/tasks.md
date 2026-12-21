@@ -2,24 +2,24 @@
 
 ## 1. Library and navigation
 
-- [ ] 1.1 Separate the home, settings and addressed remote destinations in MainActivity and the dashboard. Test normal launch, launch reconnect, shortcuts, recreation and Back without disconnect or duplicate starts.
-- [ ] 1.2 Move global options and help to App settings and keep phone battery, tilt and GPS on the remote. Verify persistence, appearance recreation, touch lock and first-use guidance in both themes.
+- [x] 1.1 Separate the home, settings and addressed remote destinations in MainActivity and the dashboard. Test normal launch, launch reconnect, shortcuts, recreation and Back without disconnect or duplicate starts.
+- [x] 1.2 Move global options and help to App settings and keep phone battery, tilt and GPS on the remote. Verify persistence, appearance recreation, touch lock and first-use guidance in both themes.
 - [ ] 1.3 Add header discovery and pull-to-refresh. Test the empty library, repeated pulls, blocked scanning, permission return, no results and adding a nearby device. Update the discovery instructions in REVIEW-ACTION-6.md.
 
 ## 2. Per-camera cards
 
-- [ ] 2.1 Build full-width cards with local name, availability, launch indicator, charge, free space, mode, format, measurement times and menu. Test two addresses, missing data, stale fields after partial reconnect, reordering, forgetting and restart.
-- [ ] 2.2 Route battery and storage details by tapped address. Verify both histories for an offline camera while another is selected and confirm no connection attempt or peer switch.
-- [ ] 2.3 Add explicit Remote and Files actions, navigation indicators and camera-specific accessibility labels. Verify all six locales with lint and inspect narrow layouts with long names and enlarged text.
+- [x] 2.1 Build full-width cards with local name, availability, launch indicator, charge, free space, mode, format, measurement times and menu. Test two addresses, missing data, stale fields after partial reconnect, reordering, forgetting and restart.
+- [x] 2.2 Route battery and storage details by tapped address. Verify both histories for an offline camera while another is selected and confirm no connection attempt or peer switch.
+- [x] 2.3 Add explicit Remote and Files actions, navigation indicators and camera-specific accessibility labels. Verify all six locales with lint and inspect narrow layouts with long names and enlarged text.
 
 ## 3. Addressed connection flows
 
-- [ ] 3.1 Select or start the intended remote without binding controls to the previous peer. Test unsupported cameras, the peer limit, delayed selection, capture protections and Back during recording with simulated status.
-- [ ] 3.2 Route Files directly through matching discovery and the existing guarded Wi-Fi flow. Test duplicate names, wrong-first and repeated hits, timeout, Bluetooth and permission recovery, cancellation, removal and replacement. Verify no automatic copy or silent disconnect. Update the manual download path in README.md.
-- [ ] 3.3 Preserve access to existing secondary camera actions. Verify active remote, streaming and transfer guards, gallery Back and interrupted download recovery without falling through to the picker.
+- [x] 3.1 Select or start the intended remote without binding controls to the previous peer. Test unsupported cameras, the peer limit, delayed selection, capture protections and Back during recording with simulated status.
+- [x] 3.2 Route Files directly through matching discovery and the existing guarded Wi-Fi flow. Test duplicate names, wrong-first and repeated hits, timeout, Bluetooth and permission recovery, cancellation, removal and replacement. Verify no automatic copy or silent disconnect. Update the manual download path in README.md.
+- [x] 3.3 Preserve access to existing secondary camera actions. Verify active remote, streaming and transfer guards, gallery Back and interrupted download recovery without falling through to the picker.
 
 ## 4. Integration verification
 
-- [ ] 4.1 Run affected JVM tests, :app:lintDebug and :app:assembleDebug. Verify the changed OpenSpec delta with strict validation.
-- [ ] 4.2 Manual check on Pixel: compare empty, single and two-camera layouts, settings, large text, rotation, refresh, recording and lock. Verify card actions stay with their camera after sorting.
+- [x] 4.1 Run affected JVM tests, :app:lintDebug and :app:assembleDebug. Verify the changed OpenSpec delta with strict validation.
+- [x] 4.2 Manual check on Pixel: compare empty, single and two-camera layouts, settings, large text, rotation, refresh, recording and lock. Verify card actions stay with their camera after sorting.
 - [ ] 4.3 Manual check on Samsung and Action 6: enter Remote, inspect readings, return without disconnecting, check the busy explanation, release the link explicitly and open Files without choosing the camera again. Verify gallery contents, no automatic copies and restore test preferences.

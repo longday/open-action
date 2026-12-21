@@ -1,0 +1,12 @@
+<resources>
+    <string name="library_title">Мои камеры</string>
+    <string name="library_add">Добавить</string>
+    <string name="library_settings">Настройки приложения</string>
+    <string name="library_back">Назад</string>
+    <string name="library_refresh">Потяните вниз, чтобы обновить</string>
+    <string name="library_connections">Другие способы подключения</string>
+    <string name="library_empty">Добавьте первую камеру</string>
+    <string name="library_disconnect_first">Чтобы открыть файлы, отключите пульт.</string>
+    <string name="library_connecting">Подключение к %1$s…</string>
+    <string name="library_not_found">Камера не найдена: %1$s</string>
+</resources>
