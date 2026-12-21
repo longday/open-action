@@ -51,6 +51,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private var explanation: Toast? = null
     private val tray = strip()
     private val scroll = ScrollView(context)
+    private val header = strip()
+    private var viewportHeight = 0
     private val title = text(20f, ink, true).apply {
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.MIDDLE
@@ -166,7 +168,34 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         addView(groupStop, LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
     }
     private val liveBackground = shape(panel, 18)
-    private val livePanel = column().apply { background = liveBackground }
+    private val statusColumn = column()
+    private val detailColumn = column()
+    private val livePanel = object : LinearLayout(context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            // ScrollView gives its body unbounded height. Anchor to the viewport instead.
+            val center = viewportHeight / 2 - this@RemoteDashboardView.paddingTop -
+                header.measuredHeight - (header.layoutParams as LayoutParams).bottomMargin
+            val sideBySide = center < dp(180) && MeasureSpec.getSize(widthMeasureSpec) >= dp(420)
+            val axis = if (sideBySide) HORIZONTAL else VERTICAL
+            if (orientation != axis) {
+                orientation = axis
+                statusColumn.layoutParams = columnParams(sideBySide)
+                detailColumn.layoutParams = columnParams(sideBySide)
+            }
+            val space = (center - dp(76) / 2).coerceAtLeast(0)
+            val top = if (sideBySide) space else dp(8)
+            setPadding(dp(12), top, dp(12), dp(14))
+            statusColumn.minimumHeight = if (sideBySide) 0 else (space - top).coerceAtLeast(0)
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+
+        private fun columnParams(wide: Boolean) =
+            if (wide) LayoutParams(0, -2, 1f) else LayoutParams(-1, -2)
+    }.apply {
+        orientation = VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        background = liveBackground
+    }
     private val guideCard = column().apply {
         visibility = View.GONE
         background = shape(panel, 14)
@@ -211,7 +240,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val body = column()
         scroll.addView(body)
         addView(scroll, LayoutParams(-1, -1))
-        body.addView(strip().apply {
+        body.addView(header.apply {
             addView(column().apply {
                 addView(title)
                 addView(disconnected)
@@ -225,23 +254,25 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         touchLock.setOnLongClickListener { setTouchLocked(!controlsLocked); true }
 
         body.addView(capture)
-        livePanel.apply {
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            addView(strip().apply {
-                addView(column().apply {
-                    minimumHeight = dp(76)
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(sessionLabel)
-                    addView(metric, LayoutParams(-1, -2))
-                    addView(mode, LayoutParams(-1, -2).apply { topMargin = dp(4) })
-                }, LayoutParams(0, -2, 1f).apply { marginEnd = dp(12) })
-                // Anchor to the top, not the changing height of the timer or wrapped labels.
-                addView(shutter, LayoutParams(dp(76), dp(76)).apply { gravity = Gravity.TOP })
-            })
+        statusColumn.apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(6), 0, dp(6), dp(8))
+            addView(sessionLabel)
+            addView(metric, LayoutParams(-1, -2))
+            addView(mode, LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        }
+        detailColumn.apply {
+            setPadding(dp(6), 0, dp(6), 0)
             addView(recordingFormat, LayoutParams(-1, -2).apply { topMargin = dp(6) })
             addView(remaining, LayoutParams(-1, -2).apply { topMargin = dp(6) })
             addView(thermal, LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }
+        for (label in listOf(sessionLabel, metric, mode, recordingFormat, remaining, thermal)) {
+            label.gravity = Gravity.CENTER
+        }
+        livePanel.addView(statusColumn, LayoutParams(-1, -2))
+        livePanel.addView(shutter, LayoutParams(dp(76), dp(76)))
+        livePanel.addView(detailColumn, LayoutParams(-1, -2))
         capture.addView(livePanel, spaced())
         capture.addView(stop, spaced())
         capture.addView(highlight, spaced())
@@ -619,6 +650,14 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         applyAvailability(next)
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val height = MeasureSpec.getSize(heightMeasureSpec)
+        if (height != viewportHeight) {
+            viewportHeight = height
+            livePanel.requestLayout()
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
     private fun percent(value: Int?): String =
         value?.takeIf { it in 0..100 }?.let { context.getString(R.string.dashboard_percent,it) }
             ?: context.getString(R.string.dashboard_unavailable)

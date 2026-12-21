@@ -20,6 +20,7 @@
 - [x] 4.3 Move history and mode selection onto visibly actionable battery and Capture Settings tiles, without duplicate buttons. Verify locked, available and unavailable actions.
 - [x] 4.4 Replace the modal remote settings with inline keep-awake and gesture toggles and a separate appearance action. Verify immediate persistence, lock behavior and no loss on theme navigation.
 - [x] 4.5 Distinguish confirmed recording with a prominent status and camera timer beside the fixed-position shutter, retain highlight and useful readouts, hide unavailable edits, and verify idle, active, unknown and locked presentations.
+- [x] 4.6 Center the shutter in the connected viewport. Measure both axes before and during recording, with unknown status and touch lock, in portrait and landscape with default and enlarged text.
 
 ## 5. Integration
 

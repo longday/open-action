@@ -7,7 +7,7 @@ Keep the active camera shutter easy to reach without placing disconnect next to 
 ## ADDED Requirements
 
 ### Requirement: Prioritize capture on the connected remote
-The connected remote SHALL place the shutter near the top with camera identity and status before secondary controls, not anchored to the bottom edge. Disconnect SHALL be a separate final action below secondary tools. The discovery screen and camera command semantics MUST remain unchanged.
+The connected remote SHALL center the shutter horizontally and vertically in the initial visible viewport in both orientations, keeping camera identity and status before secondary controls. Disconnect SHALL be a separate final action below secondary tools. The discovery screen and camera command semantics MUST remain unchanged.
 
 #### Scenario: Open the connected remote
 - **WHEN** the selected camera connects
