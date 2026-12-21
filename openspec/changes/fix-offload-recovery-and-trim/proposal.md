@@ -11,6 +11,7 @@ On the remote, the shutter sits at the bottom beside Disconnect, putting a disru
 - Recover the camera network and resume the outstanding transfer after repeated radio interruptions without reopening Offload.
 - Keep both trim controls reachable when time labels expand.
 - Prioritize the shutter and shooting actions near the top of the remote. Separate Disconnect from capture.
+- Use battery and capture tiles for their associated actions and expose remote settings inline.
 - Recognize completed full videos even when Android changed the destination name. Do not remove user files or widen media permissions.
 
 ## Capabilities

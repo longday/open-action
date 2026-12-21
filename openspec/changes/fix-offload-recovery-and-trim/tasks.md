@@ -17,6 +17,8 @@
 
 - [ ] 4.1 Put the shutter and frequent shooting actions before telemetry and occasional tools, move Disconnect to the end, and keep discovery usable. Inspect portrait and landscape layouts, including an unknown recording state, and run remote control and gesture tests.
 - [ ] 4.2 Compact the lock into a 48 dp header target. Verify localized accessible labels, visible unlock guidance and locked command rejection in both themes.
+- [ ] 4.3 Move history and mode selection onto visibly actionable battery and Capture Settings tiles, without duplicate buttons. Verify locked, available and unavailable actions.
+- [ ] 4.4 Replace the modal remote settings with inline keep-awake and gesture toggles and a separate appearance action. Verify immediate persistence, lock behavior and no loss on theme navigation.
 
 ## 5. Integration
 

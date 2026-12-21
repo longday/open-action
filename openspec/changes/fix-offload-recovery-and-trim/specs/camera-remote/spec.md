@@ -20,3 +20,14 @@ The remote SHALL provide a compact accessible lock in the header, without a dedi
 #### Scenario: Prevent accidental commands
 - **WHEN** the user holds the lock and then tries to operate the shutter
 - **THEN** no command is issued, and holding the same reachable control again unlocks the remote without dropping the connection
+
+### Requirement: Direct remote actions
+The battery and Capture Settings tiles SHALL visibly indicate their actions, respect touch lock and expose localized accessibility labels. Secondary preferences SHALL be available inline without a modal remote settings screen.
+
+#### Scenario: Inspect or change the selected camera
+- **WHEN** the user taps either battery tile or Capture Settings
+- **THEN** the former opens battery history and the latter opens mode selection or explains why mode changes are unavailable
+
+#### Scenario: Change remote preferences
+- **WHEN** the user toggles keep-awake or gestures and opens appearance settings
+- **THEN** the toggle takes effect immediately and remains set after returning and relaunching

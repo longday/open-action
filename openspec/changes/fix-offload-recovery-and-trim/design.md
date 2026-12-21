@@ -15,6 +15,8 @@ Recover the current Action 6 job in place. Preserve manual retry, capture comman
 - On successful full-video publication retain the resulting URI against the source clip identity. Validate readability, completed state, exact destination directory and file identity before reuse. Keep exact-name behavior where valid; for previously published numbered files require a strict numeric sibling and positive matching size, not a broad prefix. Do not require manifest byte equality for a known published mapping. Use the same lookup for badges, download and sharing. Do not count trims, pending rows, other folders or stale URIs.
 - Order the connected dashboard by use: active camera and compact status, shutter with stop/highlight as applicable, mode and quick switch, telemetry, occasional tools, GPS, search, settings and help, then a separated Disconnect. Keep the shutter above the fold including short landscape screens; use available horizontal space there. Do not reorder views on every status tick or place a different action under a gesture in progress. Keep a compact lock icon with localized accessible text and visible unlock guidance. Preserve the idle discovery route.
 
+- Reuse the existing history and shooting-mode actions on the corresponding tiles. Distinguish them from read-only values. Persist each inline preference independently and keep appearance separate.
+
 ## Risks / Trade-offs
 
 - Android can require manual approval or hide other installations' media. Never bypass prompts or claim unreadable files; recognize the first copy published by this installation on subsequent requests.
