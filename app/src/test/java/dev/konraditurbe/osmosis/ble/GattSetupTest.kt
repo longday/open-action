@@ -20,7 +20,11 @@ class GattSetupTest {
         log = {},
     ).also { it.start() }
 
-    private fun expire() = clock.keys.single().run()
+    private fun expire() {
+        val timer = clock.keys.single()
+        clock.remove(timer)
+        timer.run()
+    }
 
     private fun GattSetup.Attempt.negotiate() {
         connected { true }
@@ -34,6 +38,10 @@ class GattSetupTest {
         first.dropped(133)
         first.negotiate()
         first.dropped(22)
+        assertEquals(listOf("open A", "close A"), events)
+        assertTrue(clock.values.single() in 1L until GattSetup.DEADLINE_MS)
+        expire()
+        assertEquals(GattSetup.DEADLINE_MS, clock.values.single())
         val next = attempts.last()
         next.negotiate()
         next.negotiate()
@@ -89,14 +97,31 @@ class GattSetupTest {
         request()
         val old = attempts.single()
         old.dropped(133)
+        expire()
         val last = attempts.last()
         last.dropped(133)
+        assertTrue(clock.isEmpty())
         request()
         old.negotiate()
         last.negotiate()
         attempts.last().negotiate()
         assertEquals(listOf("open A", "close A", "open A", "close A",
             "failed A: CONNECT disconnected status=133", "open A", "ready A"), events)
+    }
+
+    @Test fun leavingFilesDuringBackoffCannotReopenTheOldCamera() {
+        val a = request()
+        val first = attempts.single()
+        first.dropped(133)
+        val queued = clock.keys.single()
+        a.close()
+        assertTrue(clock.isEmpty())
+        request("B")
+        queued.run() // already dequeued when the owner cancelled
+        first.dropped(133)
+        attempts.last().negotiate()
+        assertEquals(listOf("open A", "close A", "open B", "ready B"), events)
+        assertTrue(clock.isEmpty())
     }
 
     @Test fun cancellationBeforeFirstTimeoutNeverStartsAnotherLink() {

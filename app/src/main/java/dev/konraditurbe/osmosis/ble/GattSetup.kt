@@ -14,10 +14,12 @@ internal class GattSetup(
 ) {
     companion object {
         const val DEADLINE_MS = 12_000L
+        private const val CONNECT_BACKOFF_MS = 2_000L
     }
 
     private enum class Stage { CONNECT, MTU, DISCOVERY, NOTIFICATIONS, ARM, READY }
     private var current: Attempt? = null
+    private var pendingRetry: Runnable? = null
 
     fun start() {
         close()
@@ -28,10 +30,25 @@ internal class GattSetup(
     }
 
     fun close() {
+        pendingRetry?.let(unschedule)
+        pendingRetry = null
         val attempt = current ?: return
         current = null
         unschedule(attempt)
         release()
+    }
+
+    // Android can return another 133 immediately after closing a failed LE connection.
+    private fun retryAfterClose() {
+        val task = object : Runnable {
+            override fun run() {
+                if (pendingRetry !== this) return
+                pendingRetry = null
+                start()
+            }
+        }
+        pendingRetry = task
+        schedule(task, CONNECT_BACKOFF_MS)
     }
 
     inner class Attempt : Runnable {
@@ -96,21 +113,28 @@ internal class GattSetup(
 
         fun dropped(status: Int) {
             if (!active) return
-            if (stage != Stage.READY) return fail("disconnected status=$status")
+            if (stage != Stage.READY) {
+                return fail("disconnected status=$status", backoff = stage == Stage.CONNECT && status == 133)
+            }
             log("GATT: disconnected status=$status")
             close()
             disconnected()
         }
 
-        fun fail(reason: String, transient: Boolean = true) {
+        fun fail(reason: String, transient: Boolean = true, backoff: Boolean = false) {
             if (!active) return
             val message = "$stage $reason"
             log("GATT: $message")
             close()
             if (transient && retry && stage != Stage.READY) {
-                log("GATT: retrying setup once")
                 retry = false
-                start()
+                if (backoff) {
+                    log("GATT: retrying setup once in ${CONNECT_BACKOFF_MS}ms")
+                    retryAfterClose()
+                } else {
+                    log("GATT: retrying setup once")
+                    start()
+                }
             } else failed(message)
         }
     }
