@@ -18,6 +18,6 @@
 
 ## Manual device checks
 
-- [ ] M.1 Run the CI APK with the device language set to German, Spanish, Ukrainian and Simplified Chinese; open the dashboard before scanning and confirm no English remains on it ("Find my cameras" button, battery tiles, "No camera connected"/"Find or select a camera" status) and that the translated scan button and tile titles are not clipped.
-- [ ] M.2 Set the device language to Russian and open a media grid; confirm date headers show a Russian month abbreviation.
+- [x] M.1 Run the CI APK with the device language set to German, Spanish, Ukrainian and Simplified Chinese; open the dashboard before scanning and confirm no English remains on it ("Find my cameras" button, battery tiles, "No camera connected"/"Find or select a camera" status) and that the translated scan button and tile titles are not clipped.
+- [x] M.2 Set the device language to Russian and open a media grid; confirm date headers show a Russian month abbreviation.
 - [ ] M.3 Trigger a reconnect (turn the camera off and on while connected) and confirm the reconnecting banner and notification text are translated.
