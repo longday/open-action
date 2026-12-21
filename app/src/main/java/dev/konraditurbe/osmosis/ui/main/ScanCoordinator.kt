@@ -134,8 +134,8 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     fun updateStatus(savedRows: List<CamRow>, newRows: List<CamRow>) {
-        if (isScanning) status = ScanStatus.Scanning(discovered.size)
-        else if (status is ScanStatus.Scanning || status is ScanStatus.Result || status is ScanStatus.Empty) {
+        if (isScanning) status = ScanStatus.Scanning(if (pendingFiles == null) discovered.size else 0)
+        else if (status is ScanStatus.Scanning || status is ScanStatus.Result) {
             status = ScanDiagnosis.finish(discovered.size, savedRows.count { it.inRange }, savedRows.size, newRows.size, lastFailure)
         }
     }
@@ -212,7 +212,8 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
             }
             return
         }
-        discovered.clear()
+        // A Files search refreshes only its own row, not the results of Add.
+        if (request.files == null) discovered.clear() else discovered.remove(request.files)
         lastFailure = null
         lateinit var current: OsmoScanner
         current = OsmoScanner(adapter, object : OsmoScanner.Listener {
@@ -245,6 +246,12 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         lastFailure = failureCode
         // An addressed search says nothing about the availability of other saved cameras.
         scanPhase = if (failureCode == null && request.files == null) ScanPhase.COMPLETED else ScanPhase.NOT_STARTED
+        if (request.files != null) {
+            // Other rows may still be in range, but none are results of this search.
+            status = ScanDiagnosis.finish(0, 0, 0, 0, failureCode)
+            events.onCamerasChanged()
+            return
+        }
         if (connecting()) {
             status = null
             events.onCamerasChanged()
@@ -315,23 +322,23 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         // it inside that match), so it doubles as the robust "this is a DJI device" signal for Brand.
         val brand = Brand.of(addr, name, djiCid = modelId != null)
         val model = CameraModel.resolve(modelId, name, brand)
-        if (discovered.put(addr, ScannedCamera(device, name, brand, rssi, modelId, model)) == null) {
-            logLine("found ${model.name} [$brand] (${name ?: addr}) rssi=$rssi" +
-                if (!model.verified) "  🧪" else "")
-            if (request.files != null) {
-                stopScan()
-                status = null
-                scanPhase = ScanPhase.NOT_STARTED
-                events.onCamerasChanged()
-                requests.consumeFiles(request, addr)?.let(events.onFilesReady)
-                return
-            }
+        val previous = discovered.put(addr, ScannedCamera(device, name, brand, rssi, modelId, model))
+        if (previous != null && request.files == null) return
+        logLine("found ${model.name} [$brand] (${name ?: addr}) rssi=$rssi" +
+            if (!model.verified) "  🧪" else "")
+        if (request.files != null) {
+            stopScan()
+            status = null
+            scanPhase = ScanPhase.NOT_STARTED
             events.onCamerasChanged()
-            // App Shortcut target just appeared — connect immediately, no tap, as onCamRowClick would.
-            if (!connecting() && addr.equals(autoPickMac, ignoreCase = true)) {
-                autoPickMac = null
-                events.onShortcutCameraSeen(addr)
-            }
+            requests.consumeFiles(request, addr)?.let(events.onFilesReady)
+            return
+        }
+        events.onCamerasChanged()
+        // App Shortcut target just appeared — connect immediately, no tap, as onCamRowClick would.
+        if (!connecting() && addr.equals(autoPickMac, ignoreCase = true)) {
+            autoPickMac = null
+            events.onShortcutCameraSeen(addr)
         }
     }
 
