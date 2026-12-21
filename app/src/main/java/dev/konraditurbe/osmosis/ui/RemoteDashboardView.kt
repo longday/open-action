@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.MotionEvent
@@ -73,7 +74,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         bindControl { onPhoneLean() }
     }
     private val phoneBattery = text(17f, ink, true)
-    private val shutter = button(context.getString(R.string.remote_start), palette.shutter, palette.onShutter, 52)
+    private val shutter = android.widget.Button(context).apply { backgroundTintList = null }
+    private var shutterLabel = 0
     private val highlight = button(context.getString(R.string.dashboard_highlight), panel, ink)
     private val stop = button(context.getString(R.string.remote_stop), panel, ink)
     private val disconnect = button(context.getString(R.string.remote_disconnect), panel, ink)
@@ -482,13 +484,16 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         cameraBattery.text = percent(if (connected) state.cameraBattery else null)
         phoneBattery.text = percent(phone)
         shutterStart = controls.start
-        shutter.contentDescription = context.getString(when {
+        val action = when {
             !controls.start -> R.string.remote_stop
             controls.photoMode -> R.string.dashboard_photo
             else -> R.string.remote_start
-        })
-        shutter.textSize = 27f
-        shutter.text = if (controls.start) "●" else "■"
+        }
+        if (action != shutterLabel) {
+            shutterLabel = action
+            shutter.contentDescription = context.getString(action)
+            shutter.background = shutterShape(stop = !controls.start, photo = controls.photoMode)
+        }
         stop.visibility = if (controls.showExplicitStop) View.VISIBLE else View.GONE
         applyAvailability(next)
     }
@@ -512,7 +517,18 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         setTextColor(color)
         if (bold) setTypeface(typeface,Typeface.BOLD)
     }
-    private fun button(label: String, color: Int, content: Int, radius: Int = 18) = android.widget.Button(context).apply {
+    private fun shutterShape(stop: Boolean, photo: Boolean): RippleDrawable {
+        val ring = shape(palette.shutterGap, 38).apply { setStroke(dp(3), palette.shutterRing) }
+        val center = shape(if (photo) android.graphics.Color.WHITE else palette.shutter, if (stop) 6 else 30)
+        val inset = dp(if (stop) 22 else 8)
+        val face = LayerDrawable(arrayOf(ring, center)).apply {
+            paddingMode = LayerDrawable.PADDING_MODE_STACK
+            setLayerInset(1, inset, inset, inset, inset)
+        }
+        return RippleDrawable(ColorStateList.valueOf(palette.ripple), face, null)
+    }
+
+    private fun button(label: String, color: Int, content: Int) = android.widget.Button(context).apply {
         text = label
         isAllCaps = false
         isSingleLine = false
@@ -520,7 +536,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         setPadding(dp(6), dp(8), dp(6), dp(8))
         setTextColor(content)
         backgroundTintList = null
-        background = actionShape(color,radius)
+        background = actionShape(color, 18)
         gravity = Gravity.CENTER
     }
 }
