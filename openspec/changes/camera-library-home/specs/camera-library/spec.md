@@ -1,0 +1,63 @@
+# Spec Delta
+
+## Purpose
+
+Help users identify a camera, inspect its last measurements and enter its remote or manual file browser without selecting it twice.
+
+## ADDED Requirements
+
+### Requirement: Camera library home
+The ordinary launch screen SHALL show My cameras, Add, a vertical list of full-width camera cards and an App settings entry. It MUST NOT display disconnected remote tools, duplicate battery tiles or a global Files picker.
+
+#### Scenario: Launch with saved cameras
+- **WHEN** the user launches normally with two saved cameras
+- **THEN** both appear in saved order with distinct Remote and Files buttons and an accessible overflow menu on each
+- **AND** launch reconnect can run without replacing the library or changing card order
+
+#### Scenario: Add or refresh cameras
+- **WHEN** the user taps Add, including with an empty library, or pulls down at the top of the library
+- **THEN** permitted discovery shows progress, nearby results and actionable empty, permission or Bluetooth feedback
+- **AND** repeated refresh does not start overlapping scans or discard saved cards
+- **AND** new cameras can be onboarded with the existing consent flow
+
+### Requirement: Measurements belong to the card
+Each saved card SHALL show its local name, availability, launch opt-in when enabled, prominent charge and free SD space, and available mode and capture format. Historical readings MUST be marked as such in text, with observation times. Battery and storage SHALL have separate discoverable history actions.
+
+#### Scenario: One camera reconnects with incomplete data
+- **WHEN** only the battery reading is refreshed after reconnect
+- **THEN** the old storage and format retain their original timestamps and historical styling
+- **AND** missing measurements never become zero, live recording state or a running timer
+- **AND** a camera without readings shows no data rather than another camera's measurements
+
+#### Scenario: Inspect and manage an offline camera
+- **WHEN** the user taps battery or storage on a saved camera while another remote is selected
+- **THEN** the corresponding history opens for the tapped camera without connecting or switching the remote
+- **AND** the menu offers applicable rename, launch reconnect, ordering, wake and forget actions without requiring a long press
+
+### Requirement: Addressed camera actions
+Remote and Files MUST address the chosen camera by identity, not by display name, list position or scan result order. Opening a card action MUST NOT start a capture, automatic download or implicit disconnect.
+
+#### Scenario: Open a remote
+- **WHEN** the user taps Remote on an eligible card
+- **THEN** the app selects or connects that camera and shows the remote, including phone battery, tilt and GPS controls when applicable
+- **AND** controls never target a different camera during connection or failure
+- **AND** Back returns to the library without stopping the active session or disabling launch reconnect
+
+#### Scenario: Browse files directly
+- **WHEN** the user taps Files with the link available
+- **THEN** the app locates only that camera, preserves pairing and Wi-Fi consent and opens its gallery without another camera picker
+- **AND** Back from the gallery returns to the library, respecting transfer safeguards
+
+#### Scenario: Busy, unavailable or cancelled
+- **WHEN** the requested action is unsupported, a session owns the link, or the requested camera cannot be found
+- **THEN** the app explains the reason and offers the applicable recovery without selecting another camera or interrupting the existing session
+- **WHEN** the user cancels or supersedes a pending request
+- **THEN** a late result cannot start that request
+
+### Requirement: Separate app settings
+App settings SHALL be a separate screen for keep-awake, gestures, log saving, appearance and help. Navigation and detail actions SHALL be visibly indicated and accessible in all supported locales.
+
+#### Scenario: Return from settings
+- **WHEN** the user changes a preference and returns with Back
+- **THEN** the library is restored and preferences persist across recreation without launching another connection
+- **AND** settings do not offer automatic import
