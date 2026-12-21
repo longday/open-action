@@ -14,7 +14,7 @@ What the file is today:
 - Permission results are routed by request code in one `onRequestPermissionsResult` (1687-1709) with codes at 3007-3008.
 - Only `CameraShortcuts.kt:37` and the manifest (`.ui.MainActivity`, `configChanges` for rotation, `singleTop`) refer to the class from outside. No test touches it.
 
-Scope boundary: behavior-preserving. Not touched: `CameraSession.kt`, `MediaDownloader.kt`, `Action6PhotoImporter.kt`, `CameraListAdapter.kt`, `RemoteDashboardView.kt`, resources, manifest.
+Scope boundary: behavior-preserving. Not touched: `CameraSession.kt`, `MediaDownloader.kt`, `CameraListAdapter.kt`, `RemoteDashboardView.kt`, resources, manifest.
 
 ## Goals / Non-Goals
 
@@ -88,7 +88,6 @@ All files are in `ui/main/`. Ranges are base-commit lines to cut from `MainActiv
 | `GalleryPagination.kt` | `loadingMore`, `installPullToLoadMore`, `loadMorePages` | 2279-2282, 2337-2403 |
 | `GalleryActions.kt` | `cmdExec`, long-press menu, favorite toggle, single and bulk delete, `BULK_DELETE_NAMES_SHOWN` | 208-214, 2457-2587, 3013 |
 | `DownloadCoordinator.kt` | `TransferGate` (the former `downloadRunning`), progress views, `onDownloadClicked`, `updateFab`, `resumeAfterRejoin`, download result text | 95-99, 128-133, 2229-2244, 2612-2626, 2661-2748 |
-| `Action6AutoImportCoordinator.kt` | auto-import checkbox, `run(files, generation)` and its result toast | 740-746, 2628-2659 |
 | `OffloadDialogs.kt` | pairing-approval dialog + power blink, not-activated dialog, password prompt, unrecognized-model dialog, Wi-Fi-off dialog | 228-230, 1601-1615 (dialog), 1644-1678, 1725-1773, 1879-1897 |
 | `BlePairingFlow.kt` | `GattClient.Listener`; `pairPin`, `bleDroneSerial`, keepalive, activation state, notification flood counters, `onPaired`, `pairIdentity`, `parseStatusPackString`, `onReady`, `onNotification`, `onDisconnected` | 216-219, 224-226, 248-258, 264-296, 1711-1723, 1775-1833, 2786-2956, 3004 |
 | `WifiDatalinkFlow.kt` | `wifiPanelLauncher`; `maybeStartOffload`, `promptWifiConsent`, `startWifiFlow`, `startDatalink`, `onWifiJoinFailed`, `reportUnreachable`; `datalinkGen`, `pendingSession`, `apJoiner` | 124-125, 144-161, 199-202, 1835-1877, 1899-2110 |
@@ -112,9 +111,9 @@ MainActivity (composition, lifecycle, nav)
   ├─ CameraListCoordinator ──routes──▶ connection.choose, rtmp.onRowLivestream, gps.onRowGps ; reads ScanResults
   ├─ ConnectionCoordinator
   │    ├─ BlePairingFlow ─▶ OffloadDialogs, WifiDatalinkFlow.start (via maybeStartOffload)
-  │    └─ WifiDatalinkFlow ─events─▶ gallery.show, autoImport.run, download.resumeAfterRejoin, nav.showSelector
+  │    └─ WifiDatalinkFlow ─events─▶ gallery.show, download.resumeAfterRejoin, nav.showSelector
   ├─ GalleryCoordinator ── reads CameraSessionInfo, GalleryQueue ; ─▶ GalleryActions, GalleryPagination, MediaStorageResolver
-  ├─ DownloadCoordinator ── reads GalleryQueue, TransferGate ; Action6AutoImportCoordinator shares TransferGate
+  ├─ DownloadCoordinator ── reads GalleryQueue, TransferGate
   ├─ RtmpCoordinator ─events─▶ banner.render, scan.start, nav.showSelector
   ├─ GpsSyncCoordinator ─▶ connection.teardown, rtmp.stop, banner.render, dashboard.render
   └─ RemoteDashboardCoordinator ─▶ gps.start, list (roster), SettingsDialogs, CameraWakeController, DashboardCameraMenu
@@ -122,11 +121,11 @@ MainActivity (composition, lifecycle, nav)
 
 Read-only interfaces (so no unit reaches into another's fields):
 
-- `CameraSessionInfo` (implemented by `ConnectionCoordinator`): `model`, `modelId`, `brand`, `address`, `ssid`, `datalink`, `status`, `pillName()`, `isNano`. Read by gallery, pagination, actions, auto-import, download, `RtmpCoordinator` (none), `MediaStorageResolver` (`model.singleSdStorage`).
+- `CameraSessionInfo` (implemented by `ConnectionCoordinator`): `model`, `modelId`, `brand`, `address`, `ssid`, `datalink`, `status`, `pillName()`, `isNano`. Read by gallery, pagination, actions, download, `RtmpCoordinator` (none), `MediaStorageResolver` (`model.singleSdStorage`).
 - `ScanResults` (implemented by `ScanCoordinator`): `isScanning`, `lookup(mac): ScannedCamera?`, `all(): List<ScannedCamera>`, `modelIdFor(mac): Int?` (used by `renderDashboard` 603-604). Read by list, connection (`discovered[device.address]` 1581), dashboard.
 - `CameraRoster` (implemented by `CameraListCoordinator`): `rows: List<CamRow>`, `saved: SavedCameras`. Read by dashboard, settings (battery sources 350-356), GPS (post-resume 928-930), wake, camera menu.
 - `GalleryQueue` (implemented by `GalleryCoordinator`): `selectedCount()`, `selectedEntries()`, `selectedKeys()`, `dequeuePaths(...)`. Read by download, bulk delete.
-- `TransferGate` (declared in `DownloadCoordinator.kt`): `running`, `begin()`, `end()`, `onChanged`. Shared by download and auto-import exactly as the single `downloadRunning` flag is today (2637, 2733).
+- `TransferGate` (declared in `DownloadCoordinator.kt`): `running`, `begin()`, `end()`, `onChanged`. Tracks manual downloads, including recovery after a Wi-Fi rejoin.
 - Each of `RtmpCoordinator`, `GpsSyncCoordinator`, `ConnectionCoordinator`, `ScanCoordinator`, `TransferGate` contributes its flags to a `BusySnapshot` the Activity assembles on demand (`fun busy(): BusySnapshot`).
 
 Callback interfaces (indicative members; each maps to a call site that exists today): `ScanCoordinator.Events` (`onCamerasChanged` 2766, `onScanStarting` 1121-1124, `onScanStateChanged` 1128, `onAutoPick` 1134, `onShortcutCameraSeen` 2774-2781); `CameraListCoordinator.Routes` (`connect` 1195, `livestream` 1214, `gps` 1235, `forgotten`); `ConnectionCoordinator.Events` (`mediaListed` 2035-2038, `linkLost` 2930-2956, `selectorRequested` in `onWifiJoinFailed` 2043-2085); `RtmpCoordinator.Events` (`stateChanged` → banner in `startRtmp` 1453-1499 and the listener 1504-1552, `ended` → rescan 1549, `selectorRequested` in `startRtmp`); `GalleryCoordinator.Events` (`queueChanged` → download FAB 2229-2244, `unreachable` → `reportUnreachable` inside `showGrid` 2112-2182).
@@ -154,7 +153,7 @@ c. `OffloadState` (`OffloadState.kt`). Plain Kotlin holding `offloadMode`, `offl
 
 ### 8. Threading rules carried over
 
-Everything runs on the main thread except: GATT callbacks (`BlePairingFlow` methods), the `ConnectivityManager` callbacks of `ApJoiner` (which hop with `main.post`, 1907, 1918, 1938), `Thread { }` workers (datalink open 1971, paging 2389, preview expand 2441, download 2735, auto-import 2639), and `cmdExec`. The move changes class, not thread: no `main.post` is added or removed, no field gains `@Volatile` (only `pendingSession` has it today, and keeps it), and `toast()` still posts.
+Everything runs on the main thread except: GATT callbacks (`BlePairingFlow` methods), the `ConnectivityManager` callbacks of `ApJoiner` (which hop with `main.post`, 1907, 1918, 1938), `Thread { }` workers (datalink open 1971, paging 2389, preview expand 2441, download 2735), and `cmdExec`. The move changes class, not thread: no `main.post` is added or removed, no field gains `@Volatile` (only `pendingSession` has it today, and keeps it), and `toast()` still posts.
 
 Closures that capture render-time values must keep capturing them: `renderDashboard` captures `selection`, `target` and `groupTargets` when it binds handlers (the comment at 624 says so deliberately). `RemoteDashboardActions.bind(view, selection, target, groupTargets)` is called from each `render` with those values; it must not read the coordinator's fields at tap time.
 
@@ -166,7 +165,6 @@ Each row says which new file a later change edits, so the integrator can see ove
 |---|---|---|
 | scan feedback (window length, progress text) | `ScanCoordinator.kt` (`SCAN_WINDOW_MS`, `renderHint`), strings | `startCameraScan` 1105-1136 (literal `4000` at 1135), hint 1122 and 1175-1179 |
 | out-of-range saved cameras | `CameraListCoordinator.kt` (row tap), `RowGuards.kt` (`notInRange`) | 1182-1197, 1199-1239 |
-| Action 6 import feedback | `Action6AutoImportCoordinator.kt` (and `Action6PhotoImporter.kt`) | 2628-2659 |
 | download failure reasons | `DownloadCoordinator.kt` (`onComplete`, result text) (and `MediaDownloader.kt`) | 2661-2748 |
 | remote unavailable reasons | `RemoteDashboardActions.kt`, `RemoteDashboardCoordinator.kt` (`onCameraTapped`), `GpsSyncCoordinator.kt` (start failures) | 484-524, 611-668, 1270-1306 |
 | capability hints | `RemoteDashboardCoordinator.kt` (camera model mapping to `RemoteDashboardView.Camera`), `CameraListCoordinator.kt` (`CamRow` build in `rebuild`), `RowGuards.kt` | 497-501, 676-684, 1158-1180 |
@@ -179,7 +177,6 @@ Each row says which new file a later change edits, so the integrator can see ove
   - `CameraSession.debugNoWriteRefresh`, `debugPageForce`, `debugPageSize` (set in `onCreate` 814-834; stays in `MainActivity`).
   - `CameraSession(::logLine, datalinkPort, tcpPoke)`, `DroneSession(::logLine, port, serial)`, `MediaSession.onStatus`, `onFetchProgress`, `fetchFileList`, `handshakeOk`, `moreAvailable`, `startKeepAlive`, `fetchNextPage`, `expandBurstGroup`, `setFavorite`, `deleteFiles`, `getHighlights`, `close` (used in `WifiDatalinkFlow.kt`, `GalleryCoordinator.kt`, `GalleryActions.kt`, `GalleryPagination.kt`).
   - `MediaDownloader(this, http, ::logLine).run(jobs, listener)` and `MediaDownloader.Progress` (`DownloadCoordinator.kt`).
-  - `Action6PhotoImporter(ctx, http, prefs).run(address, photos) { superseded }` returning `saved/skipped/failed` (`Action6AutoImportCoordinator.kt`).
 - Every other polish change that touches the main screen depends on this one and edits only the files in the table above. If one of them must land earlier, it edits `MainActivity.kt` at the old symbols and this change rebases over it; the table gives the destination of each symbol.
 
 ## Risks / Trade-offs
