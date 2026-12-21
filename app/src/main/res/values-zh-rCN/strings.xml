@@ -204,6 +204,8 @@
     <!-- Content descriptions -->
     <string name="cd_preview">预览</string>
     <string name="cd_thumbnail">缩略图</string>
+    <string name="cd_mark_in">设置裁剪起点</string>
+    <string name="cd_mark_out">设置裁剪终点</string>
     <string name="cd_rewind">快退</string>
     <string name="cd_play_pause">播放/暂停</string>
     <string name="cd_fast_forward">快进</string>

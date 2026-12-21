@@ -204,6 +204,8 @@
     <!-- Content descriptions -->
     <string name="cd_preview">preview</string>
     <string name="cd_thumbnail">thumbnail</string>
+    <string name="cd_mark_in">Set trim start</string>
+    <string name="cd_mark_out">Set trim end</string>
     <string name="cd_rewind">rewind</string>
     <string name="cd_play_pause">play/pause</string>
     <string name="cd_fast_forward">fast forward</string>

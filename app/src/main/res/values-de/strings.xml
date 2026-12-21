@@ -202,6 +202,8 @@
     <!-- Content descriptions -->
     <string name="cd_preview">Vorschau</string>
     <string name="cd_thumbnail">Miniaturansicht</string>
+    <string name="cd_mark_in">Startpunkt setzen</string>
+    <string name="cd_mark_out">Endpunkt setzen</string>
     <string name="cd_rewind">zurückspulen</string>
     <string name="cd_play_pause">Wiedergabe/Pause</string>
     <string name="cd_fast_forward">vorspulen</string>

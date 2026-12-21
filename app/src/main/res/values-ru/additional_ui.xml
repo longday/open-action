@@ -136,6 +136,8 @@
     <string name="capture_failed">Не удалось сохранить кадр из ролика</string>
     <string name="cd_preview">предпросмотр</string>
     <string name="cd_thumbnail">миниатюра</string>
+    <string name="cd_mark_in">Отметить начало фрагмента</string>
+    <string name="cd_mark_out">Отметить конец фрагмента</string>
     <string name="cd_rewind">перемотка назад</string>
     <string name="cd_play_pause">воспроизведение или пауза</string>
     <string name="cd_fast_forward">перемотка вперёд</string>

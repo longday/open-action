@@ -506,6 +506,17 @@ class MediaPreviewActivity : AppCompatActivity() {
     /** Wire the custom player (transport + scrubber) and trim buttons — once. Trim *values* are (re)set
      *  per item in loadCurrent(); a mark change on an already-queued clip updates its stored trim live. */
     private fun setupTrimListeners() {
+        // Rotation keeps this activity alive. Fit the groups to the actual inset width, reserving
+        // seven em per mark even before either time is set so editing cannot move the controls.
+        val groups = findViewById<LinearLayout>(R.id.transportAndMarks)
+        val transport = findViewById<View>(R.id.transport)
+        groups.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+            groups.orientation = if (right - left >= transport.width + 14 * btnMarkIn.textSize) {
+                LinearLayout.HORIZONTAL
+            } else {
+                LinearLayout.VERTICAL
+            }
+        }
         btnPlay.setOnClickListener { togglePlay() }
         btnRew.setOnClickListener { seekBy(-5000) }
         btnFf.setOnClickListener { seekBy(5000) }
@@ -552,9 +563,15 @@ class MediaPreviewActivity : AppCompatActivity() {
 
     private fun updateTrimUi() {
         trimHint.visibility = if (trimStartMs >= 0 || trimEndMs >= 0) View.VISIBLE else View.GONE
-        btnMarkIn.text = if (trimStartMs >= 0) "[ ${mmss(trimStartMs)}" else "["
-        btnMarkOut.text = if (trimEndMs >= 0) "] ${mmss(trimEndMs)}" else "]"
+        btnMarkIn.showMark("[", trimStartMs)
+        btnMarkOut.showMark("]", trimEndMs)
         refreshQueueButton()   // adding a trim re-enables the button even if the whole file is saved
+    }
+
+    private fun Button.showMark(bracket: String, ms: Long) {
+        val time = if (ms >= 0) mmss(ms) else null
+        text = if (time == null) bracket else "$bracket $time"
+        androidx.core.view.ViewCompat.setStateDescription(this, time)
     }
 
     private fun mmss(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }

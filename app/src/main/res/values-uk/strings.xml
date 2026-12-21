@@ -202,6 +202,8 @@
     <!-- Content descriptions -->
     <string name="cd_preview">попередній перегляд</string>
     <string name="cd_thumbnail">мініатюра</string>
+    <string name="cd_mark_in">Позначити початок фрагмента</string>
+    <string name="cd_mark_out">Позначити кінець фрагмента</string>
     <string name="cd_rewind">назад</string>
     <string name="cd_play_pause">відтворення/пауза</string>
     <string name="cd_fast_forward">вперед</string>

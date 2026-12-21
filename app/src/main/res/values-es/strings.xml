@@ -202,6 +202,8 @@
     <!-- Content descriptions -->
     <string name="cd_preview">vista previa</string>
     <string name="cd_thumbnail">miniatura</string>
+    <string name="cd_mark_in">Marcar el inicio del recorte</string>
+    <string name="cd_mark_out">Marcar el final del recorte</string>
     <string name="cd_rewind">retroceder</string>
     <string name="cd_play_pause">reproducir/pausar</string>
     <string name="cd_fast_forward">avanzar</string>
