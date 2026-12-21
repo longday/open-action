@@ -15,6 +15,9 @@ import androidx.core.location.LocationManagerCompat
 import dev.konraditurbe.osmosis.core.ScanAction
 import dev.konraditurbe.osmosis.core.ScanBlock
 import dev.konraditurbe.osmosis.core.ScanDiagnosis
+import dev.konraditurbe.osmosis.core.ScanRequests
+import dev.konraditurbe.osmosis.core.ScanRequests.Gate
+import dev.konraditurbe.osmosis.core.ScanRequests.Request
 import dev.konraditurbe.osmosis.core.ScanStatus
 import dev.konraditurbe.osmosis.core.ScanPhase
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,21 +45,20 @@ internal interface ScanResults {
 internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     private var btAdapter: BluetoothAdapter? = null
     private var scanner: OsmoScanner? = null
-    // The scan the user asked for, held while we send them to enable Bluetooth; resumed when they return.
-    private var pendingScan: Pair<Boolean, String?>? = null
+    private val requests = ScanRequests()
+    private var bluetoothDialog: AlertDialog? = null
+    private var permissionInFlight = false
     private val enableBtLauncher = host.activity.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        val request = pendingScan
-        pendingScan = null
-        if (btAdapter?.isEnabled == true) request?.let { (sel, pk) -> start(sel, pk) }
+        val request = requests.resume(Gate.BLUETOOTH) ?: return@registerForActivityResult
+        if (btAdapter?.isEnabled == true) prepare(request)
         else {
             logLine("Bluetooth still off — tap Rescan once it's on.")
             blocked(ScanBlock.BLUETOOTH_OFF)
         }
     }
     private val discovered = LinkedHashMap<String, ScannedCamera>()
-    private var autoPick: String? = null
     // MAC of a camera launched from a launcher App Shortcut: connect the moment it advertises, no tap
     // (see CameraShortcuts / onHit). Cleared once consumed.
     private var autoPickMac: String? = null
@@ -66,9 +68,11 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         val onCamerasChanged: () -> Unit,
         val onAutoPick: (BluetoothDevice) -> Unit,
         val onShortcutCameraSeen: (String) -> Unit,
+        val onFilesReady: (String) -> Unit,
     )
 
-    val hasPendingScan get() = pendingScan != null
+    val hasPendingScan get() = requests.current != null && !isScanning
+    val pendingFiles get() = requests.current?.files
     override val isScanning get() = scanner != null
     override var scanPhase = ScanPhase.NOT_STARTED
         private set
@@ -88,7 +92,22 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         btAdapter = (host.activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
     }
 
-    fun armShortcut(mac: String) { autoPickMac = mac }
+    fun armShortcut(mac: String) {
+        cancelFiles()
+        autoPickMac = mac
+    }
+
+    fun openFiles(address: String) {
+        autoPickMac = null
+        replace(requests.begin(select = true, files = address))
+    }
+
+    fun cancelFiles(): Boolean {
+        if (pendingFiles == null) return false
+        requests.finish()
+        resetScan()
+        return true
+    }
     private var scanEnd: Runnable? = null
     private var settingsScan = false
     private var lastFailure: Int? = null
@@ -102,9 +121,14 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         scanner = null
     }
 
-    fun onDestroy() = stopScan()
+    fun onDestroy() {
+        requests.finish()
+        bluetoothDialog?.dismiss()
+        stopScan()
+    }
 
     private fun blocked(reason: ScanBlock) {
+        requests.finish()
         status = ScanStatus.Blocked(reason)
         events.onCamerasChanged()
     }
@@ -136,12 +160,25 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     fun start(select: Boolean, pick: String? = null, returning: Boolean = false) {
-        if (isScanning) {
-            stopScan()
-            status = null
-            scanPhase = ScanPhase.NOT_STARTED
-            events.onCamerasChanged()
-        }
+        replace(requests.begin(select, pick), returning)
+    }
+
+    private fun resetScan() {
+        settingsScan = false
+        bluetoothDialog?.dismiss()
+        bluetoothDialog = null
+        stopScan()
+        status = null
+        scanPhase = ScanPhase.NOT_STARTED
+        events.onCamerasChanged()
+    }
+
+    private fun replace(request: Request, returning: Boolean = false) {
+        resetScan()
+        if (requests.current === request) prepare(request, returning)
+    }
+
+    private fun prepare(request: Request, returning: Boolean = false) {
         val adapter = btAdapter ?: run {
             logLine("No Bluetooth adapter.")
             blocked(ScanBlock.NO_SCANNER)
@@ -161,13 +198,20 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         if (block != null) {
             if (returning) blocked(block)
             else when (block) {
-                ScanBlock.PERMISSION -> ActivityCompat.requestPermissions(host.activity, missing.toTypedArray(), MainRequestCodes.REQ_PERMS)
-                ScanBlock.BLUETOOTH_OFF -> promptEnableBluetooth(select, pick)
+                ScanBlock.PERMISSION -> {
+                    requests.await(Gate.PERMISSION)
+                    // Android permits only one outstanding permission dialog. A replacement
+                    // needing the same permissions can use its result, never the old target.
+                    if (!permissionInFlight) {
+                        permissionInFlight = true
+                        ActivityCompat.requestPermissions(host.activity, missing.toTypedArray(), MainRequestCodes.REQ_PERMS)
+                    }
+                }
+                ScanBlock.BLUETOOTH_OFF -> promptEnableBluetooth(request)
                 else -> blocked(block)
             }
             return
         }
-        autoPick = pick
         discovered.clear()
         lastFailure = null
         lateinit var current: OsmoScanner
@@ -177,30 +221,37 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
                 finishScan(current, code)
             }
             override fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?) {
-                if (scanner === current) recordHit(device, rssi, name, modelId)
+                if (scanner === current && requests.accepts(request, device.address)) {
+                    recordHit(request, device, rssi, name, modelId)
+                }
             }
         })
         scanner = current
         scanPhase = ScanPhase.RUNNING
         status = ScanStatus.Scanning(0)
-        events.onScanStarting()
+        // The legacy scan reset can tear down a connection that started during permission UI.
+        if (request.files == null) events.onScanStarting()
         events.onCamerasChanged()
+        if (scanner !== current) return
         scanEnd = Runnable { finishScan(current, null) }.also { host.main.postDelayed(it, OsmoScanner.SCAN_WINDOW_MS) }
         current.start()
     }
 
     private fun finishScan(current: OsmoScanner, failureCode: Int?) {
         if (current !== scanner) return
+        val request = requests.current ?: return
+        requests.finish()
         stopScan()
         lastFailure = failureCode
-        scanPhase = if (failureCode == null) ScanPhase.COMPLETED else ScanPhase.NOT_STARTED
+        // An addressed search says nothing about the availability of other saved cameras.
+        scanPhase = if (failureCode == null && request.files == null) ScanPhase.COMPLETED else ScanPhase.NOT_STARTED
         if (connecting()) {
             status = null
             events.onCamerasChanged()
             return
         }
         events.onCamerasChanged()
-        autoPick?.let { pk ->
+        request.pick?.let { pk ->
             discovered.values.firstOrNull {
                 (it.name ?: "").contains(pk, true) || it.brand.name.equals(pk, true)
             }?.let { events.onAutoPick(it.device) }
@@ -210,20 +261,25 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     /** Bluetooth is off — scanning would silently find nothing, so ask the user to turn it on and resume
      *  the scan when they return (via [enableBtLauncher]). Falls back to the BT settings screen if the
      *  in-app enable request can't run (e.g. BLUETOOTH_CONNECT not yet granted on API 31+). */
-    private fun promptEnableBluetooth(select: Boolean, pick: String?) {
+    private fun promptEnableBluetooth(request: Request) {
         logLine("Bluetooth is OFF — prompting to enable.")
-        AlertDialog.Builder(host.activity)
+        fun declined() {
+            if (requests.current === request) blocked(ScanBlock.BLUETOOTH_OFF)
+        }
+        bluetoothDialog = AlertDialog.Builder(host.activity)
             .setTitle(R.string.bluetooth_off_title)
             .setMessage(R.string.bluetooth_off_message)
-            .setNegativeButton(R.string.cancel) { _, _ -> blocked(ScanBlock.BLUETOOTH_OFF) }
-            .setOnCancelListener { blocked(ScanBlock.BLUETOOTH_OFF) }
+            .setNegativeButton(R.string.cancel) { _, _ -> declined() }
+            .setOnCancelListener { declined() }
+            .setOnDismissListener { if (bluetoothDialog === it) bluetoothDialog = null }
             .setPositiveButton(R.string.turn_on) { _, _ ->
-                pendingScan = select to pick
+                if (requests.current !== request) return@setPositiveButton
+                requests.await(Gate.BLUETOOTH)
                 runCatching { enableBtLauncher.launch(android.content.Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
                     .onFailure {
                         logLine("BT enable request failed (${it.javaClass.simpleName}) — opening settings.")
                         runCatching { enableBtLauncher.launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
-                            .onFailure { pendingScan = null; blocked(ScanBlock.BLUETOOTH_OFF) }
+                            .onFailure { declined() }
                     }
             }
             .show()
@@ -237,8 +293,10 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         }
 
     fun onPermissionResult(permissions: Array<out String>, grantResults: IntArray) {
+        permissionInFlight = false
+        val request = requests.resume(Gate.PERMISSION) ?: return
         if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
-            start(select = true)
+            prepare(request)
         } else {
             logLine("Permissions denied — cannot scan.")
             val permanent = grantResults.indices.any {
@@ -249,7 +307,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         }
     }
 
-    private fun recordHit(device: BluetoothDevice, rssi: Int, name: String?, modelId: Int?) {
+    private fun recordHit(request: Request, device: BluetoothDevice, rssi: Int, name: String?, modelId: Int?) {
         val addr = device.address
         // Brand matters, not just the model id: the Xtra rebrand shares model 0x0015 with the DJI
         // Osmo Action 5 Pro but uses a different datalink port. Its OUI gives it away.
@@ -260,6 +318,14 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         if (discovered.put(addr, ScannedCamera(device, name, brand, rssi, modelId, model)) == null) {
             logLine("found ${model.name} [$brand] (${name ?: addr}) rssi=$rssi" +
                 if (!model.verified) "  🧪" else "")
+            if (request.files != null) {
+                stopScan()
+                status = null
+                scanPhase = ScanPhase.NOT_STARTED
+                events.onCamerasChanged()
+                requests.consumeFiles(request, addr)?.let(events.onFilesReady)
+                return
+            }
             events.onCamerasChanged()
             // App Shortcut target just appeared — connect immediately, no tap, as onCamRowClick would.
             if (!connecting() && addr.equals(autoPickMac, ignoreCase = true)) {

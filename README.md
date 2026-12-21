@@ -4,7 +4,9 @@ Open-source Android controller and media browser for DJI cameras; the initial ve
 
 ## Current prototype
 
-Open **Camera files**, select the camera and join its Wi-Fi network. Select photos or videos in the gallery and tap **Download**. Opening the gallery does not automatically copy media to your phone.
+In **My cameras**, use **Add** if your camera isn't listed. Tap **Files** on its card, confirm pairing if prompted and join the camera's Wi-Fi network. If a remote session is active, disconnect it explicitly first; Back leaves it running.
+
+Opening the gallery does not copy anything to your phone. Select photos or videos and tap **Download**.
 
 ## Build and test
 
