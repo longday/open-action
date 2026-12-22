@@ -247,7 +247,6 @@
     <string name="remote_idle">Not recording</string>
     <string name="remote_record_unknown">Recording status unavailable</string>
     <string name="remote_status" translatable="false">%1$s\n%2$s</string>
-    <string name="dashboard_saved">Saved camera</string>
     <string name="dashboard_nearby">Nearby</string>
     <string name="dashboard_unsupported">Remote unavailable for this camera</string>
     <string name="dashboard_no_camera">No camera connected</string>
@@ -272,6 +271,7 @@
     <string name="library_retry_connection">Retry connection</string>
     <string name="camera_menu">Camera menu: %1$s</string>
     <string name="camera_history">Last readings</string>
+    <string name="library_last_connected">Last connected</string>
     <string name="camera_no_data">No data</string>
     <string name="dashboard_reconnect_disable">Don\'t connect on app launch</string>
     <string name="dashboard_reconnect_enable_done">Launch reconnect enabled</string>

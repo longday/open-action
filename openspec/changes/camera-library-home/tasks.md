@@ -12,6 +12,8 @@
 - [x] 2.2 Route battery and storage details by tapped address. Verify both histories for an offline camera while another is selected and confirm no connection attempt or peer switch.
 - [x] 2.3 Add explicit Remote and Files actions, navigation indicators and camera-specific accessibility labels. Verify all six locales with lint and inspect narrow layouts with long names and enlarged text.
 
+- [x] 2.4 Make connection state prominent without relying on a dot or color. Compact launch opt-in and retry into labeled icons, retain discovery feedback and verify active, offline and transitional cards in both themes, with enlarged text and accessibility labels.
+- [x] 2.5 Show a single last connection time on offline cards, falling back to a labeled last reading for legacy data. Verify gallery and remote timestamps, partial readings, per-value tooltips and compact photo/video counts.
 ## 3. Addressed connection flows
 
 - [x] 3.1 Select or start the intended remote without binding controls to the previous peer. Test unsupported cameras, the peer limit, delayed selection, capture protections and Back during recording with simulated status.

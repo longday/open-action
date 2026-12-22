@@ -255,7 +255,6 @@
     <string name="remote_recording">Триває запис</string>
     <string name="remote_idle">Запис не ведеться</string>
     <string name="remote_record_unknown">Статус запису недоступний</string>
-    <string name="dashboard_saved">Збережена камера</string>
     <string name="dashboard_nearby">Поблизу</string>
     <string name="dashboard_unsupported">Пульт для цієї камери недоступний</string>
     <string name="dashboard_no_camera">Камеру не підключено</string>
@@ -269,6 +268,7 @@
     <string name="library_retry_connection">Повторити підключення</string>
     <string name="camera_menu">Меню камери: %1$s</string>
     <string name="camera_history">Останні дані</string>
+    <string name="library_last_connected">Останнє підключення</string>
     <string name="camera_no_data">Немає даних</string>
     <string name="dashboard_reconnect_disable">Не підключати під час запуску застосунку</string>
     <string name="dashboard_reconnect_enable_done">Підключення під час запуску ввімкнено</string>

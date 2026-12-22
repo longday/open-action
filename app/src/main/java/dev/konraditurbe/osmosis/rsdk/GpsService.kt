@@ -27,6 +27,7 @@ import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.GattSetup
 import dev.konraditurbe.osmosis.core.FileLog
 import dev.konraditurbe.osmosis.core.LaunchReconnect
+import dev.konraditurbe.osmosis.core.SavedCameras
 import dev.konraditurbe.osmosis.core.BatteryHistory
 import dev.konraditurbe.osmosis.core.BatterySeries
 import dev.konraditurbe.osmosis.core.describeFailure
@@ -300,7 +301,9 @@ class GpsService : Service() {
                 if (!session.retry.connected(token, android.os.SystemClock.elapsedRealtime())) return
                 cancelTimeout(session)
                 current.markConnected()
-                session.readings = CameraReadings(getSharedPreferences("osmosis", MODE_PRIVATE), peer.address)
+                val prefs = getSharedPreferences("osmosis", MODE_PRIVATE)
+                SavedCameras(prefs).remoteConnected(peer.address)
+                session.readings = CameraReadings(prefs, peer.address)
                 session.everConnected = true
                 LaunchReconnect.recovery.clear(peer.address)
                 CameraWake.recentSleep.clear(key.address)

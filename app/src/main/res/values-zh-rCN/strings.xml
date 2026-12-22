@@ -242,7 +242,6 @@
     <string name="remote_recording">正在录制</string>
     <string name="remote_idle">未在录制</string>
     <string name="remote_record_unknown">无法获取录制状态</string>
-    <string name="dashboard_saved">已保存的相机</string>
     <string name="dashboard_nearby">附近</string>
     <string name="dashboard_unsupported">此相机暂不支持遥控</string>
     <string name="dashboard_no_camera">未连接相机</string>
@@ -256,6 +255,7 @@
     <string name="library_retry_connection">重新连接</string>
     <string name="camera_menu">相机菜单：%1$s</string>
     <string name="camera_history">上次读数</string>
+    <string name="library_last_connected">上次连接</string>
     <string name="camera_no_data">暂无数据</string>
     <string name="dashboard_reconnect_disable">打开应用时不连接</string>
     <string name="dashboard_reconnect_enable_done">已开启启动时连接</string>

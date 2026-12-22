@@ -291,11 +291,13 @@ internal class RemoteDashboardCoordinator(
                     CameraWake.recentSleep.nextChange(it.mac, now)?.let { at -> refreshAt = minOf(refreshAt, at) }
                 }
             } else null
+            val inLibrary = navigation.page == Page.LIBRARY && it.saved
+            val readings = if (inLibrary) CameraReadings.load(prefs, it.mac) else emptyMap()
             RemoteDashboardView.Camera(it.mac, it.name ?: it.model.name, it.saved, it.model.gpsSync,
                 peerPhases[it.mac.uppercase(java.util.Locale.ROOT)], it.availability,
                 enabled,
                 dashboardRemote?.freshFields(it.mac.uppercase(java.util.Locale.ROOT)).orEmpty(),
-                if (navigation.page == Page.LIBRARY && it.saved) CameraReadings.load(prefs, it.mac) else emptyMap(), action)
+                readings, action, if (inLibrary) cameras.saved.lastConnection(it.mac, readings.values) else null)
         },
             selection,
             phase, GpsSyncState.remoteStatus, phone, target != null, scan.isScanning,

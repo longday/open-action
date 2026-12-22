@@ -7,13 +7,16 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.format.DateFormat
+import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.konraditurbe.osmosis.R
-import dev.konraditurbe.osmosis.core.Availability
+import androidx.appcompat.content.res.AppCompatResources
 import dev.konraditurbe.osmosis.core.DashboardPalette
 import dev.konraditurbe.osmosis.rsdk.CameraReadings.Field
 import dev.konraditurbe.osmosis.rsdk.CameraReadings.Reading
@@ -39,7 +42,7 @@ internal fun libraryMeasurements(
 }
 
 internal class CameraLibraryView(context: Context) : LinearLayout(context) {
-    enum class Recovery(val title: Int) { RETRY(R.string.library_retry_connection), WAKE(R.string.wake_try) }
+    enum class Recovery { RETRY, WAKE }
     var onRecover: (String, Recovery) -> Unit = { _, _ -> }
     var onRemote: (String) -> Unit = {}
     var onFiles: (String) -> Unit = {}
@@ -85,8 +88,20 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             setPadding(dp(14), dp(10), dp(14), dp(14))
         }
         private val title = label(19f, palette.ink, true).apply { isAccessibilityHeading = true }
-        private val status = label(13f, palette.muted)
-        private val launch = label(13f, palette.blue, true).apply { setText(R.string.camera_auto_connect) }
+        private val lastConnection = timeLabel()
+        private val status = label(16f, palette.ink, true).apply {
+            compoundDrawablePadding = dp(8)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(8), dp(8), dp(8))
+            accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        private val statusRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        private val detail = label(13f, palette.muted)
+        private val launch = ImageView(context).apply {
+            setImageResource(R.drawable.ic_auto_connect)
+            setColorFilter(palette.blue)
+            tooltipText = context.getString(R.string.camera_auto_connect)
+        }
         private val menu = button(Color.TRANSPARENT, palette.ink).apply {
             text = "⋮"
             textSize = 24f
@@ -95,9 +110,20 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
         }
         private val battery = Metric(R.string.library_charge, R.string.library_battery_history) { onBattery(address) }
         private val space = Metric(R.string.dashboard_sd_remaining, R.string.library_storage_history) { onStorage(address) }
-        private val live = label(15f, palette.ink, true)
-        private val history = label(13f, palette.muted)
-        private val recovery = button(palette.selected, palette.blue).apply { visibility = GONE }
+        private val readings = column()
+        private var layoutGroups: Map<Long?, List<Field>> = emptyMap()
+        private val fields = mutableMapOf<Field, TextView>()
+        private var renderedAt = 0L
+        private val retry = ImageButton(context).apply {
+            background = ripple(Color.TRANSPARENT)
+            setImageResource(R.drawable.ic_retry_connection)
+            setColorFilter(palette.warning)
+            setOnClickListener { onRecover(address, Recovery.RETRY) }
+        }
+        private val wake = button(palette.selected, palette.blue).apply {
+            setText(R.string.wake_try)
+            setOnClickListener { onRecover(address, Recovery.WAKE) }
+        }
         private val remote = action(R.string.library_remote, palette.blue, palette.onBlue) { onRemote(address) }
         private val files = action(R.string.library_files, palette.selected, palette.blue) { onFiles(address) }
         private var bound: Camera? = null
@@ -109,15 +135,18 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(column().apply {
                     addView(title)
-                    addView(status)
-                    addView(launch)
+                    addView(lastConnection)
                 }, LayoutParams(0, -2, 1f))
+                addView(launch, LayoutParams(dp(32), dp(48)))
                 addView(menu, LayoutParams(dp(48), -2))
             })
+            statusRow.addView(status, LayoutParams(0, -2, 1f))
+            statusRow.addView(retry, LayoutParams(dp(48), dp(48)))
+            root.addView(statusRow, spaced(4))
+            root.addView(detail, spaced(6))
             root.addView(pair(battery.root, space.root), spaced(10))
-            root.addView(live, spaced(8))
-            root.addView(history, spaced(6))
-            root.addView(recovery, spaced(10))
+            root.addView(readings)
+            root.addView(wake, spaced(10))
             root.addView(pair(remote, files), spaced(12))
         }
 
@@ -137,6 +166,10 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
                 title.text = row.label
                 title.contentDescription = name
                 menu.contentDescription = context.getString(R.string.camera_menu, name)
+                launch.contentDescription = "${launch.tooltipText}: $name"
+                wake.contentDescription = "${wake.text}: $name"
+                retry.tooltipText = "${context.getString(R.string.library_launch_failed)}. ${context.getString(R.string.library_retry_connection)}"
+                retry.contentDescription = "${retry.tooltipText}: $name"
                 remote.contentDescription = context.getString(R.string.library_open_remote, name)
                 files.contentDescription = context.getString(R.string.library_open_files, name)
             }
@@ -145,47 +178,58 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
                 root.setOnLongClickListener(if (row.remembered) OnLongClickListener { onMenu(address); true } else null)
                 root.isLongClickable = row.remembered
             }
-            if (renamed || old == null || old.phase != row.phase || old.freshFields != row.freshFields ||
+            if (renamed || old.phase != row.phase || old.lastConnection != row.lastConnection || old.freshFields != row.freshFields ||
                 !sameReadings(old, row)) {
-                showMeasurements(row)
+                showMeasurements(row, old?.phase != row.phase)
             }
             if (old?.connectOnLaunch != row.connectOnLaunch) {
                 launch.visibility = if (row.connectOnLaunch) VISIBLE else GONE
             }
-            if (renamed || old.recovery != row.recovery) {
-                val action = row.recovery
-                recovery.visibility = if (action == null) GONE else VISIBLE
-                if (action != null) {
-                    recovery.setText(action.title)
-                    recovery.contentDescription = "${recovery.text}: $name"
-                    recovery.setOnClickListener { onRecover(address, action) }
-                }
+            if (old == null || old.recovery != row.recovery) {
+                retry.visibility = if (row.recovery == Recovery.RETRY) VISIBLE else GONE
+                wake.visibility = if (row.recovery == Recovery.WAKE) VISIBLE else GONE
             }
+            if (old == null || old.phase != row.phase) showConnection(row.phase)
             if (old != null && old.phase == row.phase && old.remembered == row.remembered &&
-                old.availability == row.availability && old.compatible == row.compatible && old.recovery == row.recovery) return
-            val state = when {
-                row.phase == Phase.ACTIVE -> R.string.dashboard_camera_connected
-                row.phase == Phase.RECONNECTING -> R.string.dashboard_reconnecting
-                row.phase == Phase.STARTING -> R.string.gps_notif_connecting
-                row.recovery != null -> R.string.library_launch_failed
+                old.availability == row.availability && old.compatible == row.compatible) return
+            val extra = when {
+                !row.compatible -> R.string.dashboard_unsupported
+                row.phase != null && row.phase != Phase.STOPPED -> null
                 !row.remembered -> R.string.dashboard_nearby
-                else -> row.availability.label() ?: R.string.dashboard_saved
+                else -> row.availability.label()
             }
-            val subtitle = context.getString(state)
-            val message = if (row.compatible) subtitle else "$subtitle · ${context.getString(R.string.dashboard_unsupported)}"
-            if (status.text != message) {
-                status.text = message
-                val color = when {
-                    row.phase == Phase.ACTIVE -> palette.blue
-                    row.phase == Phase.STARTING || row.phase == Phase.RECONNECTING -> palette.warning
-                    row.recovery != null -> palette.warning
-                    row.availability == Availability.IN_RANGE -> palette.blue
-                    else -> palette.muted
+            detail.show(extra?.let(context::getString).orEmpty())
+        }
+
+        private fun showConnection(phase: Phase?) {
+            val fill: Int
+            val ink: Int
+            val icon: Int
+            when (phase) {
+                Phase.ACTIVE -> {
+                    fill = palette.connected
+                    ink = palette.onConnected
+                    icon = R.drawable.ic_check
+                    status.setText(R.string.dashboard_camera_connected)
                 }
-                val dot = shape(color, 4).apply { setSize(dp(8), dp(8)) }
-                status.compoundDrawablePadding = dp(6)
-                status.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null)
+                Phase.STARTING, Phase.RECONNECTING -> {
+                    fill = palette.selected
+                    ink = palette.blue
+                    icon = R.drawable.ic_retry_connection
+                    status.setText(if (phase == Phase.STARTING) R.string.gps_notif_connecting else R.string.dashboard_reconnecting)
+                }
+                null, Phase.STOPPED -> {
+                    fill = palette.recording
+                    ink = palette.warning
+                    icon = R.drawable.ic_link_off
+                    status.setText(R.string.not_connected)
+                }
             }
+            statusRow.background = shape(fill, 12)
+            status.setTextColor(ink)
+            val drawable = AppCompatResources.getDrawable(context, icon)?.mutate()
+            drawable?.setTint(ink)
+            status.setCompoundDrawablesRelativeWithIntrinsicBounds(drawable, null, null, null)
         }
 
         // Keep the latest sample in bound, but live timestamps alone don't change the card.
@@ -200,7 +244,7 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             return true
         }
 
-        private fun showMeasurements(row: Camera) {
+        private fun showMeasurements(row: Camera, phaseChanged: Boolean) {
             val groups = libraryMeasurements(row.readings, row.phase, row.freshFields)
             val current = groups[null].orEmpty()
             val charge = row.readings[Field.BATTERY]?.value?.toIntOrNull()?.takeIf { it in 0..100 }
@@ -209,26 +253,71 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
                 if (mb < 1024) context.getString(R.string.dashboard_sd_mb, numbers.format(mb))
                 else context.getString(R.string.library_sd_gb, gigabytes.format(mb / 1024.0))
             }
-            battery.bind(name, charge, Field.BATTERY in current)
-            space.bind(name, free, Field.SPACE in current)
-            live.show(current.filterNot { it == Field.BATTERY || it == Field.SPACE }
-                .joinToString(" · ") { detail(it, row.readings.getValue(it).value) })
-            val minutes = groups.keys.filterNotNull().sortedDescending()
-            history.show(when {
-                groups.isEmpty() -> context.getString(R.string.camera_no_data)
-                minutes.isEmpty() -> ""
-                else -> {
-                    val date = DateFormat.getDateFormat(context)
-                    val time = DateFormat.getTimeFormat(context)
-                    val heading = context.getString(R.string.camera_history)
-                    minutes.joinToString("\n", prefix = "$heading · ") { minute ->
-                        val at = Date(minute * 60_000)
-                        val fields = groups.getValue(minute).joinToString(" · ") { detail(it, row.readings.getValue(it).value) }
-                        "${date.format(at)} ${time.format(at)} — $fields"
-                    }
+            val connected = row.lastConnection
+            val at = connected ?: groups.keys.filterNotNull().maxOrNull()?.times(60_000L)
+            val heading = if (connected == null) R.string.camera_history else R.string.library_last_connected
+            lastConnection.show(if (at == null || at <= 0 || row.phase == Phase.ACTIVE) ""
+                else "${context.getString(heading)} · ${timestamp(at)}")
+            fun stamp(field: Field): String? = row.readings[field]?.takeUnless { field in current }?.let { timestamp(it.at) }
+            battery.bind(name, charge, stamp(Field.BATTERY))
+            space.bind(name, free, stamp(Field.SPACE))
+            if (!phaseChanged && groups == layoutGroups && DateUtils.isToday(renderedAt)) {
+                for ((field, view) in fields) {
+                    val value = row.readings.getValue(field).value
+                    if (view.tag != value) view.bindMeasurement(field, value, stamp(field))
                 }
-            })
+                return
+            }
+            layoutGroups = groups
+            renderedAt = System.currentTimeMillis()
+            fields.clear()
+            readings.removeAllViews()
+            if (groups.isEmpty()) {
+                readings.addView(label(13f, palette.muted).apply { setText(R.string.camera_no_data) }, spaced(8))
+                return
+            }
+            val ordered = groups.values.flatten().filterNot { it == Field.BATTERY || it == Field.SPACE }.sorted()
+            val wide = resources.configuration.fontScale < 1.3f && resources.configuration.screenWidthDp >= 350
+            for (fresh in listOf(true, false)) {
+                val extras = ordered.filter { (it in current) == fresh }
+                if (extras.isEmpty()) continue
+                if (!fresh && row.phase == Phase.ACTIVE) {
+                    readings.addView(label(13f, palette.muted, true).apply { setText(R.string.camera_history) }, spaced(10))
+                }
+                for (pair in extras.chunked(if (wide) 2 else 1)) {
+                    val line = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+                    for (field in pair) {
+                        val view = label(14f, if (fresh) palette.ink else palette.muted, true)
+                        view.gravity = Gravity.CENTER_VERTICAL
+                        view.fontFeatureSettings = "tnum"
+                        view.bindMeasurement(field, row.readings.getValue(field).value, stamp(field))
+                        fields[field] = view
+                        line.addView(view, LayoutParams(0, -2, 1f))
+                    }
+                    readings.addView(line, spaced(6))
+                }
+            }
         }
+    }
+
+    private fun timestamp(at: Long): String {
+        val date = Date(at)
+        val time = DateFormat.getTimeFormat(context).format(date)
+        return if (DateUtils.isToday(at)) time else "${DateFormat.getDateFormat(context).format(date)} $time"
+    }
+
+    private fun TextView.icon(resource: Int, size: Int) {
+        val drawable = AppCompatResources.getDrawable(context, resource)?.mutate() ?: return
+        drawable.setTint(currentTextColor)
+        drawable.setBounds(0, 0, dp(size), dp(size))
+        compoundDrawablePadding = dp(5)
+        setCompoundDrawablesRelative(drawable, null, null, null)
+    }
+
+    private fun timeLabel() = label(12f, palette.muted).apply {
+        fontFeatureSettings = "tnum"
+        gravity = Gravity.CENTER_VERTICAL
+        icon(R.drawable.ic_reading_time, 15)
     }
 
     private inner class Metric(title: Int, private val description: Int, click: () -> Unit) {
@@ -248,7 +337,9 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             addView(number)
         }
 
-        fun bind(name: String, value: String?, fresh: Boolean) {
+        fun bind(name: String, value: String?, timestamp: String?) {
+            val fresh = timestamp == null && value != null
+            root.tooltipText = timestamp?.let { context.getString(R.string.library_previous, it) }
             val display = value ?: context.getString(R.string.dashboard_unavailable)
             if (number.text != display) number.text = display
             val color = if (fresh) palette.ink else palette.muted
@@ -256,27 +347,34 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             val reading = when {
                 value == null -> context.getString(R.string.camera_no_data)
                 fresh -> value
-                else -> context.getString(R.string.library_previous, value)
+                else -> context.getString(R.string.library_previous, "$value, $timestamp")
             }
             root.contentDescription = context.getString(description, name, reading)
         }
     }
 
-    private fun detail(field: Field, value: String): String = when (field) {
-        Field.BATTERY -> context.getString(R.string.library_charge)
-        Field.SPACE -> context.getString(R.string.dashboard_sd_remaining)
-        Field.MODE -> mode(value)
-        Field.FORMAT -> value
-        Field.PHOTOS -> context.getString(R.string.dashboard_photos_remaining, numbers.format(value.toLong()))
-        Field.TIME_LEFT -> value.toLong().let {
-            val duration = String.format(locale, "%d:%02d:%02d", it / 3600, it / 60 % 60, it % 60)
-            context.getString(R.string.dashboard_time_remaining, duration)
+    private fun TextView.bindMeasurement(field: Field, value: String, observed: String?) {
+        var description: String? = null
+        when (field) {
+            Field.MODE -> text = mode(value)
+            Field.FORMAT -> text = value
+            Field.PHOTOS, Field.TIME_LEFT -> {
+                val photos = field == Field.PHOTOS
+                val n = value.toLong()
+                text = if (photos) numbers.format(n) else String.format(locale, "%d:%02d:%02d", n / 3600, n / 60 % 60, n % 60)
+                if (tag == null) icon(if (photos) R.drawable.ic_media_photo else R.drawable.ic_media_video, 20)
+                description = context.getString(if (photos) R.string.dashboard_photos_remaining else R.string.dashboard_time_remaining, text)
+            }
+            Field.TEMPERATURE -> setText(when (value) {
+                "1" -> R.string.dashboard_temp_warning
+                "2" -> R.string.dashboard_temp_block
+                else -> R.string.dashboard_temp_shutdown
+            })
+            Field.BATTERY, Field.SPACE -> error("Displayed in history tiles")
         }
-        Field.TEMPERATURE -> context.getString(when (value) {
-            "1" -> R.string.dashboard_temp_warning
-            "2" -> R.string.dashboard_temp_block
-            else -> R.string.dashboard_temp_shutdown
-        })
+        tooltipText = if (observed == null) description else "${description ?: text} · $observed"
+        contentDescription = tooltipText
+        tag = value
     }
 
     private fun mode(value: String): String {
@@ -331,7 +429,7 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
     }
     private fun ripple(color: Int) = RippleDrawable(ColorStateList.valueOf(palette.ripple), shape(color, 14), null)
     private fun TextView.chevron(color: Int) {
-        val arrow = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.ic_remote_chevron)?.mutate()
+        val arrow = AppCompatResources.getDrawable(context, R.drawable.ic_remote_chevron)?.mutate()
         arrow?.setTint(color)
         setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, arrow, null)
     }

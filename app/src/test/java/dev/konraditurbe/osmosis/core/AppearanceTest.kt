@@ -25,7 +25,8 @@ class AppearanceTest {
             val p = DashboardPalette.forMode(dark)
             val textPairs = listOf(p.background, p.panel, p.selected, p.recording).flatMap {
                 listOf(p.ink to it, p.muted to it, p.warning to it)
-            } + listOf(p.shutter to p.shutterGap, p.shutterRing to p.shutterGap, p.onBlue to p.blue)
+            } + listOf(p.shutter to p.shutterGap, p.shutterRing to p.shutterGap, p.onBlue to p.blue,
+                p.onConnected to p.connected, p.blue to p.selected)
             textPairs.forEach { (fg, bg) ->
                 val a = luminance(fg)
                 val b = luminance(bg)

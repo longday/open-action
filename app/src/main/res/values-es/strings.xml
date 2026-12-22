@@ -250,7 +250,6 @@
     <string name="remote_recording">Grabando</string>
     <string name="remote_idle">Sin grabación</string>
     <string name="remote_record_unknown">Estado de grabación no disponible</string>
-    <string name="dashboard_saved">Cámara guardada</string>
     <string name="dashboard_nearby">Cerca</string>
     <string name="dashboard_unsupported">Control remoto no disponible para esta cámara</string>
     <string name="dashboard_no_camera">Ninguna cámara conectada</string>
@@ -264,6 +263,7 @@
     <string name="library_retry_connection">Volver a conectar</string>
     <string name="camera_menu">Menú de cámara: %1$s</string>
     <string name="camera_history">Últimas lecturas</string>
+    <string name="library_last_connected">Última conexión</string>
     <string name="camera_no_data">Sin datos</string>
     <string name="dashboard_reconnect_disable">No conectar al abrir la app</string>
     <string name="dashboard_reconnect_enable_done">Conexión al inicio activada</string>

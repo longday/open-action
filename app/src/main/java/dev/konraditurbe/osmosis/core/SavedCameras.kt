@@ -38,6 +38,13 @@ class SavedCameras(private val prefs: SharedPreferences) {
         }
     }
 
+    internal fun remoteConnected(mac: String) {
+        prefs.edit { putLong(remoteKey(mac), System.currentTimeMillis()) }
+    }
+
+    internal fun lastConnection(mac: String, readings: Collection<CameraReadings.Reading>): Long? =
+        connectionTime(prefs.getLong(remoteKey(mac), 0L), prefs.getLong(tsKey(mac), 0L), readings)
+
     // Keep the advertised name intact for model detection and later alias resets.
     internal fun alias(mac: String): String? = prefs.getString("camera_alias_$mac", null)
 
@@ -60,6 +67,7 @@ class SavedCameras(private val prefs: SharedPreferences) {
             CameraReadings.forget(this, mac)
             putStringSet(KEY, next)
             remove(tsKey(mac))
+            remove(remoteKey(mac))
             remove("camera_alias_$mac")
             putString(ORDER, order.joinToString(","))
         }
@@ -71,8 +79,14 @@ class SavedCameras(private val prefs: SharedPreferences) {
     }
 
     private fun tsKey(mac: String) = "cam_ts_$mac"
+    private fun remoteKey(mac: String) = "remote_ts_${mac.uppercase(java.util.Locale.ROOT)}"
 
     companion object {
+        internal fun connectionTime(remote: Long, gallery: Long, readings: Collection<CameraReadings.Reading>): Long? {
+            // Older versions dated gallery sessions only. A later reading proves that date is stale.
+            if (remote == 0L && readings.any { it.at > gallery }) return null
+            return maxOf(remote, gallery).takeIf { it > 0 }
+        }
         private const val KEY = "saved_cameras"
         private const val ORDER = "saved_camera_order"
     }
