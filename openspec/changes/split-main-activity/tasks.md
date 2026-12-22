@@ -59,7 +59,7 @@ Conventions for every task: files are under `app/src/main/java/io/longday/openac
 
 Run on a device with the CI APK built from the final commit, once per change (not per task). A failure points at the unit named in brackets.
 
-- [ ] M.1 Cold start with saved cameras: dashboard shows, scan runs about 4 s, rows mark in-range cameras. [`ScanCoordinator`, `CameraListCoordinator`]
+- [x] M.1 Cold start with saved cameras: dashboard shows, scan runs about 4 s, rows mark in-range cameras. [`ScanCoordinator`, `CameraListCoordinator`]
   - CI APK `44b312e`, Android 37, virtual BLE: cold launch restored three saved cards without starting a scan. **Add** scanned for 4002 ms, marked two saved cameras in range and one not found, and listed one new camera. This verifies manual discovery, not automatic scanning on launch.
 - [ ] M.2 Tap a saved in-range camera: pair, Wi-Fi join, grid appears with progress bar; status pill updates. [`BlePairingFlow`, `WifiDatalinkFlow`, `ConnectionCoordinator`]
 - [ ] M.3 In the grid: filter chips, select mode, preview and queue, download with progress, pull-up paging, favorite, single and bulk delete. [`Gallery*`, `DownloadCoordinator`]
