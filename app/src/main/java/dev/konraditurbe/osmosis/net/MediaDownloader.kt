@@ -275,40 +275,39 @@ class MediaDownloader(
             extractor.setDataSource(http.url(f.urlPath()))
             muxer = MediaMuxer(pfd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val trackMap = HashMap<Int, Int>()
+            var video = -1
             var bufCap = 4 shl 20 // 4 MB floor — a 4K keyframe can be several MB
             for (t in 0 until extractor.trackCount) {
                 val fmt = extractor.getTrackFormat(t)
                 val mime = fmt.getString(MediaFormat.KEY_MIME) ?: continue
                 if (!mime.startsWith("video/") && !mime.startsWith("audio/")) continue
-                extractor.selectTrack(t)
+                if (video < 0 && mime.startsWith("video/")) video = t
                 trackMap[t] = muxer.addTrack(fmt)
                 if (fmt.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE))
                     bufCap = maxOf(bufCap, fmt.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE))
                 if (mime.startsWith("video/") && fmt.containsKey(MediaFormat.KEY_ROTATION))
                     muxer.setOrientationHint(fmt.getInteger(MediaFormat.KEY_ROTATION))
             }
-            if (trackMap.isEmpty()) return Result.Failed(DownloadFailure(DownloadFailureReason.UNSUPPORTED, "No A/V tracks"))
+            if (video < 0) return Result.Failed(DownloadFailure(DownloadFailureReason.UNSUPPORTED, "No video track"))
 
             val endUs = trim.endMs * 1000
+            val startUs = extractor.selectAtVideoSync(video, trim.startMs * 1000) { it in trackMap } ?: 0L
             muxer.start()
-            extractor.seekTo(trim.startMs * 1000, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val buf = ByteBuffer.allocate(bufCap)
             val info = MediaCodec.BufferInfo()
-            var firstPts = -1L
             var written = 0L
             while (true) {
                 val tIdx = extractor.sampleTrackIndex
                 if (tIdx < 0) break
                 val pts = extractor.sampleTime
                 if (pts > endUs) break
-                val outTrack = trackMap[tIdx]
-                if (outTrack == null) { extractor.advance(); continue }
+                if (pts < startUs) { extractor.advance(); continue }
+                val outTrack = trackMap.getValue(tIdx)
                 val size = extractor.readSampleData(buf, 0)
                 if (size < 0) break
-                if (firstPts < 0) firstPts = pts
                 info.offset = 0
                 info.size = size
-                info.presentationTimeUs = (pts - firstPts).coerceAtLeast(0)
+                info.presentationTimeUs = pts - startUs
                 info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0)
                     MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
                 muxer.writeSampleData(outTrack, buf, info)

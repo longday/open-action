@@ -9,6 +9,20 @@ import java.io.FileDescriptor
 import java.io.IOException
 import java.nio.ByteBuffer
 
+/** Android seeks tracks independently. Resolve the video sync before seeking the audio tracks. */
+internal inline fun MediaExtractor.selectAtVideoSync(video: Int, markUs: Long, include: (Int) -> Boolean): Long? {
+    selectTrack(video)
+    val syncUs = if (markUs > 0) {
+        seekTo(markUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        sampleTime.takeIf { it in 0..markUs } ?: throw IOException("Missing start frame")
+    } else null
+    for (index in 0 until trackCount) {
+        if (index != video && include(index)) selectTrack(index)
+    }
+    if (syncUs != null) seekTo(syncUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+    return syncUs
+}
+
 internal sealed interface VideoCut {
     data class Split(val positionUs: Long) : VideoCut
     data class Trim(val startUs: Long, val endUs: Long?) : VideoCut {
@@ -53,17 +67,7 @@ internal object VideoSplit {
             val endUs = trim?.endUs?.takeIf { it < durationUs }?.let {
                 nextKeyframe(input, video, it, checkpoint)
             }
-            source.selectTrack(video)
-            // Android seeks each selected track independently. Resolve the video sync first,
-            // then bring audio back to that frame rather than the user's later mark.
-            val seekUs = if (trim != null && trim.startUs > 0) {
-                source.seekTo(trim.startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-                source.sampleTime.takeIf { it in 0..trim.startUs } ?: throw IOException("Missing start frame")
-            } else null
-            for (index in tracks.indices) {
-                if (index != video && tracks[index] != null) source.selectTrack(index)
-            }
-            if (seekUs != null) source.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            val seekUs = source.selectAtVideoSync(video, trim?.startUs ?: 0) { tracks[it] != null }
             val startUs = seekUs ?: source.sampleTime
             val rotation = format.getInteger(MediaFormat.KEY_ROTATION, 0)
             Part(first).use { left ->
