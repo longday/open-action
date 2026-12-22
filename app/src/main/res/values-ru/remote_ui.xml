@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dashboard_scan">Найти камеры</string>
     <string name="dashboard_saved">Сохранённая камера</string>
     <string name="dashboard_nearby">Поблизости</string>
     <string name="dashboard_unsupported">Пульт для этой камеры недоступен</string>
-    <string name="dashboard_disconnect_first">Отключите текущую камеру перед переключением.</string>
     <string name="dashboard_no_camera">Нет подключённых камер</string>
-    <string name="dashboard_ready">Найдите или выберите камеру</string>
     <string name="dashboard_camera_battery">Заряд камеры</string>
     <string name="dashboard_phone_battery">Заряд телефона</string>
     <string name="dashboard_photo">Сделать снимок</string>
@@ -22,11 +19,8 @@
     <string name="dashboard_reconnect_enable">Подключать при запуске</string>
     <string name="camera_auto_connect">Автоподключение при запуске</string>
     <string name="camera_menu">Меню камеры: %1$s</string>
-    <string name="camera_offline_history">Не в сети · последние данные</string>
     <string name="camera_history">Последние данные</string>
     <string name="camera_no_data">Нет данных</string>
-    <string name="camera_last_battery">Заряд: %1$s</string>
-    <string name="camera_last_space">Свободно на SD: %1$s</string>
     <string name="dashboard_reconnect_disable">Не подключать при запуске</string>
     <string name="dashboard_reconnect_enable_done">Подключение при запуске включено</string>
     <string name="dashboard_reconnect_disable_done">Подключение при запуске отключено</string>
@@ -66,7 +60,6 @@
     <string name="dashboard_sleep_confirm">Перевести выбранную камеру в сон? Убедитесь, что запись остановлена.</string>
     <string name="dashboard_hold_lock">Удерживайте: заблокировать</string>
     <string name="dashboard_hold_unlock">Удерживайте: разблокировать</string>
-    <string name="dashboard_remote_settings">Настройки пульта</string>
     <string name="dashboard_keep_awake">Не выключать экран</string>
     <string name="dashboard_enable_gestures">Жесты: два пальца вверх или вниз для записи и остановки, три вбок для QS</string>
     <string name="remote_start">Начать запись</string>
@@ -79,11 +72,9 @@
     <string name="remote_record_unknown">Статус записи недоступен</string>
     <string name="gps_sync_active_banner">Передача GPS активна: %1$s. Пока она активна, просмотр файлов недоступен. Нажмите, чтобы открыть пульт.</string>
     <string name="gps_sync_connecting_banner">Подключение GPS к %1$s. Подтвердите на камере, если она попросит. Нажмите для отмены.</string>
-    <string name="gps_sync_starting">Запуск передачи GPS: %1$s. Подтвердите на камере, если она попросит.</string>
     <string name="gps_active_select_blocked">Передача GPS активна. Остановите её через баннер перед выбором камеры.</string>
     <string name="gps_stop_before_browse">Остановите передачу GPS через баннер, чтобы просмотреть файлы.</string>
     <string name="gps_sync">Передача GPS</string>
-    <string name="gps_notif_title">Передача GPS · %1$s</string>
     <string name="gps_notif_text">Режим: %1$s · Запись: %2$s · GPS: %3$s</string>
     <string name="gps_notif_connecting">Подключение…</string>
     <string name="gps_notif_rec_yes">да</string>
@@ -148,7 +139,6 @@
     <string name="reset_camera_name">Сбросить имя</string>
     <string name="delete">Удалить</string>
     <string name="no">Нет</string>
-    <string name="stop">Остановить</string>
     <string name="dashboard_highlight">Метка</string>
     <string name="dashboard_highlight_dispatched">Метка запрошена. Проверьте её на камере при просмотре.</string>
 </resources>

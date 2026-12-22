@@ -12,15 +12,12 @@
     <string name="delete">Видалити</string>
     <string name="share">Поділитися</string>
     <string name="no">Ні</string>
-    <string name="stop">Зупинити</string>
 
     <!-- Camera selector -->
-    <string name="cameras">Камери</string>
-    <string name="camera_files">Файли камери</string>
     <string name="save_logs">Вести журнал</string>
     <string name="rescan">Сканувати знову</string>
     <string name="scanning">Сканування…</string>
-    <string name="cameras_in_range">%1$d/%2$d збережених у зоні дії · %3$d нових</string>
+    <string name="cameras_in_range">Збережені в зоні дії: %1$d/%2$d · Нові: %3$d</string>
     <string name="new_tag">НОВА</string>
     <string name="no_bluetooth">На цьому пристрої немає Bluetooth.</string>
     <string name="camera_not_in_range">Переконайтеся, що %1$s увімкнена й у зоні дії Bluetooth. Натисніть «Додати».</string>
@@ -65,14 +62,12 @@
     <string name="the_camera">камера</string>
 
     <string name="gps_sync_connecting_banner">Підключення синхронізації GPS до %1$s… підтвердьте на камері, якщо з’явиться запит. Торкніться цього банера, щоб скасувати.</string>
-    <string name="gps_sync_starting">Синхронізація GPS запускається для %1$s — підтвердьте на камері, якщо з’явиться запит</string>
     <string name="gps_active_select_blocked">Синхронізація GPS активна — торкніться банера, щоб зупинити її перед вибором камери.</string>
     <string name="gps_stop_before_browse">Зупиніть синхронізацію GPS (торкніться банера) перед переглядом медіа.</string>
     <string name="gps_sync">GPS-синхр.</string>
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">Синхронізація GPS</string>
-    <string name="gps_notif_title">Синхронізація GPS · %1$s</string>
     <string name="gps_notif_text">Режим - %1$s - Запис - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">підключення…</string>
     <string name="gps_notif_rec_yes">так</string>
@@ -156,20 +151,45 @@
     <string name="deleted">%1$s видалено</string>
     <string name="delete_no_response">Видалення: немає відповіді</string>
     <string name="delete_selected">Видалити (%1$d)</string>
-    <string name="bulk_delete_title">Видалити %1$d файлів з камери?</string>
+    <plurals name="bulk_delete_title">
+        <item quantity="one">Видалити %1$d файл з камери?</item>
+        <item quantity="few">Видалити %1$d файли з камери?</item>
+        <item quantity="many">Видалити %1$d файлів з камери?</item>
+        <item quantity="other">Видалити %1$d файлів з камери?</item>
+    </plurals>
     <string name="bulk_delete_message">%1$s\n\nЦе назавжди видалить їх із картки камери. Скасувати неможливо.</string>
-    <string name="bulk_delete_and_more">…і ще %1$d</string>
+    <plurals name="bulk_delete_and_more">
+        <item quantity="one">…і ще %1$d файл</item>
+        <item quantity="few">…і ще %1$d файли</item>
+        <item quantity="many">…і ще %1$d файлів</item>
+        <item quantity="other">…і ще %1$d файлів</item>
+    </plurals>
     <string name="bulk_delete_skipping">%1$d з вибраних файлів без handle буде пропущено.</string>
-    <string name="bulk_deleting">Видалення %1$d файлів…</string>
-    <string name="bulk_deleted">Видалено %1$d файлів</string>
+    <plurals name="bulk_deleting">
+        <item quantity="one">Видаляється %1$d файл…</item>
+        <item quantity="few">Видаляються %1$d файли…</item>
+        <item quantity="many">Видаляється %1$d файлів…</item>
+        <item quantity="other">Видаляється %1$d файлів…</item>
+    </plurals>
+    <plurals name="bulk_deleted">
+        <item quantity="one">Видалено %1$d файл</item>
+        <item quantity="few">Видалено %1$d файли</item>
+        <item quantity="many">Видалено %1$d файлів</item>
+        <item quantity="other">Видалено %1$d файлів</item>
+    </plurals>
     <string name="bulk_delete_none">Жоден із вибраних файлів не можна видалити — камера не надала для них handle.</string>
     <string name="delete_failed">Не вдалося видалити (0x%1$04x)</string>
 
     <!-- Download progress -->
     <string name="overall_progress_bytes">Загалом: 0/%1$d — %2$s</string>
-    <string name="overall_progress_files">Загалом: %1$d/%2$d файлів</string>
+    <plurals name="overall_progress_files">
+        <item quantity="one">Загалом: %1$d з %2$d файлу</item>
+        <item quantity="few">Загалом: %1$d з %2$d файлів</item>
+        <item quantity="many">Загалом: %1$d з %2$d файлів</item>
+        <item quantity="other">Загалом: %1$d з %2$d файлів</item>
+    </plurals>
     <string name="file_progress">%1$d%% — %2$s/%3$s</string>
-    <string name="download_done">Готово: %1$d збережено, %2$d пропущено, %3$d з помилкою</string>
+    <string name="download_done">Готово · Збережено: %1$d, пропущено: %2$d, помилок: %3$d</string>
     <string name="fmt_bytes_gb">%.1f GB</string>
     <string name="fmt_bytes_mb">%.0f MB</string>
     <string name="fmt_bytes_kb">%.0f KB</string>
@@ -235,13 +255,10 @@
     <string name="remote_recording">Триває запис</string>
     <string name="remote_idle">Запис не ведеться</string>
     <string name="remote_record_unknown">Статус запису недоступний</string>
-    <string name="dashboard_scan">Знайти мої камери</string>
     <string name="dashboard_saved">Збережена камера</string>
     <string name="dashboard_nearby">Поблизу</string>
     <string name="dashboard_unsupported">Пульт для цієї камери недоступний</string>
-    <string name="dashboard_disconnect_first">Від’єднайте поточну камеру перед перемиканням.</string>
     <string name="dashboard_no_camera">Камеру не підключено</string>
-    <string name="dashboard_ready">Знайдіть або виберіть камеру</string>
     <string name="dashboard_camera_battery">Заряд камери</string>
     <string name="dashboard_phone_battery">Заряд телефона</string>
     <string name="dashboard_photo">Зробити фото</string>
@@ -249,11 +266,8 @@
     <string name="dashboard_reconnect_enable">Підключати під час запуску застосунку</string>
     <string name="camera_auto_connect">Автопідключення під час запуску</string>
     <string name="camera_menu">Меню камери: %1$s</string>
-    <string name="camera_offline_history">Не в мережі · останні дані</string>
     <string name="camera_history">Останні дані</string>
     <string name="camera_no_data">Немає даних</string>
-    <string name="camera_last_battery">Заряд: %1$s</string>
-    <string name="camera_last_space">Вільно на SD: %1$s</string>
     <string name="dashboard_reconnect_disable">Не підключати під час запуску застосунку</string>
     <string name="dashboard_reconnect_enable_done">Підключення під час запуску ввімкнено</string>
     <string name="dashboard_reconnect_disable_done">Підключення під час запуску вимкнено</string>

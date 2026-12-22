@@ -30,7 +30,6 @@
     <string name="dashboard_sleep_confirm">Put the selected camera to sleep? Check it is not recording first.</string>
     <string name="dashboard_hold_lock">Hold to lock</string>
     <string name="dashboard_hold_unlock">Hold to unlock</string>
-    <string name="dashboard_remote_settings">Remote settings</string>
     <string name="dashboard_keep_awake">Keep screen awake</string>
     <string name="dashboard_enable_gestures">Gestures: two fingers up/down to record/stop; three sideways for QS</string>
     <string name="dashboard_highlight">Highlight</string>

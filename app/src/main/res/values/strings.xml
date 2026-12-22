@@ -12,15 +12,12 @@
     <string name="delete">Delete</string>
     <string name="share">Share</string>
     <string name="no">No</string>
-    <string name="stop">Stop</string>
 
     <!-- Camera selector -->
-    <string name="cameras">Cameras</string>
-    <string name="camera_files">Camera files</string>
     <string name="save_logs">Save logs</string>
     <string name="rescan">Rescan</string>
     <string name="scanning">Scanning…</string>
-    <string name="cameras_in_range">%1$d/%2$d saved in range · %3$d new</string>
+    <string name="cameras_in_range">Saved in range: %1$d/%2$d · New: %3$d</string>
     <string name="new_tag">NEW</string>
     <string name="no_bluetooth">This device has no Bluetooth.</string>
     <string name="camera_not_in_range">Make sure %1$s is powered on and within Bluetooth range, then tap “Add”.</string>
@@ -65,14 +62,12 @@
     <string name="the_camera">the camera</string>
     <string name="gps_sync_active_banner">GPS sync active with %1$s\nMedia browsing is disabled while GPS is streaming. Tap to open the camera remote.</string>
     <string name="gps_sync_connecting_banner">GPS sync connecting to %1$s… approve on the camera if it prompts. Tap this banner to cancel.</string>
-    <string name="gps_sync_starting">GPS sync starting for %1$s — approve on the camera if it prompts</string>
     <string name="gps_active_select_blocked">GPS sync is active — tap the banner to stop it before selecting a camera.</string>
     <string name="gps_stop_before_browse">Stop GPS sync (tap the banner) before browsing media.</string>
     <string name="gps_sync">GPS Sync</string>
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">GPS sync</string>
-    <string name="gps_notif_title">GPS sync · %1$s</string>
     <string name="gps_notif_text">Mode - %1$s - Rec - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">connecting…</string>
     <string name="gps_notif_rec_yes">yes</string>
@@ -158,20 +153,35 @@
     <string name="deleted">Deleted %1$s</string>
     <string name="delete_no_response">Delete: no response</string>
     <string name="delete_selected">Delete (%1$d)</string>
-    <string name="bulk_delete_title">Delete %1$d files from the camera?</string>
+    <plurals name="bulk_delete_title">
+        <item quantity="one">Delete %1$d file from the camera?</item>
+        <item quantity="other">Delete %1$d files from the camera?</item>
+    </plurals>
     <string name="bulk_delete_message">%1$s\n\nThis permanently deletes them on the camera\'s card. It cannot be undone.</string>
-    <string name="bulk_delete_and_more">…and %1$d more</string>
+    <plurals name="bulk_delete_and_more">
+        <item quantity="one">…and %1$d more file</item>
+        <item quantity="other">…and %1$d more files</item>
+    </plurals>
     <string name="bulk_delete_skipping">%1$d of the selected files have no delete handle and will be left alone.</string>
-    <string name="bulk_deleting">Deleting %1$d files…</string>
-    <string name="bulk_deleted">Deleted %1$d files</string>
+    <plurals name="bulk_deleting">
+        <item quantity="one">Deleting %1$d file…</item>
+        <item quantity="other">Deleting %1$d files…</item>
+    </plurals>
+    <plurals name="bulk_deleted">
+        <item quantity="one">Deleted %1$d file</item>
+        <item quantity="other">Deleted %1$d files</item>
+    </plurals>
     <string name="bulk_delete_none">None of the selected files can be deleted — the camera gave no handle for them.</string>
     <string name="delete_failed">Delete failed (0x%1$04x)</string>
 
     <!-- Download progress -->
     <string name="overall_progress_bytes">Overall: 0/%1$d — %2$s</string>
-    <string name="overall_progress_files">Overall: %1$d/%2$d files</string>
+    <plurals name="overall_progress_files">
+        <item quantity="one">Overall: %1$d/%2$d file</item>
+        <item quantity="other">Overall: %1$d/%2$d files</item>
+    </plurals>
     <string name="file_progress">%1$d%% — %2$s/%3$s</string>
-    <string name="download_done">Done: %1$d saved, %2$d skipped, %3$d failed</string>
+    <string name="download_done">Done · Saved: %1$d, skipped: %2$d, failed: %3$d</string>
     <string name="fmt_bytes_gb">%.1f GB</string>
     <string name="fmt_bytes_mb">%.0f MB</string>
     <string name="fmt_bytes_kb">%.0f KB</string>
@@ -237,13 +247,10 @@
     <string name="remote_idle">Not recording</string>
     <string name="remote_record_unknown">Recording status unavailable</string>
     <string name="remote_status" translatable="false">%1$s\n%2$s</string>
-    <string name="dashboard_scan">Find my cameras</string>
     <string name="dashboard_saved">Saved camera</string>
     <string name="dashboard_nearby">Nearby</string>
     <string name="dashboard_unsupported">Remote unavailable for this camera</string>
-    <string name="dashboard_disconnect_first">Disconnect the current camera before switching.</string>
     <string name="dashboard_no_camera">No camera connected</string>
-    <string name="dashboard_ready">Find or select a camera</string>
     <string name="dashboard_camera_battery">Camera battery</string>
     <string name="dashboard_phone_battery">Phone battery</string>
     <string name="dashboard_unavailable" translatable="false">—</string>
@@ -262,11 +269,8 @@
     <string name="dashboard_reconnect_enable">Connect on app launch</string>
     <string name="camera_auto_connect">Auto-connect on launch</string>
     <string name="camera_menu">Camera menu: %1$s</string>
-    <string name="camera_offline_history">Offline · last readings</string>
     <string name="camera_history">Last readings</string>
     <string name="camera_no_data">No data</string>
-    <string name="camera_last_battery">Battery: %1$s</string>
-    <string name="camera_last_space">Free on SD: %1$s</string>
     <string name="dashboard_reconnect_disable">Don\'t connect on app launch</string>
     <string name="dashboard_reconnect_enable_done">Launch reconnect enabled</string>
     <string name="dashboard_reconnect_disable_done">Launch reconnect disabled</string>

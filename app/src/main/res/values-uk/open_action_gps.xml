@@ -39,7 +39,6 @@
     <string name="dashboard_sleep_confirm">Перевести вибрану камеру в режим сну? Спочатку перевірте, що запис не триває.</string>
     <string name="dashboard_hold_lock">Утримуйте для блокування</string>
     <string name="dashboard_hold_unlock">Утримуйте для розблокування</string>
-    <string name="dashboard_remote_settings">Налаштування пульта</string>
     <string name="dashboard_keep_awake">Не вимикати екран</string>
     <string name="dashboard_enable_gestures">Жести: два пальці вгору/вниз для початку/зупинки; три вбік для QS</string>
 </resources>

@@ -113,11 +113,11 @@ internal class GalleryActions(
         val more = deletable.size - BULK_DELETE_NAMES_SHOWN
         val body = buildString {
             append(shown)
-            if (more > 0) append("\n").append(host.activity.getString(R.string.bulk_delete_and_more, more))
+            if (more > 0) append("\n").append(host.activity.resources.getQuantityString(R.plurals.bulk_delete_and_more, more, more))
             if (skipped.isNotEmpty()) append("\n\n").append(host.activity.getString(R.string.bulk_delete_skipping, skipped.size))
         }
         AlertDialog.Builder(host.activity)
-            .setTitle(host.activity.getString(R.string.bulk_delete_title, deletable.size))
+            .setTitle(host.activity.resources.getQuantityString(R.plurals.bulk_delete_title, deletable.size, deletable.size))
             .setMessage(host.activity.getString(R.string.bulk_delete_message, body))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.delete) { _, _ -> runBulkDelete(deletable, dl) }
@@ -128,14 +128,14 @@ internal class GalleryActions(
         val handles = files.map { it.opHandle }
         logLine("DELETE requested: ${files.size} files, handles " +
             handles.joinToString(" ") { "0x%08x".format(it) })
-        host.toast(host.activity.getString(R.string.bulk_deleting, files.size))
+        host.toast(host.activity.resources.getQuantityString(R.plurals.bulk_deleting, files.size, files.size))
         cmdExec.execute {
             val status = runCatching { dl.deleteFiles(handles) }.getOrNull()
             host.main.post {
                 when (status) {
                     0 -> {
                         logLine("DELETE OK (status 0x0000): ${files.size} files")
-                        host.toast(host.activity.getString(R.string.bulk_deleted, files.size))
+                        host.toast(host.activity.resources.getQuantityString(R.plurals.bulk_deleted, files.size, files.size))
                         removeFromGrid(files.map { it.path }.toSet())
                     }
                     // One command, one answer: there is no partial success to report. A no-reply may

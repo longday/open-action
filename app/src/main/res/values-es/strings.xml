@@ -12,15 +12,12 @@
     <string name="delete">Eliminar</string>
     <string name="share">Compartir</string>
     <string name="no">No</string>
-    <string name="stop">Detener</string>
 
     <!-- Camera selector -->
-    <string name="cameras">Cámaras</string>
-    <string name="camera_files">Archivos de la cámara</string>
     <string name="save_logs">Guardar registros</string>
     <string name="rescan">Volver a escanear</string>
     <string name="scanning">Escaneando…</string>
-    <string name="cameras_in_range">%1$d/%2$d guardadas en rango · %3$d nuevas</string>
+    <string name="cameras_in_range">Guardadas en rango: %1$d/%2$d · Nuevas: %3$d</string>
     <string name="new_tag">NUEVA</string>
     <string name="no_bluetooth">Este dispositivo no tiene Bluetooth.</string>
     <string name="camera_not_in_range">Comprueba que %1$s esté encendida y al alcance de Bluetooth. Toca «Añadir».</string>
@@ -65,14 +62,12 @@
     <string name="the_camera">la cámara</string>
 
     <string name="gps_sync_connecting_banner">Conectando la sincronización GPS con %1$s… aprueba en la cámara si lo pide. Haz click en este aviso para cancelar.</string>
-    <string name="gps_sync_starting">Iniciando la sincronización GPS con %1$s: aprueba en la cámara si lo pide</string>
     <string name="gps_active_select_blocked">La sincronización GPS está activa: haz click en el aviso para detenerla antes de seleccionar una cámara.</string>
     <string name="gps_stop_before_browse">Detén la sincronización GPS (haz click en el aviso) antes de explorar el contenido.</string>
     <string name="gps_sync">GPS Sync</string>
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">Sincronización GPS</string>
-    <string name="gps_notif_title">Sincronización GPS · %1$s</string>
     <string name="gps_notif_text">Modo - %1$s - Grab - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">conectando…</string>
     <string name="gps_notif_rec_yes">sí</string>
@@ -156,20 +151,40 @@
     <string name="deleted">%1$s eliminado</string>
     <string name="delete_no_response">Eliminar: sin respuesta</string>
     <string name="delete_selected">Eliminar (%1$d)</string>
-    <string name="bulk_delete_title">¿Eliminar %1$d archivos de la cámara?</string>
+    <plurals name="bulk_delete_title">
+        <item quantity="one">¿Eliminar %1$d archivo de la cámara?</item>
+        <item quantity="many">¿Eliminar %1$d archivos de la cámara?</item>
+        <item quantity="other">¿Eliminar %1$d archivos de la cámara?</item>
+    </plurals>
     <string name="bulk_delete_message">%1$s\n\nEsto elimina permanentemente esos archivos de la tarjeta de la cámara. No se puede deshacer.</string>
-    <string name="bulk_delete_and_more">…y %1$d más</string>
+    <plurals name="bulk_delete_and_more">
+        <item quantity="one">…y %1$d archivo más</item>
+        <item quantity="many">…y %1$d archivos más</item>
+        <item quantity="other">…y %1$d archivos más</item>
+    </plurals>
     <string name="bulk_delete_skipping">%1$d de los archivos seleccionados no tienen handle de eliminación y se omitirán.</string>
-    <string name="bulk_deleting">Eliminando %1$d archivos…</string>
-    <string name="bulk_deleted">%1$d archivos eliminados</string>
+    <plurals name="bulk_deleting">
+        <item quantity="one">Eliminando %1$d archivo…</item>
+        <item quantity="many">Eliminando %1$d archivos…</item>
+        <item quantity="other">Eliminando %1$d archivos…</item>
+    </plurals>
+    <plurals name="bulk_deleted">
+        <item quantity="one">%1$d archivo eliminado</item>
+        <item quantity="many">%1$d archivos eliminados</item>
+        <item quantity="other">%1$d archivos eliminados</item>
+    </plurals>
     <string name="bulk_delete_none">Ninguno de los archivos seleccionados se puede eliminar: la cámara no proporcionó un handle para ellos.</string>
     <string name="delete_failed">Error al eliminar (0x%1$04x)</string>
 
     <!-- Download progress -->
     <string name="overall_progress_bytes">Total: 0/%1$d — %2$s</string>
-    <string name="overall_progress_files">Total: %1$d/%2$d archivos</string>
+    <plurals name="overall_progress_files">
+        <item quantity="one">Total: %1$d/%2$d archivo</item>
+        <item quantity="many">Total: %1$d/%2$d archivos</item>
+        <item quantity="other">Total: %1$d/%2$d archivos</item>
+    </plurals>
     <string name="file_progress">%1$d%% — %2$s/%3$s</string>
-    <string name="download_done">Listo: %1$d guardados, %2$d omitidos, %3$d fallidos</string>
+    <string name="download_done">Listo · Guardados: %1$d, omitidos: %2$d, fallidos: %3$d</string>
     <string name="fmt_bytes_gb">%.1f GB</string>
     <string name="fmt_bytes_mb">%.0f MB</string>
     <string name="fmt_bytes_kb">%.0f KB</string>
@@ -235,13 +250,10 @@
     <string name="remote_recording">Grabando</string>
     <string name="remote_idle">Sin grabación</string>
     <string name="remote_record_unknown">Estado de grabación no disponible</string>
-    <string name="dashboard_scan">Buscar mis cámaras</string>
     <string name="dashboard_saved">Cámara guardada</string>
     <string name="dashboard_nearby">Cerca</string>
     <string name="dashboard_unsupported">Control remoto no disponible para esta cámara</string>
-    <string name="dashboard_disconnect_first">Desconecta la cámara actual antes de cambiar.</string>
     <string name="dashboard_no_camera">Ninguna cámara conectada</string>
-    <string name="dashboard_ready">Busca o selecciona una cámara</string>
     <string name="dashboard_camera_battery">Batería de la cámara</string>
     <string name="dashboard_phone_battery">Batería del teléfono</string>
     <string name="dashboard_photo">Hacer una foto</string>
@@ -249,11 +261,8 @@
     <string name="dashboard_reconnect_enable">Conectar al abrir la app</string>
     <string name="camera_auto_connect">Conexión automática al iniciar</string>
     <string name="camera_menu">Menú de cámara: %1$s</string>
-    <string name="camera_offline_history">Sin conexión · últimas lecturas</string>
     <string name="camera_history">Últimas lecturas</string>
     <string name="camera_no_data">Sin datos</string>
-    <string name="camera_last_battery">Batería: %1$s</string>
-    <string name="camera_last_space">Libre en SD: %1$s</string>
     <string name="dashboard_reconnect_disable">No conectar al abrir la app</string>
     <string name="dashboard_reconnect_enable_done">Conexión al inicio activada</string>
     <string name="dashboard_reconnect_disable_done">Conexión al inicio desactivada</string>

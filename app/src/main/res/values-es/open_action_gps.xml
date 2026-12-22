@@ -39,7 +39,6 @@
     <string name="dashboard_sleep_confirm">¿Suspender la cámara seleccionada? Comprueba primero que no esté grabando.</string>
     <string name="dashboard_hold_lock">Mantener para bloquear</string>
     <string name="dashboard_hold_unlock">Mantener para desbloquear</string>
-    <string name="dashboard_remote_settings">Ajustes del mando</string>
     <string name="dashboard_keep_awake">Mantener la pantalla encendida</string>
     <string name="dashboard_enable_gestures">Gestos: dos dedos arriba/abajo para iniciar/detener; tres hacia un lado para QS</string>
 </resources>

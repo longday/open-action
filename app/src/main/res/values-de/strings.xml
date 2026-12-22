@@ -12,15 +12,12 @@
     <string name="delete">Löschen</string>
     <string name="share">Teilen</string>
     <string name="no">Nein</string>
-    <string name="stop">Stopp</string>
 
     <!-- Camera selector -->
-    <string name="cameras">Kameras</string>
-    <string name="camera_files">Kameradateien</string>
     <string name="save_logs">Protokolle speichern</string>
     <string name="rescan">Neu suchen</string>
     <string name="scanning">Suche läuft…</string>
-    <string name="cameras_in_range">%1$d/%2$d gespeicherte in Reichweite · %3$d neue</string>
+    <string name="cameras_in_range">Gespeichert in Reichweite: %1$d/%2$d · Neu: %3$d</string>
     <string name="new_tag">NEU</string>
     <string name="no_bluetooth">Dieses Gerät hat kein Bluetooth.</string>
     <string name="camera_not_in_range">Schalte %1$s ein, bleib in Bluetooth-Reichweite und tippe auf „Hinzufügen“.</string>
@@ -65,14 +62,12 @@
     <string name="the_camera">die Kamera</string>
 
     <string name="gps_sync_connecting_banner">GPS-Sync verbindet mit %1$s… bestätige an der Kamera, falls sie fragt. Tippe auf dieses Banner zum Abbrechen.</string>
-    <string name="gps_sync_starting">GPS-Sync startet für %1$s – bestätige an der Kamera, falls sie fragt</string>
     <string name="gps_active_select_blocked">GPS-Sync ist aktiv – tippe auf das Banner zum Stoppen, bevor du eine Kamera auswählst.</string>
     <string name="gps_stop_before_browse">Stoppe GPS-Sync (tippe auf das Banner), bevor du Medien durchsuchst.</string>
     <string name="gps_sync">GPS-Sync</string>
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">GPS-Sync</string>
-    <string name="gps_notif_title">GPS-Sync · %1$s</string>
     <string name="gps_notif_text">Modus - %1$s - Aufn - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">verbindet…</string>
     <string name="gps_notif_rec_yes">ja</string>
@@ -156,20 +151,35 @@
     <string name="deleted">%1$s gelöscht</string>
     <string name="delete_no_response">Löschen: keine Antwort</string>
     <string name="delete_selected">Löschen (%1$d)</string>
-    <string name="bulk_delete_title">%1$d Dateien von der Kamera löschen?</string>
+    <plurals name="bulk_delete_title">
+        <item quantity="one">%1$d Datei von der Kamera löschen?</item>
+        <item quantity="other">%1$d Dateien von der Kamera löschen?</item>
+    </plurals>
     <string name="bulk_delete_message">%1$s\n\nDies löscht sie dauerhaft von der Speicherkarte der Kamera. Das kann nicht rückgängig gemacht werden.</string>
-    <string name="bulk_delete_and_more">…und %1$d weitere</string>
+    <plurals name="bulk_delete_and_more">
+        <item quantity="one">…und %1$d weitere Datei</item>
+        <item quantity="other">…und %1$d weitere Dateien</item>
+    </plurals>
     <string name="bulk_delete_skipping">%1$d der ausgewählten Dateien haben kein Lösch-handle und werden übersprungen.</string>
-    <string name="bulk_deleting">%1$d Dateien werden gelöscht…</string>
-    <string name="bulk_deleted">%1$d Dateien gelöscht</string>
+    <plurals name="bulk_deleting">
+        <item quantity="one">%1$d Datei wird gelöscht…</item>
+        <item quantity="other">%1$d Dateien werden gelöscht…</item>
+    </plurals>
+    <plurals name="bulk_deleted">
+        <item quantity="one">%1$d Datei gelöscht</item>
+        <item quantity="other">%1$d Dateien gelöscht</item>
+    </plurals>
     <string name="bulk_delete_none">Keine der ausgewählten Dateien kann gelöscht werden – die Kamera hat kein handle dafür geliefert.</string>
     <string name="delete_failed">Löschen fehlgeschlagen (0x%1$04x)</string>
 
     <!-- Download progress -->
     <string name="overall_progress_bytes">Gesamt: 0/%1$d — %2$s</string>
-    <string name="overall_progress_files">Gesamt: %1$d/%2$d Dateien</string>
+    <plurals name="overall_progress_files">
+        <item quantity="one">Gesamt: %1$d/%2$d Datei</item>
+        <item quantity="other">Gesamt: %1$d/%2$d Dateien</item>
+    </plurals>
     <string name="file_progress">%1$d%% — %2$s/%3$s</string>
-    <string name="download_done">Fertig: %1$d gespeichert, %2$d übersprungen, %3$d fehlgeschlagen</string>
+    <string name="download_done">Fertig · Gespeichert: %1$d, übersprungen: %2$d, fehlgeschlagen: %3$d</string>
     <string name="fmt_bytes_gb">%.1f GB</string>
     <string name="fmt_bytes_mb">%.0f MB</string>
     <string name="fmt_bytes_kb">%.0f KB</string>
@@ -235,13 +245,10 @@
     <string name="remote_recording">Aufnahme läuft</string>
     <string name="remote_idle">Keine Aufnahme</string>
     <string name="remote_record_unknown">Aufnahmestatus nicht verfügbar</string>
-    <string name="dashboard_scan">Meine Kameras suchen</string>
     <string name="dashboard_saved">Gespeicherte Kamera</string>
     <string name="dashboard_nearby">In der Nähe</string>
     <string name="dashboard_unsupported">Fernbedienung für diese Kamera nicht verfügbar</string>
-    <string name="dashboard_disconnect_first">Trenne die aktuelle Kamera, bevor du wechselst.</string>
     <string name="dashboard_no_camera">Keine Kamera verbunden</string>
-    <string name="dashboard_ready">Kamera suchen oder auswählen</string>
     <string name="dashboard_camera_battery">Kamera-Akku</string>
     <string name="dashboard_phone_battery">Telefon-Akku</string>
     <string name="dashboard_photo">Foto aufnehmen</string>
@@ -249,11 +256,8 @@
     <string name="dashboard_reconnect_enable">Beim App-Start verbinden</string>
     <string name="camera_auto_connect">Autoverbindung beim Start</string>
     <string name="camera_menu">Kameramenü: %1$s</string>
-    <string name="camera_offline_history">Offline · letzte Messwerte</string>
     <string name="camera_history">Letzte Messwerte</string>
     <string name="camera_no_data">Keine Daten</string>
-    <string name="camera_last_battery">Akku: %1$s</string>
-    <string name="camera_last_space">Frei auf SD: %1$s</string>
     <string name="dashboard_reconnect_disable">Beim App-Start nicht verbinden</string>
     <string name="dashboard_reconnect_enable_done">Verbindung beim Start aktiviert</string>
     <string name="dashboard_reconnect_disable_done">Verbindung beim Start deaktiviert</string>
