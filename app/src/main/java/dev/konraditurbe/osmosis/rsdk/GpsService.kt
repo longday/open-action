@@ -110,7 +110,7 @@ class GpsService : Service() {
             if (loc != null) {
                 for (peer in peers.values) {
                     val session = peer.value
-                    if (session.sleep.pending(session.key, android.os.SystemClock.elapsedRealtime())) continue
+                    if (session.sleep.pending(session.key)) continue
                     val transport = links.ready(session.key)?.transport ?: continue
                     val ok = transport.sendGps(buildGpsFrame(transport, loc))
                     pushes++
@@ -307,7 +307,9 @@ class GpsService : Service() {
 
             override fun onStatus(status: RsdkProtocol.CameraStatus) {
                 val current = link() ?: return
-                current.observeNumeric(status, android.os.SystemClock.elapsedRealtime())
+                val now = android.os.SystemClock.elapsedRealtime()
+                current.observeNumeric(status, now)
+                session.sleep.observe(key, now)
                 session.readings?.numeric(status)
                 if (current.connected) status.battery?.let { level ->
                     BatteryHistory.record(this@GpsService, BatterySeries.camera(peer.address), level)
@@ -325,6 +327,7 @@ class GpsService : Service() {
             override fun onModeInfo(info: RsdkProtocol.ModeInfo) {
                 val current = link() ?: return
                 current.text = info
+                session.sleep.observe(key, android.os.SystemClock.elapsedRealtime())
                 session.readings?.mode(info)
                 if (peer.address == peers.selectedAddress) publishSelected()
             }
@@ -351,7 +354,7 @@ class GpsService : Service() {
             !session.retry.isCurrent(key.generation)) return
         log("Remote: slot ${peer.slot}, $reason")
         val now = android.os.SystemClock.elapsedRealtime()
-        if (session.sleep.pending(key, now)) {
+        if (session.sleep.pending(key)) {
             removePeer(peer.address)
             return
         }
@@ -481,7 +484,7 @@ class GpsService : Service() {
         }
 
         private fun sleepPending(key: CameraLinks.Key): Boolean =
-            peers[key.address]?.value?.sleep?.pending(key, android.os.SystemClock.elapsedRealtime()) == true
+            peers[key.address]?.value?.sleep?.pending(key) == true
 
         private inline fun attempt(operation: String, send: () -> Boolean): Boolean =
             runCatching(send).onFailure { FileLog.failure("Remote: $operation", it) }.getOrDefault(false)
@@ -520,12 +523,24 @@ class GpsService : Service() {
         internal fun requestSleep(key: CameraLinks.Key): Boolean {
             if (key !== currentKey || sleepPending(key)) return false
             val link = links.ready(key) ?: return false
-            if (link.numeric?.recording == true || link.numeric?.preRecording == true) return false
+            if (!SleepIntent.canRequest(link, android.os.SystemClock.elapsedRealtime())) return false
             val session = peers[key.address]?.value ?: return false
             if (!attempt("sleep") { link.transport.requestSleep() }) return false
             val queuedAt = android.os.SystemClock.elapsedRealtime()
             session.sleep.markQueued(key, queuedAt)
             CameraWake.recentSleep.mark(key.address, session.modelId, queuedAt)
+            session.timeout = Runnable {
+                if (session.key !== key || !session.sleep.pending(key)) return@Runnable
+                session.timeout = null
+                if (session.sleep.silent(key, android.os.SystemClock.elapsedRealtime())) {
+                    log("Remote: no fresh status after sleep request; closing this link")
+                    removePeer(key.address)
+                } else {
+                    session.sleep.clear(key)
+                    CameraWake.recentSleep.clear(key.address)
+                    modeChanged()
+                }
+            }.also { main.postDelayed(it, SleepIntent.SETTLE_MS) }
             modeChanged()
             return true
         }

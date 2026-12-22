@@ -40,6 +40,12 @@ class RemoteDashboardControlsTest {
         }
     }
 
+    @Test fun sleepRequiresIdleTelemetryAndNoOutstandingRequest() {
+        assertEquals(NO_FRESH_STATUS, reason(SLEEP, active.copy(modeSwitch = SwitchAvailability.NO_FRESH_STATUS)))
+        assertEquals(CAMERA_BUSY, reason(SLEEP, active.copy(modeSwitch = SwitchAvailability.BUSY)))
+        assertEquals(SLEEPING, reason(SLEEP, active.copy(modeSwitch = SwitchAvailability.SLEEPING)))
+    }
+
     @Test fun quickSwitchAndSleepRejectRecordingAndPreRecording() {
         val recording = active.copy(telemetry = GpsSyncState.RemoteStatus(recording = true, preRecording = true))
         for (control in listOf(QUICK_SWITCH, SLEEP)) {
@@ -76,7 +82,10 @@ class RemoteDashboardControlsTest {
                     DISCONNECT -> session
                     GPS_SETTINGS -> !session
                     SHUTTER -> connected
-                    QUICK_SWITCH, SLEEP -> connected && recording != true && !pre
+                    QUICK_SWITCH -> connected && recording != true && !pre
+                    SLEEP -> connected && recording != true && !pre &&
+                        mode != SwitchAvailability.NO_FRESH_STATUS && mode != SwitchAvailability.SLEEPING &&
+                        mode != SwitchAvailability.BUSY
                     MODE -> connected && mode == SwitchAvailability.AVAILABLE
                     STOP, GROUP_START, GROUP_STOP, TOUCH_GUARDED -> true
                 }

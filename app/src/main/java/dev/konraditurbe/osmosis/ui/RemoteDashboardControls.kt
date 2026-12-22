@@ -43,6 +43,9 @@ internal fun reason(control: RemoteControl, inputs: Inputs): UnavailableReason? 
                 control == RemoteControl.SHUTTER -> null
                 telemetry.recording == true -> UnavailableReason.RECORDING
                 telemetry.preRecording -> UnavailableReason.PRE_RECORDING
+                control == RemoteControl.SLEEP && modeSwitch == SwitchAvailability.SLEEPING -> UnavailableReason.SLEEPING
+                control == RemoteControl.SLEEP && modeSwitch == SwitchAvailability.NO_FRESH_STATUS -> UnavailableReason.NO_FRESH_STATUS
+                control == RemoteControl.SLEEP && modeSwitch == SwitchAvailability.BUSY -> UnavailableReason.CAMERA_BUSY
                 else -> null
             }
         }

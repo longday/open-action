@@ -48,14 +48,13 @@ internal object CameraWake {
         }
 
         @Synchronized fun ready(address: String, now: Long): Boolean =
-            queued[key(address)]?.let { now - it in SETTLE_MS..MAX_MS } == true
+            queued[key(address)]?.let { now - it in SleepIntent.SETTLE_MS..MAX_MS } == true
 
         @Synchronized fun clear(address: String) {
             if (queued.remove(key(address)) != null) save(queued)
         }
 
         companion object {
-            private const val SETTLE_MS = 8_000L
             // Conservative 29-minute limit below DJI's documented <=30 minutes asleep.
             private const val MAX_MS = 29 * 60_000L
         }
