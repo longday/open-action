@@ -33,6 +33,14 @@ internal enum class ShootingMode(val wireId: Int) {
             else -> emptyList()
         }
 
+        // Action 6 can accept a virtual QS key without changing its capture mode.
+        fun quickTarget(model: Int?, status: RsdkProtocol.CameraStatus?): ShootingMode? =
+            if (model != 0xFF55) null else when (observed(status)) {
+                VIDEO -> PHOTO
+                PHOTO -> VIDEO
+                else -> null
+            }
+
         private const val FRESH_MS = 4_000L
 
         fun switchState(

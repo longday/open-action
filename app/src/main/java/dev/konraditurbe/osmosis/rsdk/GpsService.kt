@@ -534,6 +534,9 @@ class GpsService : Service() {
             if (key !== currentKey || sleepPending(key)) return false
             val link = links.ready(key) ?: return false
             if (link.numeric?.recording == true || link.numeric?.preRecording == true) return false
+            ShootingMode.quickTarget(peers[key.address]?.value?.modelId, link.numeric)?.let {
+                return requestMode(key, it)
+            }
             return attempt("quick switch") { link.transport.requestQuickSwitch() }
         }
 

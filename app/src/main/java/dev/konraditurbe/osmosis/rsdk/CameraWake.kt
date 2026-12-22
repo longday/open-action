@@ -1,5 +1,6 @@
 package dev.konraditurbe.osmosis.rsdk
 
+import androidx.core.content.edit
 import java.util.Locale
 
 /** DJI 001A companion advertisement. This is a wake attempt, not camera confirmation. */
@@ -17,11 +18,28 @@ internal object CameraWake {
         return byteArrayOf('P'.code.toByte(), *octets.asReversed().toByteArray())
     }
 
-    /** Process-local by design. An elapsed timestamp cannot survive process or device restarts. */
-    class RecentSleep {
+    /** Elapsed timestamps survive an app restart, but never a phone reboot. */
+    class RecentSleep(private val save: (Map<String, Long>) -> Unit = {}) {
         private val queued = LinkedHashMap<String, Long>()
+
+        @Synchronized fun restore(entries: Map<String, *>, boot: Int, now: Long) {
+            queued.clear()
+            if (boot >= 0 && entries["boot"] == boot) {
+                entries.entries.sortedBy { it.value as? Long ?: -1L }.forEach { (address, at) ->
+                    if (at is Long && at >= 0 && now - at in 0L..MAX_MS && manufacturerPayload(address) != null) {
+                        remember(address, at)
+                    }
+                }
+            }
+            if (entries.isNotEmpty()) save(queued)
+        }
         @Synchronized fun mark(address: String, model: Int?, at: Long) {
             if (model !in setOf(0xFF33, 0xFF44, 0xFF55) || manufacturerPayload(address) == null) return
+            remember(address, at)
+            save(queued)
+        }
+
+        private fun remember(address: String, at: Long) {
             val addressKey = key(address) ?: return
             queued.entries.removeAll { at - it.value !in 0L..MAX_MS }
             queued.remove(addressKey)
@@ -32,7 +50,9 @@ internal object CameraWake {
         @Synchronized fun ready(address: String, now: Long): Boolean =
             queued[key(address)]?.let { now - it in SETTLE_MS..MAX_MS } == true
 
-        @Synchronized fun clear(address: String) { queued.remove(key(address)) }
+        @Synchronized fun clear(address: String) {
+            if (queued.remove(key(address)) != null) save(queued)
+        }
 
         companion object {
             private const val SETTLE_MS = 8_000L
@@ -41,5 +61,21 @@ internal object CameraWake {
         }
     }
 
-    val recentSleep = RecentSleep()
+    var recentSleep = RecentSleep()
+        private set
+
+    fun initialize(context: android.content.Context) {
+        val boot = android.provider.Settings.Global.getInt(context.contentResolver,
+            android.provider.Settings.Global.BOOT_COUNT, -1)
+        val prefs = context.getSharedPreferences("camera_sleep", android.content.Context.MODE_PRIVATE)
+        recentSleep = RecentSleep { queued ->
+            prefs.edit {
+                clear()
+                if (boot >= 0 && queued.isNotEmpty()) {
+                    putInt("boot", boot)
+                    queued.forEach { (address, at) -> putLong(address, at) }
+                }
+            }
+        }.apply { restore(prefs.all, boot, android.os.SystemClock.elapsedRealtime()) }
+    }
 }

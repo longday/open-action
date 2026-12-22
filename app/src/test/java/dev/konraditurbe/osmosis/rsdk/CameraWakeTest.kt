@@ -19,6 +19,24 @@ class CameraWakeTest {
         }
     }
 
+    @Test fun processRestartRetainsOnlyUnexpiredRequestsFromSameBoot() {
+        val address = "A1:B2:C3:D4:E5:F6"
+        var persisted = emptyMap<String, Long>()
+        val before = CameraWake.RecentSleep { persisted = it.toMap() }
+        before.mark(address, 0xFF55, 5000L)
+        val snapshot = mutableMapOf<String, Any>("boot" to 3).apply { putAll(persisted) }
+        val after = CameraWake.RecentSleep { persisted = it.toMap() }
+        after.restore(snapshot, 3, 6000L)
+        assertFalse(after.ready(address, 12999L))
+        assertTrue(after.ready(address, 13000L))
+        after.clear(address)
+        assertTrue(persisted.isEmpty())
+        for ((boot, now) in listOf(4 to 13000L, -1 to 13000L, 3 to 4000L, 3 to 1745001L)) {
+            after.restore(snapshot, boot, now)
+            assertFalse(after.ready(address, 13000L))
+        }
+    }
+
     @Test fun permitsOnlyRecentCommandOnSameKnownSupportedCamera() {
         val ledger = CameraWake.RecentSleep()
         val a = "A1:B2:C3:D4:E5:F6"

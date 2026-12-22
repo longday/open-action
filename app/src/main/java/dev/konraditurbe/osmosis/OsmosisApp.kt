@@ -2,6 +2,7 @@ package dev.konraditurbe.osmosis
 
 import android.app.Application
 import com.google.android.material.color.DynamicColors
+import dev.konraditurbe.osmosis.rsdk.CameraWake
 
 /**
  * Applies Material You **dynamic color** to every Activity on Android 12+ (API 31), so the app's accent,
@@ -12,6 +13,7 @@ import com.google.android.material.color.DynamicColors
 class OsmosisApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        CameraWake.initialize(this)
         DynamicColors.applyToActivitiesIfAvailable(this)
     }
 }

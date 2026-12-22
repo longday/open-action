@@ -27,6 +27,14 @@ class ShootingModeTest {
         assertTrue(ShootingMode.choices(0xFF77).isEmpty())
     }
 
+    @Test fun directQuickSwitchOnlyTogglesKnownActionSixPhotoAndVideo() {
+        assertEquals(ShootingMode.PHOTO, ShootingMode.quickTarget(0xFF55, status(1, 1)))
+        assertEquals(ShootingMode.VIDEO, ShootingMode.quickTarget(0xFF55, status(5, 1)))
+        assertNull(ShootingMode.quickTarget(0xFF44, status(1, 1)))
+        assertNull(ShootingMode.quickTarget(0xFF55, status(10, 1)))
+        assertNull(ShootingMode.quickTarget(0xFF55, null))
+    }
+
     @Test fun wireBuilderRejectsAnUnsupportedPair() {
         assertThrows(IllegalArgumentException::class.java) {
             RsdkProtocol.modeSwitch(0xFF33, ShootingMode.SUPERNIGHT)

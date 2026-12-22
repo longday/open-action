@@ -154,6 +154,9 @@ class RsdkController(
         }
         when {
             f.cmdSet == RsdkProtocol.SET_GENERAL && f.cmdId == RsdkProtocol.ID_CONNECTION -> onConnectionFrame(f)
+            f.cmdSet == RsdkProtocol.SET_GENERAL && f.cmdId == RsdkProtocol.ID_POWER_MODE &&
+                f.isResponse && f.payload.size == 1 ->
+                listener.onLog("Remote: power mode response code=${f.payload[0].toInt() and 0xff}")
             f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH ->
                 RsdkProtocol.parseCameraStatus(f.payload)?.also { lastStatusMs = System.currentTimeMillis() }
                     ?.let { main.post { listener.onStatus(it) } }
