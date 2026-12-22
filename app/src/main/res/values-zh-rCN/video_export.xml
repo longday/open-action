@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_tools">视频工具</string>
+    <string name="video_position">分割位置（秒）</string>
+    <string name="video_split_hint">从下一个关键帧分割。两段均保留画面和声音，不含相机遥测数据。</string>
+    <string name="video_split">分割为两段视频</string>
+    <string name="video_location_hint">使用 Action 6 的第一个已验证 GPS 点。可读取或备份副本的应用能看到位置。</string>
+    <string name="video_location">保存带位置的副本</string>
+    <string name="video_invalid_position">请输入视频时长范围内的整数秒数。</string>
+    <string name="video_parts_saved">已在 %1$s 秒处分割。两段视频均已保存至 Movies/Open Action。</string>
+    <string name="video_location_saved">带位置的副本已保存至 Movies/Open Action。</string>
+    <string name="video_no_fix">没有已验证的 Action 6 GPS 点。未保存副本。</string>
+    <string name="video_no_keyframe">后面没有关键帧。请选择更早的时间。</string>
+    <string name="video_export_failed">无法处理此 MP4。请检查文件访问权限和可用空间。</string>
+    <string name="video_cancelled">已取消导出</string>
+</resources>

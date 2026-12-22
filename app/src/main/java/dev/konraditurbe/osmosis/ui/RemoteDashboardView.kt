@@ -237,6 +237,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     var onBack: () -> Unit = {}
     var onSettings: () -> Unit = {}
     var onMore: () -> Unit = {}
+    var onLocalVideo: () -> Unit = {}
     var onShutter: (Boolean) -> Unit = {}
     var onDisconnect: () -> Unit = {}
     var onGpsSettings: () -> Unit = {}
@@ -325,6 +326,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         discovery.addView(library)
         discovery.addView(more, spaced())
         more.bindControl { onMore() }
+        discovery.addView(navigation(R.string.video_tools).apply {
+            bindControl { onLocalVideo() }
+        }, spaced())
         discovery.addView(navigation(R.string.library_settings).apply {
             bindControl { onSettings() }
         }, spaced())

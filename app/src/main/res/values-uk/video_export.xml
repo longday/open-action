@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_tools">Обробка відео</string>
+    <string name="video_position">Розділити на позначці (секунди)</string>
+    <string name="video_split_hint">Поділ за наступним ключовим кадром. Обидві частини міститимуть відео та звук без телеметрії камери.</string>
+    <string name="video_split">Розділити на два відео</string>
+    <string name="video_location_hint">Використаємо першу перевірену точку GPS з Action 6. Геопозначку бачитимуть програми, що читають або копіюють файл.</string>
+    <string name="video_location">Зберегти копію з геопозначкою</string>
+    <string name="video_invalid_position">Вкажіть цілу кількість секунд у межах відео.</string>
+    <string name="video_parts_saved">Поділ на %1$s с. Обидва відео збережено в Movies/Open Action.</string>
+    <string name="video_location_saved">Копію з геопозначкою збережено в Movies/Open Action.</string>
+    <string name="video_no_fix">Немає підтвердженої точки GPS з Action 6. Копію не створено.</string>
+    <string name="video_no_keyframe">Далі немає ключових кадрів. Виберіть раніший час.</string>
+    <string name="video_export_failed">Не вдалося обробити MP4. Перевірте доступ до файлу та вільне місце.</string>
+    <string name="video_cancelled">Експорт скасовано</string>
+</resources>

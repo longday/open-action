@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_tools">Video tools</string>
+    <string name="video_position">Split at (seconds)</string>
+    <string name="video_split_hint">Cuts at the next keyframe. Both parts keep audio and video, not camera telemetry.</string>
+    <string name="video_split">Split into two videos</string>
+    <string name="video_location_hint">Use the first verified Action 6 GPS point. Apps that read or back up the copy can see the location.</string>
+    <string name="video_location">Save a copy with location</string>
+    <string name="video_invalid_position">Enter a whole second inside the video.</string>
+    <string name="video_parts_saved">Split at %1$s s. Both videos are in Movies/Open Action.</string>
+    <string name="video_location_saved">Location copy saved to Movies/Open Action.</string>
+    <string name="video_no_fix">No verified Action 6 GPS point. No copy saved.</string>
+    <string name="video_no_keyframe">No later keyframe. Choose an earlier time.</string>
+    <string name="video_export_failed">Cannot process this MP4. Check file access and free space.</string>
+    <string name="video_cancelled">Export cancelled</string>
+</resources>

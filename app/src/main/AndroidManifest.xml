@@ -55,6 +55,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".ui.VideoExportActivity" android:exported="false" />
         <activity
             android:name=".ui.MediaPreviewActivity"
             android:theme="@style/Theme.Osmosis.Preview"

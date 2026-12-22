@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_tools">Videowerkzeuge</string>
+    <string name="video_position">Teilen bei (Sekunden)</string>
+    <string name="video_split_hint">Schnitt am nächsten Schlüsselbild. Beide Teile enthalten Bild und Ton, aber keine Kameratelemetrie.</string>
+    <string name="video_split">In zwei Videos teilen</string>
+    <string name="video_location_hint">Der erste geprüfte GPS-Punkt der Action 6 wird verwendet. Apps, die die Kopie lesen oder sichern, sehen den Standort.</string>
+    <string name="video_location">Kopie mit Standort speichern</string>
+    <string name="video_invalid_position">Ganze Sekunde innerhalb des Videos eingeben.</string>
+    <string name="video_parts_saved">Schnitt bei %1$s s. Beide Videos liegen in Movies/Open Action.</string>
+    <string name="video_location_saved">Kopie mit Standort in Movies/Open Action gespeichert.</string>
+    <string name="video_no_fix">Kein geprüfter GPS-Punkt der Action 6. Keine Kopie gespeichert.</string>
+    <string name="video_no_keyframe">Kein weiteres Schlüsselbild. Früheren Zeitpunkt wählen.</string>
+    <string name="video_export_failed">MP4 kann nicht verarbeitet werden. Dateizugriff und freien Speicher prüfen.</string>
+    <string name="video_cancelled">Export abgebrochen</string>
+</resources>

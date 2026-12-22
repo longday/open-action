@@ -36,11 +36,12 @@ internal object DjiLocationCopy {
                     mediaEnd = offset + size
                 }
                 "moov" -> {
-                    valid(prefix == 8 && size <= MAX_MOVIE_BYTES && mediaStart < mediaEnd && offset + size == end)
+                    valid(prefix == 8 && size <= MAX_MOVIE_BYTES)
                     val movie = ByteBuffer.allocate(size.toInt())
                     input.readAt(movie, offset, movie.capacity())
                     val root = Box(movie, 0, movie.capacity())
                     val table = root.telemetry() ?: return false
+                    valid(mediaStart < mediaEnd && offset + size == end)
                     val location = table.location(input, mediaStart, mediaEnd, checkpoint) ?: return false
                     root.copyWithLocation(input, output, offset, location, checkpoint)
                     return true

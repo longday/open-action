@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_tools">Herramientas de vídeo</string>
+    <string name="video_position">Dividir en (segundos)</string>
+    <string name="video_split_hint">Se corta en el siguiente fotograma clave. Ambas partes conservan vídeo y audio, sin telemetría.</string>
+    <string name="video_split">Dividir en dos vídeos</string>
+    <string name="video_location_hint">Se usa el primer punto GPS verificado de la Action 6. Las aplicaciones que lean o respalden la copia podrán ver la ubicación.</string>
+    <string name="video_location">Guardar copia con ubicación</string>
+    <string name="video_invalid_position">Introduce un segundo entero dentro del vídeo.</string>
+    <string name="video_parts_saved">Corte en %1$s s. Ambos vídeos están en Movies/Open Action.</string>
+    <string name="video_location_saved">Copia con ubicación guardada en Movies/Open Action.</string>
+    <string name="video_no_fix">No hay ningún punto GPS verificado de la Action 6. No se guardó ninguna copia.</string>
+    <string name="video_no_keyframe">No hay otro fotograma clave. Elige un momento anterior.</string>
+    <string name="video_export_failed">No se puede procesar el MP4. Comprueba el acceso al archivo y el espacio libre.</string>
+    <string name="video_cancelled">Exportación cancelada</string>
+</resources>

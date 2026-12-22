@@ -1,10 +1,12 @@
 package dev.konraditurbe.osmosis.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -36,6 +38,12 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private val scan = ScanCoordinator(this)
     private val wifi = WifiDatalinkFlow(this)
     private val wake = CameraWakeController(this)
+    private val pickVideo = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val uri = result.data?.data
+        if (uri?.scheme == "content") startActivity(Intent(this, VideoExportActivity::class.java).setData(uri))
+        else toast(getString(R.string.video_export_failed))
+    }
 
     private val http = HttpClient("192.168.2.1") { s -> logLine(s) }
     private val transfer = TransferGate()
@@ -164,6 +172,13 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
             views.fileText, views.progressArea, views.fabDownload)
         val remoteView = dashboard.setup(views.root)
+        remoteView.onLocalVideo = {
+            pickVideo.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "video/mp4"
+                putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+            })
+        }
         remoteView.onMore = {
             scan.cancelFiles()
             dashboard.home()

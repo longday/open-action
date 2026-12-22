@@ -72,6 +72,13 @@ class DjiLocationCopyTest {
         assertEquals("+45.0000000+000.0000000/", gps.accept(ByteBuffer.wrap(sample(time = "00:00:03")), 1100))
     }
 
+    @Test fun fastStartWithoutTelemetryReportsNoLocationInsteadOfAnIoFailure() {
+        val out = temp.newFile()
+        val bytes = ByteBuffer.allocate(32).putInt(12).put("ftypisom".toByteArray())
+            .putInt(8).put("moov".toByteArray()).putInt(12).put("mdatdata".toByteArray()).array()
+        assertFalse(export(bytes, out))
+        assertEquals(0L, out.length())
+    }
     @Test fun noVerifiedPointDoesNotStartCopy() {
         val out = temp.newFile()
         assertFalse(export(movie(sample(), sample()), out))
