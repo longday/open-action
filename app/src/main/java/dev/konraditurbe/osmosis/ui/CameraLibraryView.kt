@@ -26,6 +26,12 @@ import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 
+internal fun Context.readingTime(at: Long): String {
+    val date = Date(at)
+    val time = DateFormat.getTimeFormat(this).format(date)
+    return if (DateUtils.isToday(at)) time else "${DateFormat.getDateFormat(this).format(date)} $time"
+}
+
 /** Null is the live group. Match the precision of the displayed observation times. */
 internal fun libraryMeasurements(
     readings: Map<Field, Reading>, phase: Phase?, fresh: Set<Field>,
@@ -257,8 +263,8 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             val at = connected ?: groups.keys.filterNotNull().maxOrNull()?.times(60_000L)
             val heading = if (connected == null) R.string.camera_history else R.string.library_last_connected
             lastConnection.show(if (at == null || at <= 0 || row.phase == Phase.ACTIVE) ""
-                else "${context.getString(heading)} · ${timestamp(at)}")
-            fun stamp(field: Field): String? = row.readings[field]?.takeUnless { field in current }?.let { timestamp(it.at) }
+                else "${context.getString(heading)} · ${context.readingTime(at)}")
+            fun stamp(field: Field): String? = row.readings[field]?.takeUnless { field in current }?.let { context.readingTime(it.at) }
             battery.bind(name, charge, stamp(Field.BATTERY))
             space.bind(name, free, stamp(Field.SPACE))
             if (!phaseChanged && groups == layoutGroups && DateUtils.isToday(renderedAt)) {
@@ -298,12 +304,6 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
                 }
             }
         }
-    }
-
-    private fun timestamp(at: Long): String {
-        val date = Date(at)
-        val time = DateFormat.getTimeFormat(context).format(date)
-        return if (DateUtils.isToday(at)) time else "${DateFormat.getDateFormat(context).format(date)} $time"
     }
 
     private fun TextView.icon(resource: Int, size: Int) {

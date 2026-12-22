@@ -77,7 +77,7 @@ internal fun showHistoryDialog(context: Context, sources: List<Pair<String, Stri
                     segments == null -> context.getText(R.string.battery_history_unavailable)
                     last == null -> context.getText(R.string.battery_history_empty)
                     else -> context.getString(R.string.battery_history_latest, last.level,
-                        android.text.format.DateFormat.getTimeFormat(context).format(Date(last.at)))
+                        context.readingTime(last.at))
                 }
                 message.text = text
             }
@@ -109,7 +109,7 @@ internal fun showHistoryDialog(context: Context, sources: List<Pair<String, Stri
 private fun storageSummary(context: Context, data: BatteryHistory.Storage): String {
     val format = java.text.NumberFormat.getIntegerInstance()
     fun mb(value: Long) = context.getString(R.string.dashboard_sd_mb, format.format(value))
-    val time = android.text.format.DateFormat.getTimeFormat(context).format(Date(data.at))
+    val time = context.readingTime(data.at)
     val latest = context.getString(R.string.sd_history_latest, mb(data.latest), time)
     val change = data.change ?: return latest + "\n" + context.getString(R.string.sd_history_single)
     val delta = if (change > 0) "+${mb(change)}" else mb(change)

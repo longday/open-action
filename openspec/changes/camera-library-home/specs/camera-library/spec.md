@@ -38,6 +38,7 @@ Each saved card SHALL show its local name, connection status with text and an ic
 #### Scenario: Inspect and manage an offline camera
 - **WHEN** the user taps battery or storage on a saved camera while another remote is selected
 - **THEN** the corresponding history opens for the tapped camera without connecting or switching the remote
+- **AND** the latest reading shows local time for today and local date plus time for earlier days
 - **AND** the menu offers applicable rename, launch reconnect, ordering, wake and forget actions without requiring a long press
 
 ### Requirement: Addressed camera actions
