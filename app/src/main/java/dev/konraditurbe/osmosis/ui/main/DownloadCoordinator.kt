@@ -178,7 +178,7 @@ internal class DownloadCoordinator(
                 currentName = name
                 fileTotal = fileBytes; lastF = -1
                 render {
-                    overallText.text = host.activity.getString(R.string.overall_progress_files, index + 1, count)
+                    overallText.text = host.activity.resources.getQuantityString(R.plurals.overall_progress_files, count, index + 1, count)
                     fileText.text = name; fileBar.progress = 0
                 }
             }

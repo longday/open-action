@@ -9,10 +9,8 @@
     <string name="action_edit">Открыть скачанный файл в другом приложении</string>
     <string name="drone_power_button_desc">Кнопка питания на задней стороне дрона</string>
     <string name="share">Поделиться</string>
-    <string name="cameras">Камеры</string>
-    <string name="camera_files">Файлы камеры</string>
     <string name="save_logs">Вести журнал</string>
-    <string name="cameras_in_range">В зоне действия: %1$d из %2$d сохранённых · новых: %3$d</string>
+    <string name="cameras_in_range">Сохранённые в зоне действия: %1$d/%2$d · Новые: %3$d</string>
     <string name="new_tag">НОВАЯ</string>
     <string name="unrecognized_model_title">Неизвестная модель</string>
     <string name="unrecognized_model_message">Open Action не распознаёт %1$s. Приложение попробует обычные настройки DJI Osmo, но камера может не подключиться или не показать файлы. Из дронов поддерживается только Mavic 3.\n\nЕсли не получится, сохраните журнал и создайте задачу на GitHub.</string>
@@ -96,16 +94,41 @@
     <string name="deleted">Удалён файл %1$s</string>
     <string name="delete_no_response">Камера не ответила на команду удаления</string>
     <string name="delete_selected">Удалить (%1$d)</string>
-    <string name="bulk_delete_title">Удалить файлы с камеры (%1$d)?</string>
+    <plurals name="bulk_delete_title">
+        <item quantity="one">Удалить %1$d файл с камеры?</item>
+        <item quantity="few">Удалить %1$d файла с камеры?</item>
+        <item quantity="many">Удалить %1$d файлов с камеры?</item>
+        <item quantity="other">Удалить %1$d файлов с камеры?</item>
+    </plurals>
     <string name="bulk_delete_message">%1$s\n\nФайлы будут безвозвратно удалены с карты памяти камеры.</string>
-    <string name="bulk_delete_and_more">…и ещё %1$d</string>
+    <plurals name="bulk_delete_and_more">
+        <item quantity="one">…и ещё %1$d файл</item>
+        <item quantity="few">…и ещё %1$d файла</item>
+        <item quantity="many">…и ещё %1$d файлов</item>
+        <item quantity="other">…и ещё %1$d файлов</item>
+    </plurals>
     <string name="bulk_delete_skipping">Пропущено файлов без идентификатора удаления: %1$d.</string>
-    <string name="bulk_deleting">Удаление файлов: %1$d…</string>
-    <string name="bulk_deleted">Удалено файлов: %1$d</string>
+    <plurals name="bulk_deleting">
+        <item quantity="one">Удаляется %1$d файл…</item>
+        <item quantity="few">Удаляются %1$d файла…</item>
+        <item quantity="many">Удаляется %1$d файлов…</item>
+        <item quantity="other">Удаляется %1$d файлов…</item>
+    </plurals>
+    <plurals name="bulk_deleted">
+        <item quantity="one">Удалён %1$d файл</item>
+        <item quantity="few">Удалено %1$d файла</item>
+        <item quantity="many">Удалено %1$d файлов</item>
+        <item quantity="other">Удалено %1$d файлов</item>
+    </plurals>
     <string name="bulk_delete_none">Ни один выбранный файл нельзя удалить: камера не передала идентификаторы.</string>
     <string name="delete_failed">Не удалось удалить (0x%1$04x)</string>
     <string name="overall_progress_bytes">Всего: 0/%1$d · %2$s</string>
-    <string name="overall_progress_files">Всего файлов: %1$d из %2$d</string>
+    <plurals name="overall_progress_files">
+        <item quantity="one">Всего: %1$d из %2$d файла</item>
+        <item quantity="few">Всего: %1$d из %2$d файлов</item>
+        <item quantity="many">Всего: %1$d из %2$d файлов</item>
+        <item quantity="other">Всего: %1$d из %2$d файлов</item>
+    </plurals>
     <string name="file_progress">%1$d%% · %2$s из %3$s</string>
     <string name="download_done">Сохранено: %1$d, пропущено: %2$d, ошибок: %3$d</string>
     <string name="fmt_bytes_gb">%.1f ГБ</string>
