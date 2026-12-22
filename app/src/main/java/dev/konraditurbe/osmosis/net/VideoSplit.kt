@@ -11,15 +11,23 @@ import java.nio.ByteBuffer
 
 /** Android seeks tracks independently. Resolve the video sync before seeking the audio tracks. */
 internal inline fun MediaExtractor.selectAtVideoSync(video: Int, markUs: Long, include: (Int) -> Boolean): Long? {
-    selectTrack(video)
+    return selectAtVideoSync(video, markUs, trackCount, include, ::selectTrack,
+        { seekTo(it, MediaExtractor.SEEK_TO_PREVIOUS_SYNC) }, { sampleTime })
+}
+
+internal inline fun selectAtVideoSync(
+    video: Int, markUs: Long, trackCount: Int, include: (Int) -> Boolean,
+    select: (Int) -> Unit, seekPrevious: (Long) -> Unit, sampleTime: () -> Long,
+): Long? {
+    select(video)
     val syncUs = if (markUs > 0) {
-        seekTo(markUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-        sampleTime.takeIf { it in 0..markUs } ?: throw IOException("Missing start frame")
+        seekPrevious(markUs)
+        sampleTime().takeIf { it in 0..markUs } ?: throw IOException("Missing start frame")
     } else null
     for (index in 0 until trackCount) {
-        if (index != video && include(index)) selectTrack(index)
+        if (index != video && include(index)) select(index)
     }
-    if (syncUs != null) seekTo(syncUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+    if (syncUs != null) seekPrevious(syncUs)
     return syncUs
 }
 

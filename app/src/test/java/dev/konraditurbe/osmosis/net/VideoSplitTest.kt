@@ -7,6 +7,39 @@ import org.junit.Test
 import java.io.IOException
 
 class VideoSplitTest {
+    // Independent seeks observed on Action 6 footage: the video has a GOP of 1.001 s,
+    // while every AAC packet is seekable. Only the packets around the marks matter here.
+    private fun firstAudioUs(markUs: Long): Long {
+        val keyframes = longArrayOf(0, 4_004_000, 5_005_000, 6_006_000)
+        val audio = longArrayOf(0, 4_992_000, 5_013_333, 5_034_667, 5_482_667, 5_504_000)
+        var videoUs = 0L
+        var audioUs = 0L
+        val selected = BooleanArray(2)
+        val origin = selectAtVideoSync(
+            video = 1, markUs = markUs, trackCount = 2, include = { true },
+            select = { selected[it] = true },
+            seekPrevious = { target ->
+                if (selected[1]) videoUs = keyframes.last { it <= target }
+                if (selected[0]) audioUs = audio.last { it <= target }
+            },
+            sampleTime = { if (selected[0]) minOf(audioUs, videoUs) else videoUs },
+        ) ?: 0L
+        check(selected.all { it })
+        return audio.first { it >= audioUs && it >= origin } - origin
+    }
+
+    @Test fun betweenKeyframesKeepsSoundFromTheVideoStartNotTheLaterMark() {
+        assertEquals(8_333L, firstAudioUs(5_500_000))
+    }
+
+    @Test fun exactKeyframeKeepsTheSourceAudioOffset() {
+        assertEquals(8_333L, firstAudioUs(5_005_000))
+    }
+
+    @Test fun trimFromZeroKeepsTheFirstAudioPacket() {
+        assertEquals(0L, firstAudioUs(0))
+    }
+
     @Test fun trimAllowsAnOpenEndButNotAnEmptyOrReversedRange() {
         val end = 6_000_000L
         assertEquals(true, VideoCut.Trim(0, end).valid(end))
