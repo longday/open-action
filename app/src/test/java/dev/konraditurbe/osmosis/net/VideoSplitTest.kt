@@ -7,6 +7,15 @@ import org.junit.Test
 import java.io.IOException
 
 class VideoSplitTest {
+    @Test fun trimAllowsAnOpenEndButNotAnEmptyOrReversedRange() {
+        val end = 6_000_000L
+        assertEquals(true, VideoCut.Trim(0, end).valid(end))
+        assertEquals(true, VideoCut.Trim(end - 1, null).valid(end))
+        for (trim in listOf(VideoCut.Trim(-1, null), VideoCut.Trim(end, null), VideoCut.Trim(2, 2),
+            VideoCut.Trim(3, 2), VideoCut.Trim(0, end + 1))) {
+            assertEquals(false, trim.valid(end))
+        }
+    }
     @Test fun requiresInteriorPositionAndFollowingSync() {
         val end = 5_000_000L
         for (position in listOf(Long.MIN_VALUE, -1L, 0L, end, Long.MAX_VALUE)) {

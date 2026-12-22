@@ -13,4 +13,12 @@
     <string name="video_no_keyframe">Kein weiteres Schlüsselbild. Früheren Zeitpunkt wählen.</string>
     <string name="video_export_failed">MP4 kann nicht verarbeitet werden. Dateizugriff und freien Speicher prüfen.</string>
     <string name="video_cancelled">Export abgebrochen</string>
+    <string name="video_split_mode">Teilen</string>
+    <string name="video_trim_mode">Kürzen</string>
+    <string name="video_start">Anfang (Sekunden)</string>
+    <string name="video_end">Ende (Sekunden, optional)</string>
+    <string name="video_trim_hint">Erweitert den Bereich bis zu den Schlüsselbildern. Übernimmt Bild und Ton, keine Telemetrie.</string>
+    <string name="video_trim_save">Clip speichern</string>
+    <string name="video_invalid_range">Beide Marken müssen im Video liegen, der Anfang vor dem Ende.</string>
+    <string name="video_trim_saved">%1$s–%2$s s in Movies/Open Action gespeichert.</string>
 </resources>

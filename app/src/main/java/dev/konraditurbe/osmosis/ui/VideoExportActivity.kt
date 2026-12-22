@@ -22,6 +22,8 @@ import com.google.android.material.textfield.TextInputLayout
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.net.LocalVideo
 import dev.konraditurbe.osmosis.net.LocalVideo.Result
+import dev.konraditurbe.osmosis.net.VideoCut
+import com.google.android.material.button.MaterialButtonToggleGroup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -48,19 +50,41 @@ class VideoExportActivity : AppCompatActivity() {
         val status = findViewById<TextView>(R.id.exportStatus)
         val cancel = findViewById<View>(R.id.exportCancel)
         val resolver = applicationContext.contentResolver
+        val modes = findViewById<MaterialButtonToggleGroup>(R.id.cutMode)
+        val endInput = findViewById<TextInputLayout>(R.id.endInput)
+        val endSeconds = findViewById<TextView>(R.id.endSeconds)
+        val save = findViewById<TextView>(R.id.exportSplit)
+        fun showMode(trim: Boolean) {
+            input.error = null
+            input.hint = getString(if (trim) R.string.video_start else R.string.video_position)
+            endInput.isVisible = trim
+            findViewById<TextView>(R.id.cutHint).setText(if (trim) R.string.video_trim_hint else R.string.video_split_hint)
+            save.setText(if (trim) R.string.video_trim_save else R.string.video_split)
+        }
+        modes.addOnButtonCheckedListener { _, id, checked -> if (checked) showMode(id == R.id.trimMode) }
+        showMode(false)
         findViewById<View>(R.id.exportLocation).setOnClickListener {
             input.error = null
             model.export(resolver, null)
         }
-        findViewById<View>(R.id.exportSplit).setOnClickListener {
+        save.setOnClickListener {
             val video = model.video ?: return@setOnClickListener
-            val point = seconds.text.toString().toLongOrNull()
-            if (point == null || point <= 0 || point * 1000 >= video.durationMs) {
+            val start = seconds.text.toString().toLongOrNull()?.times(1_000_000)
+            val end = endSeconds.text.toString().toLongOrNull()?.times(1_000_000)
+            val duration = video.durationMs * 1000
+            val trim = modes.checkedButtonId == R.id.trimMode
+            val cut = when {
+                start == null -> null
+                trim -> VideoCut.Trim(start, end).takeIf { it.valid(duration) }
+                start > 0 && start < duration -> VideoCut.Split(start)
+                else -> null
+            }
+            if (cut == null) {
                 status.isVisible = false
-                input.error = getString(R.string.video_invalid_position)
+                input.error = getString(if (trim) R.string.video_invalid_range else R.string.video_invalid_position)
             } else {
                 input.error = null
-                model.export(resolver, point * 1_000_000)
+                model.export(resolver, cut)
             }
         }
         cancel.setOnClickListener { model.cancel() }
@@ -70,14 +94,15 @@ class VideoExportActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.exportDuration).text = video?.let { DateUtils.formatElapsedTime(it.durationMs / 1000) }
             if (state.busy) {
                 WindowCompat.getInsetsController(window, seconds).hide(WindowInsetsCompat.Type.ime())
-                seconds.clearFocus()
+                currentFocus?.clearFocus()
             }
             findViewById<View>(R.id.exportProgress).isVisible = state.busy
             findViewById<View>(R.id.exportActions).isVisible = video != null && !state.busy
             cancel.isVisible = state.busy && video != null
             status.text = when {
-                state.splitUs != null -> getString(R.string.video_parts_saved,
-                    NumberFormat.getNumberInstance().format(state.splitUs / 1_000_000.0))
+                state.trimmed != null -> getString(R.string.video_trim_saved,
+                    formatSeconds(state.trimmed.startUs), formatSeconds(state.trimmed.endUs))
+                state.splitUs != null -> getString(R.string.video_parts_saved, formatSeconds(state.splitUs))
                 state.message != null -> getString(state.message)
                 else -> null
             }
@@ -85,10 +110,13 @@ class VideoExportActivity : AppCompatActivity() {
         }
         model.load(resolver, requireNotNull(intent.data))
     }
+
+    private fun formatSeconds(us: Long) = NumberFormat.getNumberInstance().format(us / 1_000_000.0)
 }
 
 internal class VideoExportModel : ViewModel() {
-    data class State(val busy: Boolean = false, val message: Int? = null, val splitUs: Long? = null)
+    data class State(val busy: Boolean = false, val message: Int? = null, val splitUs: Long? = null,
+                     val trimmed: Result.Trimmed? = null)
     val state = MutableLiveData<State>()
     var video: LocalVideo? = null
         private set
@@ -104,13 +132,13 @@ internal class VideoExportModel : ViewModel() {
 
     fun cancel() { cancelled = true }
 
-    fun export(resolver: ContentResolver, splitUs: Long?) {
+    fun export(resolver: ContentResolver, cut: VideoCut?) {
         val selected = video ?: return
         if (state.value?.busy == true) return
         cancelled = false
         runTask {
             val result = withContext(Dispatchers.IO) {
-                selected.export(resolver, splitUs) {
+                selected.export(resolver, cut) {
                     ensureActive()
                     if (cancelled) throw CancellationException()
                 }
@@ -120,6 +148,7 @@ internal class VideoExportModel : ViewModel() {
                 Result.NoLocation -> State(message = R.string.video_no_fix)
                 Result.NoKeyframe -> State(message = R.string.video_no_keyframe)
                 is Result.Split -> State(splitUs = result.boundaryUs)
+                is Result.Trimmed -> State(trimmed = result)
             }
         }
     }

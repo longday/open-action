@@ -13,4 +13,12 @@
     <string name="video_no_keyframe">Дальше нет ключевых кадров. Выберите более раннее время.</string>
     <string name="video_export_failed">Не удалось обработать MP4. Проверьте доступ к файлу и свободное место.</string>
     <string name="video_cancelled">Экспорт отменён</string>
+    <string name="video_split_mode">Разделить</string>
+    <string name="video_trim_mode">Обрезать</string>
+    <string name="video_start">Начало (с)</string>
+    <string name="video_end">Конец (с, необязательно)</string>
+    <string name="video_trim_hint">Границы расширятся до ключевых кадров. Сохранятся видео и звук, без телеметрии.</string>
+    <string name="video_trim_save">Сохранить фрагмент</string>
+    <string name="video_invalid_range">Начало должно быть раньше конца, обе отметки — в пределах ролика.</string>
+    <string name="video_trim_saved">Фрагмент %1$s–%2$s с сохранён в Movies/Open Action.</string>
 </resources>

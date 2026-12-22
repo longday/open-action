@@ -9,17 +9,24 @@ import java.io.FileDescriptor
 import java.io.IOException
 import java.nio.ByteBuffer
 
-/** Stream-copy a local MP4. The caller owns the descriptors and publishes both parts together. */
+internal sealed interface VideoCut {
+    data class Split(val positionUs: Long) : VideoCut
+    data class Trim(val startUs: Long, val endUs: Long?) : VideoCut {
+        fun valid(durationUs: Long) = startUs >= 0 && startUs < durationUs &&
+            (endUs == null || endUs > startUs && endUs <= durationUs)
+    }
+}
+
+/** Stream-copy the selected interval or both sides of a split. The caller owns the descriptors. */
 internal object VideoSplit {
     fun write(
         input: FileDescriptor,
         first: FileDescriptor,
-        second: FileDescriptor,
-        positionUs: Long,
+        second: FileDescriptor?,
+        cut: VideoCut,
         checkpoint: () -> Unit
-    ): Long? {
+    ): LocalVideo.Result {
         checkpoint()
-        if (positionUs <= 0) return null
         val source = MediaExtractor()
         try {
             source.setDataSource(input)
@@ -33,27 +40,54 @@ internal object VideoSplit {
                     video = index
                 } else if (!mime.startsWith("audio/")) continue
                 tracks[index] = format
-                source.selectTrack(index)
             }
             if (video < 0) throw IOException("No video track")
             val format = tracks[video]!!
-            val durationUs = format.getLong(MediaFormat.KEY_DURATION, Long.MAX_VALUE)
-            val splitUs = findSplitUs(positionUs, durationUs) { targetUs ->
-                nextKeyframe(input, video, targetUs, checkpoint)
-            } ?: return null
-
+            val durationUs = format.getLong(MediaFormat.KEY_DURATION)
+            val trim = cut as? VideoCut.Trim
+            val splitUs = if (cut is VideoCut.Split) {
+                findSplitUs(cut.positionUs, durationUs) { nextKeyframe(input, video, it, checkpoint) }
+                    ?: return LocalVideo.Result.NoKeyframe
+            } else Long.MAX_VALUE
+            if (trim != null && !trim.valid(durationUs)) throw IOException("Invalid trim interval")
+            val endUs = trim?.endUs?.takeIf { it < durationUs }?.let {
+                nextKeyframe(input, video, it, checkpoint)
+            }
+            source.selectTrack(video)
+            // Android seeks each selected track independently. Resolve the video sync first,
+            // then bring audio back to that frame rather than the user's later mark.
+            val seekUs = if (trim != null && trim.startUs > 0) {
+                source.seekTo(trim.startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                source.sampleTime.takeIf { it in 0..trim.startUs } ?: throw IOException("Missing start frame")
+            } else null
+            for (index in tracks.indices) {
+                if (index != video && tracks[index] != null) source.selectTrack(index)
+            }
+            if (seekUs != null) source.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            val startUs = seekUs ?: source.sampleTime
             val rotation = format.getInteger(MediaFormat.KEY_ROTATION, 0)
             Part(first).use { left ->
-                Part(second).use { right ->
+                second?.let(::Part).use { right ->
                     left.start(tracks, rotation)
-                    right.start(tracks, rotation)
-                    val timeline = SplitTimeline(source.sampleTime, splitUs)
+                    right?.start(tracks, rotation)
+                    val timeline = SplitTimeline(startUs, splitUs)
                     val info = MediaCodec.BufferInfo()
                     var buffer: ByteBuffer? = null
                     while (true) {
                         checkpoint()
                         val index = source.sampleTrackIndex
                         if (index < 0) break
+                        val pts = source.sampleTime
+                        if (seekUs != null && pts < seekUs) {
+                            source.advance()
+                            continue
+                        }
+                        if (endUs != null && pts >= endUs) {
+                            // Other tracks may still have samples before the boundary.
+                            if (index != video || pts == endUs) source.unselectTrack(index)
+                            else source.advance()
+                            continue
+                        }
                         val flags = source.sampleFlags
                         if (flags and (MediaExtractor.SAMPLE_FLAG_ENCRYPTED or MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME) != 0)
                             throw IOException("Unsupported sample flags")
@@ -65,20 +99,21 @@ internal object VideoSplit {
                         }
                         buffer.clear()
                         if (source.readSampleData(buffer, 0) != size) throw IOException("Incomplete sample")
-                        val pts = source.sampleTime
                         val origin = timeline.originUs(pts, index == video, sync)
-                        val part = if (origin == splitUs) right else left
+                        val part = if (origin == splitUs) requireNotNull(right) else left
                         info.set(0, size, pts - origin, if (sync) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
                         part.write(index, buffer, info)
                         source.advance()
                     }
-                    if (!timeline.hasSecondVideo) return null
+                    if (!timeline.hasFirstVideo || (right != null && !timeline.hasSecondVideo))
+                        throw IOException("Incomplete video interval")
                     left.stop()
-                    right.stop()
+                    right?.stop()
                 }
             }
             checkpoint()
-            return splitUs
+            return if (trim != null) LocalVideo.Result.Trimmed(startUs.coerceAtLeast(0), endUs ?: durationUs)
+            else LocalVideo.Result.Split(splitUs)
         } finally {
             source.release()
         }
@@ -138,7 +173,8 @@ internal object VideoSplit {
 
 /** Route by presentation time, not by the order audio and video arrive at the muxer. */
 internal class SplitTimeline(private val startUs: Long, private val splitUs: Long) {
-    private var hasFirstVideo = false
+    var hasFirstVideo = false
+        private set
     var hasSecondVideo = false
         private set
 

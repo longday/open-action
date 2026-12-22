@@ -13,4 +13,12 @@
     <string name="video_no_keyframe">No later keyframe. Choose an earlier time.</string>
     <string name="video_export_failed">Cannot process this MP4. Check file access and free space.</string>
     <string name="video_cancelled">Export cancelled</string>
+    <string name="video_split_mode">Split</string>
+    <string name="video_trim_mode">Trim</string>
+    <string name="video_start">Start (seconds)</string>
+    <string name="video_end">End (seconds, optional)</string>
+    <string name="video_trim_hint">Extends to the surrounding keyframes. Keeps audio and video, not camera telemetry.</string>
+    <string name="video_trim_save">Save clip</string>
+    <string name="video_invalid_range">Enter a start before the end, both within the video.</string>
+    <string name="video_trim_saved">Saved %1$s–%2$s s in Movies/Open Action.</string>
 </resources>

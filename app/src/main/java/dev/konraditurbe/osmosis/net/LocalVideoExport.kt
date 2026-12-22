@@ -40,9 +40,10 @@ internal data class LocalVideo(val uri: Uri, val name: String, val durationMs: L
         data object NoLocation : Result
         data object NoKeyframe : Result
         data class Split(val boundaryUs: Long) : Result
+        data class Trimmed(val startUs: Long, val endUs: Long) : Result
     }
 
-    fun export(resolver: ContentResolver, splitUs: Long?, checkpoint: () -> Unit): Result {
+    fun export(resolver: ContentResolver, cut: VideoCut?, checkpoint: () -> Unit): Result {
         val pending = ArrayList<Uri>(2)
         val stem = name.substringBeforeLast('.').substringAfterLast('/').take(80)
         fun output(suffix: String): ParcelFileDescriptor {
@@ -59,17 +60,16 @@ internal data class LocalVideo(val uri: Uri, val name: String, val durationMs: L
 
         try {
             val result = ParcelFileDescriptor.AutoCloseInputStream(input(resolver, uri)).use { source ->
-                if (splitUs == null) {
+                if (cut == null) {
                     ParcelFileDescriptor.AutoCloseOutputStream(output("GPS")).use { target ->
                         if (!DjiLocationCopy.write(source.channel, target.channel, checkpoint)) return Result.NoLocation
                     }
                     Result.Located
                 } else {
-                    output("1").use { first ->
-                        output("2").use { second ->
-                            val boundary = VideoSplit.write(source.fd, first.fileDescriptor, second.fileDescriptor,
-                                splitUs, checkpoint) ?: return Result.NoKeyframe
-                            Result.Split(boundary)
+                    val split = cut is VideoCut.Split
+                    output(if (split) "1" else "trim").use { first ->
+                        (if (split) output("2") else null).use { second ->
+                            VideoSplit.write(source.fd, first.fileDescriptor, second?.fileDescriptor, cut, checkpoint)
                         }
                     }
                 }

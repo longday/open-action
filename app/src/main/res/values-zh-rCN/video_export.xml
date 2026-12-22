@@ -13,4 +13,12 @@
     <string name="video_no_keyframe">后面没有关键帧。请选择更早的时间。</string>
     <string name="video_export_failed">无法处理此 MP4。请检查文件访问权限和可用空间。</string>
     <string name="video_cancelled">已取消导出</string>
+    <string name="video_split_mode">分割</string>
+    <string name="video_trim_mode">裁剪</string>
+    <string name="video_start">开始（秒）</string>
+    <string name="video_end">结束（秒，选填）</string>
+    <string name="video_trim_hint">向前后扩展到关键帧。保留视频和音频，不含相机遥测数据。</string>
+    <string name="video_trim_save">保存片段</string>
+    <string name="video_invalid_range">开始时间须早于结束时间，且都在视频范围内。</string>
+    <string name="video_trim_saved">已将 %1$s–%2$s 秒的片段保存到 Movies/Open Action。</string>
 </resources>

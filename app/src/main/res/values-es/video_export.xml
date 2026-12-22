@@ -13,4 +13,12 @@
     <string name="video_no_keyframe">No hay otro fotograma clave. Elige un momento anterior.</string>
     <string name="video_export_failed">No se puede procesar el MP4. Comprueba el acceso al archivo y el espacio libre.</string>
     <string name="video_cancelled">Exportación cancelada</string>
+    <string name="video_split_mode">Dividir</string>
+    <string name="video_trim_mode">Recortar</string>
+    <string name="video_start">Inicio (segundos)</string>
+    <string name="video_end">Fin (segundos, opcional)</string>
+    <string name="video_trim_hint">Amplía hasta los fotogramas clave contiguos. Conserva vídeo y audio, sin telemetría.</string>
+    <string name="video_trim_save">Guardar fragmento</string>
+    <string name="video_invalid_range">El inicio debe preceder al fin y ambos deben estar dentro del vídeo.</string>
+    <string name="video_trim_saved">Se guardó el intervalo %1$s–%2$s s en Movies/Open Action.</string>
 </resources>
