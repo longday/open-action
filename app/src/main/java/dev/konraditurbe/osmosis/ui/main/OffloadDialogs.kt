@@ -3,7 +3,7 @@ package dev.konraditurbe.osmosis.ui.main
 import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.content.Intent
-import android.os.Build
+import android.provider.Settings
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
@@ -128,7 +128,7 @@ internal class OffloadDialogs(
     }
 
     /** The phone's Wi-Fi is off, so the join would fail — send the user to turn it on. Apps can't enable
-     *  Wi-Fi programmatically since Android 10, so open the slide-up Wi-Fi panel (settings on older); on
+     *  Wi-Fi programmatically since Android 10, so open the slide-up Wi-Fi panel if available; on
      *  return the Wi-Fi panel launcher re-checks and continues the join. */
     fun promptEnableWifi(launch: (Intent) -> Unit) {
         logLine("Wi-Fi is OFF — prompting to enable before the camera join.")
@@ -137,11 +137,8 @@ internal class OffloadDialogs(
             .setMessage(R.string.wifi_off_message)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.turn_on_wifi) { _, _ ->
-                val intent = if (Build.VERSION.SDK_INT >= 29)
-                    android.content.Intent(android.provider.Settings.Panel.ACTION_WIFI)
-                else android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
-                runCatching { launch(intent) }
-                    .onFailure { runCatching { host.activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) } }
+                runCatching { launch(Intent(Settings.Panel.ACTION_WIFI)) }
+                    .onFailure { runCatching { host.activity.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) } }
             }
             .setCancelable(false)
             .show()

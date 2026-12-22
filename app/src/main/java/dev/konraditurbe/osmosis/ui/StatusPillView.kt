@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import com.google.android.material.color.MaterialColors
 import dev.konraditurbe.osmosis.R
@@ -44,7 +45,7 @@ class StatusPillView @JvmOverloads constructor(
 
     init {
         orientation = VERTICAL
-        background = context.getDrawable(R.drawable.pill_bg)
+        background = AppCompatResources.getDrawable(context, R.drawable.pill_bg)
         setPadding(dp(20), dp(16), dp(20), dp(16))
         elevation = dp(6).toFloat()
 
@@ -59,7 +60,7 @@ class StatusPillView @JvmOverloads constructor(
 
         batteryBar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
-            progressDrawable = context.getDrawable(R.drawable.battery_progress)
+            progressDrawable = AppCompatResources.getDrawable(context, R.drawable.battery_progress)
         }
         addView(batteryBar, LayoutParams(LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(12) })
 
@@ -163,7 +164,7 @@ class StatusPillView @JvmOverloads constructor(
 
     private fun row(dotColor: Int, label: String) {
         val dot = View(context).apply {
-            background = context.getDrawable(R.drawable.status_dot)
+            background = AppCompatResources.getDrawable(context, R.drawable.status_dot)
             backgroundTintList = ColorStateList.valueOf(dotColor)
         }
         rows.addView(LinearLayout(context).apply {

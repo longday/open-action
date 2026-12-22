@@ -455,8 +455,8 @@ class GpsService : Service() {
         val speedCmS = loc.speed * 100f
         val brg = Math.toRadians(loc.bearing.toDouble())
         val horizAcc = if (loc.hasAccuracy()) (loc.accuracy * 1000).roundToInt() else 1000
-        val vertAcc = if (Build.VERSION.SDK_INT >= 26 && loc.hasVerticalAccuracy()) (loc.verticalAccuracyMeters * 1000).roundToInt() else 1000
-        val speedAcc = if (Build.VERSION.SDK_INT >= 26 && loc.hasSpeedAccuracy()) (loc.speedAccuracyMetersPerSecond * 100).roundToInt() else 10
+        val vertAcc = if (loc.hasVerticalAccuracy()) (loc.verticalAccuracyMeters * 1000).roundToInt() else 1000
+        val speedAcc = if (loc.hasSpeedAccuracy()) (loc.speedAccuracyMetersPerSecond * 100).roundToInt() else 10
         return rsdk.gpsFrame(
             yearMonthDay = ymd, hourMinuteSecond = hms,
             lon1e7 = (loc.longitude * 1e7).roundToInt(), lat1e7 = (loc.latitude * 1e7).roundToInt(),
@@ -630,8 +630,7 @@ class GpsService : Service() {
     private fun startForegroundCompat(n: Notification) {
         val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
             (if (gpsCadence == GpsCadence.OFF) 0 else ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, types)
-        else startForeground(NOTIF_ID, n)
+        startForeground(NOTIF_ID, n, types)
     }
 
     private fun releaseLocation() {

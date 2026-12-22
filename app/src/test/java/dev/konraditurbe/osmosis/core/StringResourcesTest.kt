@@ -1,6 +1,7 @@
 package dev.konraditurbe.osmosis.core
 
 import java.io.File
+import java.util.Properties
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,8 +26,11 @@ class StringResourcesTest {
 
     @Test fun translationsCoverSupportedLocales() {
         val errors = mutableListOf<String>()
-        val configured = parser.parse(res.resolve("xml/locales_config.xml")).getElementsByTagName("locale")
-            .elements().map { it.getAttributeNS("http://schemas.android.com/apk/res/android", "name") }.toSet() - "en"
+        val configured = System.getProperty("openAction.locales").split(',').map { it.replace("-r", "-") }.toSet()
+        val properties = Properties()
+        res.resolve("resources.properties").inputStream().use { properties.load(it) }
+        val defaultLocale = properties.getProperty("unqualifiedResLocale")
+        if (defaultLocale != "en") errors += "Expected English default resources, got $defaultLocale"
         val resources = mutableMapOf<String, MutableMap<String, Element>>()
         for (dir in res.listFiles()!!.filter { it.isDirectory && it.name.startsWith("values") }) {
             val locale = dir.name.removePrefix("values-").replace("-r", "-")
@@ -49,7 +53,8 @@ class StringResourcesTest {
             }
         }
         val defaults = resources.remove("values")!!
-        if (configured != resources.keys) errors += "Configured locales: $configured; folders: ${resources.keys}"
+        val locales = resources.keys + defaultLocale
+        if (configured != locales) errors += "Configured locales: $configured; resource locales: $locales"
         for ((name, original) in defaults) {
             if (original.getAttribute("translatable") == "false") continue
             for ((locale, translations) in resources) {
