@@ -68,7 +68,7 @@ In `CameraListAdapter.onCreateViewHolder` (or once per holder), set `h.stream.to
 
 ### D5. Card long-press names the unavailable features
 
-In `onCreateViewHolder` set a long-click listener on `h.card`: compute `CapabilityHints.unavailable(row.model)`; if empty, return `false` so the long-press is not consumed and nothing happens; otherwise show a toast and return `true`. The toast text is one of three strings, formatted with `row.model.name`: livestream only, GPS only, both. The wording ("isn't available on %1$s") is neutral so it is also right for an unrecognised-model fallback, which `CameraModel.DEFAULT` (neither flag set) resolves to. The adapter's `Actions` interface already routes UI effects out; since a toast needs only a `Context`, the adapter shows it directly from `h.itemView.context`. `SwipeRevealLayout` only intercepts horizontal drags (see its class doc), and a long click is a separate touch path, so swiping is unaffected; this is checked on a device (Manual device checks).
+Consume a long press on a bound card even when `CapabilityHints.unavailable(row.model)` is empty. Otherwise Android can treat release as a tap and start connecting. Show a toast only for unavailable features, naming the model and livestream, GPS sync or both. A horizontal swipe cancels the pending tap even on a row without actions. Only a row with available tiles slides open.
 
 *Alternative:* put the message in the card's `contentDescription`/state description. Rejected: it is invisible to sighted users, and `explain-out-of-range-saved-cameras` already writes the card's state description; combining the two is the integrator's call, not ours to pre-empt.
 

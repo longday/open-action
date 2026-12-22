@@ -114,19 +114,19 @@ class SwipeRevealLayout @JvmOverloads constructor(
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (dismissing) return true
-        if (!swipeEnabled || revealWidth() == 0f) return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = ev.x
                 downY = ev.y
                 // On an open row the card is ours: a tap on it closes the row rather than connecting.
                 val cardLeft = card.left + card.translationX
-                tapToClose = isOpen && ev.x >= cardLeft && ev.x <= cardLeft + card.width
+                tapToClose = swipeEnabled && isOpen && ev.x >= cardLeft && ev.x <= cardLeft + card.width
                 if (tapToClose) stopAnimations()
                 return tapToClose
             }
             MotionEvent.ACTION_MOVE -> if (isSideways(ev)) {
-                startDrag(ev)
+                // Cancel the card's pending click even when there is no tray to reveal.
+                if (swipeEnabled && revealWidth() > 0f) startDrag(ev)
                 return true
             }
         }
@@ -138,7 +138,7 @@ class SwipeRevealLayout @JvmOverloads constructor(
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> return tapToClose
             MotionEvent.ACTION_MOVE -> {
-                if (!isDragging && isSideways(ev)) startDrag(ev)
+                if (tapToClose && !isDragging && isSideways(ev)) startDrag(ev)
                 if (isDragging) setOffset(rubberBand(dragStartOffset + ev.x - dragStartX))
             }
             MotionEvent.ACTION_UP -> {

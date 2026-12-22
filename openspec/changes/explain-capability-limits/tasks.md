@@ -36,8 +36,9 @@
 
 - [x] M.1 (Action 6 or other streaming camera) Open the RTMP form: the note is readable above the URL field on a small phone and in German and Russian without clipping.
 - [x] M.2 Open the GPS rate dialog with GPS sync stopped: footer note scrolls with the options, options still select and close the dialog, Cancel works; footer legible in dark and light appearance.
-- [ ] M.3 Long-press the Stream and GPS tiles (only once the camera list is reachable): the tooltip shows and a normal tap still starts the action; with TalkBack the tooltip text is announced.
+- [x] M.3 Long-press the Stream and GPS tiles (only once the camera list is reachable): the tooltip shows and a normal tap still starts the action; with TalkBack the tooltip text is announced.
+  - Android 37, virtual BLE: both tooltips appeared and TalkBack sent both full descriptions to the speech engine. Taps opened the RTMP form and started GPS connection setup.
 - [ ] M.4 Long-press a Nano row (neither feature), an Action 3 row (livestream only) and an Action 6 row (both): the first two show the matching toast, the Action 6 shows nothing; swiping the row still reveals its tiles and a tap still connects.
-  - Android 37 emulator: holding each saved library card opens camera management, not the selector tooltip. With no camera discovered and no stream running, the selector is unavailable. Test M.3 and M.4 in the separate connection list.
+  - Android 37, virtual BLE: checked all three row hints and swipe actions in More connection options. Holding Action 6 and swiping a new Nano no longer start connections. Tapping Action 6 starts pairing; completing it needs a camera.
 - [x] M.5 In the video preview set only `[`, then `]`: the note appears with the first mark, stays on screen, disappears when switching to a photo or a clip with no marks; download a trim and confirm the saved clip may start before the mark, matching the note.
 - [ ] M.6 Have a native speaker for each of the five translated locales read the nine strings.

@@ -60,7 +60,11 @@ Long-pressing a camera row SHALL show one short message naming which of RTMP liv
 
 #### Scenario: Model with both features
 - **WHEN** the user long-presses a row for a camera that supports both
-- **THEN** no message appears and the row behaves as before
+- **THEN** no message appears and releasing the finger does not connect
+
+#### Scenario: Swipe without actions
+- **WHEN** the user swipes horizontally on a camera row with no available tiles
+- **THEN** the row stays closed and no connection starts
 
 #### Scenario: Xtra rebadge
 - **WHEN** the row is an Xtra camera whose DJI twin supports GPS sync

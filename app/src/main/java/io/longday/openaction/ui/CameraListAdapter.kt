@@ -144,7 +144,8 @@ class CameraListAdapter(private val actions: Actions) : RecyclerView.Adapter<Cam
             val model = h.row?.model ?: return@setOnLongClickListener false
             val limits = CapabilityHints.unavailable(model)
             val message = when {
-                limits.isEmpty() -> return@setOnLongClickListener false
+                // Consume the hold even without a hint, or release also connects the camera.
+                limits.isEmpty() -> return@setOnLongClickListener true
                 limits.size == 2 -> R.string.hint_unavailable_both
                 Limit.LIVESTREAM in limits -> R.string.hint_unavailable_livestream
                 else -> R.string.hint_unavailable_gps
