@@ -1,6 +1,7 @@
 package dev.konraditurbe.osmosis.ui.main
 
 import android.content.Context
+import androidx.core.content.edit
 import dev.konraditurbe.osmosis.ble.CameraModel
 import dev.konraditurbe.osmosis.ble.GattClient
 import dev.konraditurbe.osmosis.drone.DronePairing
@@ -235,7 +236,11 @@ internal class BlePairingFlow(
                     val pass = parseStatusPackString(p)
                     if (!pass.isNullOrEmpty()) {
                         offload.offloadPass = pass
-                        offload.address?.let { host.activity.getSharedPreferences("osmosis", Context.MODE_PRIVATE).edit().putString("pass_$it", pass).apply() }
+                        offload.address?.let { address ->
+                            host.activity.getSharedPreferences("osmosis", Context.MODE_PRIVATE).edit {
+                                putString("pass_$address", pass)
+                            }
+                        }
                         logLine("WIFI <- 0x07/0e password retrieved over BLE (${pass.length} chars)")
                         wifi.maybeStartOffload()
                     } else logLine("WIFI <- 0x07/0e no password in reply")

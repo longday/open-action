@@ -10,6 +10,8 @@ import android.media.MediaMuxer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import dev.konraditurbe.osmosis.core.CameraFile
 import dev.konraditurbe.osmosis.core.TrimRange
 import dev.konraditurbe.osmosis.core.urlPath
@@ -128,7 +130,7 @@ class MediaDownloader(
         val completedKey = "dl_complete_" + f.path
         val expectedKey = "dl_expected_" + f.path
         // Ignore malformed legacy preferences; there is no usable item to reopen.
-        var pending = prefs.getString(key, null)?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        var pending = prefs.getString(key, null)?.let { runCatching { it.toUri() }.getOrNull() }
 
         // Resume in a loop rather than handing the user a failure to tap through.
         //
@@ -160,7 +162,11 @@ class MediaDownloader(
             val uri = pending ?: run {
                 if (isDownloaded(context, f)) { log("skip ${f.name} (already saved)"); return Result.Skipped }
                 val created = createPending(f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
-                prefs.edit().putString(key, created.toString()).remove(completedKey).remove(expectedKey).apply()
+                prefs.edit {
+                    putString(key, created.toString())
+                    remove(completedKey)
+                    remove(expectedKey)
+                }
                 pending = created
                 created
             }
@@ -170,7 +176,7 @@ class MediaDownloader(
                 val result = failed(FailureStage.GALLERY, e)
                 val reason = result.failure.reason
                 if (!reason.endsJobImmediately && shouldDropResumeKey(reason, rowExists(uri))) {
-                    prefs.edit().remove(key).remove(completedKey).remove(expectedKey).apply()
+                    prefs.edit { remove(key).remove(completedKey).remove(expectedKey) }
                     if (openingTracked) {
                         pending = null
                         continue
@@ -186,8 +192,8 @@ class MediaDownloader(
                 }
                 item = PendingDownload(
                     prefs.getLong(expectedKey, -1L), prefs.getLong(completedKey, -1L),
-                    { prefs.edit().putLong(expectedKey, it).apply() },
-                    { prefs.edit().putLong(completedKey, it).apply() },
+                    { prefs.edit { putLong(expectedKey, it) } },
+                    { prefs.edit { putLong(completedKey, it) } },
                 )
                 val fos = FileOutputStream(pfd.fileDescriptor)
                 try {
@@ -203,16 +209,19 @@ class MediaDownloader(
 
             checkInterrupted()
             if (item.publishIfComplete { markComplete(uri) }) {
-                val edit = prefs.edit().remove(key).remove(completedKey).remove(expectedKey)
-                if (f.isVideo) {
-                    // The provider can change DISPLAY_NAME at publication. Keep the actual name and
-                    // HTTP-verified length, not the requested name and approximate manifest length.
-                    val name = publishedName(uri)
-                    edit.putString("saved_uri_${f.path}", uri.toString())
-                        .putString("saved_name_${f.path}", name)
-                        .putLong("saved_bytes_${f.path}", item.after)
+                prefs.edit {
+                    remove(key)
+                    remove(completedKey)
+                    remove(expectedKey)
+                    if (f.isVideo) {
+                        // The provider can change DISPLAY_NAME at publication. Keep the actual name and
+                        // HTTP-verified length, not the requested name and approximate manifest length.
+                        val name = publishedName(uri)
+                        putString("saved_uri_${f.path}", uri.toString())
+                        putString("saved_name_${f.path}", name)
+                        putLong("saved_bytes_${f.path}", item.after)
+                    }
                 }
-                edit.apply()
                 return Result.Saved
             }
             if (outcome.fetch == HttpClient.Fetch.RANGE_IGNORED) {
@@ -396,7 +405,7 @@ class MediaDownloader(
             val resolver = context.contentResolver
             val video = file.isVideo
             val prefs = if (video) context.getSharedPreferences(DOWNLOAD_PREFS, Context.MODE_PRIVATE) else null
-            val saved = prefs?.getString("saved_uri_${file.path}", null)?.let { Uri.parse(it) }
+            val saved = prefs?.getString("saved_uri_${file.path}", null)?.toUri()
             val savedId = saved?.lastPathSegment?.toLongOrNull()
             val published = if (savedId != null) {
                 PublishedVideo(savedId, prefs.getString("saved_name_${file.path}", null),

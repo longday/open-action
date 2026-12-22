@@ -1,6 +1,7 @@
 package dev.konraditurbe.osmosis.core
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import dev.konraditurbe.osmosis.rsdk.CameraReadings
 
 /**
@@ -31,19 +32,22 @@ class SavedCameras(private val prefs: SharedPreferences) {
             .filterNot { it.substringBefore('|') == mac }
             .toMutableSet()
         next.add("$mac|$name|${modelId ?: -1}")
-        prefs.edit().putStringSet(KEY, next).putLong(tsKey(mac), System.currentTimeMillis()).apply()
+        prefs.edit {
+            putStringSet(KEY, next)
+            putLong(tsKey(mac), System.currentTimeMillis())
+        }
     }
 
     // Keep the advertised name intact for model detection and later alias resets.
     internal fun alias(mac: String): String? = prefs.getString("camera_alias_$mac", null)
 
     internal fun rename(mac: String, name: String?) {
-        prefs.edit().putString("camera_alias_$mac", name?.trim()?.ifEmpty { null }).apply()
+        prefs.edit { putString("camera_alias_$mac", name?.trim()?.ifEmpty { null }) }
     }
 
     internal fun move(mac: String, delta: Int): Boolean {
         val moved = SavedCameraOrder.move(all().map { it.mac }, mac, delta) ?: return false
-        prefs.edit().putString(ORDER, moved.joinToString(",")).apply()
+        prefs.edit { putString(ORDER, moved.joinToString(",")) }
         return true
     }
 
@@ -52,10 +56,13 @@ class SavedCameras(private val prefs: SharedPreferences) {
             .filterNot { it.substringBefore('|') == mac }
             .toSet()
         val order = all().map { it.mac }.filterNot { it == mac }
-        val edit = prefs.edit()
-        CameraReadings.forget(edit, mac)
-        edit.putStringSet(KEY, next).remove(tsKey(mac)).remove("camera_alias_$mac")
-            .putString(ORDER, order.joinToString(",")).apply()
+        prefs.edit {
+            CameraReadings.forget(this, mac)
+            putStringSet(KEY, next)
+            remove(tsKey(mac))
+            remove("camera_alias_$mac")
+            putString(ORDER, order.joinToString(","))
+        }
     }
 
     private fun parse(s: String): Entry? {

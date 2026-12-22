@@ -1,6 +1,7 @@
 package dev.konraditurbe.osmosis.drone
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import dev.konraditurbe.osmosis.duml.DjiPairMessagePayload
 import dev.konraditurbe.osmosis.duml.OsmoCommands
 
@@ -34,7 +35,7 @@ object DronePairing {
     fun identifier(prefs: SharedPreferences): String =
         prefs.getString(KEY_IDENTITY, null)
             ?: DjiPairMessagePayload.newInstallIdentity().also {
-                prefs.edit().putString(KEY_IDENTITY, it).apply()
+                prefs.edit { putString(KEY_IDENTITY, it) }
             }
 
     private const val KEY_IDENTITY = "drone_app_identity"

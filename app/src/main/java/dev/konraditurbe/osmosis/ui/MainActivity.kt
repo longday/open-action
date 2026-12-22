@@ -9,6 +9,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.camera.CameraSession
 import dev.konraditurbe.osmosis.core.BatteryHistory
@@ -24,7 +25,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     override val isUiAlive get() = !isFinishing && !isDestroyed
     override var isForeground = false
         private set
-    override val galleryVisible get() = views.gridGroup.visibility == View.VISIBLE
+    override val galleryVisible get() = views.gridGroup.isVisible
 
     override fun toast(s: String) {
         main.post { android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_SHORT).show() }
@@ -106,7 +107,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             override fun handleOnBackPressed() {
                 when {
                     galleryVisible && (transfer.running || connection.resumePending) -> toast(getString(R.string.download_running))
-                    galleryVisible || views.selectorGroup.visibility == View.VISIBLE -> showSelector()
+                    galleryVisible || views.selectorGroup.isVisible -> showSelector()
                     scan.cancelFiles() || dashboard.back() -> Unit
                     else -> {
                         isEnabled = false
@@ -141,7 +142,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 stateChanged = { banner.render(); dashboard.render() },
                 teardown = { connection.teardown() },
                 remoteStarted = { address ->
-                    if (views.selectorGroup.visibility == View.VISIBLE) showSelector()
+                    if (views.selectorGroup.isVisible) showSelector()
                     dashboard.showRemote(address)
                 },
             ))

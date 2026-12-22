@@ -1,6 +1,7 @@
 package dev.konraditurbe.osmosis.core
 
 import android.content.Context
+import androidx.core.content.edit
 import java.util.Locale
 
 /** The launch set is opt-in, independent of the selected card or last-used camera. */
@@ -32,7 +33,7 @@ internal object LaunchReconnect {
 
     fun toggle(context: Context, raw: String): Boolean {
         val next = toggled(enabled(context), raw) ?: return false
-        prefs(context).edit().putStringSet(KEY, next).apply()
+        prefs(context).edit { putStringSet(KEY, next) }
         return true
     }
 
@@ -40,7 +41,7 @@ internal object LaunchReconnect {
         val remove = addresses.mapNotNull(::address).toSet()
         val old = enabled(context)
         val next = old.filterNot { address(it) in remove }.toSet()
-        if (old != next) prefs(context).edit().putStringSet(KEY, next).apply()
+        if (old != next) prefs(context).edit { putStringSet(KEY, next) }
     }
 
     /** Rotation or transient foreground changes cannot launch another connection attempt. */

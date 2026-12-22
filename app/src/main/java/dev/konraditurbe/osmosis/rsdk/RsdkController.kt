@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.edit
 import dev.konraditurbe.osmosis.ble.GattClient
 import dev.konraditurbe.osmosis.core.BoundedFailureLog
 import dev.konraditurbe.osmosis.duml.DjiMessage
@@ -46,11 +47,14 @@ class RsdkController(
     private val prefs = context.getSharedPreferences("osmosis", Context.MODE_PRIVATE)
     private val deviceId: Int by lazy {
         prefs.getInt("rsdk_device_id", 0).takeIf { it != 0 }
-            ?: (Random.nextInt() or 1).also { prefs.edit().putInt("rsdk_device_id", it).apply() }
+            ?: (Random.nextInt() or 1).also { prefs.edit { putInt("rsdk_device_id", it) } }
     }
     private val controllerMac: ByteArray by lazy {
         prefs.getString("rsdk_mac", null)?.let { hex -> ByteArray(6) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() } }
-            ?: ByteArray(6).also { Random.nextBytes(it); prefs.edit().putString("rsdk_mac", it.joinToString("") { b -> "%02x".format(b) }).apply() }
+            ?: ByteArray(6).also { mac ->
+                Random.nextBytes(mac)
+                prefs.edit { putString("rsdk_mac", mac.joinToString("") { b -> "%02x".format(b) }) }
+            }
     }
 
     fun connect(device: BluetoothDevice) {
