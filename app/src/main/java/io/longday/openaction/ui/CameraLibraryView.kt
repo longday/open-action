@@ -20,6 +20,7 @@ import android.widget.TextView
 import io.longday.openaction.R
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.rsdk.CameraReadings.Field
 import io.longday.openaction.rsdk.CameraReadings.Reading
@@ -138,7 +139,10 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
         }
         private val statusRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-        private val detail = label(13f, palette.muted)
+        private val detail = label(13f, palette.muted).apply {
+            // TalkBack reads this line with the camera name.
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
         private val launch = ImageView(context).apply {
             setImageResource(R.drawable.ic_auto_connect)
             setColorFilter(palette.blue)
@@ -233,13 +237,16 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             if (old == null || old.phase != row.phase) showConnection(row.phase)
             if (old != null && old.phase == row.phase && old.remembered == row.remembered &&
                 old.availability == row.availability && old.compatible == row.compatible) return
-            val extra = when {
-                !row.compatible -> R.string.dashboard_unsupported
-                row.phase != null && row.phase != Phase.STOPPED -> null
-                !row.remembered -> R.string.dashboard_nearby
-                else -> row.availability.label()
+            val offline = row.phase == null || row.phase == Phase.STOPPED
+            val range = if (offline && row.remembered) row.availability.label()?.let(context::getString) else null
+            val hint = when {
+                !row.compatible -> context.getString(R.string.dashboard_unsupported)
+                offline && !row.remembered -> context.getString(R.string.dashboard_nearby)
+                else -> null
             }
-            detail.show(extra?.let(context::getString).orEmpty())
+            val description = if (range != null && hint != null) "$range · $hint" else range ?: hint
+            detail.show(description.orEmpty())
+            ViewCompat.setStateDescription(title, description)
         }
 
         private fun showConnection(phase: Phase?) {

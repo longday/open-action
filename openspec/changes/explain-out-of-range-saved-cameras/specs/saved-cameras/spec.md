@@ -44,6 +44,11 @@ On every surface a saved camera SHALL show IN_RANGE, SEARCHING and NOT_FOUND as 
 - **WHEN** a camera that is not saved is listed because a scan saw it
 - **THEN** it keeps its existing NEW or "Nearby" presentation and shows no availability label
 
+#### Scenario: Remote support is independent of Bluetooth range
+- **WHEN** a scan checks saved cameras that do not support the remote
+- **THEN** each disconnected card shows its own search or range result alongside the remote limitation
+- **AND** TalkBack announces the range with the camera name
+
 ### Requirement: Status icon follows availability
 A selector list row's status icon SHALL show the in-range icon for IN_RANGE and for unsaved cameras, the out-of-range icon only for NOT_FOUND, and no icon for SEARCHING and UNKNOWN. Dimming applies only to NOT_FOUND.
 
