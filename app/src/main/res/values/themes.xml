@@ -1,4 +1,4 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <!-- DayNight so the OS dark theme flips -night resources (Android 10+). On Android 12+ the OsmosisApp
          Application applies Material You dynamic color on top of these, so accent, surfaces and background
          follow the system palette; the values here are the pre-12 (and non-dynamic) fallback. -->
@@ -26,7 +26,7 @@
              clear of the bars by inset padding in the activities, never by these. -->
         <item name="android:statusBarColor">?android:attr/colorBackground</item>
         <item name="android:navigationBarColor">?android:attr/colorBackground</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">@bool/osmo_light_system_bars</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/osmo_light_system_bars</item>
+        <item name="android:windowLightStatusBar">@bool/osmo_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/osmo_light_system_bars</item>
     </style>
 </resources>

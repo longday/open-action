@@ -29,6 +29,7 @@ import dev.konraditurbe.osmosis.ble.Brand
 import dev.konraditurbe.osmosis.ble.CameraModel
 import dev.konraditurbe.osmosis.ble.OsmoScanner
 import dev.konraditurbe.osmosis.ui.CamRow
+import dev.konraditurbe.osmosis.ui.CameraShortcuts
 
 internal data class ScannedCamera(val device: BluetoothDevice, val name: String?, val brand: Brand, val rssi: Int, val modelId: Int?, val model: CameraModel)
 
@@ -97,6 +98,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     fun armShortcut(mac: String) {
         cancelFiles()
         autoPickMac = mac
+        CameraShortcuts.reportUsed(host.activity, mac)
     }
 
     fun openFiles(address: String) {

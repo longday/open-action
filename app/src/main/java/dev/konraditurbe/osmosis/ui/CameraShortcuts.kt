@@ -25,12 +25,23 @@ object CameraShortcuts {
     /** The launcher long-press menu only shows a handful; more than this is never seen. */
     private const val MAX = 4
 
+    private fun shortcutId(mac: String) = "cam_$mac"
+
+    internal fun reportUsed(ctx: Context, mac: String) {
+        // A restricted profile must still be able to start the scan.
+        try {
+            ShortcutManagerCompat.reportShortcutUsed(ctx, shortcutId(mac))
+        } catch (_: SecurityException) {
+            // Shortcut usage reporting is optional.
+        }
+    }
+
     fun refresh(ctx: Context) {
         val cap = MAX.coerceAtMost(ShortcutManagerCompat.getMaxShortcutCountPerActivity(ctx).coerceAtLeast(1))
         val saved = SavedCameras(ctx.getSharedPreferences("osmosis", Context.MODE_PRIVATE))
         val shortcuts = saved.recent().take(cap).map { cam ->
             val label = saved.alias(cam.mac) ?: cam.name
-            ShortcutInfoCompat.Builder(ctx, "cam_${cam.mac}")
+            ShortcutInfoCompat.Builder(ctx, shortcutId(cam.mac))
                 .setShortLabel(label)
                 .setLongLabel(label)
                 .setIcon(IconCompat.createWithResource(ctx, R.drawable.ic_shortcut_camera))
