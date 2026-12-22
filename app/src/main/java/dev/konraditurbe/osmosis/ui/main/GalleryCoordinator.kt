@@ -232,7 +232,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         chipSelect.setOnLongClickListener {
             val ad = adapter ?: return@setOnLongClickListener true
             if (!chipSelect.isChecked) { chipSelect.isChecked = true; ad.setSelectMode(true) }
-            ad.selectAllVisible(ad.selectedCount() == 0)   // nothing queued → select all visible, else clear
+            ad.toggleAllVisible()
             true
         }
     }

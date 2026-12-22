@@ -356,12 +356,14 @@ class MediaGridAdapter(
     fun setSelectMode(on: Boolean) {
         if (selectMode == on) return
         selectMode = on
-        notifySelectionChanges { !isQueuedPath(it.path) }
+        // Queued checkboxes stay visible, but their click targets change with the mode.
+        notifySelectionChanges { true }
     }
 
     /** Select-mode bulk helper (long-press the Select chip): queue / clear every currently-visible,
      *  non-burst cell. Bursts are skipped (they queue a specific frame via the preview). */
-    fun selectAllVisible(select: Boolean) {
+    fun toggleAllVisible() {
+        val select = rows.any { it is Row.Item && !it.file.isBurst && !isQueuedPath(it.file.path) }
         notifySelectionChanges { file ->
             if (file.isBurst || isQueuedPath(file.path) == select) return@notifySelectionChanges false
             if (select) selected[file.path] = null
