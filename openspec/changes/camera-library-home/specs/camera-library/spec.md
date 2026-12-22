@@ -28,10 +28,12 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **THEN** the card shows one last confirmed connection time if known, otherwise the latest available reading time labeled as such
 - **AND** failed attempts do not advance either time and missing times are omitted
 - **AND** compact photo and video counters have distinct icons and accessible labels
+- **AND** an unchanged card and its tooltips include the previous date after local midnight without waiting for new telemetry
 
 #### Scenario: One camera reconnects with incomplete data
 - **WHEN** only the battery reading is refreshed after reconnect
 - **THEN** the old storage and format retain their original timestamps and historical styling
+- **AND** historical battery and storage values on a connected card have a visible history icon, not just a muted color
 - **AND** missing measurements never become zero, live recording state or a running timer
 - **AND** a camera without readings shows no data rather than another camera's measurements
 

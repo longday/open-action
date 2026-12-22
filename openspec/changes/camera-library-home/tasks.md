@@ -27,3 +27,4 @@
 - [x] 4.3 Manual check on Samsung and Action 6: enter Remote, inspect readings, return without disconnecting, check the busy explanation, release the link explicitly and open Files without choosing the camera again. Verify gallery contents, no automatic copies and restore test preferences.
 - [x] 4.4 Verify that battery and storage history distinguish past dates from today on Android, including empty periods and switching sources.
 - [x] 4.5 Check two saved cameras on Android with synthetic telemetry: restart, reorder, open each history, refresh battery alone, switch appearance, forget one camera and verify the other after restart. Keep physical reconnect separate.
+- [x] 4.6 Mark historical battery and storage on partially refreshed connected cards without relying on color. Verify unchanged cards and tooltips across local midnight, including a simulated day change on Android.

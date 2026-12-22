@@ -1,13 +1,15 @@
 package io.longday.openaction.ui
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.format.DateFormat
-import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -17,19 +19,23 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import io.longday.openaction.R
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.content.ContextCompat
 import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.rsdk.CameraReadings.Field
 import io.longday.openaction.rsdk.CameraReadings.Reading
 import io.longday.openaction.rsdk.GpsSyncState.Phase
 import io.longday.openaction.ui.RemoteDashboardView.Camera
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 
-internal fun Context.readingTime(at: Long): String {
+internal fun Context.readingTime(at: Long, today: LocalDate = LocalDate.now()): String {
     val date = Date(at)
     val time = DateFormat.getTimeFormat(this).format(date)
-    return if (DateUtils.isToday(at)) time else "${DateFormat.getDateFormat(this).format(date)} $time"
+    return if (date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate() == today) time
+        else "${DateFormat.getDateFormat(this).format(date)} $time"
 }
 
 /** Null is the live group. Match the precision of the displayed observation times. */
@@ -47,7 +53,7 @@ internal fun libraryMeasurements(
     if (phase == Phase.ACTIVE && field in fresh) null else readings.getValue(field).at / 60_000
 }
 
-internal class CameraLibraryView(context: Context) : LinearLayout(context) {
+internal class CameraLibraryView(context: Context, private val today: () -> LocalDate = { LocalDate.now() }) : LinearLayout(context) {
     enum class Recovery { RETRY, WAKE }
     var onRecover: (String, Recovery) -> Unit = { _, _ -> }
     var onRemote: (String) -> Unit = {}
@@ -64,9 +70,38 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
     private var previous: List<Camera> = emptyList()
     private var previousSelection: String? = null
 
+    private var renderedDay = today()
+    private val dateChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            // A time zone change can also move a reading to a different day.
+            refreshDates()
+        }
+    }
+
     init { orientation = VERTICAL }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ContextCompat.registerReceiver(context, dateChanges, IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        if (renderedDay != today()) refreshDates()
+    }
+
+    override fun onDetachedFromWindow() {
+        context.unregisterReceiver(dateChanges)
+        super.onDetachedFromWindow()
+    }
+
+    private fun refreshDates() {
+        renderedDay = today()
+        cards.values.forEach { it.refreshDates() }
+    }
+
     fun render(rows: List<Camera>, selected: String?) {
+        if (renderedDay != today()) refreshDates()
         if (previous == rows && previousSelection == selected) return
         previous = rows
         previousSelection = selected
@@ -119,7 +154,6 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
         private val readings = column()
         private var layoutGroups: Map<Long?, List<Field>> = emptyMap()
         private val fields = mutableMapOf<Field, TextView>()
-        private var renderedAt = 0L
         private val retry = ImageButton(context).apply {
             background = ripple(Color.TRANSPARENT)
             setImageResource(R.drawable.ic_retry_connection)
@@ -186,7 +220,7 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             }
             if (renamed || old.phase != row.phase || old.lastConnection != row.lastConnection || old.freshFields != row.freshFields ||
                 !sameReadings(old, row)) {
-                showMeasurements(row, old?.phase != row.phase)
+                showMeasurements(row, old == null || old.phase != row.phase)
             }
             if (old?.connectOnLaunch != row.connectOnLaunch) {
                 launch.visibility = if (row.connectOnLaunch) VISIBLE else GONE
@@ -250,7 +284,11 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             return true
         }
 
-        private fun showMeasurements(row: Camera, phaseChanged: Boolean) {
+        fun refreshDates() {
+            bound?.let { showMeasurements(it, rebuild = true) }
+        }
+
+        private fun showMeasurements(row: Camera, rebuild: Boolean) {
             val groups = libraryMeasurements(row.readings, row.phase, row.freshFields)
             val current = groups[null].orEmpty()
             val charge = row.readings[Field.BATTERY]?.value?.toIntOrNull()?.takeIf { it in 0..100 }
@@ -263,11 +301,13 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             val at = connected ?: groups.keys.filterNotNull().maxOrNull()?.times(60_000L)
             val heading = if (connected == null) R.string.camera_history else R.string.library_last_connected
             lastConnection.show(if (at == null || at <= 0 || row.phase == Phase.ACTIVE) ""
-                else "${context.getString(heading)} · ${context.readingTime(at)}")
-            fun stamp(field: Field): String? = row.readings[field]?.takeUnless { field in current }?.let { context.readingTime(it.at) }
-            battery.bind(name, charge, stamp(Field.BATTERY))
-            space.bind(name, free, stamp(Field.SPACE))
-            if (!phaseChanged && groups == layoutGroups && DateUtils.isToday(renderedAt)) {
+                else "${context.getString(heading)} · ${context.readingTime(at, renderedDay)}")
+            fun stamp(field: Field): String? = row.readings[field]?.takeUnless { field in current }
+                ?.let { context.readingTime(it.at, renderedDay) }
+            val connectedNow = row.phase == Phase.ACTIVE
+            battery.bind(name, charge, stamp(Field.BATTERY), connectedNow)
+            space.bind(name, free, stamp(Field.SPACE), connectedNow)
+            if (!rebuild && groups == layoutGroups) {
                 for ((field, view) in fields) {
                     val value = row.readings.getValue(field).value
                     if (view.tag != value) view.bindMeasurement(field, value, stamp(field))
@@ -275,7 +315,6 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
                 return
             }
             layoutGroups = groups
-            renderedAt = System.currentTimeMillis()
             fields.clear()
             readings.removeAllViews()
             if (groups.isEmpty()) {
@@ -337,13 +376,21 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             addView(number)
         }
 
-        fun bind(name: String, value: String?, timestamp: String?) {
+        private var showHistory = false
+
+        fun bind(name: String, value: String?, timestamp: String?, connected: Boolean) {
             val fresh = timestamp == null && value != null
             root.tooltipText = timestamp?.let { context.getString(R.string.library_previous, it) }
             val display = value ?: context.getString(R.string.dashboard_unavailable)
             if (number.text != display) number.text = display
             val color = if (fresh) palette.ink else palette.muted
             if (number.currentTextColor != color) number.setTextColor(color)
+            val historical = connected && timestamp != null && value != null
+            if (historical != showHistory) {
+                showHistory = historical
+                if (historical) number.icon(R.drawable.ic_reading_time, 16)
+                else number.setCompoundDrawablesRelative(null, null, null, null)
+            }
             val reading = when {
                 value == null -> context.getString(R.string.camera_no_data)
                 fresh -> value
