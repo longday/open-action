@@ -1,5 +1,6 @@
 package dev.konraditurbe.osmosis.rsdk
 
+import dev.konraditurbe.osmosis.core.LaunchReconnect
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
@@ -40,6 +41,11 @@ object GpsSyncState {
     fun addFailureListener(listener: FailureListener) { failureListeners.add(listener) }
     fun removeFailureListener(listener: FailureListener) { failureListeners.remove(listener) }
     internal fun reportFailure(failure: Failure) { failureListeners.forEach { it.onFailure(failure) } }
+
+    internal fun connectionFailed(camera: RemoteCameraTarget, launch: LaunchReconnect.Recovery.Attempt?) {
+        if (launch == null) reportFailure(Failure.connectFailed(camera))
+        else LaunchReconnect.recovery.fail(launch)
+    }
 
     @Volatile var phase: Phase = Phase.STOPPED; private set
     @Volatile var cameraName: String? = null; private set

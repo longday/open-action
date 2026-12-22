@@ -166,6 +166,7 @@ internal class GpsSyncCoordinator(
             host.toast(host.activity.getString(R.string.remote_not_sent))
             return
         }
+        LaunchReconnect.address(mac)?.let(LaunchReconnect.recovery::clear)
         events.remoteStarted(mac)
         val availability = roster.rows.firstOrNull { it.mac.equals(mac, ignoreCase = true) }?.availability
         val message = if (availability == Availability.NOT_FOUND) R.string.saved_camera_trying_anyway

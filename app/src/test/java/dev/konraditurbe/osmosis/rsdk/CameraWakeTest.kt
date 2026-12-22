@@ -37,6 +37,16 @@ class CameraWakeTest {
         }
     }
 
+    @Test fun refreshesAtBothWakeBoundariesAndNotAfterExpiry() {
+        val ledger = CameraWake.RecentSleep()
+        val id = "A1:B2:C3:D4:E5:F6"
+        ledger.mark(id, 0xFF55, 1000)
+        assertEquals(9000L, ledger.nextChange(id, 8999))
+        assertEquals(1741001L, ledger.nextChange(id, 9000))
+        assertEquals(1741001L, ledger.nextChange(id, 1741000))
+        assertNull(ledger.nextChange(id, 1741001))
+        assertNull(ledger.nextChange("A1:B2:C3:D4:E5:F7", 9000))
+    }
     @Test fun permitsOnlyRecentCommandOnSameKnownSupportedCamera() {
         val ledger = CameraWake.RecentSleep()
         val a = "A1:B2:C3:D4:E5:F6"

@@ -265,6 +265,8 @@
     <string name="dashboard_reconnecting">Повторне підключення до камери…</string>
     <string name="dashboard_reconnect_enable">Підключати під час запуску застосунку</string>
     <string name="camera_auto_connect">Автопідключення під час запуску</string>
+    <string name="library_launch_failed">Не вдалося підключитися автоматично</string>
+    <string name="library_retry_connection">Повторити підключення</string>
     <string name="camera_menu">Меню камери: %1$s</string>
     <string name="camera_history">Останні дані</string>
     <string name="camera_no_data">Немає даних</string>

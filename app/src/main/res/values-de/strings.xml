@@ -255,6 +255,8 @@
     <string name="dashboard_reconnecting">Verbindung zur Kamera wird wiederhergestellt…</string>
     <string name="dashboard_reconnect_enable">Beim App-Start verbinden</string>
     <string name="camera_auto_connect">Autoverbindung beim Start</string>
+    <string name="library_launch_failed">Automatische Verbindung fehlgeschlagen</string>
+    <string name="library_retry_connection">Erneut verbinden</string>
     <string name="camera_menu">Kameramenü: %1$s</string>
     <string name="camera_history">Letzte Messwerte</string>
     <string name="camera_no_data">Keine Daten</string>

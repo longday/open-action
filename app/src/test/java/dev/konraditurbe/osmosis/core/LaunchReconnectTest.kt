@@ -8,6 +8,23 @@ class LaunchReconnectTest {
     private val b = "BB:00:00:00:00:02"
     private val c = "CC:00:00:00:00:03"
 
+    @Test fun recoveryFollowsAddressesAndIgnoresReplacedOrRemovedAttempts() {
+        val recovery = LaunchReconnect.Recovery()
+        val first = recovery.begin(a, true)!!
+        val second = recovery.begin(b, true)!!
+        recovery.fail(second)
+        val replacement = recovery.begin(a, true)!!
+        recovery.fail(first)
+        assertEquals(listOf(b), listOf(b, a).filter(recovery::failed))
+        recovery.fail(replacement)
+        assertEquals(listOf(a, b), listOf(a, b).filter(recovery::failed))
+        recovery.clear(b)
+        recovery.fail(second)
+        assertEquals(listOf(a), listOf(b, a).filter(recovery::failed))
+        recovery.begin(a, false)
+        recovery.fail(replacement)
+        assertFalse(recovery.failed(a))
+    }
     @Test fun noImplicitOptIn() {
         assertEquals(emptyList<String>(), LaunchReconnect.targets(listOf(a, b), emptySet()))
     }

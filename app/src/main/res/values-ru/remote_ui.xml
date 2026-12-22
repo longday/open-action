@@ -18,6 +18,8 @@
     <string name="dashboard_forget_camera">Забыть на этом телефоне</string>
     <string name="dashboard_reconnect_enable">Подключать при запуске</string>
     <string name="camera_auto_connect">Автоподключение при запуске</string>
+    <string name="library_launch_failed">Не удалось подключиться автоматически</string>
+    <string name="library_retry_connection">Повторить подключение</string>
     <string name="camera_menu">Меню камеры: %1$s</string>
     <string name="camera_history">Последние данные</string>
     <string name="camera_no_data">Нет данных</string>

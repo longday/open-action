@@ -50,6 +50,7 @@ class GpsService : Service() {
     private val links = CameraLinks<RsdkController>()
     private class Session(
         val device: android.bluetooth.BluetoothDevice, val name: String, val slot: Int, val modelId: Int?,
+        val launch: LaunchReconnect.Recovery.Attempt?,
     ) {
         val retry = ReconnectSession()
         var readings: CameraReadings? = null
@@ -223,14 +224,15 @@ class GpsService : Service() {
         for ((address, name, model) in requested) {
             if (peers.select(address)) continue
             if (peers.full) break
+            val launch = LaunchReconnect.recovery.begin(address, auto)
             val device = runCatching {
                 val adapter = checkNotNull(getSystemService(BluetoothManager::class.java)?.adapter) { "No Bluetooth adapter" }
                 adapter.getRemoteDevice(address)
             }.onFailure {
                 log("GPS sync: get remote device failed (${it.javaClass.simpleName})")
-                GpsSyncState.reportFailure(Failure.connectFailed(RemoteCameraTarget(address, name, model)))
+                GpsSyncState.connectionFailed(RemoteCameraTarget(address, name, model), launch)
             }.getOrNull() ?: continue
-            peers.add(address) { slot -> Session(device, name, slot, model) }?.let(added::add)
+            peers.add(address) { slot -> Session(device, name, slot, model, launch) }?.let(added::add)
         }
         if (peers.isEmpty) {
             stop()
@@ -300,6 +302,7 @@ class GpsService : Service() {
                 current.markConnected()
                 session.readings = CameraReadings(getSharedPreferences("osmosis", MODE_PRIVATE), peer.address)
                 session.everConnected = true
+                LaunchReconnect.recovery.clear(peer.address)
                 CameraWake.recentSleep.clear(key.address)
                 session.phase = GpsSyncState.Phase.ACTIVE
                 publishSelected()
@@ -362,9 +365,8 @@ class GpsService : Service() {
         closeTransport(session)
         cancelTimeout(session)
         if (retry == null) {
-            val failure = if (session.everConnected) Failure(FailureKind.LINK_LOST, session.name)
-                else Failure.connectFailed(RemoteCameraTarget(peer.address, session.name, session.modelId))
-            GpsSyncState.reportFailure(failure)
+            if (session.everConnected) GpsSyncState.reportFailure(Failure(FailureKind.LINK_LOST, session.name))
+            else GpsSyncState.connectionFailed(RemoteCameraTarget(peer.address, session.name, session.modelId), session.launch)
             removePeer(peer.address)
             return
         }

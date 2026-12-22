@@ -50,6 +50,14 @@ internal object CameraWake {
         @Synchronized fun ready(address: String, now: Long): Boolean =
             queued[key(address)]?.let { now - it in SleepIntent.SETTLE_MS..MAX_MS } == true
 
+        @Synchronized fun nextChange(address: String, now: Long): Long? {
+            val at = queued[key(address)] ?: return null
+            return when (now - at) {
+                in 0L until SleepIntent.SETTLE_MS -> at + SleepIntent.SETTLE_MS
+                in SleepIntent.SETTLE_MS..MAX_MS -> at + MAX_MS + 1
+                else -> null
+            }
+        }
         @Synchronized fun clear(address: String) {
             if (queued.remove(key(address)) != null) save(queued)
         }

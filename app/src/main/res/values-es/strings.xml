@@ -260,6 +260,8 @@
     <string name="dashboard_reconnecting">Reconectando con la cámara…</string>
     <string name="dashboard_reconnect_enable">Conectar al abrir la app</string>
     <string name="camera_auto_connect">Conexión automática al iniciar</string>
+    <string name="library_launch_failed">No se pudo conectar automáticamente</string>
+    <string name="library_retry_connection">Volver a conectar</string>
     <string name="camera_menu">Menú de cámara: %1$s</string>
     <string name="camera_history">Últimas lecturas</string>
     <string name="camera_no_data">Sin datos</string>

@@ -39,6 +39,8 @@ internal fun libraryMeasurements(
 }
 
 internal class CameraLibraryView(context: Context) : LinearLayout(context) {
+    enum class Recovery(val title: Int) { RETRY(R.string.library_retry_connection), WAKE(R.string.wake_try) }
+    var onRecover: (String, Recovery) -> Unit = { _, _ -> }
     var onRemote: (String) -> Unit = {}
     var onFiles: (String) -> Unit = {}
     var onBattery: (String) -> Unit = {}
@@ -95,6 +97,7 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
         private val space = Metric(R.string.dashboard_sd_remaining, R.string.library_storage_history) { onStorage(address) }
         private val live = label(15f, palette.ink, true)
         private val history = label(13f, palette.muted)
+        private val recovery = button(palette.selected, palette.blue).apply { visibility = GONE }
         private val remote = action(R.string.library_remote, palette.blue, palette.onBlue) { onRemote(address) }
         private val files = action(R.string.library_files, palette.selected, palette.blue) { onFiles(address) }
         private var bound: Camera? = null
@@ -114,6 +117,7 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             root.addView(pair(battery.root, space.root), spaced(10))
             root.addView(live, spaced(8))
             root.addView(history, spaced(6))
+            root.addView(recovery, spaced(10))
             root.addView(pair(remote, files), spaced(12))
         }
 
@@ -148,12 +152,22 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
             if (old?.connectOnLaunch != row.connectOnLaunch) {
                 launch.visibility = if (row.connectOnLaunch) VISIBLE else GONE
             }
+            if (renamed || old.recovery != row.recovery) {
+                val action = row.recovery
+                recovery.visibility = if (action == null) GONE else VISIBLE
+                if (action != null) {
+                    recovery.setText(action.title)
+                    recovery.contentDescription = "${recovery.text}: $name"
+                    recovery.setOnClickListener { onRecover(address, action) }
+                }
+            }
             if (old != null && old.phase == row.phase && old.remembered == row.remembered &&
-                old.availability == row.availability && old.compatible == row.compatible) return
+                old.availability == row.availability && old.compatible == row.compatible && old.recovery == row.recovery) return
             val state = when {
                 row.phase == Phase.ACTIVE -> R.string.dashboard_camera_connected
                 row.phase == Phase.RECONNECTING -> R.string.dashboard_reconnecting
                 row.phase == Phase.STARTING -> R.string.gps_notif_connecting
+                row.recovery != null -> R.string.library_launch_failed
                 !row.remembered -> R.string.dashboard_nearby
                 else -> row.availability.label() ?: R.string.dashboard_saved
             }
@@ -164,6 +178,7 @@ internal class CameraLibraryView(context: Context) : LinearLayout(context) {
                 val color = when {
                     row.phase == Phase.ACTIVE -> palette.blue
                     row.phase == Phase.STARTING || row.phase == Phase.RECONNECTING -> palette.warning
+                    row.recovery != null -> palette.warning
                     row.availability == Availability.IN_RANGE -> palette.blue
                     else -> palette.muted
                 }

@@ -148,7 +148,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             ))
         wake.bind(cameras, ::busySnapshot)
         dashboard = RemoteDashboardCoordinator(this, cameras, scan, settings, gps,
-            DashboardCameraMenu(this, cameras, wake), stream) { scan.start(select = true) }
+            wake, stream) { scan.start(select = true) }
         val storage = MediaStorageResolver(http) { connection.model }
         connection = ConnectionCoordinator(this, this, scan, cameras, wifi, views.connectBar, views.statusPill,
             ConnectionCoordinator.Events(
@@ -308,6 +308,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         super.onResume()
         isForeground = true
         scan.onResume()
+        dashboard.refreshLibrary()
         dashboard.renderGuide()
         settings.resume()
     }

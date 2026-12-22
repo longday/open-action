@@ -34,6 +34,7 @@ internal object LaunchReconnect {
     fun toggle(context: Context, raw: String): Boolean {
         val next = toggled(enabled(context), raw) ?: return false
         prefs(context).edit { putStringSet(KEY, next) }
+        address(raw)?.let { if (it !in next) recovery.clear(it) }
         return true
     }
 
@@ -42,6 +43,33 @@ internal object LaunchReconnect {
         val old = enabled(context)
         val next = old.filterNot { address(it) in remove }.toSet()
         if (old != next) prefs(context).edit { putStringSet(KEY, next) }
+        remove.forEach(recovery::clear)
+    }
+
+    // Main-thread state survives activity recreation, not process death.
+    val recovery = Recovery()
+
+    class Recovery {
+        class Attempt(val address: String) {
+            var failed = false
+                internal set
+        }
+
+        private val attempts = mutableMapOf<String, Attempt>()
+
+        fun begin(address: String, automatic: Boolean): Attempt? {
+            clear(address)
+            if (!automatic) return null
+            return Attempt(address).also { attempts[address] = it }
+        }
+
+        fun clear(address: String) { attempts.remove(address) }
+
+        fun failed(address: String): Boolean = attempts[address]?.failed == true
+
+        fun fail(attempt: Attempt) {
+            if (attempts[attempt.address] === attempt) attempt.failed = true
+        }
     }
 
     /** Rotation or transient foreground changes cannot launch another connection attempt. */
