@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import android.os.Bundle
@@ -25,6 +24,8 @@ import android.widget.Toast
 import android.widget.VideoView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import androidx.core.view.isVisible
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.camera.PathAddressing
 import dev.konraditurbe.osmosis.core.CameraFile
@@ -122,7 +123,7 @@ class MediaPreviewActivity : AppCompatActivity() {
         // cream theme sets the opposite, which is unreadable over a dark preview). SystemBarStyle.dark
         // is what makes this one call cover both platform routes — it paints the scrim on the API 29-34
         // devices, where the bars are opaque and used to need window.statusBarColor, and goes fully
-        // transparent over the layout's black root from 35 on, where those setters are ignored.
+        // transparent over the black window background from 35 on, where those setters are ignored.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
@@ -132,20 +133,22 @@ class MediaPreviewActivity : AppCompatActivity() {
         // The media itself is meant to run full-bleed under the bars; only the overlays get inset. The
         // insets are ADDED to each overlay's own layout padding, and the base padding is captured once
         // so re-dispatches (rotation, IME, bar show/hide) don't accumulate.
-        val topOverlays = listOf<View>(findViewById(R.id.topInfo), findViewById(R.id.savedActions))
-        val bottomOverlays = listOf<View>(findViewById(R.id.controls))
-        val basePadding = (topOverlays + bottomOverlays).associateWith {
+        previewRoot = findViewById(R.id.previewRoot)
+        topInfo = findViewById(R.id.topInfo)
+        savedActions = findViewById(R.id.savedActions)
+        controls = findViewById(R.id.controls)
+        val basePadding = listOf(topInfo, savedActions, controls).associateWith {
             intArrayOf(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom)
         }
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.previewRoot)) { _, insets ->
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(previewRoot) { _, insets ->
             val bars = insets.getInsets(
                 androidx.core.view.WindowInsetsCompat.Type.systemBars() or
                     androidx.core.view.WindowInsetsCompat.Type.displayCutout()
             )
             topInsetPx = bars.top
             for ((v, base) in basePadding) {
-                val top = if (v in topOverlays) bars.top else 0
-                val bottom = if (v in bottomOverlays) bars.bottom else 0
+                val top = if (v === controls) 0 else bars.top
+                val bottom = if (v === controls) bars.bottom else 0
                 v.setPadding(base[0] + bars.left, base[1] + top, base[2] + bars.right, base[3] + bottom)
             }
             insets
@@ -163,8 +166,6 @@ class MediaPreviewActivity : AppCompatActivity() {
         photoView = findViewById(R.id.photoView)
         spinner = findViewById(R.id.spinner)
         statusText = findViewById(R.id.statusText)
-        topInfo = findViewById(R.id.topInfo)
-        savedActions = findViewById(R.id.savedActions)
         findViewById<View>(R.id.btnShare).setOnClickListener { sendSavedCopy(Intent.ACTION_SEND) }
         findViewById<View>(R.id.btnEdit).setOnClickListener { sendSavedCopy(Intent.ACTION_EDIT) }
         btnQueue = findViewById(R.id.btnQueue)
@@ -172,7 +173,6 @@ class MediaPreviewActivity : AppCompatActivity() {
         btnMarkOut = findViewById(R.id.btnMarkOut)
         trimRow = findViewById(R.id.trimRow)
         trimHint = findViewById(R.id.trimHint)
-        controls = findViewById(R.id.controls)
         seekBar = findViewById(R.id.seekBar)
         seekBar.setMarkColor(ContextCompat.getColor(this, R.color.osmo_accent))
         txtCur = findViewById(R.id.txtCur)
@@ -184,14 +184,15 @@ class MediaPreviewActivity : AppCompatActivity() {
         captureSpinner = findViewById(R.id.captureSpinner)
         burstRow = findViewById(R.id.burstRow)
         burstStrip = findViewById(R.id.burstStrip)
-        previewRoot = findViewById(R.id.previewRoot)
         scrubPreview = findViewById(R.id.scrubPreview)
         scrubImage = findViewById(R.id.scrubImage)
         scrubTime = findViewById(R.id.scrubTime)
 
         // One-time wiring; the media itself is (re)loaded per item in loadCurrent().
         setupTrimListeners()
-        installSwipeAndTap()   // tap = toggle overlays; horizontal swipe = prev/next item
+        installSwipeAndTap(videoView)
+        photoZoom = PhotoZoom(photoView)
+        installSwipeAndTap(photoView, photoZoom)
         btnQueue.setOnClickListener {
             queued = !queued
             commitQueue()
@@ -216,37 +217,31 @@ class MediaPreviewActivity : AppCompatActivity() {
     /** Tap the media to toggle overlays; a horizontal fling moves to the prev/next item, even while a
      *  video plays. Swipe **left = next**, **right = previous**. A photo also
      *  pinch-zooms, and while it is zoomed the fling is suppressed so a drag pans instead of navigating. */
-    private fun installSwipeAndTap() {
+    private fun installSwipeAndTap(media: View, zoom: PhotoZoom? = null) {
+        media.setOnClickListener { toggleControls() }
         val gd = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             // MUST return true so the detector consumes the DOWN and keeps getting MOVE/UP — otherwise
             // the view never forwards the rest of the gesture and onFling/onSingleTap never fire.
             override fun onDown(e: MotionEvent): Boolean = true
-            override fun onSingleTapConfirmed(e: MotionEvent): Boolean { toggleControls(); return true }
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean = media.performClick()
             override fun onDoubleTap(e: MotionEvent): Boolean {
-                if (file.isVideo) return false
-                photoZoom?.toggle(e.x, e.y)
+                if (zoom == null) return false
+                zoom.toggle(e.x, e.y)
                 return true
             }
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
-                if (photoZoom?.isZoomed == true) return false   // panning a magnified photo, not navigating
+                if (zoom?.isZoomed == true) return false   // panning a magnified photo, not navigating
                 if (kotlin.math.abs(vx) < kotlin.math.abs(vy) || kotlin.math.abs(vx) < 800f) return false
                 if (navItems.isEmpty()) return false
                 loadItem(navIndex + if (vx < 0) 1 else -1)   // swipe left = next, swipe right = previous
                 return true
             }
         })
-        @Suppress("ClickableViewAccessibility")
-        val touch = View.OnTouchListener { _, ev -> gd.onTouchEvent(ev) }
-        videoView.setOnTouchListener(touch)
-
-        val zoom = PhotoZoom(photoView)
-        photoZoom = zoom
-        @Suppress("ClickableViewAccessibility")
-        photoView.setOnTouchListener { _, ev ->
+        media.setOnTouchListener { _, ev ->
             // Both get every event: zoom claims only pinches and pans, while the detector still needs
             // the full stream for single- and double-tap. Always consume, or the view stops delivering
             // MOVE/UP after the DOWN and every gesture here dies half-way.
-            zoom.onTouch(ev)
+            zoom?.onTouch(ev)
             gd.onTouchEvent(ev)
             true
         }
@@ -473,8 +468,7 @@ class MediaPreviewActivity : AppCompatActivity() {
         // Share/Edit act on the saved copy, so they only exist once there is one — and they follow the
         // title overlay, since a tap-to-hide should clear the frame completely.
         savedUri = savedUriCache[name]
-        savedActions.visibility =
-            if (savedUri != null && topInfo.visibility == View.VISIBLE) View.VISIBLE else View.GONE
+        savedActions.isVisible = savedUri != null && topInfo.isVisible
     }
 
     /**
@@ -568,8 +562,8 @@ class MediaPreviewActivity : AppCompatActivity() {
 
     private fun updateTrimUi() {
         trimHint.visibility = if (trimStartMs >= 0 || trimEndMs >= 0) View.VISIBLE else View.GONE
-        btnMarkIn.showMark("[", trimStartMs)
-        btnMarkOut.showMark("]", trimEndMs)
+        btnMarkIn.showMark(getString(R.string.preview_mark_in), trimStartMs)
+        btnMarkOut.showMark(getString(R.string.preview_mark_out), trimEndMs)
         refreshQueueButton()   // adding a trim re-enables the button even if the whole file is saved
     }
 
@@ -642,11 +636,11 @@ class MediaPreviewActivity : AppCompatActivity() {
      *  The scrubber/transport/trim block is video-only, but the bar itself carries the queue button,
      *  so a photo gets it back on the second tap like everything else does. */
     private fun toggleControls() {
-        val show = topInfo.visibility != View.VISIBLE
-        topInfo.visibility = if (show) View.VISIBLE else View.GONE
-        savedActions.visibility = if (show && savedUri != null) View.VISIBLE else View.GONE
-        controls.visibility = if (show) View.VISIBLE else View.GONE
-        trimRow.visibility = if (show && file.isVideo) View.VISIBLE else View.GONE
+        val show = !topInfo.isVisible
+        topInfo.isVisible = show
+        savedActions.isVisible = show && savedUri != null
+        controls.isVisible = show
+        trimRow.isVisible = show && file.isVideo
     }
 
     /** Keep the scrubber + current-time in sync while playing (skipped while the user is dragging). */
@@ -668,7 +662,7 @@ class MediaPreviewActivity : AppCompatActivity() {
         val resFps = listOfNotNull(resTag, file.resLabel).joinToString("·").ifBlank { "—" }
         val id = "%04d".format(file.seq)
         val name = if (groupPaths.isNotEmpty()) "$id  (${selectedFrame + 1}/${groupPaths.size})" else id
-        topInfo.text = "$name   ·   ${file.dateTaken}   ·   $resFps"
+        topInfo.text = getString(R.string.preview_metadata, name, file.dateTaken, resFps)
     }
 
     /** Pull this video's highlight marks off-UI (DUML 0x02/0xff via the datalink bridge) and draw them
@@ -785,7 +779,7 @@ class MediaPreviewActivity : AppCompatActivity() {
      * decode (missing/foreign container), fall back once to the full-res file.
      */
     private fun startStream(path: String) {
-        val uri = Uri.parse("http://$ip$path")
+        val uri = "http://$ip$path".toUri()
         Log.i("Osmosis", "preview stream $uri")
         videoView.visibility = VideoView.VISIBLE
         videoView.setVideoURI(uri)
