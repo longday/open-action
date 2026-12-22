@@ -36,7 +36,7 @@ Scope is the universal Android app's observable workflows; no customer accounts,
 | Native camera controls | Single shutter, group, modes. On Action 6, QS toggles Video and Photo from either mode; other modes and models use the camera-defined key. Sleep is a separate confirmed action. Experimental phone wake and on-camera Highlight persistence remain unconfirmed. |
 | Live data | Numeric temperature states, remaining video time or photo count by confirmed mode, EIS, card/battery; 1D06-only limitations are explicit. Actual firmware/feeds unverified. |
 | Battery history / lean | Battery graph with independent saved camera and phone series and five time windows. Phone tilt has a stable zero and explicit per-ride direction peaks; device interaction and reference comparison are still open. |
-| Configurable remote | Touch lock, keep awake and opt-in gestures implemented; persistent System, Light and Dark modes implemented; non-blocking first-run guide and Russian remote UI implemented; camera feedback and third-party components can still return their own text. Android interaction still needs device testing. |
+| Configurable remote | Touch lock, keep awake and opt-in gestures implemented; persistent System, Light and Dark modes implemented; non-blocking first-run guide and Russian remote UI implemented; camera feedback and third-party components can still return their own text. First-run guidance, Help, light and dark themes and saved appearance were checked on Samsung. Verify gestures and locking during a real session. |
 | Action 6 clock sync (separate follow-up) | Public R SDK `00/17` carries GPS samples, not wall clock. The existing media path attempts DUML `00/6A` to RTC receiver `0x28` after Wi-Fi registration; this is not BLE remote sync. Action 6 support and idle safety remain unverified. See the clock checklist below. |
 | MP4 location for Google Photos (separate follow-up) | After offload, write one ISO 6709 location to MP4/QuickTime metadata (not EXIF), using the first valid, fresh point from the DJI timed GPS track. Reject stale fixes; if no fresh fix can be established, leave the clip untagged. Work on a separate copy without re-encoding; preserve the original, recording timestamps, audio/video and the full timed GPS track. The DJI sample accepted `Keys:GPSCoordinates` and `UserData:GPSCoordinates` with all packet hashes and timestamps unchanged. Verify which tag Google Photos actually displays after a new private import; parsing a tag locally is not acceptance. |
 | Acceptance | Compare native screenshots/entry points and measure pairing/recording/GPS on each actual camera; automated logic tests do not satisfy hardware or UI gates. |
@@ -83,13 +83,15 @@ On an idle test camera, confirm the expected time and date in its menu and compa
 
 GPS reconnect acceptance is separate: with the connected service active and the phone locked, leave range long enough to exhaust all fast retries, return, then verify fresh fixes in a new original MP4. Test separately after service/process termination and after reboot. Current bounded retries and foreground launch reconnection do not demonstrate any of those results. Do not replay capture or Highlight on reconnect.
 
-### TODO: Camera-to-phone transfers and video preparation
+### Camera-to-phone transfers and video preparation
 
-- Design separate transfer modes: direct copying requested by the phone and delivery initiated by the camera (push). Revisit automatic import as part of this workflow, not as a side effect of opening the gallery.
-- Prepare downloaded videos for Google Photos, including trimming and splitting clips. Define processing separately from copying originals.
-### TODO: Last known camera telemetry offline
+- Files supports manual downloads initiated by the phone. TODO: verify whether the camera can initiate delivery (push) before designing that mode. Keep automatic import out of gallery launch.
+- Video tools operates on a local MP4 without a camera. Trim, split and location export create separate files. Audio/video packet comparisons passed on a saved Action 6 recording. Google Photos location display still needs a private import.
 
-- Keep the latest valid battery percentage, free SD space, shooting mode, resolution/FPS and other supported indicators locally per saved camera identity. Preserve each field's observation time across disconnects and app restarts. Absent data must not overwrite a valid cached value or appear as zero; do not share values across cameras or a reused slot.
-- When disconnected, show the saved values with a text label such as «Не в сети · последние данные» and the time received. Use muted styling as a secondary cue, not color alone. If nothing was received, show «Нет данных».
-- On reconnect, replace historical values only as fresh values arrive for that camera. Stale recording state must not look live, advance a timer, or enable commands.
-- Acceptance: two cameras with different readings; disconnect and restart; confirm values, time, and offline label; reconnect with partial data and verify only updated fields become live.
+### Last known camera telemetry offline
+
+Saved cameras keep battery, SD space, mode, format and other supported readings by identity. The card shows one connection time, falling back to the last reading if necessary. Individual observation times remain in tooltips and accessibility descriptions. Recording state and elapsed recording time are not restored.
+
+On Samsung, two simulated cameras retained separate readings through restarts and reordering. A battery-only update left storage and format historical. Removing one camera did not affect the other.
+
+TODO: repeat with two physical cameras, disconnect both, restart and reconnect one with partial telemetry. Check that only refreshed fields become live and no stale value enables a command.
