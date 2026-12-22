@@ -73,7 +73,6 @@ class GpsService : Service() {
     private var lastHealthLog = 0L
 
     private var latest: Location? = null
-    private var lastFixMs = 0L
     private var satellites = 0
 
     private var pushes = 0
@@ -97,8 +96,12 @@ class GpsService : Service() {
      */
     private fun freshFix(maxAgeMs: Long = PUSH_MAX_AGE_MS): Location? {
         val loc = latest ?: return null
-        return if (System.currentTimeMillis() - loc.time in 0..maxAgeMs) loc else null
+        return loc.takeIf { fixAgeMs(it) in 0..maxAgeMs }
     }
+
+    // Location UTC and the phone wall clock can disagree even for a newly delivered fix.
+    private fun fixAgeMs(loc: Location) =
+        android.os.SystemClock.elapsedRealtime() - loc.elapsedRealtimeNanos / 1_000_000L
 
     // The cadence limits packet attempts, not the phone GNSS or the camera track rate.
     private val pushTick = object : Runnable {
@@ -114,7 +117,7 @@ class GpsService : Service() {
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now - lastHealthLog >= 15_000) {
                         lastHealthLog = now
-                        log("GPS: attempts=$pushes fixAge=${System.currentTimeMillis() - loc.time}ms " +
+                        log("GPS: attempts=$pushes fixAge=${fixAgeMs(loc)}ms " +
                             "sats=$satellites slot=${peer.slot} write=${if (ok) "ok" else "FAILED"}")
                     }
                 }
@@ -126,10 +129,10 @@ class GpsService : Service() {
     private val locListener = LocationListener { loc ->
         // Keep the freshest fix, but don't let a coarse network fix stomp a good, recent GPS one.
         val cur = latest
-        if (cur != null && System.currentTimeMillis() - lastFixMs < 5_000 &&
+        if (cur != null && fixAgeMs(cur) in 0L until 5_000L &&
             loc.hasAccuracy() && cur.hasAccuracy() && loc.accuracy > 3f * cur.accuracy
         ) return@LocationListener
-        latest = loc; lastFixMs = System.currentTimeMillis()
+        latest = loc
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastHealthUpdate >= 1_000) {
             lastHealthUpdate = now

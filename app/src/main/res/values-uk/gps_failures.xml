@@ -2,7 +2,9 @@
 <resources>
     <string name="gps_failed_foreground_denied">Для запуску синхронізації GPS потрібен дозвіл.</string>
     <string name="gps_failed_foreground_not_allowed">Android зараз не дозволяє запустити синхронізацію GPS.</string>
-    <string name="gps_failed_connect">Не вдалося під’єднатися до %1$s.</string>
+    <string name="gps_failed_connect">Не вдалося під’єднатися до %1$s. Увімкніть камеру кнопкою живлення та спробуйте ще раз. Якщо камера попросить підтвердження, дозвольте підключення.</string>
+    <string name="remote_qs_requested">Якщо QS не змінить режим, відкрийте «%1$s».</string>
+    <string name="remote_sleep_requested">Запит на перехід у сон надіслано. Перевірте, чи заснула камера.</string>
     <string name="gps_failed_link_lost">Втрачено зв’язок із %1$s.</string>
     <string name="gps_failed_location_unavailable">Для синхронізації GPS немає даних про місцезнаходження.</string>
 </resources>

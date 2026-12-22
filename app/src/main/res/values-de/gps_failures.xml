@@ -2,7 +2,9 @@
 <resources>
     <string name="gps_failed_foreground_denied">Zum Starten der GPS-Synchronisierung fehlt eine Berechtigung.</string>
     <string name="gps_failed_foreground_not_allowed">Android kann die GPS-Synchronisierung derzeit nicht starten.</string>
-    <string name="gps_failed_connect">Verbindung zu %1$s fehlgeschlagen.</string>
+    <string name="gps_failed_connect">Verbindung zu %1$s fehlgeschlagen. Kamera mit der Einschalttaste einschalten und erneut versuchen. Verbindung bei Aufforderung an der Kamera bestätigen.</string>
+    <string name="remote_qs_requested">Falls QS den Modus nicht wechselt, „%1$s“ öffnen.</string>
+    <string name="remote_sleep_requested">Ruhemodus angefordert. Status an der Kamera prüfen.</string>
     <string name="gps_failed_link_lost">Verbindung zu %1$s verloren.</string>
     <string name="gps_failed_location_unavailable">Für die GPS-Synchronisierung sind keine Standortdaten verfügbar.</string>
 </resources>

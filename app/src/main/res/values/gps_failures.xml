@@ -2,7 +2,9 @@
 <resources>
     <string name="gps_failed_foreground_denied">GPS sync needs permission to start.</string>
     <string name="gps_failed_foreground_not_allowed">Android can’t start GPS sync right now.</string>
-    <string name="gps_failed_connect">Couldn’t connect to %1$s.</string>
+    <string name="gps_failed_connect">Couldn’t connect to %1$s. Turn the camera on with its power button, then retry. Approve the connection on the camera if prompted.</string>
+    <string name="remote_qs_requested">QS requested. If the mode stays the same, use %1$s.</string>
+    <string name="remote_sleep_requested">Sleep requested. Check the camera to confirm.</string>
     <string name="gps_failed_link_lost">Lost connection to %1$s.</string>
     <string name="gps_failed_location_unavailable">Location data is unavailable for GPS sync.</string>
 </resources>

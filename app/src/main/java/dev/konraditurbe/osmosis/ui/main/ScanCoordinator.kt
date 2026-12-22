@@ -165,6 +165,12 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         replace(requests.begin(select, pick), returning)
     }
 
+    fun clearObsoleteFailure(connectedAddress: String?): Boolean {
+        if (!ScanDiagnosis.supersededByConnection(status, missingFiles, connectedAddress)) return false
+        resetScan()
+        return true
+    }
+
     private fun resetScan() {
         missingFiles = null
         settingsScan = false

@@ -46,19 +46,23 @@ internal class RemoteDashboardActions(
             else AlertDialog.Builder(host.activity).setTitle(if (start) R.string.dashboard_group_start else R.string.dashboard_group_stop)
                 .setMessage(message).setPositiveButton(android.R.string.ok, null).show()
         }
+        fun quickSwitch() {
+            val sent = target != null && remote?.requestQuickSwitch(target) == true
+            val message = if (sent) host.activity.getString(
+                R.string.remote_qs_requested, host.activity.getString(R.string.dashboard_shooting_details)
+            ) else host.activity.getString(R.string.remote_not_sent)
+            host.toast(message)
+        }
+        view.onQuickSwitch = ::quickSwitch
         view.onGesture = gesture@{ action ->
             val current = target ?: return@gesture
             if (view.controlsLocked || !view.gesturesEnabled) return@gesture
             val sent = when (action) {
                 RemoteGestures.Action.START -> remote?.requestGestureRecording(current, true)
                 RemoteGestures.Action.STOP -> remote?.requestGestureRecording(current, false)
-                RemoteGestures.Action.QUICK_SWITCH -> remote?.requestQuickSwitch(current)
+                RemoteGestures.Action.QUICK_SWITCH -> return@gesture quickSwitch()
             }
             host.toast(host.activity.getString(if (sent == true) R.string.dashboard_group_queued else R.string.remote_not_sent))
-        }
-        view.onQuickSwitch = {
-            val sent = target != null && remote?.requestQuickSwitch(target) == true
-            host.toast(host.activity.getString(if (sent) R.string.remote_queued else R.string.remote_not_sent))
         }
         view.onHighlight = {
             val sent = target != null && remote?.requestHighlight(target) == true
@@ -72,7 +76,7 @@ internal class RemoteDashboardActions(
                 .setMessage(R.string.dashboard_sleep_confirm)
                 .setPositiveButton(R.string.dashboard_sleep_title) { _, _ ->
                     val sent = remote?.requestSleep(current) == true
-                    host.toast(host.activity.getString(if (sent) R.string.dashboard_group_queued else R.string.remote_not_sent))
+                    host.toast(host.activity.getString(if (sent) R.string.remote_sleep_requested else R.string.remote_not_sent))
                 }
                 .setNegativeButton(R.string.cancel, null).show()
         }

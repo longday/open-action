@@ -2,7 +2,9 @@
 <resources>
     <string name="gps_failed_foreground_denied">缺少启动 GPS 同步所需的权限。</string>
     <string name="gps_failed_foreground_not_allowed">Android 目前不允许启动 GPS 同步。</string>
-    <string name="gps_failed_connect">无法连接到 %1$s。</string>
+    <string name="gps_failed_connect">无法连接到 %1$s。请按电源键开启相机后重试。如相机提示，请在相机上确认连接。</string>
+    <string name="remote_qs_requested">如快速切换未更改模式，请打开“%1$s”。</string>
+    <string name="remote_sleep_requested">已请求休眠。请检查相机是否已休眠。</string>
     <string name="gps_failed_link_lost">与 %1$s 的连接已断开。</string>
     <string name="gps_failed_location_unavailable">没有可用于 GPS 同步的位置信息。</string>
 </resources>

@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -176,7 +177,12 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 connection.connecting || galleryVisible -> R.string.remote_unavailable_camera_busy
                 else -> return true
             }
-            toast(getString(reason))
+            if (reason == R.string.library_disconnect_first) {
+                AlertDialog.Builder(this)
+                    .setMessage(reason)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            } else toast(getString(reason))
             return false
         }
         fun browse(address: String) {

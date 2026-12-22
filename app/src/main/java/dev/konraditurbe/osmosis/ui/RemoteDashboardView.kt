@@ -632,7 +632,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         quickSwitch.visibility = modeTile.visibility
         sleep.visibility = if (session && !recording && !state.preRecording) VISIBLE else GONE
         gpsSettings.visibility = modeTile.visibility
-        shootingDetails.text = details ?: unknown
+        shootingDetails.text = details ?: if (connected && controls.photoMode) {
+            context.getString(R.string.dashboard_mode_photo)
+        } else unknown
         sdRemaining.text = state.sdRemainingMb?.takeIf { connected }?.let {
             context.getString(R.string.dashboard_sd_mb, java.text.NumberFormat.getIntegerInstance().format(it))
         } ?: unknown

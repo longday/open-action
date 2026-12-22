@@ -222,6 +222,8 @@ internal class RemoteDashboardCoordinator(
         val phase = GpsSyncState.phase
         val selection = GpsSyncState.selectedAddress
         val peerPhases = GpsSyncState.peers
+        // Clearing a stale result rebuilds the rows and renders the dashboard again.
+        if (phase == GpsSyncState.Phase.ACTIVE && scan.clearObsoleteFailure(selection)) return
         navigation.selectionChanged(selection)
         if (navigation.page == Page.REMOTE) host.main.removeCallbacks(pendingTimeout)
         else if (view.controlsLocked) {

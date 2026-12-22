@@ -27,6 +27,18 @@ class ScanDiagnosisTest {
         assertEquals(ScanStatus.Blocked(ScanBlock.FAILED, 3), finish(3))
     }
 
+    @Test fun connectionSupersedesOnlyARelevantFinishedFailure() {
+        fun stale(status: ScanStatus?, missing: String? = null) =
+            ScanDiagnosis.supersededByConnection(status, missing, "AA")
+        assertEquals(true, stale(ScanStatus.Empty))
+        assertEquals(true, stale(ScanStatus.Empty, "aa"))
+        assertEquals(false, stale(ScanStatus.Empty, "BB"))
+        assertEquals(false, stale(ScanStatus.Scanning(1)))
+        assertEquals(false, stale(ScanStatus.Result(1, 2, 1)))
+        assertEquals(false, stale(ScanStatus.Blocked(ScanBlock.PERMISSION)))
+        assertEquals(false, stale(null))
+    }
+
     @Test fun recoveryTargetsTheCause() {
         assertEquals(ScanAction.ALLOW, ScanBlock.PERMISSION.action())
         assertEquals(ScanAction.APP_SETTINGS, ScanBlock.PERMISSION_PERMANENT.action())

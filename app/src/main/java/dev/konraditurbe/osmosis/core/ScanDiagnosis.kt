@@ -24,6 +24,9 @@ internal sealed interface ScanStatus {
 internal object ScanDiagnosis {
     const val FAILED_NO_SCANNER = -1
 
+    fun supersededByConnection(status: ScanStatus?, missingFiles: String?, address: String?): Boolean =
+        status == ScanStatus.Empty && (missingFiles == null || missingFiles.equals(address, ignoreCase = true))
+
     fun preflight(
         granted: Boolean,
         permanentlyDenied: Boolean,

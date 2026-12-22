@@ -4,7 +4,7 @@
 
 - [x] 1.1 Separate the home, settings and addressed remote destinations in MainActivity and the dashboard. Test normal launch, launch reconnect, shortcuts, recreation and Back without disconnect or duplicate starts.
 - [x] 1.2 Move global options and help to App settings and keep phone battery, tilt and GPS on the remote. Verify persistence, appearance recreation, touch lock and first-use guidance in both themes.
-- [ ] 1.3 Add header discovery and pull-to-refresh. Test the empty library, repeated pulls, blocked scanning, permission return, no results and adding a nearby device. Update the discovery instructions in REVIEW-ACTION-6.md.
+- [x] 1.3 Add header discovery and pull-to-refresh. Test the empty library, repeated pulls, blocked scanning, permission return, no results and adding a nearby device. Update the discovery instructions in REVIEW-ACTION-6.md.
 
 ## 2. Per-camera cards
 
