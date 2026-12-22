@@ -38,5 +38,6 @@
 - [x] M.2 Open the GPS rate dialog with GPS sync stopped: footer note scrolls with the options, options still select and close the dialog, Cancel works; footer legible in dark and light appearance.
 - [ ] M.3 Long-press the Stream and GPS tiles (only once the camera list is reachable): the tooltip shows and a normal tap still starts the action; with TalkBack the tooltip text is announced.
 - [ ] M.4 Long-press a Nano row (neither feature), an Action 3 row (livestream only) and an Action 6 row (both): the first two show the matching toast, the Action 6 shows nothing; swiping the row still reveals its tiles and a tap still connects.
+  - Android 37 emulator: holding each saved library card opens camera management, not the selector tooltip. With no camera discovered and no stream running, the selector is unavailable. Test M.3 and M.4 in the separate connection list.
 - [x] M.5 In the video preview set only `[`, then `]`: the note appears with the first mark, stays on screen, disappears when switching to a photo or a clip with no marks; download a trim and confirm the saved clip may start before the mark, matching the note.
 - [ ] M.6 Have a native speaker for each of the five translated locales read the nine strings.

@@ -46,5 +46,6 @@
 - [ ] M.3 Revoke Bluetooth permission (Nearby devices) while a session runs: the app does not crash on the next GPS push and the log has one write-failure line followed by at most one per 15 s.
 - [x] M.4 Deny location permission and start GPS sync: the "location unavailable" message shows once and the notification reads "not healthy".
 - [ ] M.5 Trigger the wake advertisement with Bluetooth off, then with advertising unsupported: the existing toasts show and the log names the cause.
+  - Android 37 emulator, Bluetooth off: “Bluetooth advertising is unavailable.” and `Wake: adapter off or missing` in the saved log. Advertising unsupported with Bluetooth on remains unverified.
 - [ ] M.6 Join the camera Wi-Fi with an always-on VPN that blocks bypass: the log shows `VPN active: yes` and the single-socket error; with the probe unavailable it shows `unknown`.
 - [ ] M.7 Start sync from a launch-time reconnect while the app is backgrounded (system refuses the foreground start): the log names the exception class and no crash occurs.

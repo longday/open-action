@@ -72,3 +72,4 @@ Run on a device with the CI APK built from the final commit, once per change (no
 - [x] M.11 Drone approval dialog with blinking power button (if a drone is available), otherwise camera approval dialog. [`OffloadDialogs`]
 - [ ] M.12 Open Camera files after upgrading with legacy import enabled. Verify no automatic copy and confirm selected photos and videos can still be downloaded manually.
 - [ ] M.13 Wake offer after a camera sleeps; Save logs on/off and share dialog; first-run guide on a fresh install. [`CameraWakeController`, `LogExportController`, `SettingsDialogs`]
+  - Android 37 emulator: fresh-install guide, logging on/off and system share sheet verified. A seeded recent sleep showed the wake offer after restart; repeat after a physical camera sleeps with the CI APK.
