@@ -129,11 +129,20 @@ private class BatteryChart(context: Context) : View(context) {
     private var end = 0L
     private var window = BatterySeries.windows[1]
     private var segments = emptyList<List<BatterySeries.Point>>()
+    private val levels = intArrayOf(100, 50, 0)
+    private val levelLabels = levels.map { context.getString(R.string.battery_history_percent, it) }
+    private var startLabel = ""
+    private var endLabel = ""
 
     fun update(samples: List<List<BatterySeries.Point>>, at: Long, span: Long) {
         segments = samples
         end = at
         window = span
+        val format = if (span >= BatterySeries.windows[3])
+            android.text.format.DateFormat.getDateFormat(context)
+        else android.text.format.DateFormat.getTimeFormat(context)
+        startLabel = format.format(Date(at - span))
+        endLabel = format.format(Date(at))
         invalidate()
     }
 
@@ -149,16 +158,11 @@ private class BatteryChart(context: Context) : View(context) {
         paint.color = axisColor
         paint.textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 11f, resources.displayMetrics)
         paint.strokeWidth = density
-        for (p in listOf(100, 50, 0)) {
-            val label = context.getString(R.string.battery_history_percent, p)
-            canvas.drawText(label, 0f, y(p) + paint.textSize / 3, paint)
-            canvas.drawLine(left, y(p), right, y(p), paint)
+        for (i in levels.indices) {
+            val lineY = y(levels[i])
+            canvas.drawText(levelLabels[i], 0f, lineY + paint.textSize / 3, paint)
+            canvas.drawLine(left, lineY, right, lineY, paint)
         }
-        val format = if (window >= BatterySeries.windows[3])
-            android.text.format.DateFormat.getDateFormat(context)
-        else android.text.format.DateFormat.getTimeFormat(context)
-        val startLabel = format.format(Date(end - window))
-        val endLabel = format.format(Date(end))
         canvas.drawText(startLabel, left, height - 8 * density, paint)
         canvas.drawText(endLabel, right - paint.measureText(endLabel), height - 8 * density, paint)
         paint.color = traceColor

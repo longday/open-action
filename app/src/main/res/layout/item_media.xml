@@ -2,8 +2,7 @@
 <!-- Cell spacing is applied by the RecyclerView ItemDecoration, not a layout_margin here. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="140dp"
-    android:background="#22FFFFFF">
+    android:layout_height="140dp">
 
     <ImageView
         android:id="@+id/thumb"
@@ -22,7 +21,7 @@
         android:paddingVertical="2dp"
         android:singleLine="true"
         android:textColor="#FFFFFF"
-        android:textSize="10sp" />
+        android:textSize="12sp" />
 
     <!-- Media badge: favorite when starred, else a type hint (photo / video / panorama / burst). Icon set
          in the adapter. A translucent plate keeps the white glyph legible over any thumbnail. -->

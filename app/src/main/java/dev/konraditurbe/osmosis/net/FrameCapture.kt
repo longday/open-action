@@ -15,6 +15,7 @@ import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import dev.konraditurbe.osmosis.core.CameraFile
 import dev.konraditurbe.osmosis.core.urlPath
@@ -196,7 +197,7 @@ class FrameCapture(
         val h = crop.height()
         val out = ByteArray(w * h * 3 / 2)
         val planes = img.planes
-        val p010 = img.format == ImageFormat.YCBCR_P010
+        val p010 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && img.format == ImageFormat.YCBCR_P010
         val hi = if (p010) 1 else 0     // byte within a sample that carries the top 8 bits
         if (p010) log("capture: 10-bit P010 output, taking the high byte of each sample")
         // Y

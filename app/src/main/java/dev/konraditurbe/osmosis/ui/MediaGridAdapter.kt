@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import dev.konraditurbe.osmosis.R
@@ -21,7 +22,7 @@ import java.util.Calendar
 /**
  * The gallery grid. A [RecyclerView.Adapter] with two row types: **date headers** (full-width, e.g.
  * "TODAY" / "YESTERDAY" / "30 JUL 2026") and **media cells**. The flat [rows] list is rebuilt from the
- * backing [all] whenever the filter, select mode, or the file set changes; headers are inserted on each
+ * backing [all] whenever the filter or the file set changes; headers are inserted on each
  * date change (the list arrives already sorted newest-first).
  *
  * Selection is keyed by the file's **path** (stable across filtering/pagination), not a grid position.
@@ -160,6 +161,14 @@ class MediaGridAdapter(
         }
     }
 
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (holder is ItemVH && payloads.isNotEmpty() && payloads.all { it === SelectionChanged }) {
+            holder.bindSelection((rows[position] as Row.Item).file.path)
+        } else {
+            onBindViewHolder(holder, position)
+        }
+    }
+
     private class HeaderVH(v: View) : RecyclerView.ViewHolder(v) {
         val label: TextView = v.findViewById(R.id.headerLabel)
     }
@@ -174,7 +183,6 @@ class MediaGridAdapter(
         private var downY = 0f
 
         init {
-            @Suppress("ClickableViewAccessibility")
             v.setOnTouchListener { _, e ->
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) { downX = e.x; downY = e.y }
                 false   // observe only — the click/long-click listeners still fire
@@ -191,9 +199,7 @@ class MediaGridAdapter(
 
         fun bind(f: CameraFile) {
             file = f
-            val queued = selected.containsKey(f.path)
-            check.visibility = if (selectMode || queued) View.VISIBLE else View.GONE
-            check.isChecked = queued
+            bindSelection(f.path)
             // favorite; burst/interval group; in-camera panorama (an ordinary .JPG, so only the record's
             // type byte tells it apart); else a media-type hint (photo / video). White glyph on a plate.
             star.setImageResource(when {
@@ -204,10 +210,15 @@ class MediaGridAdapter(
                 else -> R.drawable.ic_media_photo
             })
             loader.load(f.thumbUrlPath(), thumb)
-            // A queued clip that carries a trim shows the scissors mark before its filename (compound
-            // drawable, so it survives the async meta text update). Sized to the 10sp name row.
-            val trimmed = selected[f.path] != null
-            if (trimmed) {
+            meta.load(f, name, "%04d".format(f.seq))
+        }
+
+        fun bindSelection(path: String) {
+            val queued = selected.containsKey(path)
+            check.isVisible = selectMode || queued
+            check.isChecked = queued
+            // The scissors survive async metadata updates because they're a compound drawable.
+            if (selected[path] != null) {
                 val d = androidx.core.content.ContextCompat.getDrawable(name.context, R.drawable.ic_trimmed)!!.mutate()
                 val s = (13 * name.resources.displayMetrics.density).toInt()
                 d.setBounds(0, 0, s, s)
@@ -216,7 +227,6 @@ class MediaGridAdapter(
             } else {
                 name.setCompoundDrawablesRelative(null, null, null, null)
             }
-            meta.load(f, name, "%04d".format(f.seq))
         }
     }
 
@@ -227,12 +237,23 @@ class MediaGridAdapter(
     private fun rowIndexOfPath(path: String): Int =
         rows.indexOfFirst { it is Row.Item && it.file.path == path }
 
-    private fun toggleQueue(f: CameraFile) {
-        if (selected.containsKey(f.path)) { selected.remove(f.path); selectedMember.remove(f.path) }
-        else selected[f.path] = null
-        rowIndexOfPath(f.path).takeIf { it >= 0 }?.let { notifyItemChanged(it) }
-        onQueueChanged?.invoke()
+    private object SelectionChanged
+
+    /** Batch adjacent changed cells, skipping date headers and keeping thumbnail/meta loads intact. */
+    private inline fun notifySelectionChanges(changed: (CameraFile) -> Boolean) {
+        var start = -1
+        rows.forEachIndexed { index, row ->
+            if (row is Row.Item && changed(row.file)) {
+                if (start < 0) start = index
+            } else if (start >= 0) {
+                notifyItemRangeChanged(start, index - start, SelectionChanged)
+                start = -1
+            }
+        }
+        if (start >= 0) notifyItemRangeChanged(start, rows.size - start, SelectionChanged)
     }
+
+    private fun toggleQueue(f: CameraFile) = setQueuedByPath(f.path, !isQueuedPath(f.path))
 
     fun isQueuedPath(path: String): Boolean = selected.containsKey(path)
     fun trimForPath(path: String): TrimRange? = selected[path]
@@ -247,7 +268,7 @@ class MediaGridAdapter(
             selected.remove(path); selectedMember.remove(path)
         }
         val i = rowIndexOfPath(path)
-        if (i >= 0) notifyItemChanged(i) else notifyDataSetChanged()
+        if (i >= 0) notifyItemChanged(i, SelectionChanged)
         onQueueChanged?.invoke()
     }
 
@@ -280,9 +301,15 @@ class MediaGridAdapter(
 
     /** Drop the given cells from the queue (called after they successfully download). */
     fun dequeuePaths(paths: Collection<String>) {
-        var changed = false
-        for (p in paths) if (selected.containsKey(p)) { selected.remove(p); selectedMember.remove(p); changed = true }
-        if (changed) { notifyDataSetChanged(); onQueueChanged?.invoke() }
+        val removed = HashSet<String>()
+        for (path in paths) if (selected.containsKey(path)) {
+            selected.remove(path)
+            selectedMember.remove(path)
+            removed.add(path)
+        }
+        if (removed.isEmpty()) return
+        notifySelectionChanges { it.path in removed }
+        onQueueChanged?.invoke()
     }
 
     /** Append the next (older) page; queued set (path-keyed) is unaffected. New cells fade in via the diff. */
@@ -324,17 +351,18 @@ class MediaGridAdapter(
     fun setSelectMode(on: Boolean) {
         if (selectMode == on) return
         selectMode = on
-        notifyDataSetChanged()   // toggles checkbox visibility on every cell
+        notifySelectionChanges { !isQueuedPath(it.path) }
     }
 
     /** Select-mode bulk helper (long-press the Select chip): queue / clear every currently-visible,
      *  non-burst cell. Bursts are skipped (they queue a specific frame via the preview). */
     fun selectAllVisible(select: Boolean) {
-        for (r in rows) if (r is Row.Item && !r.file.isBurst) {
-            if (select) selected.putIfAbsent(r.file.path, null)
-            else { selected.remove(r.file.path); selectedMember.remove(r.file.path) }
+        notifySelectionChanges { file ->
+            if (file.isBurst || isQueuedPath(file.path) == select) return@notifySelectionChanges false
+            if (select) selected[file.path] = null
+            else { selected.remove(file.path); selectedMember.remove(file.path) }
+            true
         }
-        notifyDataSetChanged()
         onQueueChanged?.invoke()
     }
 

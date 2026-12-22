@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Osmosis.Preview" parent="Theme.Osmosis">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
+    <string name="preview_zero_time" translatable="false">0:00</string>
+    <string name="preview_mark_in" translatable="false">[</string>
+    <string name="preview_mark_out" translatable="false">]</string>
+    <string name="preview_metadata" translatable="false">"%1$s   ·   %2$s   ·   %3$s"</string>
+</resources>
