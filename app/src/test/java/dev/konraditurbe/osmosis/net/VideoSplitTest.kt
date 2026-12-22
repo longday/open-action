@@ -1,0 +1,63 @@
+package dev.konraditurbe.osmosis.net
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import java.io.IOException
+
+class VideoSplitTest {
+    @Test fun requiresInteriorPositionAndFollowingSync() {
+        val end = 5_000_000L
+        for (position in listOf(Long.MIN_VALUE, -1L, 0L, end, Long.MAX_VALUE)) {
+            assertNull(VideoSplit.findSplitUs(position, end) { error("Not a seekable position") })
+        }
+        assertNull(VideoSplit.findSplitUs(1_000_000, end) { null })
+        assertNull(VideoSplit.findSplitUs(1_000_000, end) { it - 1 })
+        assertNull(VideoSplit.findSplitUs(1_000_000, end) { end })
+        assertEquals(1_000_000L, VideoSplit.findSplitUs(1_000_000, end) { it })
+        assertEquals(1_001_000L, VideoSplit.findSplitUs(1_000_000, end) { it + 1_000 })
+    }
+
+    @Test fun audioAndVideoShareOriginsEvenWhenAudioCrossesFirst() {
+        val timeline = SplitTimeline(-10_000, 1_000_000)
+        val left = mutableListOf<Long>()
+        val right = mutableListOf<Long>()
+        fun route(pts: Long, video: Boolean, sync: Boolean = true) {
+            val origin = timeline.originUs(pts, video, sync)
+            (if (origin == 1_000_000L) right else left).add(pts - origin)
+        }
+        route(-10_000, false)
+        route(0, true)
+        route(990_000, false)
+        route(1_011_333, false)
+        route(975_000, true, false)
+        route(1_000_000, true)
+        route(1_075_000, true, false)
+        route(1_025_000, true, false)
+        assertEquals(listOf(0L, 10_000L, 1_000_000L, 985_000L), left)
+        assertEquals(listOf(11_333L, 0L, 75_000L, 25_000L), right)
+    }
+
+    @Test fun lateAudioStillGoesToItsOwnPart() {
+        val timeline = SplitTimeline(0, 1_000_000)
+        timeline.originUs(0, video = true, sync = true)
+        timeline.originUs(1_000_000, video = true, sync = true)
+        assertEquals(0L, timeline.originUs(999_999, video = false, sync = true))
+        assertEquals(1_000_000L, timeline.originUs(1_000_000, video = false, sync = true))
+    }
+
+    @Test fun refusesUndecodableSecondPart() {
+        val timeline = SplitTimeline(0, 1_000_000)
+        timeline.originUs(0, video = true, sync = true)
+        assertThrows(IOException::class.java) { timeline.originUs(1_000_000, video = true, sync = false) }
+        assertThrows(IOException::class.java) { timeline.originUs(1_000_001, video = true, sync = true) }
+    }
+
+    @Test fun boundsSampleSizesBeforeNarrowing() {
+        assertEquals(9_000_000, VideoSplit.sampleSize(9_000_000))
+        for (bytes in listOf(-1L, 0L, 1L shl 32, Long.MAX_VALUE)) {
+            assertThrows(IOException::class.java) { VideoSplit.sampleSize(bytes) }
+        }
+    }
+}
