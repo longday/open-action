@@ -5,11 +5,8 @@
   system MediaController, so trim/transport/queue live together on the player). Tapping the media
   toggles the overlays so the full frame is visible.
 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/previewRoot"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <VideoView
         android:id="@+id/videoView"
@@ -337,4 +334,4 @@
             android:textColor="#FFFFFF"
             android:textSize="12sp" />
     </LinearLayout>
-</FrameLayout>
+</merge>

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cameras serve plain HTTP on their local AP (IP varies by model). This is a utility app that
-     only ever talks to a directly-joined, internet-less camera network, so permit cleartext. -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- Media browsing and downloads on the camera's local access point. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.2.1</domain>
+    </domain-config>
 </network-security-config>

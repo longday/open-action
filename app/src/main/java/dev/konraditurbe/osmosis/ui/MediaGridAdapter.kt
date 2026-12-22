@@ -2,7 +2,7 @@ package dev.konraditurbe.osmosis.ui
 
 import android.content.Context
 import android.view.LayoutInflater
-import android.view.MotionEvent
+import android.view.TouchDelegate
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
@@ -179,22 +179,27 @@ class MediaGridAdapter(
         private val name: TextView = v.findViewById(R.id.name)
         private val star: ImageView = v.findViewById(R.id.star)
         private var file: CameraFile? = null
-        private var downX = 0f
-        private var downY = 0f
 
         init {
-            v.setOnTouchListener { _, e ->
-                if (e.actionMasked == MotionEvent.ACTION_DOWN) { downX = e.x; downY = e.y }
-                false   // observe only — the click/long-click listeners still fire
-            }
-            v.setOnClickListener {
-                val f = file ?: return@setOnClickListener
-                // Select mode: a tap in the top-right quadrant toggles the queue checkbox. Bursts are many
-                // frames, so they always open the preview (the user picks the frame there) — no direct queue.
-                if (selectMode && !f.isBurst && inCheckboxZone(downX, downY, it.width, it.height)) toggleQueue(f)
-                else onOpen(f)
-            }
+            v.setOnClickListener { file?.let(onOpen) }
             v.setOnLongClickListener { file?.let(onLongPress); true }
+            check.setOnClickListener { file?.let { toggleQueue(it) } }
+            check.setOnLongClickListener { v.performLongClick() }
+            v.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateCheckTarget() }
+        }
+
+        private fun updateCheckTarget() {
+            val selectable = selectMode && file?.isBurst == false
+            check.isClickable = selectable
+            check.isLongClickable = selectable
+            check.isFocusable = selectable
+            check.importantForAccessibility = if (selectable) View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                else View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            itemView.touchDelegate = if (selectable) {
+                val w = itemView.width
+                val bounds = android.graphics.Rect(w / 2, 0, w, itemView.height / 2)
+                TouchDelegate(bounds, check)
+            } else null
         }
 
         fun bind(f: CameraFile) {
@@ -217,6 +222,8 @@ class MediaGridAdapter(
             val queued = selected.containsKey(path)
             check.isVisible = selectMode || queued
             check.isChecked = queued
+            check.contentDescription = file?.name
+            updateCheckTarget()
             // The scissors survive async metadata updates because they're a compound drawable.
             if (selected[path] != null) {
                 val d = androidx.core.content.ContextCompat.getDrawable(name.context, R.drawable.ic_trimmed)!!.mutate()
@@ -229,8 +236,6 @@ class MediaGridAdapter(
             }
         }
     }
-
-    private fun inCheckboxZone(x: Float, y: Float, w: Int, h: Int) = x >= w * 0.5f && y <= h * 0.5f
 
     // ---- queue / selection --------------------------------------------------
 

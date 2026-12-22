@@ -133,7 +133,7 @@ class MediaPreviewActivity : AppCompatActivity() {
         // The media itself is meant to run full-bleed under the bars; only the overlays get inset. The
         // insets are ADDED to each overlay's own layout padding, and the base padding is captured once
         // so re-dispatches (rotation, IME, bar show/hide) don't accumulate.
-        previewRoot = findViewById(R.id.previewRoot)
+        previewRoot = findViewById(android.R.id.content)
         topInfo = findViewById(R.id.topInfo)
         savedActions = findViewById(R.id.savedActions)
         controls = findViewById(R.id.controls)

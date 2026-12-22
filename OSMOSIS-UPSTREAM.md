@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![](./app/src/main/res/mipmap-xxxhdpi/ic_launcher.png)
+![](./docs/osmosis-launcher.png)
 
 </div>
 
