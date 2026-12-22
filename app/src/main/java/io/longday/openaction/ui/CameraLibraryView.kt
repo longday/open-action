@@ -53,7 +53,8 @@ internal fun libraryMeasurements(
     if (phase == Phase.ACTIVE && field in fresh) null else readings.getValue(field).at / 60_000
 }
 
-internal class CameraLibraryView(context: Context, private val today: () -> LocalDate = { LocalDate.now() }) : LinearLayout(context) {
+internal class CameraLibraryView(context: Context, private val today: () -> LocalDate) : LinearLayout(context) {
+    constructor(context: Context) : this(context, { LocalDate.now() })
     enum class Recovery { RETRY, WAKE }
     var onRecover: (String, Recovery) -> Unit = { _, _ -> }
     var onRemote: (String) -> Unit = {}
