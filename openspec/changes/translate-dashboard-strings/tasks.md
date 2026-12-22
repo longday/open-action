@@ -2,7 +2,7 @@
 
 ## 1. Completeness test first
 
-- [x] 1.1 Add `app/src/test/java/dev/konraditurbe/osmosis/core/StringResourcesTest.kt` per design D3 (missing keys per locale incl. arrays/plurals, placeholder parity, array item counts, no `MissingTranslation` suppression, locale folders discovered from disk (excluding `values-night`, `zh-rCN` mapped to `zh-CN`) equal `xml/locales_config.xml` minus `en`). Verify `./gradlew :app:testDebugUnitTest --tests '*StringResourcesTest'` fails and reports exactly the 11 dashboard keys for de/es/uk/zh-rCN, `month_abbreviations` for ru, and the 11 suppressions.
+- [x] 1.1 Add `app/src/test/java/io/longday/openaction/core/StringResourcesTest.kt` per design D3 (missing keys per locale incl. arrays/plurals, placeholder parity, array item counts, no `MissingTranslation` suppression, locale folders discovered from disk (excluding `values-night`, `zh-rCN` mapped to `zh-CN`) equal `xml/locales_config.xml` minus `en`). Verify `./gradlew :app:testDebugUnitTest --tests '*StringResourcesTest'` fails and reports exactly the 11 dashboard keys for de/es/uk/zh-rCN, `month_abbreviations` for ru, and the 11 suppressions.
 
 ## 2. Translations
 

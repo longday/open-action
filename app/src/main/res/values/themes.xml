@@ -1,8 +1,8 @@
 <resources>
-    <!-- DayNight so the OS dark theme flips -night resources (Android 10+). On Android 12+ the OsmosisApp
+    <!-- DayNight so the OS dark theme flips -night resources (Android 10+). On Android 12+ the OpenActionApp
          Application applies Material You dynamic color on top of these, so accent, surfaces and background
          follow the system palette; the values here are the pre-12 (and non-dynamic) fallback. -->
-    <style name="Theme.Osmosis" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.OpenAction" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/osmo_accent</item>
         <item name="colorOnPrimary">@color/osmo_on_accent</item>
         <item name="colorPrimaryContainer">@color/osmo_accent</item>

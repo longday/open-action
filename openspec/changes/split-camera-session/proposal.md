@@ -2,11 +2,11 @@
 
 ## Why
 
-`app/src/main/java/dev/konraditurbe/osmosis/camera/CameraSession.kt` is 2635 lines and holds six unrelated concerns in one class: session lifecycle and keep-alive, list pagination, per-file commands (delete, favourite, highlights, burst expand), CompositePack manifest decoding, wire-frame readers, and status scanning. Every other polish change in this batch (and every future camera-model fix) has to edit this one file, merge-conflicts on it, and can only be tested through a handful of `internal ...ForTest` seams bolted onto a socket-owning class. Splitting it first, with no behaviour change, makes the later changes small, reviewable and testable on the JVM.
+`app/src/main/java/io/longday/openaction/camera/CameraSession.kt` is 2635 lines and holds six unrelated concerns in one class: session lifecycle and keep-alive, list pagination, per-file commands (delete, favourite, highlights, burst expand), CompositePack manifest decoding, wire-frame readers, and status scanning. Every other polish change in this batch (and every future camera-model fix) has to edit this one file, merge-conflicts on it, and can only be tested through a handful of `internal ...ForTest` seams bolted onto a socket-owning class. Splitting it first, with no behaviour change, makes the later changes small, reviewable and testable on the JVM.
 
 ## What Changes
 
-- Split `CameraSession.kt` into focused units in the same package (`dev.konraditurbe.osmosis.camera`), moving code verbatim and renaming nothing on the wire:
+- Split `CameraSession.kt` into focused units in the same package (`io.longday.openaction.camera`), moving code verbatim and renaming nothing on the wire:
   - **Pure wire readers/builders** — list frame reassembly and answer classification, list/group query builders (`ListWire`), the list-transfer state machine (`ListTransfer`, `Answer`).
   - **Manifest decoding** — CompositePack decoder, record field reader, flat-scrape fallback (`ManifestDecoder`, `RecordReader`, `FlatManifestScrape`).
   - **Pagination** — pure per-page step and end-of-list rules (`Pagination`) plus the per-session cursor/dedup/slice bookkeeping and per-store split (`ListingState`).
@@ -29,7 +29,7 @@
 
 ## Impact
 
-- Code: `app/src/main/java/dev/konraditurbe/osmosis/camera/CameraSession.kt` (shrinks from 2635 lines), fifteen new files beside it, `net/DumlTransport.kt` (+`u32le`), `net/DumlSession.kt` (`u32le` delegates; KDoc), KDoc link updates in `core/CameraFile.kt`, `drone/DroneManifest.kt`, `docs/01-protocol-map.md`, `tools/hexdump_to_bin.py`.
+- Code: `app/src/main/java/io/longday/openaction/camera/CameraSession.kt` (shrinks from 2635 lines), fifteen new files beside it, `net/DumlTransport.kt` (+`u32le`), `net/DumlSession.kt` (`u32le` delegates; KDoc), KDoc link updates in `core/CameraFile.kt`, `drone/DroneManifest.kt`, `docs/01-protocol-map.md`, `tools/hexdump_to_bin.py`.
 - Tests: `app/src/test/.../camera/*` (21 test files migrated incl. `core/VideoFormatsTest.kt`; `net/StorageStatusTest.kt` is unchanged, it uses `applyStatusFrameForTest`), plus new test files.
 - APIs: none public. `MainActivity` keeps constructing `CameraSession(::logLine, port, tcpPoke)` and setting `CameraSession.debugNoWriteRefresh/debugPageForce/debugPageSize` unchanged.
 - Ordering: must land before any other change that edits `CameraSession.kt`; see design.md "Dependencies".

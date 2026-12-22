@@ -23,5 +23,5 @@ Non-goals: new languages, rewording any existing English or translated text, new
 
 - `app/src/main/res/values/strings.xml`, `values-de|-es|-uk|-zh-rCN/strings.xml`, `values-ru/additional_ui.xml`.
 - `app/build.gradle` (lint block).
-- New test `app/src/test/java/dev/konraditurbe/osmosis/core/StringResourcesTest.kt`.
+- New test `app/src/test/java/io/longday/openaction/core/StringResourcesTest.kt`.
 - No Kotlin production code, no camera protocol, no layout change. Other changes that add strings already translate their own (see their designs); this change only needs to be merged without textual conflicts in `strings.xml`.

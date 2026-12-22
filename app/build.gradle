@@ -14,7 +14,7 @@ if (keystorePropsFile.exists()) {
 }
 
 android {
-    namespace 'dev.konraditurbe.osmosis'
+    namespace 'io.longday.openaction'
     compileSdk 36
     buildToolsVersion "35.0.0"
 

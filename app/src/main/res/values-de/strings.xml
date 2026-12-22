@@ -1,5 +1,5 @@
 <resources>
-    <!-- app_name intentionally not translated: Osmosis is the product name. -->
+    <!-- app_name intentionally not translated: Open Action is the product name. -->
     <string name="action_share">Heruntergeladene Datei teilen</string>
     <string name="action_edit">Heruntergeladene Datei in anderer App bearbeiten</string>
     <string name="drone_power_button_desc">Der Ein-/Ausschalter der Drohne, an der Rückseite des Fluggeräts</string>
@@ -24,12 +24,12 @@
 
     <!-- Bluetooth off dialog -->
     <string name="bluetooth_off_title">Bluetooth ist aus</string>
-    <string name="bluetooth_off_message">Osmosis findet und koppelt deine Kamera über Bluetooth. Schalte es ein, um nach Kameras zu suchen.</string>
+    <string name="bluetooth_off_message">Open Action findet und koppelt deine Kamera über Bluetooth. Schalte es ein, um nach Kameras zu suchen.</string>
     <string name="turn_on">Einschalten</string>
 
     <!-- Unrecognized model dialog -->
     <string name="unrecognized_model_title">Unbekanntes Modell</string>
-    <string name="unrecognized_model_message">Osmosis erkennt %1$s nicht. Es versucht die allgemeinen Einstellungen für DJI-Osmo-Kameras, womit die Verbindung oder die Medienliste fehlschlagen kann. Drohnen außer der Mavic 3 werden nicht unterstützt.\n\nWenn es nicht klappt, tippe auf „Protokolle speichern“ und eröffne ein Issue auf GitHub, damit dieses Modell ergänzt werden kann.</string>
+    <string name="unrecognized_model_message">Open Action erkennt %1$s nicht. Es versucht die allgemeinen Einstellungen für DJI-Osmo-Kameras, womit die Verbindung oder die Medienliste fehlschlagen kann. Drohnen außer der Mavic 3 werden nicht unterstützt.\n\nWenn es nicht klappt, tippe auf „Protokolle speichern“ und eröffne ein Issue auf GitHub, damit dieses Modell ergänzt werden kann.</string>
     <string name="connect_anyway">Trotzdem verbinden</string>
 
     <!-- Pairing approval dialog -->
@@ -48,7 +48,7 @@
 
     <!-- Wi-Fi off dialog -->
     <string name="wifi_off_title">WLAN ist aus</string>
-    <string name="wifi_off_message">Osmosis verbindet sich mit dem eigenen WLAN der Kamera, um Medien zu durchsuchen und herunterzuladen. Schalte WLAN ein und fahre fort.</string>
+    <string name="wifi_off_message">Open Action verbindet sich mit dem eigenen WLAN der Kamera, um Medien zu durchsuchen und herunterzuladen. Schalte WLAN ein und fahre fort.</string>
     <string name="turn_on_wifi">WLAN einschalten</string>
 
     <!-- Wi-Fi join failed dialog -->
@@ -114,7 +114,7 @@
     <string name="no_media_found">%1$s enthält keine Medien</string>
     <string name="camera_unreachable">%1$s war über WLAN nicht erreichbar</string>
     <string name="camera_network_blocked_title">Android hat die Kameraverbindung blockiert</string>
-    <string name="camera_network_blocked_message">Das Telefon ist mit %1$s verbunden, aber Android lässt Osmosis nichts über dieses Netzwerk senden, deshalb hat die Kamera nie geantwortet.\n\nDie Ursache ist meist ein VPN, ein Werbeblocker, ein DNS-Filter oder eine Firewall-App. Schalte sie aus und verbinde dich dann erneut.</string>
+    <string name="camera_network_blocked_message">Das Telefon ist mit %1$s verbunden, aber Android lässt Open Action nichts über dieses Netzwerk senden, deshalb hat die Kamera nie geantwortet.\n\nDie Ursache ist meist ein VPN, ein Werbeblocker, ein DNS-Filter oder eine Firewall-App. Schalte sie aus und verbinde dich dann erneut.</string>
     <string name="camera_not_activated_title">%1$s ist eine brandneue Kamera, nicht aktiviert</string>
     <string name="camera_not_activated_message">Aktiviere sie einmal in DJI Mimo. Leider ist dieser Schritt verpflichtend; danach kannst du Mimo löschen.</string>
 
@@ -189,7 +189,7 @@
     <string name="share_logs_title">Protokolle teilen?</string>
     <string name="share_logs_chooser">Protokolle teilen</string>
     <string name="share_logs_failed">Protokolle konnten nicht geteilt werden: %1$s</string>
-    <string name="logs_email_subject">Osmosis-Protokolle — %1$s</string>
+    <string name="logs_email_subject">Open Action-Protokolle — %1$s</string>
 
     <!-- Media preview -->
     <string name="add_to_queue">Zur Warteschlange hinzufügen</string>

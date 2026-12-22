@@ -3,7 +3,7 @@
      (Stream on a camera in range, GPS sync on R-SDK models, Delete on a saved camera; the adapter
      hides what doesn't apply), uncovered when the card is dragged left. Children are positional:
      the tray first, the card second (see SwipeRevealLayout). -->
-<dev.konraditurbe.osmosis.ui.SwipeRevealLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<io.longday.openaction.ui.SwipeRevealLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -146,4 +146,4 @@
             android:contentDescription="@string/cd_camera_status"
             app:tint="@color/osmo_ink" />
     </LinearLayout>
-</dev.konraditurbe.osmosis.ui.SwipeRevealLayout>
+</io.longday.openaction.ui.SwipeRevealLayout>

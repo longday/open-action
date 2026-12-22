@@ -8,7 +8,7 @@ This change cuts the file into cohesive units first, with no behavior change, so
 
 ## What Changes
 
-- Extract coordinators from `ui/MainActivity.kt` into a new package `dev.konraditurbe.osmosis.ui.main` (directory `app/src/main/java/dev/konraditurbe/osmosis/ui/main/`): scan, camera list, connection/offload (BLE pairing flow, Wi-Fi + datalink flow, facade), gallery (grid, pagination, long-press actions, storage resolver), download, RTMP, GPS sync, remote dashboard, camera wake, lock banner, and settings dialogs (appearance, GPS cadence, shooting mode, dashboard options, guide, battery history, log export).
+- Extract coordinators from `ui/MainActivity.kt` into a new package `io.longday.openaction.ui.main` (directory `app/src/main/java/io/longday/openaction/ui/main/`): scan, camera list, connection/offload (BLE pairing flow, Wi-Fi + datalink flow, facade), gallery (grid, pagination, long-press actions, storage resolver), download, RTMP, GPS sync, remote dashboard, camera wake, lock banner, and settings dialogs (appearance, GPS cadence, shooting mode, dashboard options, guide, battery history, log export).
 - Move the pure, decision-only pieces behind small classes that JVM tests can reach: launch-extra interpretation, the three "is the app idle" predicates, and the set of fields reset by a session teardown.
 - Leave `MainActivity` as a composition root plus lifecycle forwarding, system bars, back handling, screen switching and permission-result routing, targeting about 500 lines.
 - Add JVM unit tests for the three pure pieces only; no other new tests.
@@ -26,7 +26,7 @@ This change cuts the file into cohesive units first, with no behavior change, so
 
 ## Impact
 
-- Code: `app/src/main/java/dev/konraditurbe/osmosis/ui/MainActivity.kt` shrinks; about 30 new files under `ui/main/`; three new test files under `app/src/test/java/dev/konraditurbe/osmosis/ui/main/`.
+- Code: `app/src/main/java/io/longday/openaction/ui/MainActivity.kt` shrinks; about 30 new files under `ui/main/`; three new test files under `app/src/test/java/io/longday/openaction/ui/main/`.
 - Ordering: lands first, together with `split-camera-session`. Every later change that touches the main screen edits the new files, not `MainActivity.kt`.
 - Risk: state that was implicitly shared through one class now crosses unit boundaries; the design lists each shared field and its single owner.
 - Verification: `bash tools/build-debug.sh` after every task group (unit tests, lint, assemble), plus the manual device checks in `tasks.md`.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Osmosis.Preview" parent="Theme.Osmosis">
+    <style name="Theme.OpenAction.Preview" parent="Theme.OpenAction">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
 

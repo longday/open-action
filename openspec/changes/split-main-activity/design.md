@@ -2,7 +2,7 @@
 
 ## Context
 
-Line numbers below are at base commit `f887bb0` of `app/src/main/java/dev/konraditurbe/osmosis/ui/MainActivity.kt` (3035 lines). They include each member's leading comment. Implementers locate code by symbol; other changes may shift numbers. Motivation is in `proposal.md`.
+Line numbers below are at base commit `f887bb0` of `app/src/main/java/io/longday/openaction/ui/MainActivity.kt` (3035 lines). They include each member's leading comment. Implementers locate code by symbol; other changes may shift numbers. Motivation is in `proposal.md`.
 
 What the file is today:
 
@@ -34,7 +34,7 @@ Scope boundary: behavior-preserving. Not touched: `CameraSession.kt`, `MediaDown
 
 ### 1. Package, naming, visibility
 
-New package `dev.konraditurbe.osmosis.ui.main` in `app/src/main/java/dev/konraditurbe/osmosis/ui/main/`. `MainActivity` stays at `ui.MainActivity` (manifest, `CameraShortcuts` unchanged). New types are `internal` (the module already uses `internal` for `RemoteDashboardView`, `PhoneLeanDialog`). Units are named `*Coordinator` when they own state and drive other units, `*Controller` when they own one widget or dialog, and `*Flow` for the two halves of the connection sequence.
+New package `io.longday.openaction.ui.main` in `app/src/main/java/io/longday/openaction/ui/main/`. `MainActivity` stays at `ui.MainActivity` (manifest, `CameraShortcuts` unchanged). New types are `internal` (the module already uses `internal` for `RemoteDashboardView`, `PhoneLeanDialog`). Units are named `*Coordinator` when they own state and drive other units, `*Controller` when they own one widget or dialog, and `*Flow` for the two halves of the connection sequence.
 
 Why a subpackage rather than flat `ui/`: `ui/` already holds 16 files, and `CameraListAdapter`, `RemoteDashboardView` and other widgets would be buried among 30 more. Alternative considered: Kotlin extension functions on `MainActivity` in sibling files. Rejected: it moves lines but not state, so the fields would still be shared and the collisions remain.
 

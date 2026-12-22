@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Pull Osmosis' "Save logs" files off a connected phone.
+# Pull Open Action "Save logs" files off a connected phone.
 #
 # The app writes them to its own external files dir when the Save logs toggle is on:
-#   /sdcard/Android/data/dev.konraditurbe.osmosis/files/logs/osmosis_<yyyyMMdd_HHmmss>.log
+#   /sdcard/Android/data/io.longday.openaction/files/logs/open_action_<yyyyMMdd_HHmmss>.log
 # (newest 5 kept, see core/FileLog.kt). No adb root needed — that path is world-readable.
 #
 # Usage:
@@ -14,7 +14,7 @@
 #
 set -euo pipefail
 
-PKG="dev.konraditurbe.osmosis"
+PKG="io.longday.openaction"
 REMOTE="/sdcard/Android/data/$PKG/files/logs"
 OUTROOT="logs-dump"
 SERIAL=""
@@ -74,10 +74,10 @@ if [ "$WANT_LOGCAT" -eq 1 ]; then
     "${ADB[@]}" logcat -d -v time > "$OUT/logcat.txt" 2>/dev/null || true
 fi
 
-FILES=$(find "$OUT" -name 'osmosis_*.log' | sort)
+FILES=$(find "$OUT" -name 'open_action_*.log' | sort)
 if [ -z "$FILES" ]; then
     echo
-    echo "Directory exists but holds no osmosis_*.log — the toggle is on but no session ran yet." >&2
+    echo "Directory exists but holds no open_action_*.log — the toggle is on but no session ran yet." >&2
     rmdir "$OUT" 2>/dev/null || true
     exit 1
 fi

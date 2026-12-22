@@ -1,5 +1,5 @@
 <resources>
-    <!-- app_name intentionally not translated: Osmosis is the product name. -->
+    <!-- app_name intentionally not translated: Open Action is the product name. -->
     <string name="action_share">分享已下载的文件</string>
     <string name="action_edit">在其他应用中编辑已下载的文件</string>
 
@@ -23,12 +23,12 @@
 
     <!-- Bluetooth off dialog -->
     <string name="bluetooth_off_title">蓝牙已关闭</string>
-    <string name="bluetooth_off_message">Osmosis 通过蓝牙查找并配对相机。请开启蓝牙以扫描相机。</string>
+    <string name="bluetooth_off_message">Open Action 通过蓝牙查找并配对相机。请开启蓝牙以扫描相机。</string>
     <string name="turn_on">开启</string>
 
     <!-- Unrecognized model dialog -->
     <string name="unrecognized_model_title">无法识别的型号</string>
-    <string name="unrecognized_model_message">Osmosis 无法识别 %1$s。将尝试 DJI Osmo 相机的通用设置，可能无法连接或列出媒体。除 Mavic 3 外不支持其他无人机。\n\n如果无法使用，请点击「保存日志」并在 GitHub 上提交 issue，以便添加此型号。</string>
+    <string name="unrecognized_model_message">Open Action 无法识别 %1$s。将尝试 DJI Osmo 相机的通用设置，可能无法连接或列出媒体。除 Mavic 3 外不支持其他无人机。\n\n如果无法使用，请点击「保存日志」并在 GitHub 上提交 issue，以便添加此型号。</string>
     <string name="connect_anyway">仍然连接</string>
 
     <!-- Pairing approval dialog -->
@@ -48,7 +48,7 @@
 
     <!-- Wi-Fi off dialog -->
     <string name="wifi_off_title">Wi-Fi 已关闭</string>
-    <string name="wifi_off_message">Osmosis 需要加入相机自身的 Wi-Fi 网络来浏览和下载媒体。请开启 Wi-Fi 后继续。</string>
+    <string name="wifi_off_message">Open Action 需要加入相机自身的 Wi-Fi 网络来浏览和下载媒体。请开启 Wi-Fi 后继续。</string>
     <string name="turn_on_wifi">开启 Wi-Fi</string>
 
     <!-- Wi-Fi join failed dialog -->
@@ -114,7 +114,7 @@
     <string name="no_media_found">%1$s 上没有媒体文件</string>
     <string name="camera_unreachable">无法通过 Wi-Fi 连接到 %1$s</string>
     <string name="camera_network_blocked_title">Android 阻止了相机连接</string>
-    <string name="camera_network_blocked_message">手机已加入 %1$s，但 Android 不允许 Osmosis 通过该网络发送数据，因此相机始终没有响应。\n\n这通常是 VPN、广告拦截、DNS 过滤或防火墙类应用导致的。请将其关闭，然后重新连接。</string>
+    <string name="camera_network_blocked_message">手机已加入 %1$s，但 Android 不允许 Open Action 通过该网络发送数据，因此相机始终没有响应。\n\n这通常是 VPN、广告拦截、DNS 过滤或防火墙类应用导致的。请将其关闭，然后重新连接。</string>
     <string name="camera_not_activated_title">%1$s 是一台全新相机，尚未激活</string>
     <string name="camera_not_activated_message">请先在 DJI Mimo 中激活一次。很遗憾，这一步是必须的；激活后即可卸载 Mimo。</string>
 
@@ -186,7 +186,7 @@
     <string name="share_logs_title">分享日志？</string>
     <string name="share_logs_chooser">分享日志</string>
     <string name="share_logs_failed">无法分享日志：%1$s</string>
-    <string name="logs_email_subject">Osmosis 日志 — %1$s</string>
+    <string name="logs_email_subject">Open Action 日志 — %1$s</string>
 
     <!-- Media preview -->
     <string name="add_to_queue">加入下载队列</string>

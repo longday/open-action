@@ -1,5 +1,5 @@
 <resources>
-    <!-- app_name intentionally not translated: Osmosis is the product name. -->
+    <!-- app_name intentionally not translated: Open Action is the product name. -->
     <string name="action_share">Поділитися завантаженим файлом</string>
     <string name="action_edit">Редагувати завантажений файл в іншому застосунку</string>
     <string name="drone_power_button_desc">Кнопка живлення дрона, на задній частині апарата</string>
@@ -24,12 +24,12 @@
 
     <!-- Bluetooth off dialog -->
     <string name="bluetooth_off_title">Bluetooth вимкнено</string>
-    <string name="bluetooth_off_message">Osmosis знаходить і з’єднується з камерою через Bluetooth. Увімкніть його, щоб шукати камери.</string>
+    <string name="bluetooth_off_message">Open Action знаходить і з’єднується з камерою через Bluetooth. Увімкніть його, щоб шукати камери.</string>
     <string name="turn_on">Увімкнути</string>
 
     <!-- Unrecognized model dialog -->
     <string name="unrecognized_model_title">Невідома модель</string>
-    <string name="unrecognized_model_message">Osmosis не розпізнає %1$s. Застосунок спробує загальні налаштування камер DJI Osmo, але з’єднання або список медіа можуть не спрацювати. Дрони, крім Mavic 3, не підтримуються.\n\nЯкщо не вийде, натисніть «Зберігати журнали» і створіть issue на GitHub, щоб цю модель додали.</string>
+    <string name="unrecognized_model_message">Open Action не розпізнає %1$s. Застосунок спробує загальні налаштування камер DJI Osmo, але з’єднання або список медіа можуть не спрацювати. Дрони, крім Mavic 3, не підтримуються.\n\nЯкщо не вийде, натисніть «Зберігати журнали» і створіть issue на GitHub, щоб цю модель додали.</string>
     <string name="connect_anyway">Все одно підключити</string>
 
     <!-- Pairing approval dialog -->
@@ -48,7 +48,7 @@
 
     <!-- Wi-Fi off dialog -->
     <string name="wifi_off_title">Wi-Fi вимкнено</string>
-    <string name="wifi_off_message">Osmosis під’єднується до власної мережі Wi-Fi камери, щоб переглядати й завантажувати медіа. Увімкніть Wi-Fi і продовжте.</string>
+    <string name="wifi_off_message">Open Action під’єднується до власної мережі Wi-Fi камери, щоб переглядати й завантажувати медіа. Увімкніть Wi-Fi і продовжте.</string>
     <string name="turn_on_wifi">Увімкнути Wi-Fi</string>
 
     <!-- Wi-Fi join failed dialog -->
@@ -114,7 +114,7 @@
     <string name="no_media_found">На %1$s немає медіа</string>
     <string name="camera_unreachable">Не вдалося зв’язатися з %1$s через Wi-Fi</string>
     <string name="camera_network_blocked_title">Android заблокував з’єднання з камерою</string>
-    <string name="camera_network_blocked_message">Телефон під’єднався до %1$s, але Android не дозволяє Osmosis нічого надсилати через цю мережу, тому камера так і не відповіла.\n\nЗазвичай причина — VPN, блокувальник реклами, DNS-фільтр або фаєрвол. Вимкніть його і під’єднайтеся знову.</string>
+    <string name="camera_network_blocked_message">Телефон під’єднався до %1$s, але Android не дозволяє Open Action нічого надсилати через цю мережу, тому камера так і не відповіла.\n\nЗазвичай причина — VPN, блокувальник реклами, DNS-фільтр або фаєрвол. Вимкніть його і під’єднайтеся знову.</string>
     <string name="camera_not_activated_title">%1$s — абсолютно нова камера, не активована</string>
     <string name="camera_not_activated_message">Активуйте її один раз у DJI Mimo. На жаль, цей крок обов’язковий; після цього Mimo можна видалити.</string>
 
@@ -199,7 +199,7 @@
     <string name="share_logs_title">Поділитися журналом?</string>
     <string name="share_logs_chooser">Поділитися журналом</string>
     <string name="share_logs_failed">Не вдалося поділитися журналами: %1$s</string>
-    <string name="logs_email_subject">Журнали Osmosis — %1$s</string>
+    <string name="logs_email_subject">Журнали Open Action — %1$s</string>
 
     <!-- Media preview -->
     <string name="add_to_queue">Додати до черги</string>

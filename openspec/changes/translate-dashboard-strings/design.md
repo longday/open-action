@@ -70,7 +70,7 @@ Alternative: rely on the default and add no `lint {}` block. Rejected because th
 
 ### D3. JVM resource-completeness test
 
-`app/src/test/java/dev/konraditurbe/osmosis/core/StringResourcesTest.kt` (JUnit 4, `javax.xml.parsers`, no Android classes). Gradle runs unit tests with the module directory (`app/`) as working directory, so the test resolves `src/main/res` relative to it. It:
+`app/src/test/java/io/longday/openaction/core/StringResourcesTest.kt` (JUnit 4, `javax.xml.parsers`, no Android classes). Gradle runs unit tests with the module directory (`app/`) as working directory, so the test resolves `src/main/res` relative to it. It:
 
 1. Parses every `values/*.xml` and collects `string`, `string-array`, `plurals` names, skipping `translatable="false"`.
 2. For each locale folder `values-de|-es|-ru|-uk|-zh-rCN`, parses all its `*.xml` and asserts every collected name exists, listing missing keys as `locale: key`.

@@ -27,9 +27,9 @@ None (no spec exists yet under `openspec/specs/`).
 
 ## Impact
 
-- `app/src/main/java/dev/konraditurbe/osmosis/net/Action6ImportCore.kt`: new outcome and reason types, failure classifier, summary builder, write-failure-capturing output stream.
-- `app/src/main/java/dev/konraditurbe/osmosis/net/Action6PhotoImporter.kt`: record outcomes instead of counters; take a logging callback.
-- `app/src/main/java/dev/konraditurbe/osmosis/ui/MainActivity.kt`: `autoImportAction6Photos` only (result handling and the summary dialog).
+- `app/src/main/java/io/longday/openaction/net/Action6ImportCore.kt`: new outcome and reason types, failure classifier, summary builder, write-failure-capturing output stream.
+- `app/src/main/java/io/longday/openaction/net/Action6PhotoImporter.kt`: record outcomes instead of counters; take a logging callback.
+- `app/src/main/java/io/longday/openaction/ui/MainActivity.kt`: `autoImportAction6Photos` only (result handling and the summary dialog).
 - `app/src/main/res/values*/strings.xml` and `values-ru/additional_ui.xml`: new strings with translations.
-- `app/src/test/java/dev/konraditurbe/osmosis/net/Action6ImportCoreTest.kt`: new scenarios.
+- `app/src/test/java/io/longday/openaction/net/Action6ImportCoreTest.kt`: new scenarios.
 - No camera protocol, command or timing changes.

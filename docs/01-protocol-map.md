@@ -1,6 +1,6 @@
-# Osmosis — DJI Osmo protocol map (BLE + WiFi)
+# Open Action — DJI Osmo protocol map (BLE + WiFi)
 
-Ground truth for how Osmosis talks to DJI Osmo cameras with **no DJI SDK**. Everything here is
+Ground truth for how Open Action talks to DJI Osmo cameras with **no DJI SDK**. Everything here is
 **hardware-verified** on an **Osmo Nano** and an **Xtra Edge Pro (= DJI Osmo Action 5 Pro)** unless a
 line is explicitly marked *inferred* (from the open-source reference repos for the 360 / Pocket 3 /
 Action 4-6, in `reference/`). Where the two verified cameras differ, the difference is called out; a
@@ -99,7 +99,7 @@ App-level pairing replaces OS Bluetooth bonding — there is no numeric BT pairi
   ("already paired"). Any of the shapes seen work (15-digit or 32-hex UUID). Proven by experiment on a
   Mavic 3: rotating it on an aircraft that had been re-pairing silently for days forced a full approval
   round, and a known one skips it again. We send a **fixed constant on cameras** and a **per-install
-  UUID, minted once and persisted, on drones** ([DronePairing](../app/src/main/java/dev/konraditurbe/osmosis/drone/DronePairing.kt)) —
+  UUID, minted once and persisted, on drones** ([DronePairing](../app/src/main/java/io/longday/openaction/drone/DronePairing.kt)) —
   a shipped constant makes every install share one identity and contend for a single remembered slot.
   Retries must carry the **same** identifier: `fff5` is write-without-response, so a first write can
   drop, and a retry with a different identity reads as a second app asking to pair.
@@ -285,7 +285,7 @@ the raw payloads instead injects those 10 bytes mid-string wherever a path strad
 (`DCIM/DJI_` + `J….001/…`); the path is then unparseable and that one file silently drops — and which
 file drops depends on packet layout, so the loss looks random run-to-run. The reassembled manifest
 opens with a `u32-LE` file count. Don't seq-sort across pages: the per-file counter restarts per page.
-See [`manifestBytes`](../app/src/main/java/dev/konraditurbe/osmosis/camera/ListWire.kt).
+See [`manifestBytes`](../app/src/main/java/io/longday/openaction/camera/ListWire.kt).
 
 ### 7d. Record layout
 
@@ -309,7 +309,7 @@ followed by **length-prefixed strings**. Per-record signature:
 
 ### 7e. Decode, don't scrape
 
-[`ManifestDecoder.decode`](../app/src/main/java/dev/konraditurbe/osmosis/camera/ManifestDecoder.kt) anchors on each
+[`ManifestDecoder.decode`](../app/src/main/java/io/longday/openaction/camera/ManifestDecoder.kt) anchors on each
 primary-extension filename, scopes that record's media/thumb/proxy paths and fps to its own byte window
 (no cross-record joins, no `±220 B` fps guessing), and **asserts decoded record count == the header
 `u32` count**. That assertion is the safety net — a record dropped by a reassembly bug fails the check
@@ -403,6 +403,6 @@ bits 15:0  = DCF file number (554 -> DJI_0554)
 
 Full detail and ground truth:
 **[MEDIA_PROTOCOL §27–31](../MEDIA_PROTOCOL.md#dji-drone-quicktransfer-media-offload)**; implementation in
-[DcfRecords.kt](../app/src/main/java/dev/konraditurbe/osmosis/dcf/DcfRecords.kt), pinned by
-[DroneManifestTest](../app/src/test/java/dev/konraditurbe/osmosis/drone/DroneManifestTest.kt) against
+[DcfRecords.kt](../app/src/main/java/io/longday/openaction/dcf/DcfRecords.kt), pinned by
+[DroneManifestTest](../app/src/test/java/io/longday/openaction/drone/DroneManifestTest.kt) against
 the captured frames.

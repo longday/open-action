@@ -8,6 +8,8 @@ In **My cameras**, use **Add** if your camera isn't listed. Tap **Files** on its
 
 Opening the gallery does not copy anything to your phone. Select photos or videos and tap **Download**.
 
+New downloads go to `Movies/Open Action`, `Pictures/Open Action` or `Download/Open Action`. Older downloads remain in their original folders and are still recognized.
+
 Use **Video tools** in **My cameras** to select a local MP4. Trim one interval, split it at the next video keyframe into two audio/video files, or save a copy with a visible location from a synchronized Action 6 GPS track. Trim expands to surrounding keyframes; leave the end blank to keep the rest. Trimmed and split files omit camera telemetry. Copies go to `Movies/Open Action`; originals are unchanged. Other apps with access to that folder can read or back up the location.
 
 ## Build and test

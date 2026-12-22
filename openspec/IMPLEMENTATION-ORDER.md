@@ -2,7 +2,7 @@
 
 Planning document, not an OpenSpec change. It lives in `openspec/` (not `openspec/changes/`) so the CLI does not read it as a change. Derived from every change's `proposal.md` Impact, `design.md` Dependencies and `tasks.md`, plus a check of the source (`MainActivity.kt`, `HttpClient.kt`, resource files) where the artifacts disagreed. No change artifact was edited.
 
-Paths below are relative to `app/src/main/java/dev/konraditurbe/osmosis/` unless they start with `res/`, `app/`, `openspec/` or are bare repo files. "After split" means the file the symbol lives in once `split-main-activity` has merged (`ui/main/…`).
+Paths below are relative to `app/src/main/java/io/longday/openaction/` unless they start with `res/`, `app/`, `openspec/` or are bare repo files. "After split" means the file the symbol lives in once `split-main-activity` has merged (`ui/main/…`).
 
 ## 1. Dependency table
 

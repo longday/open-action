@@ -1,4 +1,4 @@
-# Osmosis — Media & camera DUML commands
+# Open Action — Media & camera DUML commands
 
 Implementation reference for browsing, fetching and controlling media on DJI Osmo cameras and
 QuickTransfer-capable drones. Two transports:
@@ -200,7 +200,7 @@ concatenate chunks in arrival order.
 >   has arrived. Read that way, the same body listed both stores down to their `0c 01` end marker.
 > - **A store that answers with state frames and no data has not run out.** Ask it again. Only a
 >   `4A 04` start frame with no data means there is nothing on it.
-> - When the state frame comes first, Osmosis sends the drone's `4A 02` proceed and holds the release.
+> - When the state frame comes first, Open Action sends the drone's `4A 02` proceed and holds the release.
 >   On an Action 6 (firmware `01.05.08.03`) the full page followed every time: the card's within
 >   ~1.7–3.6 s on six pages, the internal store's within ~0.6 s on one. Whether the data would have
 >   come without the proceed is `(unconfirmed)`: no capture of the official app in that state, and a
@@ -1384,7 +1384,7 @@ Action 4 streams fine with `0x2a`, so the device-byte difference is not fatal, w
 
 `01 01 1a 00 01 01` starts, `01 01 1a 00 01 02` stops. djictl defines stop but its CLI never sends
 it — after start it blocks forever reading battery pushes, so an interrupted session has no way back
-except the camera's own menu. Osmosis sends stop; on an Action 4 stop closes the RTMP connection
+except the camera's own menu. Open Action sends stop; on an Action 4 stop closes the RTMP connection
 within a few seconds, and start → stop → start works three times in a row without an app restart.
 
 ### 35. Image stabilization (`0x02/0x8E`, camera `0x0102`)
@@ -1393,7 +1393,7 @@ within a few seconds, and start → stop → start works three times in a row wi
 `00` off, `01` RockSteady, `02` HorizonSteady, `03` RockSteady+, `04` HorizonBalancing. djictl sends
 this **only** to an Action 4 / Action 5 Pro, always RockSteady+.
 
-Osmosis offers all five in the dialog, but none has been traced to a visible change in the stream:
+Open Action offers all five in the dialog, but none has been traced to a visible change in the stream:
 the frame is accepted with no error, and no test has yet compared a recorded clip with stabilization
 on against one with it off.
 

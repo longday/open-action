@@ -104,7 +104,7 @@
             android:layout_height="match_parent"
             android:orientation="vertical">
 
-            <dev.konraditurbe.osmosis.ui.StatusPillView
+            <io.longday.openaction.ui.StatusPillView
                 android:id="@+id/statusPill"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

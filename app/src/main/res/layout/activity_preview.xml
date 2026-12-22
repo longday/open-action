@@ -127,7 +127,7 @@
                     android:textSize="12sp" />
 
                 <!-- Custom SeekBar that also draws ◇ highlight marks on its own track. -->
-                <dev.konraditurbe.osmosis.ui.HighlightSeekBar
+                <io.longday.openaction.ui.HighlightSeekBar
                     android:id="@+id/seekBar"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

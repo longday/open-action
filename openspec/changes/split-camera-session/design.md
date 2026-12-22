@@ -1,6 +1,6 @@
 # Design
 
-Line numbers cite the baseline `app/src/main/java/dev/konraditurbe/osmosis/camera/CameraSession.kt` at commit `f887bb0` (2635 lines) unless a path says otherwise. See proposal.md for motivation and specs/camera-session-structure/spec.md for the behaviour contract.
+Line numbers cite the baseline `app/src/main/java/io/longday/openaction/camera/CameraSession.kt` at commit `f887bb0` (2635 lines) unless a path says otherwise. See proposal.md for motivation and specs/camera-session-structure/spec.md for the behaviour contract.
 
 ## Context
 
@@ -96,7 +96,7 @@ Alternative considered: make `DumlTransport` `open` and inject a scripted subcla
 
 ### D3. Where each symbol goes
 
-New files, all in package `dev.konraditurbe.osmosis.camera`, all `internal` unless noted.
+New files, all in package `io.longday.openaction.camera`, all `internal` unless noted.
 
 | New file | Kind | Moved symbols (baseline lines) |
 |---|---|---|
@@ -134,7 +134,7 @@ Each move task is one commit-sized step whose review criterion is `git diff --co
 
 Existing tests that pin camera-session behaviour, what they pin, and how they migrate.
 
-| Test file (`app/src/test/java/dev/konraditurbe/osmosis/`) | Pins | Uses | After |
+| Test file (`app/src/test/java/io/longday/openaction/`) | Pins | Uses | After |
 |---|---|---|---|
 | `camera/ManifestGoldenTest.kt` | every decoded field of all 16 captures against `manifests/golden/*.golden.txt` | `decodeManifestBlobForTest` | `ManifestTestSupport.decodeBlob(raw)` — no expectation changes |
 | `camera/CompositeManifestTest.kt`, `Op3ManifestTest.kt`, `Op4ManifestTest.kt`, `Op3MixedCardTest.kt`, `PhotoHandleTest.kt` | CompositePack record fields, groups, star/handle rules | `decodeCompositeForTest`, `decodeManifestForTest` | `ManifestDecoder({}).decodeComposite(..)` / `.decode(..)` |

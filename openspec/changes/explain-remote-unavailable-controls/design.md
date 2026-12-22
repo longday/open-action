@@ -2,7 +2,7 @@
 
 ## Context
 
-Observed in the current code (paths relative to `app/src/main/java/dev/konraditurbe/osmosis/`; line numbers are for the tree this change was planned against):
+Observed in the current code (paths relative to `app/src/main/java/io/longday/openaction/`; line numbers are for the tree this change was planned against):
 
 - `ui/RemoteDashboardControls.kt:6-27` is a pure value type. `from(phase, telemetry, controlReady, scanning)` yields `canScan`, `canDisconnect`, `canShutter`, `showExplicitStop`, `start`, `photoMode`. It carries no reason and does not know about the touch lock, quick switch, mode or GPS settings.
 - The rest of the availability logic is scattered inside `ui/RemoteDashboardView.kt`:

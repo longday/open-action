@@ -33,7 +33,7 @@
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
 
     <application
-        android:name=".OsmosisApp"
+        android:name=".OpenActionApp"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -42,7 +42,7 @@
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Osmosis">
+        android:theme="@style/Theme.OpenAction">
         <!-- Handle rotation ourselves (no Activity recreate) so a flip doesn't tear down the live camera
              session and bounce back to the selector — we just re-flow the grid columns. -->
         <activity
@@ -58,7 +58,7 @@
         <activity android:name=".ui.VideoExportActivity" android:exported="false" />
         <activity
             android:name=".ui.MediaPreviewActivity"
-            android:theme="@style/Theme.Osmosis.Preview"
+            android:theme="@style/Theme.OpenAction.Preview"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="false" />
         <service

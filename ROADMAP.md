@@ -1,4 +1,4 @@
-# Osmosis — Roadmap
+# Open Action — Roadmap
 
 ### 6. Older Osmo Action generation (index-based list)
 
@@ -50,7 +50,7 @@ We want what Mimo's playback screen shows — what the camera was *set to* when 
 duration, fps, resolution and size, all manifest fields, and nothing about exposure.
 
 - **Stills — already on the wire.** The EXIF thumbnail path fetches the original's first 64 kB
-  ([EmbeddedJpeg](app/src/main/java/dev/konraditurbe/osmosis/core/EmbeddedJpeg.kt)) and the same `APP1`
+  ([EmbeddedJpeg](app/src/main/java/io/longday/openaction/core/EmbeddedJpeg.kt)) and the same `APP1`
   block carries ISO, exposure time, aperture and focal length. We download and discard them today, so
   reading them costs one parse and **zero extra requests**. The obvious first increment.
 - **Video — the `djmd` track**, which is protobuf and not encrypted. Needs a range read of the right

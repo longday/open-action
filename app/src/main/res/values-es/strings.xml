@@ -1,5 +1,5 @@
 <resources>
-    <!-- app_name intentionally not translated: Osmosis is the product name. -->
+    <!-- app_name intentionally not translated: Open Action is the product name. -->
     <string name="action_share">Compartir el archivo descargado</string>
     <string name="action_edit">Editar el archivo descargado en otra app</string>
     <string name="drone_power_button_desc">El botón de encendido del dron, en la parte trasera</string>
@@ -24,12 +24,12 @@
 
     <!-- Bluetooth off dialog -->
     <string name="bluetooth_off_title">El Bluetooth está desactivado</string>
-    <string name="bluetooth_off_message">Osmosis encuentra y se empareja con tu cámara por Bluetooth. Actívalo para buscar cámaras.</string>
+    <string name="bluetooth_off_message">Open Action encuentra y se empareja con tu cámara por Bluetooth. Actívalo para buscar cámaras.</string>
     <string name="turn_on">Activar</string>
 
     <!-- Unrecognized model dialog -->
     <string name="unrecognized_model_title">Modelo no reconocido</string>
-    <string name="unrecognized_model_message">Osmosis no reconoce %1$s. Probará la configuración genérica de las cámaras DJI Osmo, con la que puede no conectar o no mostrar ningún archivo. No se admiten drones aparte del Mavic 3.\n\nSi no funciona, toca «Guardar logs» y abre un issue en GitHub para que se pueda añadir este modelo.</string>
+    <string name="unrecognized_model_message">Open Action no reconoce %1$s. Probará la configuración genérica de las cámaras DJI Osmo, con la que puede no conectar o no mostrar ningún archivo. No se admiten drones aparte del Mavic 3.\n\nSi no funciona, toca «Guardar logs» y abre un issue en GitHub para que se pueda añadir este modelo.</string>
     <string name="connect_anyway">Conectar de todos modos</string>
 
     <!-- Pairing approval dialog -->
@@ -48,7 +48,7 @@
 
     <!-- Wi-Fi off dialog -->
     <string name="wifi_off_title">El Wi-Fi está desactivado</string>
-    <string name="wifi_off_message">Osmosis se une a la red Wi-Fi propia de la cámara para explorar y descargar contenido. Activa el Wi-Fi y continúa.</string>
+    <string name="wifi_off_message">Open Action se une a la red Wi-Fi propia de la cámara para explorar y descargar contenido. Activa el Wi-Fi y continúa.</string>
     <string name="turn_on_wifi">Activar Wi-Fi</string>
 
     <!-- Wi-Fi join failed dialog -->
@@ -114,7 +114,7 @@
     <string name="no_media_found">%1$s no tiene contenido</string>
     <string name="camera_unreachable">No se pudo contactar con %1$s por Wi-Fi</string>
     <string name="camera_network_blocked_title">Android bloqueó la conexión con la cámara</string>
-    <string name="camera_network_blocked_message">El teléfono se conectó a %1$s, pero Android no deja que Osmosis envíe nada por esa red, así que la cámara nunca respondió.\n\nSuele deberse a una VPN, un bloqueador de anuncios, un filtro DNS o una app de cortafuegos. Desactívala y vuelve a conectar.</string>
+    <string name="camera_network_blocked_message">El teléfono se conectó a %1$s, pero Android no deja que Open Action envíe nada por esa red, así que la cámara nunca respondió.\n\nSuele deberse a una VPN, un bloqueador de anuncios, un filtro DNS o una app de cortafuegos. Desactívala y vuelve a conectar.</string>
     <string name="camera_not_activated_title">%1$s es una cámara nueva, sin activar</string>
     <string name="camera_not_activated_message">Actívala una vez en DJI Mimo. Por desgracia este paso es obligatorio; después puedes desinstalar Mimo.</string>
 
@@ -194,7 +194,7 @@
     <string name="share_logs_title">¿Compartir registros?</string>
     <string name="share_logs_chooser">Compartir registros</string>
     <string name="share_logs_failed">No se pudieron compartir los registros: %1$s</string>
-    <string name="logs_email_subject">Registros de Osmosis — %1$s</string>
+    <string name="logs_email_subject">Registros de Open Action — %1$s</string>
 
     <!-- Media preview -->
     <string name="add_to_queue">Añadir a la cola</string>

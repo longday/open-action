@@ -45,5 +45,5 @@ auto-import path (its own change owns it), and changing trim semantics (still ke
 - Code: `net/MediaDownloader.kt`, `net/HttpClient.kt` (richer result from `download`, same wire behavior),
   new `net/DownloadFailure.kt` (reasons + pure classifier), `ui/MainActivity.kt` (`onDownloadClicked`
   progress listener only), `res/values*/strings.xml` for six locales.
-- Tests: new JVM test `app/src/test/java/dev/konraditurbe/osmosis/net/DownloadFailureTest.kt`.
+- Tests: new JVM test `app/src/test/java/io/longday/openaction/net/DownloadFailureTest.kt`.
 - Dependencies: touches `MainActivity.kt`, so it must land after `split-main-activity`.

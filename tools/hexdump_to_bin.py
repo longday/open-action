@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild a manifest .bin fixture from the hex dump in an Osmosis log.
+"""Rebuild a manifest .bin fixture from the hex dump in an Open Action log.
 
 A tester on an unknown camera can't be walked through a packet capture, but they already know how
 to flip "Save logs" and share the file. With the manifest dump on (automatic for any unverified
@@ -22,7 +22,7 @@ Offsets are verified as it goes: a log line dropped by a rotating log file or a 
 would otherwise produce a fixture that is quietly missing 32 bytes in the middle, which is far worse
 than no fixture at all.
 
-    python tools/hexdump_to_bin.py osmosis_20260807_143013.log app/src/test/resources/manifests/
+    python tools/hexdump_to_bin.py open_action_20260807_143013.log app/src/test/resources/manifests/
 """
 import os
 import re

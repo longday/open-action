@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Osmosis palette — matches the Status Pill design (warm cream page, white cards, teal accent). -->
+    <!-- Open Action palette — matches the Status Pill design (warm cream page, white cards, teal accent). -->
     <color name="osmo_bg">#F4F1EB</color>
     <color name="osmo_surface">#FFFFFF</color>
     <color name="osmo_surface_dim">#ECE7DE</color>

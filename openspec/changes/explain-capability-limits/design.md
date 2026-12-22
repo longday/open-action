@@ -2,7 +2,7 @@
 
 ## Context
 
-Line numbers are for the working copy this change was written against; `MainActivity.kt` is `app/src/main/java/dev/konraditurbe/osmosis/ui/MainActivity.kt` (3035 lines). See proposal.md for motivation.
+Line numbers are for the working copy this change was written against; `MainActivity.kt` is `app/src/main/java/io/longday/openaction/ui/MainActivity.kt` (3035 lines). See proposal.md for motivation.
 
 **What is gated today, and what the user is told.**
 
@@ -98,7 +98,7 @@ Each string is one to three short sentences; none contains a protocol term the u
 
 ### D8. Tests
 
-`app/src/test/java/dev/konraditurbe/osmosis/ble/CapabilityHintsTest.kt` (next to `CameraModelBrandTest.kt`), table-driven over `CameraModel.resolve`:
+`app/src/test/java/io/longday/openaction/ble/CapabilityHintsTest.kt` (next to `CameraModelBrandTest.kt`), table-driven over `CameraModel.resolve`:
 
 - Osmo Action 6 (`0x0018`) → empty; Osmo Action 3 (`0x0012`) → `{GPS_SYNC}`; Osmo Nano (`0x0019`) and Mavic 3 (`0x0070`) → both; Osmo 360 (`0x0017`) → `{LIVESTREAM}`; unrecognised `CameraModel.DEFAULT` → both.
 - Xtra Edge Pro (`resolve(0x0015, null, Brand.XTRA)`) → `{GPS_SYNC}`; Xtra Atto → both.
