@@ -8,6 +8,7 @@ import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.edit
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.CameraModel
 import dev.konraditurbe.osmosis.duml.OsmoCommands
@@ -97,14 +98,14 @@ internal class RtmpForm(
                     u.isEmpty() -> host.toast(host.activity.getString(R.string.rtmp_need_url))
                     s.isEmpty() -> host.toast(host.activity.getString(R.string.rtmp_need_ssid))
                     else -> {
-                        prefs.edit()
-                            .putString("rtmp_url", u)
-                            .putString("rtmp_ssid", s)
-                            .putString("rtmp_psk", psk.text.toString())
-                            .putString("rtmp_res", resSpin.selectedItem.toString())
-                            .putString("rtmp_quality", qualSpin.selectedItem.toString())
-                            .putString("rtmp_eis", eisSpin.selectedItem.toString())
-                            .apply()
+                        prefs.edit {
+                            putString("rtmp_url", u)
+                            putString("rtmp_ssid", s)
+                            putString("rtmp_psk", psk.text.toString())
+                            putString("rtmp_res", resSpin.selectedItem.toString())
+                            putString("rtmp_quality", qualSpin.selectedItem.toString())
+                            putString("rtmp_eis", eisSpin.selectedItem.toString())
+                        }
                         // From here the banner shows the progress, so the form gets out of the way.
                         dlg.dismiss()
                         startRtmp(r, dev)

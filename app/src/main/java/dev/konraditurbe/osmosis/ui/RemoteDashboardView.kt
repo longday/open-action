@@ -22,6 +22,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import dev.konraditurbe.osmosis.R
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import dev.konraditurbe.osmosis.core.Availability
@@ -453,7 +454,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         touchLock.contentDescription = context.getString(if (value) R.string.dashboard_hold_unlock else R.string.dashboard_hold_lock)
         touchLock.setImageResource(if (value) R.drawable.ic_remote_locked else R.drawable.ic_remote_unlocked)
         touchLock.imageTintList = ColorStateList.valueOf(if (value) palette.blue else ink)
-        updateUnlockHint(value, capture.visibility == VISIBLE)
+        updateUnlockHint(value, capture.isVisible)
         keepAwakeSwitch.isEnabled = !value
         gestureSwitch.isEnabled = !value
         saveLogs.isEnabled = !value

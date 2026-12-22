@@ -1,9 +1,10 @@
 package dev.konraditurbe.osmosis.ui.main
 
 import android.content.Context
-import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.edit
+import androidx.core.view.isVisible
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.ble.CapabilityHints
 import dev.konraditurbe.osmosis.core.BatterySeries
@@ -57,8 +58,9 @@ internal class SettingsDialogs(
             .setTitle(R.string.dashboard_gps_settings)
             .setSingleChoiceItems(choices.map(::gpsCadenceLabel).toTypedArray(), selectedGpsCadence().ordinal) { dialog, index ->
                 if (!GpsSyncState.locked) {
-                    host.activity.getSharedPreferences("open_action", Context.MODE_PRIVATE).edit()
-                        .putInt("gps_rate", choices[index].hertz).apply()
+                    host.activity.getSharedPreferences("open_action", Context.MODE_PRIVATE).edit {
+                        putInt("gps_rate", choices[index].hertz)
+                    }
                     renderDashboard()
                 }
                 dialog.dismiss()
@@ -112,8 +114,8 @@ internal class SettingsDialogs(
         view.configureOptions(
             keepAwake = prefs.getBoolean("keep_awake", false),
             gestures = prefs.getBoolean("remote_gestures", false),
-            onKeepAwake = { prefs.edit().putBoolean("keep_awake", it).apply() },
-            onGestures = { prefs.edit().putBoolean("remote_gestures", it).apply() },
+            onKeepAwake = { prefs.edit { putBoolean("keep_awake", it) } },
+            onGestures = { prefs.edit { putBoolean("remote_gestures", it) } },
             onAppearance = { appearance.showOptions() },
         )
     }
@@ -122,12 +124,13 @@ internal class SettingsDialogs(
         val seen = host.activity.getSharedPreferences("open_action", Context.MODE_PRIVATE).getInt("guide_seen", 0)
         val state = busy()
         view.renderGuide(FirstRunGuide.showOffer(seen, roster.rows.any { it.saved },
-            state.foreground && view.visibility == View.VISIBLE, state.special, state.blocksFirstRunGuide()))
+            state.foreground && view.isVisible, state.special, state.blocksFirstRunGuide()))
     }
 
     fun dismissFirstRunGuide(view: RemoteDashboardView) {
-        host.activity.getSharedPreferences("open_action", Context.MODE_PRIVATE).edit()
-            .putInt("guide_seen", FirstRunGuide.VERSION).apply()
+        host.activity.getSharedPreferences("open_action", Context.MODE_PRIVATE).edit {
+            putInt("guide_seen", FirstRunGuide.VERSION)
+        }
         renderFirstRunGuide(view)
     }
 

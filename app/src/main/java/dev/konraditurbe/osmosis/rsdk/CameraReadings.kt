@@ -1,6 +1,7 @@
 package dev.konraditurbe.osmosis.rsdk
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import java.util.Locale
 
 /** Only measurements belong here. Recording state, elapsed time and command readiness are live-only. */
@@ -48,12 +49,13 @@ internal class CameraReadings(private val prefs: SharedPreferences, address: Str
 
     fun flush() {
         if (samples.isEmpty()) return
-        val edit = prefs.edit()
-        for ((field, sample) in samples) {
-            val key = prefix + field.name
-            edit.putString(key, sample.value).putLong("${key}_at", sample.at)
+        prefs.edit {
+            for ((field, sample) in samples) {
+                val key = prefix + field.name
+                putString(key, sample.value)
+                putLong("${key}_at", sample.at)
+            }
         }
-        edit.apply()
         lastWrite = samples.values.maxOf { it.at }
         changed = false
     }

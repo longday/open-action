@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
+import androidx.core.view.isVisible
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -249,7 +250,7 @@ class SwipeRevealLayout @JvmOverloads constructor(
     private fun revealWidth(): Float {
         for (i in 0 until tray.childCount) {
             val tile = tray.getChildAt(i)
-            if (tile.visibility == VISIBLE) return (tray.width - tile.left + tray.paddingStart).toFloat()
+            if (tile.isVisible) return (tray.width - tile.left + tray.paddingStart).toFloat()
         }
         return 0f
     }

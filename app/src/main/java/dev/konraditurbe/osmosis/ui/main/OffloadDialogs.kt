@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.edit
 import dev.konraditurbe.osmosis.R
 
 internal class OffloadDialogs(
@@ -70,7 +71,7 @@ internal class OffloadDialogs(
             .setPositiveButton(R.string.save) { _, _ ->
                 val p = input.text.toString().trim()
                 if (p.isEmpty()) { logLine("Password empty — not saved."); return@setPositiveButton }
-                prefs.edit().putString("pass_$addr", p).apply()
+                prefs.edit { putString("pass_$addr", p) }
                 onSaved()
             }
             .setNegativeButton(R.string.cancel, null)

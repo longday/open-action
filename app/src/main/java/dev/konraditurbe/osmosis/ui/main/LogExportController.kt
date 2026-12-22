@@ -2,6 +2,7 @@ package dev.konraditurbe.osmosis.ui.main
 
 import android.content.Context
 import android.widget.CompoundButton
+import androidx.core.content.edit
 import dev.konraditurbe.osmosis.R
 import dev.konraditurbe.osmosis.core.FileLog
 
@@ -16,7 +17,7 @@ internal class LogExportController(
         saveLogs.isChecked = prefs.getBoolean("save_logs", false)
         if (saveLogs.isChecked) startFileLogging() // set state before the listener so this isn't double-fired
         saveLogs.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putBoolean("save_logs", checked).apply()
+            prefs.edit { putBoolean("save_logs", checked) }
             if (checked) {
                 startFileLogging()
             } else {

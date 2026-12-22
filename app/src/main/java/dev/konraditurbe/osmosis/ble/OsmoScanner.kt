@@ -7,6 +7,7 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.os.SystemClock
+import androidx.core.util.size
 import dev.konraditurbe.osmosis.core.ScanDiagnosis
 import dev.konraditurbe.osmosis.core.describeFailure
 
@@ -94,7 +95,7 @@ class OsmoScanner(
             var mfrHex: String? = null
             val msd = rec?.manufacturerSpecificData
             if (msd != null) {
-                for (i in 0 until msd.size()) {
+                for (i in 0 until msd.size) {
                     val cid = msd.keyAt(i)
                     val data = msd.valueAt(i) ?: continue
                     if (BleConstants.isDjiCompanyId(cid)) {

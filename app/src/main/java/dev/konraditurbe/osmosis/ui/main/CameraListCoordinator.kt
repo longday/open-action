@@ -5,6 +5,7 @@ import android.content.Context
 import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
@@ -132,7 +133,7 @@ internal class CameraListCoordinator(
         LaunchReconnect.disable(host.activity, listOf(r.mac))
         CameraWake.recentSleep.clear(r.mac)
         saved.remove(r.mac)
-        host.activity.getSharedPreferences("osmosis", Context.MODE_PRIVATE).edit().remove("pass_${r.mac}").apply()
+        host.activity.getSharedPreferences("osmosis", Context.MODE_PRIVATE).edit { remove("pass_${r.mac}") }
         logLine("Forgot ${r.name ?: r.mac}")
         CameraShortcuts.refresh(host.activity)   // drop it from the launcher shortcuts too
         cameraAdapter.dismissOpen { rebuild() }
