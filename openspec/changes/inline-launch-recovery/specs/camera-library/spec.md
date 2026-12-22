@@ -7,7 +7,7 @@ My cameras lets users inspect saved cameras and recover individual connections w
 ## ADDED Requirements
 
 ### Requirement: Nonblocking launch failure feedback
-An unsuccessful initial automatic connection to a saved camera SHALL show a localized failure on its card, without a modal dialog, navigation, changes to launch preferences or loss of dated readings.
+An unsuccessful initial automatic connection to a saved camera SHALL leave a localized disconnected status and a recovery action on its card, without a modal dialog, navigation, changes to launch preferences or loss of dated readings. The retry icon MUST explain the failure and action through its tooltip and camera-specific accessible label.
 
 #### Scenario: Independent cameras
 - **WHEN** two cameras with the same name fail to connect at launch and the user reorders them

@@ -21,7 +21,13 @@ The ordinary launch screen SHALL show My cameras, Add, a vertical list of full-w
 - **AND** new cameras can be onboarded with the existing consent flow
 
 ### Requirement: Measurements belong to the card
-Each saved card SHALL show its local name, availability, launch opt-in when enabled, prominent charge and free SD space, and available mode and capture format. Historical readings MUST be marked as such in text, with observation times. Battery and storage SHALL have separate discoverable history actions.
+Each saved card SHALL show its local name, connection status with text and an icon, availability, launch opt-in icon when enabled, prominent charge and free SD space, and available mode and capture format. Historical values MUST retain individual observation times in tooltips and accessible descriptions rather than repeating times on the card. Battery and storage SHALL have separate discoverable history actions.
+
+#### Scenario: Offline camera with cached readings
+- **WHEN** a saved camera is offline
+- **THEN** the card shows one last confirmed connection time if known, otherwise the latest available reading time labeled as such
+- **AND** failed attempts do not advance either time and missing times are omitted
+- **AND** compact photo and video counters have distinct icons and accessible labels
 
 #### Scenario: One camera reconnects with incomplete data
 - **WHEN** only the battery reading is refreshed after reconnect
