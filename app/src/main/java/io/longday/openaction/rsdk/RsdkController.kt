@@ -108,11 +108,17 @@ class RsdkController(
             RsdkProtocol.sleepMode(), nextSeq(),
         ), "Remote: sleep") == true
 
-    private fun requestKey(key: ByteArray, operation: String): Boolean = connected &&
-        gatt?.writeCommand(RsdkProtocol.frame(
+    private fun requestKey(key: ByteArray, operation: String): Boolean {
+        if (!connected) return false
+        val link = gatt ?: return false
+        val sequence = nextSeq()
+        val sent = link.writeCommand(RsdkProtocol.frame(
             RsdkProtocol.SET_GENERAL, RsdkProtocol.ID_KEY_REPORT, RsdkProtocol.CMD_WAIT_RESULT,
-            key, nextSeq(),
-        ), operation) == true
+            key, sequence,
+        ), operation)
+        if (sent) listener.onLog("$operation queued 00/11 seq=$sequence")
+        return sent
+    }
 
     /** Push one GPS fix (0x00/0x17). Fields already in DJI units — see [RsdkProtocol.gpsPush].
      *  Returns whether the BLE write was actually issued, so a silently dying link is visible. */
@@ -159,6 +165,10 @@ class RsdkController(
         }
         when {
             f.cmdSet == RsdkProtocol.SET_GENERAL && f.cmdId == RsdkProtocol.ID_CONNECTION -> onConnectionFrame(f)
+            f.cmdSet == RsdkProtocol.SET_GENERAL && f.cmdId == RsdkProtocol.ID_KEY_REPORT && f.isResponse -> {
+                val code = f.payload.singleOrNull()?.toInt()?.and(0xff)
+                listener.onLog("Remote: 00/11 response seq=${f.seq} bytes=${f.payload.size} code=${code ?: "unknown"}")
+            }
             f.cmdSet == RsdkProtocol.SET_GENERAL && f.cmdId == RsdkProtocol.ID_POWER_MODE &&
                 f.isResponse && f.payload.size == 1 ->
                 listener.onLog("Remote: power mode response code=${f.payload[0].toInt() and 0xff}")

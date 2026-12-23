@@ -70,11 +70,26 @@ class MediaOpsTest {
         assertEquals(listOf(Send(2, 0xff, "402f00010b000000400010400000")), host.events)
     }
 
+    @Test fun `highlight diagnostics distinguish rejection and short replies from zero marks`() {
+        for ((payload, diagnostic) in listOf(
+            byteArrayOf() to "bytes=0 status=unknown count=unknown decoded=0",
+            byteArrayOf(0xd6.toByte()) to "bytes=1 status=214 count=unknown decoded=0",
+            ByteArray(13) to "bytes=13 status=0 count=unknown decoded=0",
+            ByteArray(15) to "bytes=15 status=0 count=0 decoded=0",
+            ByteArray(13) + byteArrayOf(2, 0, 0, 42) to "bytes=17 status=0 count=2 decoded=0",
+        )) {
+            host.replies.add(payload)
+            assertTrue(ops.getHighlights(handle).isEmpty())
+            assertTrue(host.lines.last().contains(diagnostic))
+        }
+    }
+
     @Test fun `fresh highlights enter playback and decode the reply`() {
         host.keepAliveOn = false
         host.batches.add(emptyList())
         host.batches.add(listOf(reply(2, 0xff, ByteArray(13) + byteArrayOf(1, 0, 0, 42, 0, 0, 0))))
         assertEquals(listOf(42), ops.getHighlights(handle))
+        assertTrue(host.lines.last().contains("bytes=20 status=0 count=1 decoded=1 [42]"))
         assertEquals(listOf("drop", "open:${host.peerIp}:false"), host.events.take(2))
         assertEquals(listOf(playback, Send(2, 0xff, "402f00010b000000400010400000")), host.sends)
         assertEquals(1, host.resumes)

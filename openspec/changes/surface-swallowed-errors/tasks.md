@@ -30,6 +30,10 @@
 
 - [x] 4b.1 Replace the `Log.w` in `record`'s write/prune `onFailure` with `FileLog.failure` behind a `BoundedFailureLog(15_000)` (reset after a successful write), and log the `load` `runCatching` cause with `FileLog.failure` while still calling `receive(null)`. Verify by inspection that `BatteryHistoryDialog.kt:60` still maps `null` to `battery_history_unavailable`, that schema, retention and return types are unchanged, and that no new UI string is added (rows 52, 53).
 
+## 4c. Highlight diagnostics
+
+- [x] 4c.1 Correlate key requests and 00/11 replies by sequence. Log highlight reply length, status, declared count and decoded marks for live and fresh sessions. Distinguish short, failed and empty replies without changing camera commands.
+
 ## 5. UI message and strings
 
 - [x] 5.1 Add strings `gps_failed_foreground_denied`, `gps_failed_foreground_not_allowed`, `gps_failed_connect` (`%1$s` camera), `gps_failed_link_lost` (`%1$s`), `gps_failed_location_unavailable` to `values/strings.xml`, and the same keys in `values-de`, `-es`, `-uk`, `-zh-rCN` (`strings.xml`) and `values-ru/remote_ui.xml`; no `tools:ignore="MissingTranslation"`. Verify `:app:lintDebug` reports no missing translation for these keys.

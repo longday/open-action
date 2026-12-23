@@ -16,11 +16,7 @@ internal class MediaOps(private val host: SessionHost) {
         if (host.keepAliveOn) {
             val reply = host.runCommand(0x02, 0xFF, MediaCommands.highlightCmd(handle), receiverType = 0x01, receiverId = 0,
                 timeoutMs = 4000)
-            if (reply != null) {
-                val marks = MediaCommands.parseHighlights(reply)
-                host.log("datalink: highlights(inline) 0x${handle.toString(16)} → ${marks.size} $marks")
-                return marks
-            }
+            if (reply != null) return decodeHighlights("inline", handle, reply)
             // Give up rather than rebuild the session. Highlights are chapter marks on the scrubber —
             // decorative, and usually empty. The fallback below tears the live session down and re-opens
             // it, which on a Nano cost 8 s of churn per preview and re-entered playback mode, all to
@@ -38,6 +34,15 @@ internal class MediaOps(private val host: SessionHost) {
         return marks
     }
 
+    private fun decodeHighlights(session: String, handle: Long, reply: ByteArray): List<Int> {
+        val marks = MediaCommands.parseHighlights(reply)
+        val status = reply.firstOrNull()?.toInt()?.and(0xff)
+        val count = reply.getOrNull(13)?.toInt()?.and(0xff)
+        host.log("datalink: highlights($session) 0x${handle.toString(16)} bytes=${reply.size} " +
+            "status=${status ?: "unknown"} count=${count ?: "unknown"} decoded=${marks.size} $marks")
+        return marks
+    }
+
     private fun freshSessionHighlights(ip: String, handle: Long): List<Int> {
         if (!host.openAndRegister(ip, subscribe = false)) { host.log("datalink: highlights — fresh session open FAILED"); return emptyList() }
         host.sendDuml(0x02, 0x0c, SessionFrames.PLAYBACK_ENTER, receiverType = 0x01, receiverId = 0)   // enter playback mode
@@ -52,9 +57,9 @@ internal class MediaOps(private val host: SessionHost) {
         // No leave here on purpose: the browse continues after this fresh session and the keep-alive is
         // about to resume. Dropping the camera out of playback between operations is what made
         // favourite/delete race and let a Pocket 3 fall back into capture mid-transfer.
-        val marks = reply?.let { MediaCommands.parseHighlights(it) } ?: emptyList()
-        host.log("datalink: highlights(fresh) 0x${handle.toString(16)} → ${marks.size} $marks")
-        return marks
+        if (reply != null) return decodeHighlights("fresh", handle, reply)
+        host.log("datalink: highlights(fresh) 0x${handle.toString(16)} — no reply")
+        return emptyList()
     }
 
     /**
