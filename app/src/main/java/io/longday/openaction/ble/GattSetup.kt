@@ -13,7 +13,9 @@ internal class GattSetup(
     private var retry: Boolean = true,
 ) {
     companion object {
-        const val DEADLINE_MS = 12_000L
+        private const val CONNECT_MS = 12_000L
+        private const val SETUP_MS = 40_000L
+        val MTU_TIMEOUT = "${Stage.MTU} timeout"
         private const val CONNECT_BACKOFF_MS = 2_000L
     }
 
@@ -25,7 +27,7 @@ internal class GattSetup(
         close()
         val attempt = Attempt()
         current = attempt
-        schedule(attempt, DEADLINE_MS)
+        schedule(attempt, CONNECT_MS)
         attempt.request { open(attempt) }
     }
 
@@ -57,7 +59,7 @@ internal class GattSetup(
         val usable get() = active && stage == Stage.READY
 
         override fun run() {
-            if (stage != Stage.READY) fail("timeout")
+            if (stage != Stage.READY) fail("timeout", transient = stage != Stage.MTU)
         }
 
         fun request(action: () -> Unit) {
@@ -72,6 +74,8 @@ internal class GattSetup(
         fun connected(requestMtu: () -> Boolean) {
             if (!active || stage != Stage.CONNECT) return
             stage = Stage.MTU
+            unschedule(this)
+            schedule(this, SETUP_MS)
             request { if (!requestMtu()) fail("rejected") }
         }
 

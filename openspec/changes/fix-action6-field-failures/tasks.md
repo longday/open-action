@@ -9,6 +9,7 @@
 - [x] 2.1 Propagate GattClient setup failures and bound negotiation and discovery. Test rejected requests, no callback, timeout racing success, and stale callbacks after close with a deterministic clock.
 - [x] 2.2 Apply one fresh attempt to remote, shortcut and Offload setup. Test 133 then success, status 22 before readiness, exhaustion, cancellation, permission denial and camera replacement. Verify no repeated capture or approval commands.
 - [x] 2.3 Expose localized terminal failure and explicit retry in all supported locales. Verify retry retains the requested operation, diagnostics omit sensitive details and Android lint accepts resources.
+- [x] 2.4 Split the 12-second link and 40-second setup deadlines. Test slow success, terminal MTU expiry including reconnect, and unchanged recovery for other transient failures.
 
 ## 3. Gallery and downloads
 

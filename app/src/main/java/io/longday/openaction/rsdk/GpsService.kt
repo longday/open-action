@@ -25,7 +25,6 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.longday.openaction.R
-import io.longday.openaction.ble.GattSetup
 import io.longday.openaction.core.FileLog
 import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.core.SavedCameras
@@ -287,7 +286,7 @@ class GpsService : Service() {
         intervalMs?.let { main.postDelayed(pushTick, it) }
     }
 
-    // Each connection has its own timeout, callback identity and reconnect budget.
+    // GattSetup owns the link and setup deadlines; RsdkController bounds approval.
     private fun connect(peer: RemotePeers.Peer<Session>, token: Long, retry: Boolean) {
         val session = peer.value
         val key = CameraLinks.Key(peer.address, token)
@@ -300,7 +299,6 @@ class GpsService : Service() {
             override fun onConnected() {
                 val current = link() ?: return
                 if (!session.retry.connected(token, android.os.SystemClock.elapsedRealtime())) return
-                cancelTimeout(session)
                 current.markConnected()
                 val prefs = cameraPrefs
                 SavedCameras(prefs).remoteConnected(peer.address)
@@ -345,9 +343,6 @@ class GpsService : Service() {
         val transport = RsdkController(this, listener, cameraSlot = peer.slot, retrySetup = !retry)
         links.open(key, transport)
         session.key = key
-        session.timeout = Runnable { linkLost(peer, key, "Camera connection timed out") }.also {
-            main.postDelayed(it, if (retry) GattSetup.DEADLINE_MS else 50_000L)
-        }
         runCatching { transport.connect(session.device) }
             .onFailure {
                 log("GPS sync: connect slot ${peer.slot} failed (${it.javaClass.simpleName})")
@@ -365,7 +360,9 @@ class GpsService : Service() {
             removePeer(peer.address)
             return
         }
-        val retry = if (!session.everConnected || bluetoothReady(this)) session.retry.lost(key.generation, now) else null
+        val retry = if (!session.everConnected || bluetoothReady(this)) {
+            session.retry.lost(key.generation, now, reason)
+        } else null
         closeTransport(session)
         cancelTimeout(session)
         if (retry == null) {

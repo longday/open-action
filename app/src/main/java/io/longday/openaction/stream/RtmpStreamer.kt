@@ -80,16 +80,6 @@ class RtmpStreamer(
         pendingSettings = settings
         gc.connect(device)
         main.postDelayed(keepalive, KEEPALIVE_MS)
-        // connectGatt can fail without ever calling back, which used to leave the stream stuck starting
-        // until the app was killed — there is no other timer on the way to onReady.
-        main.postDelayed(readyGuard, READY_TIMEOUT_MS)
-    }
-
-    /** Fires only if the GATT channel never came up; a normal start cancels it from [onReady]. */
-    private val readyGuard = Runnable {
-        if (closed || ready) return@Runnable
-        listener.onLog("RTMP: GATT not ready after ${READY_TIMEOUT_MS / 1000}s")
-        fail("Couldn't reach the camera")
     }
 
     /** Stop the stream and release the link. Safe to call when nothing is running. */
@@ -111,7 +101,6 @@ class RtmpStreamer(
     private fun disconnect() {
         closed = true
         main.removeCallbacks(keepalive)
-        main.removeCallbacks(readyGuard)
         synchronized(lock) { lock.notifyAll() }
         gatt?.disconnect(); gatt?.close(); gatt = null
     }
@@ -238,7 +227,6 @@ class RtmpStreamer(
 
     override fun onReady(gatt: GattClient) {
         ready = true
-        main.removeCallbacks(readyGuard)
         listener.onLog("RTMP: GATT ready — waking the session")
         gatt.writeCommand(OsmoCommands.sessionPing(OsmoCommands.SESSION_WAKE))
         main.postDelayed({
@@ -294,7 +282,6 @@ class RtmpStreamer(
         val wasStreaming = isStreaming
         isStreaming = false
         main.removeCallbacks(keepalive)
-        main.removeCallbacks(readyGuard)
         synchronized(lock) { lock.notifyAll() }
         // We closed it ourselves (stop, or the end of a failed step) and already reported; staying
         // quiet here is what keeps the dialog from flashing "Disconnected" over the real reason.
@@ -308,6 +295,5 @@ class RtmpStreamer(
         const val STEP_TIMEOUT_MS = 8000L
         const val PAIR_TIMEOUT_MS = 60_000L
         const val BATTERY_LOG_MS = 30_000L
-        const val READY_TIMEOUT_MS = 15_000L
     }
 }

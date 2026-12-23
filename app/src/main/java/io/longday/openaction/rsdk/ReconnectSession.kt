@@ -1,5 +1,7 @@
 package io.longday.openaction.rsdk
 
+import io.longday.openaction.ble.GattSetup
+
 /** Policy only; the service owns the radio, clock and cancellation of scheduled work. */
 internal class ReconnectSession {
     data class Retry(val token: Long, val delayMs: Long)
@@ -28,10 +30,10 @@ internal class ReconnectSession {
         return true
     }
 
-    fun lost(t: Long, nowMs: Long): Retry? {
+    fun lost(t: Long, nowMs: Long, reason: String? = null): Retry? {
         if (!isCurrent(t)) return null
         if (phase == Phase.ACTIVE && nowMs - connectedAtMs >= STABLE_MS) retries = 0
-        if (!allowRetries || retries == BACKOFF.size) {
+        if (!allowRetries || retries == BACKOFF.size || reason == GattSetup.MTU_TIMEOUT) {
             stop()
             return null
         }

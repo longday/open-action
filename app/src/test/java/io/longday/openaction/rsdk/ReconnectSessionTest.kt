@@ -39,6 +39,16 @@ class ReconnectSessionTest {
         assertFalse(s.isCurrent(token))
     }
 
+    @Test fun mtuTimeoutDuringRecoveryStopsFurtherAutomaticAttempts() {
+        val s = ReconnectSession()
+        val initial = s.begin()
+        assertTrue(s.connected(initial, 0))
+        val retry = requireNotNull(s.lost(initial, 1000, "Bluetooth disconnected"))
+        assertTrue(s.beginRetry(retry.token))
+        assertNull(s.lost(retry.token, 42_000, "MTU timeout"))
+        assertFalse(s.isCurrent(retry.token))
+    }
+
     @Test fun manualDisconnectInvalidatesPendingRetryAndLateApproval() {
         val s = ReconnectSession()
         val old = s.begin()

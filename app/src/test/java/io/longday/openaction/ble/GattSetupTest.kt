@@ -10,7 +10,7 @@ class GattSetupTest {
     private val attempts = mutableListOf<GattSetup.Attempt>()
     private val clock = mutableMapOf<Runnable, Long>()
     private fun request(camera: String = "A") = GattSetup(
-        schedule = { timer, delay -> clock[timer] = delay },
+        schedule = { timer, delay -> check(clock.put(timer, delay) == null) },
         unschedule = { clock.remove(it) },
         open = { attempts.add(it); events.add("open $camera") },
         release = { events.add("close $camera") },
@@ -39,9 +39,9 @@ class GattSetupTest {
         first.negotiate()
         first.dropped(22)
         assertEquals(listOf("open A", "close A"), events)
-        assertTrue(clock.values.single() in 1L until GattSetup.DEADLINE_MS)
+        assertTrue(clock.values.single() in 1L until 12_000L)
         expire()
-        assertEquals(GattSetup.DEADLINE_MS, clock.values.single())
+        assertEquals(12_000L, clock.values.single())
         val next = attempts.last()
         next.negotiate()
         next.negotiate()
@@ -169,13 +169,40 @@ class GattSetupTest {
         assertEquals(listOf("open A", "ready A", "close A", "lost A"), events)
     }
 
-    @Test fun silentMtuThenSilentDiscoveryReleaseBothLinksAndReportTheStalledStage() {
+    @Test fun linkUpReplacesConnectDeadlineOnceAndSlowMtuCanFinishSetup() {
+        request()
+        assertEquals(12_000L, clock.values.single())
+        val link = attempts.single()
+        link.connected { true }
+        assertEquals(40_000L, clock.values.single())
+        clock[link] = 10_000L // MTU arrived after 30 seconds
+        link.connected { error("duplicate connection restarted setup") }
+        link.mtu { true }
+        assertEquals(10_000L, clock.values.single())
+        link.services { link.notificationsEnabled(arm = true) }
+        assertEquals(10_000L, clock.values.single())
+        link.armed(0)
+        assertTrue(clock.isEmpty())
+        assertEquals(listOf("open A", "ready A"), events)
+    }
+
+    @Test fun silentMtuIsTerminalUntilManualRetry() {
         request()
         val first = attempts.single()
         first.connected { true }
-        assertTrue(clock.values.single() in 1L..12_000L)
         expire()
         first.mtu { error("late MTU started discovery") }
+        assertTrue(clock.isEmpty())
+        assertEquals(listOf("open A", "close A", "failed A: MTU timeout"), events)
+        request()
+        attempts.last().negotiate()
+        assertEquals("ready A", events.last())
+    }
+
+    @Test fun connectionTimeoutStillRetriesAndDiscoveryTimeoutReportsItsStage() {
+        request()
+        expire()
+        assertEquals(12_000L, clock.values.single())
         val next = attempts.last()
         next.connected { true }
         next.mtu { true }

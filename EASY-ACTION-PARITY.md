@@ -17,7 +17,7 @@ First hardware gate: pair one Action 6 from Find my cameras and select it on the
 
 The launch screen follows the hierarchy visible in the store screenshots: horizontal camera cards, a central telemetry plate, and a bottom shutter. The old offload appearance is not part of the default route. An unavailable camera reading is displayed as unavailable, not zero. Tests cover disabled shutter before binding, idle/recording, unknown recording status and photo presentation. These tests do not simulate a successful camera command or establish visual parity.
 
-The reconnect window uses 1 s, 3 s and 6 s delays and at most 12 s per retry connection attempt. A connection stable for 20 s restores the retry budget. Manual disconnect cancels pending work; old GATT callbacks are ignored. It never replays a shutter press and never starts a killed service.
+The reconnect window uses 1 s, 3 s and 6 s delays. Each attempt allows 12 s to establish the Bluetooth link, then 40 s to configure it. If MTU negotiation times out, retry manually. A connection stable for 20 s restores the retry budget. Manual disconnect cancels pending work; old GATT callbacks are ignored. It never replays a shutter press and never starts a killed service.
 
 Shooting commands follow DJI R-SDK [DATA segment reference](https://github.com/dji-sdk/Osmo-GPS-Controller-Demo/blob/main/docs/protocol_data_segment.md#mode-switch-1d04). An enqueued write is not confirmation of a completed switch. GPS cadence is the upper bound on packet attempts, not on fresh GNSS fixes or MP4 telemetry. It is set before connecting.
 
