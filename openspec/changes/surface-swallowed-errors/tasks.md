@@ -41,9 +41,11 @@
 
 ## Manual device checks
 
-- [ ] M.1 Start GPS sync with a camera that is off and in range: after the connect timeout the main screen shows the "couldn't connect" message naming the camera, and the saved log has the cause line.
-  - Android 37: stopping a virtual BLE advertiser after discovery produced two GATT timeouts, a named error on the main screen and `Remote: slot 1, CONNECT timeout` in the saved log. Physical camera check pending.
+- [x] M.1 Start GPS sync with a camera that is off and in range: after the connect timeout the main screen shows the "couldn't connect" message naming the camera, and the saved log has the cause line.
+  - Android 37: stopping a virtual BLE advertiser after discovery produced two GATT timeouts, a named error on the main screen and `Remote: slot 1, CONNECT timeout` in the saved log.
+  - Samsung, sleeping Action 6 in range: the dialog named the camera after two MTU disconnects and again after manual retry reached the 40-second approval timeout. The saved log distinguished `MTU disconnected status=22` from `Camera didn't approve the R-SDK connection`.
 - [ ] M.2 Connect a camera, walk out of range until the retries are used up: the "lost connection" message appears; turning the camera off through the sleep button shows no failure message.
+  - Samsung, Action 6: Sleep returned code 0 and the app returned to My cameras without a failure message. Out-of-range retry exhaustion remains unverified.
 - [ ] M.3 Revoke Bluetooth permission (Nearby devices) while a session runs: the app does not crash on the next GPS push and the log has one write-failure line followed by at most one per 15 s.
 - [x] M.4 Deny location permission and start GPS sync: the "location unavailable" message shows once and the notification reads "not healthy".
 - [ ] M.5 Trigger the wake advertisement with Bluetooth off, then with advertising unsupported: the existing toasts show and the log names the cause.
