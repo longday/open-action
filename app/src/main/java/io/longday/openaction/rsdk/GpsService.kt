@@ -405,7 +405,7 @@ class GpsService : Service() {
     private fun closeTransport(session: Session) {
         session.readings?.flush()
         session.readings = null
-        session.recordingPosition.observe(false, 0)
+        session.recordingPosition.reset()
         val key = session.key
         if (key != null) BatteryHistory.checkpoint(this, key.address, closing = true)
         if (key != null && links.ready(key) != null) {

@@ -36,15 +36,29 @@ internal class RecordingPosition {
     var latest: GpsPosition? = null
         private set
 
+    fun reset() {
+        seconds = null
+        origin = null
+        latest = null
+        awaitingStart = false
+    }
+
     fun observe(recording: Boolean?, elapsed: Int) {
         if (recording == null) return
-        val previous = seconds
-        if (!recording || previous == null || elapsed < previous) {
-            origin = null
-            latest = null
-            awaitingStart = recording && elapsed <= 1
+        if (!recording) {
+            reset()
+            // Polling may first see the next clip several seconds after it starts.
+            awaitingStart = true
+            return
         }
-        seconds = if (recording) elapsed else null
+        val previous = seconds
+        if (previous == null) {
+            awaitingStart = awaitingStart || elapsed <= 1
+        } else if (elapsed < previous) {
+            reset()
+            awaitingStart = elapsed <= 1
+        }
+        seconds = elapsed
     }
 
     fun sent(position: GpsPosition?) {

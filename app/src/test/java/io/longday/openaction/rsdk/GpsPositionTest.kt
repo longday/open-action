@@ -5,6 +5,20 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class GpsPositionTest {
+    @Test fun delayedFirstStatusAfterIdleIsNotAMidClipReconnect() {
+        val track = RecordingPosition()
+        val fix = GpsPosition(0.0, 0.0, 4f, 5000)
+        track.observe(false, 0)
+        track.observe(true, 3)
+        track.sent(fix)
+        assertEquals(0, track.distanceMetres())
+        track.reset()
+        track.observe(true, 21)
+        track.sent(fix)
+        assertNull(track.distanceMetres())
+        assertEquals(fix, track.latest)
+    }
+
     @Test fun distanceIsDisplacementAndAFailedWriteDoesNotMoveTheStart() {
         val track = RecordingPosition()
         val start = GpsPosition(0.0, 179.9995, 5f, 1000)
