@@ -1,9 +1,39 @@
 package io.longday.openaction.rsdk
 
+import io.longday.openaction.core.LaunchReconnect
 import org.junit.Assert.*
 import org.junit.Test
 
 class ReconnectSessionTest {
+    @Test fun refusedApprovalStopsRecoveryAndDoesNotReopenOnAdvertisements() {
+        val s = ReconnectSession()
+        val presence = LaunchReconnect.Presence()
+        val cameras = listOf("a", "b")
+        val first = s.begin()
+        assertTrue(s.connected(first, 0))
+        val recovery = s.lost(first, 1000)!!.token
+        assertTrue(s.beginRetry(recovery))
+        s.approvalFailed(recovery, "a", presence)
+        assertNull(s.lost(recovery, 2000))
+        repeat(4) {
+            assertEquals(listOf("b"), presence.complete(cameras, setOf("a", "b")))
+        }
+        repeat(3) { presence.complete(cameras, emptySet()) }
+        assertEquals(cameras, presence.complete(cameras, cameras.toSet()))
+    }
+
+    @Test fun approvalTimeoutAllowsManualRetryAndIgnoresStaleFailure() {
+        val s = ReconnectSession()
+        val presence = LaunchReconnect.Presence()
+        val token = s.begin()
+        s.approvalFailed(token, "a", presence)
+        assertFalse(presence.allowed("a"))
+        assertTrue(s.connected(s.begin(), 100))
+        presence.clear("a")
+        s.approvalFailed(token, "a", presence)
+        assertTrue(presence.allowed("a"))
+    }
+
     @Test fun initialPairingFailureDoesNotReconnect() {
         val s = ReconnectSession()
         val t = s.begin()

@@ -35,7 +35,7 @@ class RsdkController internal constructor(
         fun onStatus(status: RsdkProtocol.CameraStatus)
         fun onModeInfo(info: RsdkProtocol.ModeInfo)
         fun onDisconnected()
-        fun onFailed(reason: String)
+        fun onFailed(reason: String, approvalFailed: Boolean)
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -45,7 +45,9 @@ class RsdkController internal constructor(
     private var connected = false
     private val subscriptionFailures = BoundedFailureLog(15_000)
     private val gpsFailures = BoundedFailureLog(15_000)
-    private val approvalTimeout = Runnable { fail("Camera didn't approve the R-SDK connection (approve it on-screen, then retry)") }
+    private val approvalTimeout = Runnable {
+        fail("Camera didn't approve the R-SDK connection (approve it on-screen, then retry)", approvalFailed = true)
+    }
 
     // Stable per-install controller identity (the camera remembers us by these).
     private val prefs = context.cameraPrefs
@@ -260,7 +262,8 @@ class RsdkController internal constructor(
     private fun onConnectionFrame(f: RsdkProtocol.Frame) {
         if (connected) return
         if (f.isResponse) { // an early response frame: ret_code at payload[4]
-            if (f.payload.size > 4 && f.payload[4].toInt() != 0) fail("Camera rejected the connection (ret_code=${f.payload[4].toInt()})")
+            if (f.payload.size > 4 && f.payload[4].toInt() != 0)
+                fail("Camera rejected the connection (ret_code=${f.payload[4].toInt()})", approvalFailed = true)
             return
         }
         // Command frame = connection_request_command_frame: verify_mode @26, verify_data @27 (u16 LE).
@@ -268,7 +271,7 @@ class RsdkController internal constructor(
         val verifyMode = f.payload[26].toInt() and 0xFF
         val verifyData = (f.payload[27].toInt() and 0xFF) or ((f.payload[28].toInt() and 0xFF) shl 8)
         if (verifyMode != 2) { listener.onLog("R-SDK: unexpected verify_mode=$verifyMode"); return }
-        if (verifyData != 0) { fail("Camera rejected the R-SDK connection"); return }
+        if (verifyData != 0) return fail("Camera rejected the R-SDK connection", approvalFailed = true)
 
         // Approved → ACK with the camera's seq, then we're connected.
         main.removeCallbacks(approvalTimeout)
@@ -295,9 +298,8 @@ class RsdkController internal constructor(
         const val STATUS_POLL_MS = 1500L
     }
 
-    private fun fail(reason: String) {
-        main.removeCallbacks(approvalTimeout)
+    private fun fail(reason: String, approvalFailed: Boolean = false) {
         disconnect()
-        listener.onFailed(reason)
+        listener.onFailed(reason, approvalFailed)
     }
 }

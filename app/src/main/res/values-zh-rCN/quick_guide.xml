@@ -7,5 +7,5 @@
     <string name="guide_pair">1. 打开相机，点按“添加”，允许访问附近设备，再点按相机卡片上的遥控按钮。如有提示，请在相机上确认。</string>
     <string name="guide_capture">2. 用快门拍照或开始、停止录像。请查看相机状态确认结果。</string>
     <string name="guide_location">3. GPS 为可选功能。仅在需要把位置发给相机时开启 GPS 传输并允许定位。</string>
-    <string name="guide_reconnect">4. 长按已保存的相机卡片可进行管理，或启用应用启动时自动连接。</string>
+    <string name="guide_reconnect">4. 点按相机卡片上的 ⋮，选择“自动连接”。应用启动时或相机进入蓝牙范围时，应用会自动连接相机。</string>
 </resources>

@@ -7,5 +7,5 @@
     <string name="guide_pair">1. Enciende la cámara. Toca «Añadir», permite el acceso a dispositivos cercanos y toca «Control» en la tarjeta de la cámara. Confirma en la cámara si lo pide.</string>
     <string name="guide_capture">2. El disparador hace fotos o inicia y detiene el vídeo. Consulta el estado de la cámara para confirmar el resultado.</string>
     <string name="guide_location">3. El GPS es opcional. Activa el envío de GPS y permite la ubicación solo si quieres enviarla a la cámara.</string>
-    <string name="guide_reconnect">4. Mantén pulsada una cámara guardada para gestionarla o activar la conexión al abrir la app.</string>
+    <string name="guide_reconnect">4. Toca ⋮ en la tarjeta de la cámara y elige «Conectar automáticamente» para conectarte al abrir la app o cuando la cámara esté al alcance.</string>
 </resources>

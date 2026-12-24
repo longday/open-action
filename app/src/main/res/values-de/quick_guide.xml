@@ -7,5 +7,5 @@
     <string name="guide_pair">1. Kamera einschalten. „Hinzufügen“ antippen, Zugriff auf Geräte in der Nähe erlauben und auf der Kamerakarte „Steuern“ antippen. Bei Bedarf an der Kamera bestätigen.</string>
     <string name="guide_capture">2. Der Auslöser macht ein Foto oder startet und stoppt Video. Der Kamerastatus bestätigt das Ergebnis.</string>
     <string name="guide_location">3. GPS ist optional. Aktiviere die Übertragung und erlaube den Standortzugriff nur, wenn du ihn an die Kamera senden willst.</string>
-    <string name="guide_reconnect">4. Halte eine gespeicherte Kamera gedrückt, um sie zu verwalten oder beim App-Start erneut zu verbinden.</string>
+    <string name="guide_reconnect">4. Tippe auf der Kamerakarte auf ⋮ und wähle „Automatisch verbinden“. Die App verbindet sich beim Start oder sobald die Kamera in Reichweite ist.</string>
 </resources>

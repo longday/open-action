@@ -112,6 +112,11 @@ My cameras SHALL automatically connect a saved, opted-in camera on a fresh adver
 - **AND** consecutive absence windows after a manual stop SHALL NOT restart the radio
 - **AND** returning to My cameras SHALL restore periodic scanning even when the address set is unchanged
 
+#### Scenario: Camera approval denied or expired
+- **WHEN** a camera refuses the Remote handshake or its approval deadline expires
+- **THEN** the app SHALL stop retrying that camera until manual retry or return after three consecutive absence windows
+- **AND** other cameras SHALL remain eligible
+
 #### Scenario: Deliberate stop
 - **WHEN** the user disconnects one camera or stops the service
 - **THEN** the affected cameras stay opted in but MUST NOT reconnect while continuously present

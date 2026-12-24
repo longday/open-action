@@ -50,3 +50,4 @@
 - [x] 7.4 Recover when the status feed is silent and Android persistently rejects subscription writes without a disconnect callback.
 - [x] 7.5 Show displacement in metres from the first sent fix of each observed recording, excluding unknown starts.
 - [x] 7.6 Keep a continuous filtered scan on offline Remote. Connect on first eligible sighting, preserve manual holds, and verify transitions to background, active link and the periodic library watch.
+- [x] 7.7 Suppress automatic approval loops and describe the current automatic connection menu in Quick guide.

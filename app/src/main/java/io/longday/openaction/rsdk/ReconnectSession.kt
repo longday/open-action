@@ -1,6 +1,7 @@
 package io.longday.openaction.rsdk
 
 import io.longday.openaction.ble.GattSetup
+import io.longday.openaction.core.LaunchReconnect
 
 /** Policy only; the service owns the radio, clock and cancellation of scheduled work. */
 internal class ReconnectSession {
@@ -28,6 +29,13 @@ internal class ReconnectSession {
         connectedAtMs = nowMs
         phase = Phase.ACTIVE
         return true
+    }
+
+    /** Do not reopen the approval prompt from either a pending retry or the next advertisement. */
+    fun approvalFailed(t: Long, address: String, presence: LaunchReconnect.Presence) {
+        if (!isCurrent(t)) return
+        stop()
+        presence.hold(address)
     }
 
     fun lost(t: Long, nowMs: Long, reason: String? = null): Retry? {

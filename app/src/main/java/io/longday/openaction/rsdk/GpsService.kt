@@ -355,7 +355,8 @@ class GpsService : Service() {
             }
 
             override fun onDisconnected() = linkLost(peer, key, "Bluetooth disconnected")
-            override fun onFailed(reason: String) = linkLost(peer, key, reason)
+            override fun onFailed(reason: String, approvalFailed: Boolean) =
+                linkLost(peer, key, reason, approvalFailed)
         }
         val clock = if (!retry && session.modelId == 0xFF55 && cameraPrefs.contains("pass_${peer.address}")) {
             remoteClocks.getOrPut(peer.address) { CameraClock() }
@@ -373,7 +374,9 @@ class GpsService : Service() {
             }
     }
 
-    private fun linkLost(peer: RemotePeers.Peer<Session>, key: CameraLinks.Key, reason: String) {
+    private fun linkLost(
+        peer: RemotePeers.Peer<Session>, key: CameraLinks.Key, reason: String, approvalFailed: Boolean = false,
+    ) {
         val session = peer.value
         if (!started || peers[peer.address] !== peer || key !== session.key ||
             !session.retry.isCurrent(key.generation)) return
@@ -383,7 +386,10 @@ class GpsService : Service() {
             removePeer(peer.address)
             return
         }
-        val retry = if (!session.everConnected || bluetoothReady(this)) {
+        val retry = if (approvalFailed) {
+            session.retry.approvalFailed(key.generation, peer.address, LaunchReconnect.presence)
+            null
+        } else if (!session.everConnected || bluetoothReady(this)) {
             session.retry.lost(key.generation, now, reason)
         } else null
         closeTransport(session)
