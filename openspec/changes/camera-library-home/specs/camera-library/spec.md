@@ -35,6 +35,13 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **THEN** its status strip shows the elapsed time since the app first observed that state for that camera
 - **AND** only a state transition resets the timer during the process lifetime, not telemetry, selection or navigation
 
+#### Scenario: Inspect connection history
+- **WHEN** the user opens statistics beside a camera timer
+- **THEN** the library SHALL show that camera's confirmed remote sessions, their start, end or ongoing state and duration, and total time within the selected battery-history period
+- **AND** a reconnect starts a separate session, excluding the gap
+- **AND** sessions survive restart without counting time after the last recorded observation of an interrupted session
+- **AND** opening history does not connect to or select another camera
+
 #### Scenario: Reach primary controls with the right thumb
 - **WHEN** the library displays a camera card
 - **THEN** Files occupies the left quarter and Remote the right three quarters of the available button width

@@ -18,15 +18,23 @@ internal object BatteryHistory {
     private var helper: SQLiteOpenHelper? = null
     private var lastPrune = 0L
     private val main = Handler(Looper.getMainLooper())
+    private val sessions = ConnectionSeries.Sessions()
 
     private fun db(context: Context): SQLiteDatabase {
-        val current = helper ?: object : SQLiteOpenHelper(context, "battery_history.db", null, 1) {
+        val current = helper ?: object : SQLiteOpenHelper(context, "battery_history.db", null, 2) {
             override fun onCreate(db: SQLiteDatabase) {
                 db.execSQL("CREATE TABLE samples (source TEXT NOT NULL, ts INTEGER NOT NULL, slot INTEGER NOT NULL, level INTEGER, PRIMARY KEY(source, slot))")
                 db.execSQL("CREATE INDEX history_by_source_time ON samples(source, ts)")
-                db.execSQL("CREATE INDEX history_by_time ON samples(ts)")
+                createConnections(db)
             }
-            override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                if (oldVersion < 2) createConnections(db)
+            }
+            private fun createConnections(db: SQLiteDatabase) {
+                db.execSQL("""CREATE TABLE connections (source TEXT NOT NULL, start INTEGER NOT NULL,
+                    stop INTEGER NOT NULL, closed INTEGER NOT NULL, PRIMARY KEY(source, start))""")
+                db.execSQL("CREATE INDEX connections_by_stop ON connections(stop)")
+            }
         }.also { helper = it }
         return current.writableDatabase
     }
@@ -67,6 +75,7 @@ internal object BatteryHistory {
                 db.insertWithOnConflict("samples", null, values, SQLiteDatabase.CONFLICT_IGNORE)
                 if (lastPrune == 0L || now - lastPrune >= 3_600_000L) {
                     db.delete("samples", "ts < ?", arrayOf((now - BatterySeries.RETENTION).toString()))
+                    db.delete("connections", "stop < ?", arrayOf((now - BatterySeries.RETENTION).toString()))
                     // Bound persistent storage even across many different paired camera addresses.
                     db.execSQL("DELETE FROM samples WHERE rowid IN (SELECT rowid FROM samples ORDER BY ts DESC, rowid DESC LIMIT -1 OFFSET 300000)")
                     lastPrune = now
@@ -75,6 +84,52 @@ internal object BatteryHistory {
             }.onFailure {
                 if (writeFailures.shouldLog(SystemClock.elapsedRealtime())) FileLog.failure("Battery history: write", it)
             }
+        }
+    }
+
+    // The service and dialog sample the live clock on the main thread. Persist immutable
+    // snapshots on the same serial queue as battery history, including the final close.
+    fun connected(context: Context, address: String) {
+        val source = BatterySeries.camera(address)
+        sessions.begin(source, System.currentTimeMillis(), SystemClock.elapsedRealtime())
+        checkpoint(context, address)
+    }
+
+    fun checkpoint(context: Context, address: String, closing: Boolean = false) {
+        val source = BatterySeries.camera(address)
+        val interval = sessions.sample(source, SystemClock.elapsedRealtime(), closing) ?: return
+        val app = context.applicationContext
+        io.execute {
+            runCatching {
+                db(app).execSQL("INSERT OR REPLACE INTO connections(source, start, stop, closed) VALUES (?, ?, ?, ?)",
+                    arrayOf<Any>(source, interval.start, interval.end, if (closing) 1 else 0))
+            }.onFailure {
+                if (writeFailures.shouldLog(SystemClock.elapsedRealtime())) FileLog.failure("Connection history: write", it)
+            }
+        }
+    }
+
+    fun loadConnections(context: Context, source: String, end: Long, window: Long,
+        receive: (List<ConnectionSeries.Interval>?) -> Unit) {
+        val app = context.applicationContext
+        val live = sessions.sample(source, SystemClock.elapsedRealtime())
+        io.execute {
+            val result = runCatching {
+                val intervals = mutableListOf<ConnectionSeries.Interval>()
+                if (live != null) intervals.add(live)
+                db(app).query("connections", arrayOf("start", "stop", "closed"),
+                    "source = ? AND stop > ? AND start <= ?",
+                    arrayOf(source, (end - window).toString(), end.toString()), null, null, "start DESC").use { rows ->
+                    while (rows.moveToNext()) {
+                        val start = rows.getLong(0)
+                        if (start == live?.start) continue
+                        val state = if (rows.getInt(2) == 1) ConnectionSeries.State.CLOSED else ConnectionSeries.State.INTERRUPTED
+                        intervals.add(ConnectionSeries.Interval(start, rows.getLong(1), state))
+                    }
+                }
+                intervals
+            }.onFailure { FileLog.failure("Connection history: load", it) }.getOrNull()
+            main.post { receive(result) }
         }
     }
 

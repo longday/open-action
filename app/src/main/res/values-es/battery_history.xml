@@ -4,6 +4,12 @@
     <string name="sd_history_single">Solo hay una lectura</string>
     <string name="sd_history_range">Cambio: %1$s\nMínimo: %2$s\nMáximo: %3$s</string>
     <string name="sd_history_unavailable">Historial de espacio no disponible</string>
+    <string name="connection_history_title">Historial de conexiones</string>
+    <string name="connection_history_empty">Sin conexiones en este período</string>
+    <string name="connection_history_error">Historial de conexiones no disponible</string>
+    <string name="connection_history_total">Tiempo de conexión en el período: %1$s\nSesiones: %2$d</string>
+    <string name="connection_history_now">ahora</string>
+    <string name="connection_history_interrupted">Interrupción · última hora confirmada</string>
     <string name="battery_history_title">Historial de batería</string>
     <string name="battery_history_phone">Teléfono</string>
     <string name="battery_history_one_min">1 minuto</string>

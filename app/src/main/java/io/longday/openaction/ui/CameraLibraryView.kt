@@ -63,6 +63,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
     var onFiles: (String) -> Unit = {}
     var onBattery: (String) -> Unit = {}
     var onStorage: (String) -> Unit = {}
+    var onConnections: (String) -> Unit = {}
     var onMenu: (String) -> Unit = {}
 
     private val palette = DashboardPalette.forMode(AppearanceSettings.dark(resources.configuration))
@@ -144,7 +145,12 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             textSize = 15f
             fontFeatureSettings = "tnum"
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, 0, dp(12), 0)
+        }
+        private val statistics = ImageButton(context).apply {
+            background = ripple(Color.TRANSPARENT)
+            setImageResource(R.drawable.ic_connection_history)
+            tooltipText = context.getString(R.string.connection_history_title)
+            setOnClickListener { onConnections(address) }
         }
         private val detail = label(13f, palette.muted).apply {
             // TalkBack reads this line with the camera name.
@@ -194,6 +200,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             })
             statusRow.addView(status, LayoutParams(0, -2, 1f))
             statusRow.addView(elapsed, LayoutParams(-2, -2))
+            statusRow.addView(statistics, LayoutParams(dp(48), dp(48)))
             statusRow.addView(retry, LayoutParams(dp(48), dp(48)))
             root.addView(statusRow, spaced(4))
             root.addView(detail, spaced(6))
@@ -223,6 +230,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 title.text = row.label
                 title.contentDescription = name
                 menu.contentDescription = context.getString(R.string.camera_menu, name)
+                statistics.contentDescription = "${statistics.tooltipText}: $name"
                 launch.contentDescription = "${launch.tooltipText}: $name"
                 wake.contentDescription = "${wake.text}: $name"
                 retry.tooltipText = "${context.getString(R.string.library_launch_failed)}. ${context.getString(R.string.library_retry_connection)}"
@@ -292,6 +300,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             statusRow.background = shape(fill, 12)
             status.setTextColor(ink)
             elapsed.setTextColor(ink)
+            statistics.setColorFilter(ink)
             val drawable = AppCompatResources.getDrawable(context, icon)?.mutate()
             drawable?.setTint(ink)
             status.setCompoundDrawablesRelativeWithIntrinsicBounds(drawable, null, null, null)

@@ -14,6 +14,7 @@ import io.longday.openaction.rsdk.GpsCadence
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.rsdk.ShootingMode
+import io.longday.openaction.ui.HistoryKind
 import io.longday.openaction.ui.PhoneLeanDialog
 import io.longday.openaction.ui.RemoteDashboardView
 import io.longday.openaction.ui.showHistoryDialog
@@ -36,11 +37,16 @@ internal class SettingsDialogs(
         showHistoryDialog(host.activity, sources, selected)
     }
 
-    fun showStorageHistory(address: String) {
+    fun showStorageHistory(address: String) =
+        cameraHistory(address, BatterySeries.storage(address), HistoryKind.STORAGE)
+
+    fun showConnectionHistory(address: String) =
+        cameraHistory(address, BatterySeries.camera(address), HistoryKind.CONNECTIONS)
+
+    private fun cameraHistory(address: String, key: String, kind: HistoryKind) {
         val row = roster.rows.firstOrNull { it.mac.equals(address, ignoreCase = true) }
         val name = row?.name ?: row?.model?.name ?: host.activity.getString(R.string.the_camera)
-        val key = BatterySeries.storage(address)
-        showHistoryDialog(host.activity, listOf(key to name), key, storage = true)
+        showHistoryDialog(host.activity, listOf(key to name), key, kind)
     }
 
     fun selectedGpsCadence() = GpsCadence.fromStored(

@@ -4,6 +4,12 @@
     <string name="sd_history_single">Поки що один вимір</string>
     <string name="sd_history_range">Зміна: %1$s\nМінімум: %2$s\nМаксимум: %3$s</string>
     <string name="sd_history_unavailable">Історія вільного місця недоступна</string>
+    <string name="connection_history_title">Історія підключень</string>
+    <string name="connection_history_empty">За цей період не було підключень</string>
+    <string name="connection_history_error">Історія підключень недоступна</string>
+    <string name="connection_history_total">На зв’язку за період: %1$s\nСеансів: %2$d</string>
+    <string name="connection_history_now">зараз</string>
+    <string name="connection_history_interrupted">Зв’язок перервано · час останнього підтвердження</string>
     <string name="battery_history_title">Історія заряду</string>
     <string name="battery_history_phone">Телефон</string>
     <string name="battery_history_one_min">1 хвилина</string>

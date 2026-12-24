@@ -8,6 +8,8 @@ In **My cameras**, use **Add** if your camera isn't listed. Tap **Files** on its
 
 Enable **Connect automatically** in a saved camera’s menu to connect at launch or when it appears while **My cameras** is open and idle. Disconnect or Stop keeps the preference but waits until the camera has been absent for three scans and returns. Tap **Remote** to reconnect immediately.
 
+Tap the chart next to a camera’s status timer to see its remote connections over the last minute, five minutes, hour, day or week. Each entry shows the full session; the total includes only time inside the selected period. History starts with the first confirmed connection after the update. If the app exits unexpectedly, the last checkpoint marks the end of the recorded interval.
+
 Opening the gallery does not copy anything to your phone. Select photos or videos and tap **Download**.
 
 New downloads go to `Movies/Open Action`, `Pictures/Open Action` or `Download/Open Action`. Older downloads remain in their original folders and are still recognized.

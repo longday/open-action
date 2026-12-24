@@ -4,6 +4,12 @@
     <string name="sd_history_single">目前只有一次读数</string>
     <string name="sd_history_range">变化：%1$s\n最小值：%2$s\n最大值：%3$s</string>
     <string name="sd_history_unavailable">无法读取存储历史记录</string>
+    <string name="connection_history_title">连接记录</string>
+    <string name="connection_history_empty">该时段内没有连接</string>
+    <string name="connection_history_error">无法获取连接记录</string>
+    <string name="connection_history_total">所选时段内的连接时长：%1$s\n连接次数：%2$d</string>
+    <string name="connection_history_now">现在</string>
+    <string name="connection_history_interrupted">连接中断 · 最后确认时间</string>
     <string name="battery_history_title">电池历史记录</string>
     <string name="battery_history_phone">手机</string>
     <string name="battery_history_one_min">1 分钟</string>

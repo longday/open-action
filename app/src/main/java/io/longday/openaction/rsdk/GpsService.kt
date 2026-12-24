@@ -85,6 +85,9 @@ class GpsService : Service() {
         override fun run() {
             if (!started) return
             BatteryHistory.phone(this@GpsService)
+            for (peer in peers.values) {
+                if (peer.value.phase == GpsSyncState.Phase.ACTIVE) BatteryHistory.checkpoint(this@GpsService, peer.address)
+            }
             main.postDelayed(this, BatterySeries.INTERVAL)
         }
     }
@@ -300,6 +303,7 @@ class GpsService : Service() {
                 val current = link() ?: return
                 if (!session.retry.connected(token, android.os.SystemClock.elapsedRealtime())) return
                 current.markConnected()
+                BatteryHistory.connected(this@GpsService, peer.address)
                 val prefs = cameraPrefs
                 SavedCameras(prefs).remoteConnected(peer.address)
                 session.readings = CameraReadings(prefs, peer.address)
@@ -390,6 +394,7 @@ class GpsService : Service() {
         session.readings?.flush()
         session.readings = null
         val key = session.key
+        if (key != null) BatteryHistory.checkpoint(this, key.address, closing = true)
         if (key != null && links.ready(key) != null) {
             BatteryHistory.record(this, BatterySeries.camera(key.address), null)
         }

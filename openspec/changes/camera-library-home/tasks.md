@@ -35,3 +35,8 @@
 - [x] 5.2 Verify the debug build and strict delta. Check idle library auto-connect, explicit disconnect and competing actions on Samsung.
 - [x] 5.3 Place Files on the left and Remote on the right in a 1:3 ratio. Pack live and historical readings into shared rows without losing timestamps. Check the rendered card and both actions.
 - [x] 5.4 Show elapsed time for each connection state on its status strip. Check independent clocks, transitions, telemetry updates and returning from Remote.
+
+## 6. Connection history
+
+- [x] 6.1 Record confirmed remote intervals per address. Preserve prior battery data, exclude retries and bound interrupted sessions by the last checkpoint. Test range clipping, isolation and reconnects.
+- [x] 6.2 Add a statistics action next to each timer. Show intervals, live state and total connected time across all five history windows in six locales. Check the dialog, battery and storage on Android.

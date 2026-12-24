@@ -19,6 +19,8 @@ RemoteDashboardView currently combines discovery, telemetry, capture and prefere
 - Use per-address measurements for display only. Show one offline timestamp under the name: the latest confirmed remote or gallery connection, or a labeled last reading when legacy data cannot establish the connection time. Keep individual times in tooltips and accessible descriptions. Separate cached values from fresh ones on partial reconnect. Keep charge and free space primary, use localized units and retain precision for small amounts. Keep histories keyed by address even when a different peer is selected. Avoid rebuilding the list for timer ticks.
 - Use the same guarded scan action for Add and pull-to-refresh, only from the library at its upper edge. Preserve scan recovery and first-use help. Move existing settings controls rather than duplicating preference listeners. Keep direct actions visually distinct from detail links and provide accessible labels for repeated buttons.
 
+- Record confirmed remote intervals separately from battery samples in the same local history database. Use elapsed time for durations, wall time for display and a ten-second checkpoint for interrupted sessions. Keep seven days and clip only the aggregate to the selected window.
+
 ## Risks / Trade-offs
 
 - Wrong camera after reordering or delayed permission → test duplicate aliases, out-of-order advertisements, cancellation and selection changes.

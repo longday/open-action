@@ -4,6 +4,12 @@
     <string name="sd_history_single">Bisher nur ein Messwert</string>
     <string name="sd_history_range">Änderung: %1$s\nMinimum: %2$s\nMaximum: %3$s</string>
     <string name="sd_history_unavailable">Speicherverlauf nicht verfügbar</string>
+    <string name="connection_history_title">Verbindungsverlauf</string>
+    <string name="connection_history_empty">Keine Verbindungen in diesem Zeitraum</string>
+    <string name="connection_history_error">Verbindungsverlauf nicht verfügbar</string>
+    <string name="connection_history_total">Im Zeitraum verbunden: %1$s\nSitzungen: %2$d</string>
+    <string name="connection_history_now">jetzt</string>
+    <string name="connection_history_interrupted">Unterbrochen · zuletzt bestätigter Zeitpunkt</string>
     <string name="battery_history_title">Akkuverlauf</string>
     <string name="battery_history_phone">Telefon</string>
     <string name="battery_history_one_min">1 Minute</string>

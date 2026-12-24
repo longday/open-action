@@ -116,6 +116,12 @@
     <string name="sd_history_single">Пока только один замер</string>
     <string name="sd_history_range">Изменение: %1$s\nМинимум: %2$s\nМаксимум: %3$s</string>
     <string name="sd_history_unavailable">История свободного места недоступна</string>
+    <string name="connection_history_title">История подключений</string>
+    <string name="connection_history_empty">За этот период подключений не было</string>
+    <string name="connection_history_error">История подключений недоступна</string>
+    <string name="connection_history_total">На связи за период: %1$s\nСеансов: %2$d</string>
+    <string name="connection_history_now">сейчас</string>
+    <string name="connection_history_interrupted">Связь прервана · время последнего подтверждения</string>
     <string name="battery_history_title">История заряда</string>
     <string name="battery_history_phone">Телефон</string>
     <string name="battery_history_one_min">1 минута</string>

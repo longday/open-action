@@ -4,6 +4,12 @@
     <string name="sd_history_single">One reading so far</string>
     <string name="sd_history_range">Change: %1$s\nMinimum: %2$s\nMaximum: %3$s</string>
     <string name="sd_history_unavailable">Storage history unavailable</string>
+    <string name="connection_history_title">Connection history</string>
+    <string name="connection_history_empty">No connections in this period</string>
+    <string name="connection_history_error">Connection history unavailable</string>
+    <string name="connection_history_total">Connected in period: %1$s\nSessions: %2$d</string>
+    <string name="connection_history_now">now</string>
+    <string name="connection_history_interrupted">Interrupted · last confirmed time</string>
     <string name="battery_history_title">Battery history</string>
     <string name="battery_history_phone">Phone</string>
     <string name="battery_history_one_min">1 minute</string>
