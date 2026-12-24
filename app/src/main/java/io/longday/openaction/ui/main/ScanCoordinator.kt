@@ -103,21 +103,39 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     private var window: OsmoScanner? = null
     private val seen = mutableSetOf<String>()
     private val nextWindow = Runnable { watch() }
-    private val endWindow = Runnable { finishWindow(success = true) }
+    private val endWindow = Runnable {
+        when {
+            !events.canWatch() -> pauseWatch()
+            !readyForWatch() -> finishWindow(success = false)
+            !continuous -> finishWindow(success = true)
+            else -> {
+                // Only the presence accounting rolls over. Keep the same Android scan registered.
+                if (!LaunchReconnect.presence.allowed(watchTargets.single())) events.onPresence(seen)
+                seen.clear()
+                scheduleWindowEnd()
+            }
+        }
+    }
+
+    private fun scheduleWindowEnd() {
+        host.main.postDelayed(endWindow, OsmoScanner.SCAN_WINDOW_MS)
+    }
 
     private var watchTargets = emptySet<String>()
+    private var continuous = false
 
-    fun updateWatch(targets: Set<String>) {
+    fun updateWatch(targets: Set<String>, continuous: Boolean) {
         if (!::events.isInitialized) return
-        if (watchTargets != targets) {
+        if (watchTargets != targets || this.continuous != continuous) {
             if (watching) pauseWatch()
             watchTargets = targets
+            this.continuous = continuous
         }
         if (targets.isEmpty() || !events.canWatch()) {
             if (watching) pauseWatch()
         } else if (!watching) {
             watching = true
-            host.main.postDelayed(nextWindow, 1000L)
+            host.main.postDelayed(nextWindow, if (continuous) 0L else 1000L)
         }
     }
 
@@ -149,11 +167,12 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
                 if (window === current) finishWindow(success = false)
             }
             override fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?) {
-                if (window === current) seen.add(device.address)
+                if (window !== current || !seen.add(device.address)) return
+                if (continuous && LaunchReconnect.presence.allowed(device.address)) finishWindow(success = true)
             }
-        }, watchAddresses = enabled)
+        }, watchAddresses = enabled, continuous = continuous)
         window = current
-        host.main.postDelayed(endWindow, OsmoScanner.SCAN_WINDOW_MS)
+        scheduleWindowEnd()
         current.start()
     }
 

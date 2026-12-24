@@ -6,7 +6,7 @@ Open-source Android controller and media browser for DJI cameras; the initial ve
 
 In **My cameras**, use **Add** if your camera isn't listed. Tap **Files** on its card, confirm pairing if prompted and join the camera's Wi-Fi network. If a remote session is active, disconnect it explicitly first; Back leaves it running.
 
-Enable **Connect automatically** in a saved camera’s menu to connect at launch or when it appears while **My cameras** is open and idle. **Remote** stays on the same camera when it sleeps or disconnects. It can reconnect automatically when that camera returns, or you can tap **Retry connection**. Disconnect or Stop keeps the preference but waits until the camera has been absent for three scans and returns. Use Back to leave Remote.
+Enable **Connect automatically** in a saved camera’s menu to connect at launch or when it appears. **My cameras** checks periodically. An open, disconnected **Remote** continuously listens for just that camera while the app is in the foreground. It starts connecting on detection. Disconnect or Stop keeps the preference but waits for three consecutive scan windows without the camera before reconnecting on its return. Tap **Retry connection** to connect manually or Back to leave Remote.
 
 During recording, Remote shows the coordinates sent over Bluetooth, horizontal accuracy in metres and the age of the location fix. Distance is measured in a straight line from the first position sent during this clip. Joining mid-clip leaves distance unknown. A dash means data is unavailable. A successful Bluetooth write does not confirm the camera saved the position in the video.
 

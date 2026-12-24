@@ -338,7 +338,7 @@ internal class RemoteDashboardCoordinator(
             cameras.rows.firstOrNull { it.mac.equals(address, true) }?.let { it.name ?: it.model.name }
         }
         view.renderScanStatus(if (phase == GpsSyncState.Phase.STOPPED) scan.status else null, missing)
-        scan.updateWatch(navigation.watchTargets(launchTargets))
+        scan.updateWatch(navigation.watchTargets(launchTargets), continuous = remoteAddress != null)
     }
 
     fun releaseBinding() {

@@ -32,6 +32,7 @@ class OsmoScanner(
     private val adapter: BluetoothAdapter,
     private val listener: Listener,
     private val watchAddresses: Set<String>? = null,
+    private val continuous: Boolean = false,
 ) {
     companion object {
         const val SCAN_WINDOW_MS = 4000L
@@ -54,7 +55,7 @@ class OsmoScanner(
     fun start() {
         startedAt = SystemClock.elapsedRealtime()
         val settings = ScanSettings.Builder()
-            .setScanMode(if (watchAddresses == null) ScanSettings.SCAN_MODE_LOW_LATENCY else ScanSettings.SCAN_MODE_BALANCED)
+            .setScanMode(if (watchAddresses == null || continuous) ScanSettings.SCAN_MODE_LOW_LATENCY else ScanSettings.SCAN_MODE_BALANCED)
             .build()
         try {
             val scanner = adapter.bluetoothLeScanner
@@ -91,7 +92,8 @@ class OsmoScanner(
             if (!scanning) return
             val dev = result.device
             if (watchAddresses != null) {
-                if (dev.address in watchAddresses && seen.add(dev.address)) {
+                // Remote needs repeat advertisements to distinguish presence from a later return.
+                if (dev.address in watchAddresses && (continuous || seen.add(dev.address))) {
                     listener.onHit(dev, result.rssi, null, null, null)
                 }
                 return

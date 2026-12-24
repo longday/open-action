@@ -106,6 +106,12 @@ My cameras SHALL automatically connect a saved, opted-in camera on a fresh adver
 - **THEN** periodic discovery connects it without user action
 - **AND** discovery pauses outside the library and offline Remote, in the background, during manual scans, active connections, Files, transfers or streaming
 
+#### Scenario: Waiting inside Remote
+- **WHEN** an opted-in camera is offline and its Remote is visible and idle
+- **THEN** the app SHALL scan continuously for that address and stop scanning on the first eligible advertisement before starting a connection
+- **AND** consecutive absence windows after a manual stop SHALL NOT restart the radio
+- **AND** returning to My cameras SHALL restore periodic scanning even when the address set is unchanged
+
 #### Scenario: Deliberate stop
 - **WHEN** the user disconnects one camera or stops the service
 - **THEN** the affected cameras stay opted in but MUST NOT reconnect while continuously present
