@@ -321,6 +321,9 @@ class CameraSession(
                     if (playback.held && tick % 33 == 0)
                         playback.reassert()
                     inline.dispatchNext()
+                    if (keepAliveOn && playback.held && clock.due(android.os.SystemClock.elapsedRealtime())) {
+                        sendTime()
+                    }
                 }
                 runCatching { Thread.sleep(300) }
                 tick++
@@ -365,10 +368,22 @@ class CameraSession(
     /**
      * Set the camera clock + timezone to the phone's (DUML **0x00/0x6a**, from a Mimo capture):
      * `01 00` · **unix seconds** (u64-LE) · **UTC offset minutes** (u16-LE, signed) · `len:u8` ·
-     * IANA tz id ASCII (e.g. `Europe/Madrid`). Fire-and-forget on connect so recorded file timestamps
-     * match the phone. Best-effort — a failure never blocks the media list.
+     * IANA tz id ASCII (e.g. `Europe/Madrid`). Only drain replies during initial setup; the
+     * keep-alive loop must dispatch all incoming frames to its existing command queue.
      */
     private fun syncTime() {
+        sendTime()
+        val replies = recvAll(300)
+        sendAck()
+        // SetTime has a one-byte result; a successful reply may start with 00 01.
+        val status = findReply(replies, 0x00, 0x6a)?.firstOrNull()?.toInt()?.and(0xff)
+        log("datalink: clock response=${status ?: "unknown"}")
+    }
+
+    private val clock = CameraClock()
+
+    private fun sendTime() {
+        clock.requested(android.os.SystemClock.elapsedRealtime())
         val nowMs = System.currentTimeMillis()
         val tz = java.util.TimeZone.getDefault()
         val nowSec = nowMs / 1000L
@@ -376,8 +391,7 @@ class CameraSession(
         // Receiver 0x28 = (id 1 << 5) | type 0x08 — the system/RTC subsystem (same one 0x00/0x99
         // subscribes to). Mimo addresses SetTime here; the file/media receiver (0x01) silently drops it.
         sendDuml(0x00, 0x6a, SessionFrames.setTimePayload(nowMs, tz), receiverType = 0x08, receiverId = 1)
-        recvAll(300); sendAck()
-        log("datalink: time synced (UTC offset ${offMin}min), unix $nowSec")
+        log("datalink: clock requested UTC offset=${offMin}min unix=$nowSec")
     }
 
     companion object {

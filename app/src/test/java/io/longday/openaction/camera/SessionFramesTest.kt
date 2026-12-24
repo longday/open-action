@@ -19,6 +19,19 @@ class SessionFramesTest {
             SessionFrames.subscription("camcap_fov", 0x69DF))
     }
 
+    @Test fun `clock refreshes once per minute without catch-up writes after a pause`() {
+        val clock = CameraClock()
+        clock.requested(1234)
+        assertFalse(clock.due(61_233))
+        assertTrue(clock.due(61_234))
+        clock.requested(61_234)
+        assertTrue(clock.due(301_000))
+        clock.requested(301_000)
+        assertFalse(clock.due(301_001))
+        assertTrue(clock.due(361_000))
+        assertTrue(CameraClock().due(301_001))
+    }
+
     @Test fun `time uses 64 bit seconds and signed minute offset`() {
         val zone = java.util.TimeZone.getTimeZone("GMT-03:30")
         assertArrayEquals(hex("010005040302010000002eff09") + "GMT-03:30".toByteArray(),

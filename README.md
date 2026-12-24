@@ -6,6 +6,8 @@ Open-source Android controller and media browser for DJI cameras; the initial ve
 
 In **My cameras**, use **Add** if your camera isn't listed. Tap **Files** on its card, confirm pairing if prompted and join the camera's Wi-Fi network. If a remote session is active, disconnect it explicitly first; Back leaves it running.
 
+**Files** asks the camera to set its clock and time zone from the phone on connection and about once a minute while browsing over Wi-Fi. **Remote** sends timestamps with GPS data over Bluetooth; this does not confirm that the camera clock was set.
+
 Enable **Connect automatically** in a saved camera’s menu to connect at launch or when it appears. **My cameras** checks periodically. An open, disconnected **Remote** continuously listens for just that camera while the app is in the foreground. It starts connecting on detection. Disconnect or Stop keeps the preference but waits for three consecutive scan windows without the camera before reconnecting on its return. Tap **Retry connection** to connect manually or Back to leave Remote.
 
 During recording, Remote shows the coordinates sent over Bluetooth, horizontal accuracy in metres and the age of the location fix. Distance is measured in a straight line from the first position sent during this clip. Joining mid-clip leaves distance unknown. A dash means data is unavailable. A successful Bluetooth write does not confirm the camera saved the position in the video.
