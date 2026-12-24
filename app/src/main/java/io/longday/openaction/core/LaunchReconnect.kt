@@ -34,7 +34,10 @@ internal object LaunchReconnect {
     fun toggle(context: Context, raw: String): Boolean {
         val next = toggled(enabled(context), raw) ?: return false
         prefs(context).edit { putStringSet(KEY, next) }
-        address(raw)?.let { if (it !in next) recovery.clear(it) }
+        address(raw)?.let {
+            presence.clear(it)
+            if (it !in next) recovery.clear(it)
+        }
         return true
     }
 
@@ -43,11 +46,38 @@ internal object LaunchReconnect {
         val old = enabled(context)
         val next = old.filterNot { address(it) in remove }.toSet()
         if (old != next) prefs(context).edit { putStringSet(KEY, next) }
-        remove.forEach(recovery::clear)
+        remove.forEach {
+            recovery.clear(it)
+            presence.clear(it)
+        }
     }
 
     // Main-thread state survives activity recreation, not process death.
     val recovery = Recovery()
+    val presence = Presence()
+
+    fun disconnected(address: String) {
+        recovery.clear(address)
+        presence.hold(address)
+    }
+
+    class Presence {
+        private val misses = mutableMapOf<String, Int>()
+
+        fun hold(address: String) { misses[address] = 0 }
+        fun clear(address: String) { misses.remove(address) }
+        fun allowed(address: String) = address !in misses
+        fun interrupt() { misses.keys.forEach { misses[it] = 0 } }
+
+        fun complete(targets: List<String>, seen: Set<String>): List<String> {
+            for (address in targets) {
+                val previous = misses[address] ?: continue
+                val count = if (address in seen) 0 else previous + 1
+                if (count >= 3) clear(address) else misses[address] = count
+            }
+            return targets.filter { it in seen && allowed(it) }
+        }
+    }
 
     class Recovery {
         class Attempt(val address: String) {

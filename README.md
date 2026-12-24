@@ -6,6 +6,8 @@ Open-source Android controller and media browser for DJI cameras; the initial ve
 
 In **My cameras**, use **Add** if your camera isn't listed. Tap **Files** on its card, confirm pairing if prompted and join the camera's Wi-Fi network. If a remote session is active, disconnect it explicitly first; Back leaves it running.
 
+Enable **Connect automatically** in a saved camera’s menu to connect at launch or when it appears while **My cameras** is open and idle. Disconnect or Stop keeps the preference but waits until the camera has been absent for three scans and returns. Tap **Remote** to reconnect immediately.
+
 Opening the gallery does not copy anything to your phone. Select photos or videos and tap **Download**.
 
 New downloads go to `Movies/Open Action`, `Pictures/Open Action` or `Download/Open Action`. Older downloads remain in their original folders and are still recognized.

@@ -123,12 +123,14 @@ internal class RemoteDashboardCoordinator(
     private val actions = RemoteDashboardActions(host) { dashboardRemote }
     val remote get() = dashboardRemote
     val visible get() = dashboard?.visibility == View.VISIBLE
+    val idleLibrary get() = navigation.page == Page.LIBRARY && navigation.requested == null
     val controlsUnlocked get() = dashboard?.controlsLocked == false
     val surfaceColor get() = dashboard?.surfaceColor
     val installed get() = dashboard != null
 
     fun setVisible(visible: Boolean) {
         dashboard?.visibility = if (visible) View.VISIBLE else View.GONE
+        if (!visible) scan.pauseWatch()
     }
 
     fun renderGuide() { dashboard?.let(settings::renderFirstRunGuide) }
@@ -309,6 +311,7 @@ internal class RemoteDashboardCoordinator(
             cameras.rows.firstOrNull { it.mac.equals(address, true) }?.let { it.name ?: it.model.name }
         }
         view.renderScanStatus(if (phase == GpsSyncState.Phase.STOPPED) scan.status else null, missing)
+        scan.updateWatch(launchTargets.isNotEmpty())
     }
 
     fun releaseBinding() {

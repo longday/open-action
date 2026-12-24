@@ -8,13 +8,14 @@ RemoteDashboardView currently combines discovery, telemetry, capture and prefere
 
 **Goals:** Separate screen selection from service state and preserve one camera identity across asynchronous work. Reuse existing scan, pairing, settings, history and gallery code.
 
-**Non-Goals:** New protocol operations, pairing shortcuts that bypass consent, background imports, automatic transport switching, permanent changes to disconnect semantics, or replacing Android Views.
+**Non-Goals:** New protocol operations, pairing shortcuts that bypass consent, background imports, automatic transport switching, or replacing Android Views.
 
 ## Decisions
 
 - Keep one activity. Use explicit library, settings and addressed remote destinations instead of inferring the visible page from the selected peer. Keep the existing gallery flow and return to the library through the Back dispatcher. Save the visible destination across recreation; never replay a completed action. Normal launch reconnect updates cards. Explicit launcher shortcuts still open the target remote.
 - Bind each action to the normalized saved address. Resolve the latest row at dispatch. A pending Files request has one address and one scan generation; consume a matching hit once, before starting the existing guarded connection. Do not reuse a name-based pick or remote shortcut callback. Cancel on Back, replacement, removal, failure or timeout. Keep the existing selector's additional actions reachable via discovery, not as a mandatory step for Files.
-- Render a remote only for its requested target. While selection is pending, never bind the previous peer's shutter. Keep recording, lock, gesture, group and sleep protections. Explain exclusive-link conflicts rather than calling Disconnect, which changes launch preferences.
+- Render a remote only for its requested target. While selection is pending, never bind the previous peer's shutter. Keep recording, lock, gesture, group and sleep protections. Explain exclusive-link conflicts rather than calling Disconnect.
+- Use bounded foreground BLE windows on the idle library. Explicit actions preempt discovery. Match enabled saved addresses, not cached visibility. Keep a per-address hold after deliberate disconnect across activity recreation. Three consecutive complete negative windows release it; errors and interruptions do not count.
 - Use per-address measurements for display only. Show one offline timestamp under the name: the latest confirmed remote or gallery connection, or a labeled last reading when legacy data cannot establish the connection time. Keep individual times in tooltips and accessible descriptions. Separate cached values from fresh ones on partial reconnect. Keep charge and free space primary, use localized units and retain precision for small amounts. Keep histories keyed by address even when a different peer is selected. Avoid rebuilding the list for timer ticks.
 - Use the same guarded scan action for Add and pull-to-refresh, only from the library at its upper edge. Preserve scan recovery and first-use help. Move existing settings controls rather than duplicating preference listeners. Keep direct actions visually distinct from detail links and provide accessible labels for repeated buttons.
 

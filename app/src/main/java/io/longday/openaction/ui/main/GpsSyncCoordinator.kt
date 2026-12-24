@@ -88,10 +88,16 @@ internal class GpsSyncCoordinator(
     fun onPostResume() {
         if (!launchReconnect.consume() || host.activity.isFinishing || GpsSyncState.locked ||
             LaunchHooks.read(IntentExtras(host.activity.intent)).special) return
+        connectEnabled(null)
+    }
+
+    fun connectEnabled(seen: Set<String>?) {
         val eligible = roster.rows.filter { it.saved && it.model.gpsSync }
             .mapNotNull { row -> LaunchReconnect.address(row.mac)?.let { it to row.remoteTarget().copy(address = it) } }
             .toMap()
-        val ids = LaunchReconnect.targets(eligible.keys.toList(), LaunchReconnect.enabled(host.activity))
+        val targets = LaunchReconnect.targets(eligible.keys.toList(), LaunchReconnect.enabled(host.activity))
+        val ids = if (seen == null) targets.filter(LaunchReconnect.presence::allowed)
+            else LaunchReconnect.presence.complete(targets, seen)
         if (ids.isEmpty()) return
         if (!GpsService.bluetoothReady(host.activity)) {
             host.toast(host.activity.getString(R.string.dashboard_reconnect_bluetooth_unavailable))

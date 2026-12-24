@@ -12,6 +12,7 @@ import android.location.LocationManager
 import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.core.location.LocationManagerCompat
+import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.core.ScanAction
 import io.longday.openaction.core.ScanBlock
 import io.longday.openaction.core.ScanDiagnosis
@@ -70,6 +71,8 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         val onAutoPick: (BluetoothDevice) -> Unit,
         val onShortcutCameraSeen: (String) -> Unit,
         val onFilesReady: (String) -> Unit,
+        val canWatch: () -> Boolean,
+        val onPresence: (Set<String>) -> Unit,
     )
 
     val hasPendingScan get() = requests.current != null && !isScanning
@@ -93,6 +96,69 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         this.connecting = connecting
         this.events = events
         btAdapter = (host.activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+    }
+
+    // Separate from user discovery: no permission dialogs, list resets or stale gallery hits.
+    private var watching = false
+    private var window: OsmoScanner? = null
+    private val seen = mutableSetOf<String>()
+    private val nextWindow = Runnable { watch() }
+    private val endWindow = Runnable { finishWindow(success = true) }
+
+    fun updateWatch(enabled: Boolean) {
+        if (!::events.isInitialized) return
+        if (!enabled || !events.canWatch()) {
+            if (watching) pauseWatch()
+        } else if (!watching) {
+            watching = true
+            host.main.postDelayed(nextWindow, 1000L)
+        }
+    }
+
+    fun pauseWatch() {
+        watching = false
+        host.main.removeCallbacks(nextWindow)
+        host.main.removeCallbacks(endWindow)
+        window?.stop()
+        window = null
+        LaunchReconnect.presence.interrupt()
+    }
+
+    private fun readyForWatch() = requiredPerms().all {
+        ContextCompat.checkSelfPermission(host.activity, it) == PackageManager.PERMISSION_GRANTED
+    } && btAdapter?.isEnabled == true && (Build.VERSION.SDK_INT >= 31 ||
+        LocationManagerCompat.isLocationEnabled(host.activity.getSystemService(LocationManager::class.java)))
+
+    private fun watch() {
+        if (!events.canWatch()) return pauseWatch()
+        val adapter = btAdapter ?: return pauseWatch()
+        if (!readyForWatch()) return finishWindow(success = false)
+        val enabled = LaunchReconnect.enabled(host.activity).mapNotNullTo(mutableSetOf(), LaunchReconnect::address)
+        if (enabled.isEmpty()) return pauseWatch()
+        seen.clear()
+        lateinit var current: OsmoScanner
+        current = OsmoScanner(adapter, object : OsmoScanner.Listener {
+            override fun onLog(s: String) = Unit
+            override fun onFailed(code: Int) {
+                if (window === current) finishWindow(success = false)
+            }
+            override fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?) {
+                if (window === current) seen.add(device.address)
+            }
+        }, watchAddresses = enabled)
+        window = current
+        host.main.postDelayed(endWindow, OsmoScanner.SCAN_WINDOW_MS)
+        current.start()
+    }
+
+    private fun finishWindow(success: Boolean) {
+        host.main.removeCallbacks(endWindow)
+        window?.stop()
+        window = null
+        if (!events.canWatch()) return pauseWatch()
+        if (success && readyForWatch()) events.onPresence(seen)
+        else LaunchReconnect.presence.interrupt()
+        if (watching) host.main.postDelayed(nextWindow, 5000L)
     }
 
     fun armShortcut(mac: String) {
@@ -126,6 +192,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     fun onDestroy() {
+        pauseWatch()
         requests.finish()
         bluetoothDialog?.dismiss()
         stopScan()
@@ -185,6 +252,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     private fun replace(request: Request, returning: Boolean = false) {
+        pauseWatch()
         resetScan()
         if (requests.current === request) prepare(request, returning)
     }

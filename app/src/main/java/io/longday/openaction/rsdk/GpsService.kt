@@ -173,7 +173,7 @@ class GpsService : Service() {
     @SuppressLint("MissingPermission")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            LaunchReconnect.disable(this, LaunchReconnect.enabled(this))
+            peers.values.forEach { LaunchReconnect.disconnected(it.address) }
             stop()
             return START_NOT_STICKY
         }
@@ -499,7 +499,7 @@ class GpsService : Service() {
 
         internal fun disconnectSelected(expectedAddress: String): Boolean {
             if (expectedAddress != peers.selectedAddress) return false
-            LaunchReconnect.disable(this@GpsService, listOf(expectedAddress))
+            LaunchReconnect.disconnected(expectedAddress)
             removePeer(expectedAddress)
             return true
         }

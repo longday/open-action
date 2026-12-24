@@ -24,7 +24,9 @@ internal data class BusySnapshot(
     val streaming: Boolean,
     val recentSleepReady: Boolean,
 ) {
-    fun blocksAppearanceRecreate() = reopening || !foreground || !uiAlive || special ||
+    fun blocksAppearanceRecreate() = blocksDiscovery()
+
+    fun blocksDiscovery() = reopening || !foreground || !uiAlive || special ||
         !dashboardVisible || gpsLocked || gpsPending || connecting || scanPending || scanning ||
         transferring || resumeOnRejoin || datalinkHeld || sessionInFlight || wifiUp ||
         joinerHeld || gattHeld || streamBusy || streaming

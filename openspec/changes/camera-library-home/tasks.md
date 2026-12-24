@@ -28,3 +28,8 @@
 - [x] 4.4 Verify that battery and storage history distinguish past dates from today on Android, including empty periods and switching sources.
 - [x] 4.5 Check two saved cameras on Android with synthetic telemetry: restart, reorder, open each history, refresh battery alone, switch appearance, forget one camera and verify the other after restart. Keep physical reconnect separate.
 - [x] 4.6 Mark historical battery and storage on partially refreshed connected cards without relying on color. Verify unchanged cards and tooltips across local midnight, including a simulated day change on Android.
+
+## 5. Foreground auto-connect
+
+- [x] 5.1 Connect opted-in cameras on appearance, pause during competing work, preserve opt-in on both stop paths and update all locales. Test presence, interruptions and re-entry.
+- [ ] 5.2 Verify the debug build and strict delta. Check idle library auto-connect, explicit disconnect and competing actions on Samsung.

@@ -25,6 +25,36 @@ class LaunchReconnectTest {
         recovery.fail(replacement)
         assertFalse(recovery.failed(a))
     }
+    @Test fun onlyFreshSightingsCanStartAnIdleConnection() {
+        val presence = LaunchReconnect.Presence()
+        assertEquals(emptyList<String>(), presence.complete(listOf(a), setOf(b)))
+        assertEquals(listOf(b, a), presence.complete(listOf(b, a), setOf(a, b, c)))
+        assertEquals(emptyList<String>(), presence.complete(emptyList(), setOf(a)))
+    }
+
+    @Test fun disconnectWaitsForThreeConsecutiveMissesAndDoesNotBlockOtherCameras() {
+        val presence = LaunchReconnect.Presence()
+        presence.hold(a)
+        repeat(2) { presence.complete(listOf(a, b), emptySet()) }
+        assertEquals(listOf(b), presence.complete(listOf(a, b), setOf(a, b)))
+        repeat(2) { presence.complete(listOf(a), emptySet()) }
+        assertFalse(presence.allowed(a))
+        presence.interrupt()
+        presence.complete(listOf(a), emptySet())
+        assertFalse(presence.allowed(a))
+        repeat(2) { assertTrue(presence.complete(listOf(a), emptySet()).isEmpty()) }
+        assertEquals(listOf(a), presence.complete(listOf(a), setOf(a)))
+    }
+
+    @Test fun stoppingBothDoesNotMakeOneDisappearanceReleaseTheOther() {
+        val presence = LaunchReconnect.Presence()
+        listOf(a, b).forEach(presence::hold)
+        repeat(3) { assertTrue(presence.complete(listOf(a, b), setOf(b)).isEmpty()) }
+        assertEquals(listOf(a), presence.complete(listOf(a, b), setOf(a, b)))
+        presence.clear(b)
+        assertTrue(presence.allowed(b))
+    }
+
     @Test fun noImplicitOptIn() {
         assertEquals(emptyList<String>(), LaunchReconnect.targets(listOf(a, b), emptySet()))
     }

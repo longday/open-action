@@ -7,6 +7,7 @@ The disconnected dashboard mixes phone tools, settings and empty telemetry with 
 ## What Changes
 
 - Make My cameras the home screen. Put Add in the header, support pull-to-refresh and show a full-width card per camera.
++- Connect opted-in cameras when they appear on the open home screen. Disconnect and Stop end sessions without changing the opt-in.
 - Give each saved camera explicit Remote and Files actions, independent battery and storage history targets, and a management menu. Show availability, launch selection and dated readings without treating them as live control state.
 - Keep phone battery, tilt and GPS on the remote. Move global preferences and help to App settings, reached from the library.
 - Preserve manual downloads, explicit pairing and network consent, existing shortcut targets, active sessions and capture safety. No new transfer modes or changes to camera commands.

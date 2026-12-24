@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.os.SystemClock
@@ -30,6 +31,7 @@ import io.longday.openaction.core.describeFailure
 class OsmoScanner(
     private val adapter: BluetoothAdapter,
     private val listener: Listener,
+    private val watchAddresses: Set<String>? = null,
 ) {
     companion object {
         const val SCAN_WINDOW_MS = 4000L
@@ -52,7 +54,7 @@ class OsmoScanner(
     fun start() {
         startedAt = SystemClock.elapsedRealtime()
         val settings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .setScanMode(if (watchAddresses == null) ScanSettings.SCAN_MODE_LOW_LATENCY else ScanSettings.SCAN_MODE_BALANCED)
             .build()
         try {
             val scanner = adapter.bluetoothLeScanner
@@ -62,7 +64,8 @@ class OsmoScanner(
                 return
             }
             scanning = true
-            scanner.startScan(null, settings, cb)
+            val filters = watchAddresses?.map { ScanFilter.Builder().setDeviceAddress(it).build() }
+            scanner.startScan(filters, settings, cb)
         } catch (e: RuntimeException) {
             scanning = false
             listener.onLog("Scan: start failed (${e.javaClass.simpleName})")
@@ -87,6 +90,12 @@ class OsmoScanner(
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             if (!scanning) return
             val dev = result.device
+            if (watchAddresses != null) {
+                if (dev.address in watchAddresses && seen.add(dev.address)) {
+                    listener.onHit(dev, result.rssi, null, null, null)
+                }
+                return
+            }
             val rec = result.scanRecord
             val name = rec?.deviceName ?: safeName(dev)
 

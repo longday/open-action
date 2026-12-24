@@ -234,6 +234,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             onAutoPick = { connection.choose(it) },
             onShortcutCameraSeen = dashboard::onShortcutCameraSeen,
             onFilesReady = ::browse,
+            canWatch = { dashboard.idleLibrary && !busySnapshot().blocksDiscovery() && !stream.holdsLink },
+            onPresence = gps::connectEnabled,
         ))
 
         logLine("Open Action $packageName started")
@@ -330,6 +332,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
 
     override fun onPause() {
         isForeground = false
+        scan.pauseWatch()
         settings.pause()
         wake.cancel()
         super.onPause()

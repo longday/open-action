@@ -31,6 +31,7 @@ class BusySnapshotTest {
     @Test fun eachGateUsesItsOwnSubset() {
         fun gates(s: BusySnapshot, appearance: Boolean, guide: Boolean, wake: Boolean) {
             assertEquals(s.toString(), appearance, s.blocksAppearanceRecreate())
+            assertEquals(s.toString(), appearance, s.blocksDiscovery())
             assertEquals(s.toString(), guide, s.blocksFirstRunGuide())
             assertEquals(s.toString(), wake, s.blocksWake())
         }

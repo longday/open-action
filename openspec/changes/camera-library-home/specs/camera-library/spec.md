@@ -63,6 +63,20 @@ Remote and Files MUST address the chosen camera by identity, not by display name
 - **WHEN** the user cancels or supersedes a pending request
 - **THEN** a late result cannot start that request
 
+### Requirement: Connect on appearance
+My cameras SHALL automatically connect a saved, opted-in camera on a fresh advertisement while the library is foreground and idle, without opening the remote.
+
+#### Scenario: Camera appears later
+- **WHEN** the camera becomes available after app launch
+- **THEN** periodic discovery connects it without user action
+- **AND** discovery pauses off the library, in the background, during manual scans, active connections, Files, transfers or streaming
+
+#### Scenario: Deliberate stop
+- **WHEN** the user disconnects one camera or stops the service
+- **THEN** the affected cameras stay opted in but MUST NOT reconnect while continuously present
+- **AND** a fresh sighting after three consecutive successful windows without that camera reconnects it
+- **AND** explicit manual connection remains available
+
 ### Requirement: Separate app settings
 App settings SHALL be a separate screen for keep-awake, gestures, log saving, appearance and help. Navigation and detail actions SHALL be visibly indicated and accessible in all supported locales.
 
