@@ -1,5 +1,6 @@
 package io.longday.openaction.rsdk
 
+import io.longday.openaction.camera.CameraClock
 import io.longday.openaction.cameraPrefs
 import android.Manifest
 import android.annotation.SuppressLint
@@ -356,7 +357,13 @@ class GpsService : Service() {
             override fun onDisconnected() = linkLost(peer, key, "Bluetooth disconnected")
             override fun onFailed(reason: String) = linkLost(peer, key, reason)
         }
-        val transport = RsdkController(this, listener, cameraSlot = peer.slot, retrySetup = !retry)
+        val clock = if (!retry && session.modelId == 0xFF55 && cameraPrefs.contains("pass_${peer.address}")) {
+            remoteClocks.getOrPut(peer.address) { CameraClock() }
+        } else null
+        val transport = RsdkController(
+            this, listener, cameraSlot = peer.slot, retrySetup = !retry,
+            clockSchedule = clock?.takeIf { it.due(android.os.SystemClock.elapsedRealtime()) },
+        )
         links.open(key, transport)
         session.key = key
         runCatching { transport.connect(session.device) }
@@ -703,6 +710,8 @@ class GpsService : Service() {
     }
 
     companion object {
+        // A manual disconnect can recreate the service within seconds. Keep per-camera timing.
+        private val remoteClocks = mutableMapOf<String, CameraClock>()
         private const val CHANNEL = "gps_sync"
         private const val NOTIF_ID = 42
         /** Tighter bound for the notification's "gps: healthy" readout. */

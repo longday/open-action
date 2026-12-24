@@ -31,8 +31,7 @@ import java.util.UUID
 class GattClient(
     private val context: Context,
     private val listener: Listener,
-    // Media path arms pairing by writing [01 00] to fff4 before onReady. The R-SDK flow doesn't
-    // (it drives its own 0x00/0x19 handshake), so it connects with armPairing = false.
+    // Files and the optional pre-Remote clock exchange arm DUML by writing [01 00] to fff4.
     private val armPairing: Boolean = true,
     private val retrySetup: Boolean = false,
 ) {

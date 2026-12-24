@@ -1,5 +1,6 @@
 package io.longday.openaction.rsdk
 
+import io.longday.openaction.camera.CameraClock
 import io.longday.openaction.cameraPrefs
 import android.bluetooth.BluetoothDevice
 import android.content.Context
@@ -22,9 +23,10 @@ import kotlin.random.Random
  * (`verify_data=0` = approved) → we ACK it → connected. Then we subscribe to camera status
  * (0x1D/0x05) and stream GPS (0x00/0x17).
  */
-class RsdkController(
+class RsdkController internal constructor(
     private val context: Context, private val listener: Listener, private val cameraSlot: Int = 0,
     private val retrySetup: Boolean = true,
+    private val clockSchedule: CameraClock? = null,
 ) : GattClient.Listener {
 
     interface Listener {
@@ -38,6 +40,7 @@ class RsdkController(
 
     private val main = Handler(Looper.getMainLooper())
     private var gatt: GattClient? = null
+    private var clock: RemoteClock? = null
     private var seq = 0
     private var connected = false
     private val subscriptionFailures = BoundedFailureLog(15_000)
@@ -60,12 +63,14 @@ class RsdkController(
 
     fun connect(device: BluetoothDevice) {
         listener.onLog("R-SDK: connecting")
-        val gc = GattClient(context, this, armPairing = false, retrySetup = retrySetup)
+        val gc = GattClient(context, this, armPairing = clockSchedule != null, retrySetup = retrySetup)
         gatt = gc
         gc.connect(device)
     }
 
     fun disconnect() {
+        clock?.cancel()
+        clock = null
         main.removeCallbacks(approvalTimeout)
         main.removeCallbacks(statusPoll)
         connected = false
@@ -142,6 +147,22 @@ class RsdkController(
     override fun onFailed(reason: String) = fail(reason)
 
     override fun onReady(g: GattClient) {
+        if (clockSchedule == null) return startControl()
+        val setup = RemoteClock(
+            later = { delay, action -> main.postDelayed(action, delay) },
+            write = { g.writeCommand(it, "Remote: clock setup") },
+            ready = { result ->
+                clock = null
+                if (result == 0) clockSchedule.requested(android.os.SystemClock.elapsedRealtime())
+                listener.onLog("Remote: clock response=${result ?: "unconfirmed"}")
+                startControl()
+            },
+        )
+        clock = setup
+        setup.start()
+    }
+
+    private fun startControl() {
         // STEP 1: send the Connection Request. verify_mode=0 → camera decides / shows a code popup.
         val verifyData = Random.nextInt(0, 10000)
         listener.onLog("R-SDK: sending connection request (approve on the camera if prompted)…")
@@ -151,6 +172,10 @@ class RsdkController(
     }
 
     override fun onNotification(sourceChar: UUID, raw: ByteArray, parsed: DjiMessage?) {
+        if (parsed != null) {
+            clock?.receive(parsed)
+            return
+        }
         val f = RsdkProtocol.parse(raw)
         if (f == null) {
             // Dropping these silently made "the camera sends no status" and "it sends status we can't
@@ -257,6 +282,8 @@ class RsdkController(
     }
 
     override fun onDisconnected() {
+        clock?.cancel()
+        clock = null
         main.removeCallbacks(approvalTimeout)
         main.removeCallbacks(statusPoll)
         connected = false
