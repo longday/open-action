@@ -21,14 +21,17 @@ internal object BatteryHistory {
     private val sessions = ConnectionSeries.Sessions()
 
     private fun db(context: Context): SQLiteDatabase {
-        val current = helper ?: object : SQLiteOpenHelper(context, "battery_history.db", null, 2) {
+        val current = helper ?: object : SQLiteOpenHelper(context, "battery_history.db", null, 3) {
             override fun onCreate(db: SQLiteDatabase) {
                 db.execSQL("CREATE TABLE samples (source TEXT NOT NULL, ts INTEGER NOT NULL, slot INTEGER NOT NULL, level INTEGER, PRIMARY KEY(source, slot))")
                 db.execSQL("CREATE INDEX history_by_source_time ON samples(source, ts)")
+                db.execSQL("CREATE INDEX history_by_time ON samples(ts)")
                 createConnections(db)
             }
             override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
                 if (oldVersion < 2) createConnections(db)
+                // Fresh v2 installs lacked the time index; upgrades from v1 retained it.
+                if (oldVersion < 3) db.execSQL("CREATE INDEX IF NOT EXISTS history_by_time ON samples(ts)")
             }
             private fun createConnections(db: SQLiteDatabase) {
                 db.execSQL("""CREATE TABLE connections (source TEXT NOT NULL, start INTEGER NOT NULL,
