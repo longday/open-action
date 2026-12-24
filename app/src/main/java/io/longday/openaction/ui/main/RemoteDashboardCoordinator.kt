@@ -49,7 +49,7 @@ internal class RemoteDashboardCoordinator(
 
     fun restore(saved: android.os.Bundle?) {
         if (saved == null) return
-        navigation.restore(saved.getBoolean("library_settings"), saved.getString("library_remote"), GpsSyncState.selectedAddress)
+        navigation.restore(saved.getBoolean("library_settings"), saved.getString("library_remote"))
         if (navigation.page == Page.REMOTE && saved.getBoolean("library_locked")) dashboard?.setTouchLocked(true)
     }
 
@@ -78,6 +78,7 @@ internal class RemoteDashboardCoordinator(
     }
 
     fun destroy() {
+        host.main.removeCallbacks(positionTick)
         host.main.removeCallbacks(pendingTimeout)
         host.main.removeCallbacks(recoveryRefresh)
     }
@@ -85,6 +86,19 @@ internal class RemoteDashboardCoordinator(
     private var dashboardRemote: GpsService.RemoteBinder? = null
     private val modeChanged: () -> Unit = { refreshMode() }
     private val modeExpiry = Runnable { refreshMode() }
+    private val positionTick = object : Runnable {
+        override fun run() {
+            val view = dashboard ?: return
+            if (!host.isForeground || !visible || !navigation.matchesRemote(GpsSyncState.selectedAddress) ||
+                GpsSyncState.remoteStatus.recording != true) {
+                view.renderPosition(false, null)
+                return
+            }
+            val position = remoteTarget()?.let { dashboardRemote?.recordingPosition(it) }
+            view.renderPosition(true, position)
+            host.main.postDelayed(this, 1000L)
+        }
+    }
     private var refreshAtMs: Long? = null
 
     private fun modeState(target: CameraLinks.Key?): ModeSwitchState {
@@ -97,8 +111,10 @@ internal class RemoteDashboardCoordinator(
         return state
     }
 
+    private fun remoteTarget() = dashboardRemote?.target()?.takeIf { navigation.matchesRemote(it.address) }
+
     private fun refreshMode() {
-        dashboard?.renderModeSetting(modeState(dashboardRemote?.target()).availability)
+        dashboard?.renderModeSetting(modeState(remoteTarget()).availability)
     }
 
     private fun clearRemote() {
@@ -123,7 +139,7 @@ internal class RemoteDashboardCoordinator(
     private val actions = RemoteDashboardActions(host) { dashboardRemote }
     val remote get() = dashboardRemote
     val visible get() = dashboard?.visibility == View.VISIBLE
-    val idleLibrary get() = navigation.page == Page.LIBRARY && navigation.requested == null
+    val remoteAddress get() = navigation.remoteAddress
     val controlsUnlocked get() = dashboard?.controlsLocked == false
     val surfaceColor get() = dashboard?.surfaceColor
     val installed get() = dashboard != null
@@ -141,7 +157,8 @@ internal class RemoteDashboardCoordinator(
             root.addView(view, 0, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
             settings.configureDashboardOptions(view)
             view.onLockChanged = { render() }
-            view.onBatteryHistory = { phone -> settings.showBatteryHistory(if (phone) null else GpsSyncState.selectedAddress) }
+            view.onBatteryHistory = { phone -> settings.showBatteryHistory(if (phone) null else remoteAddress) }
+            view.onRetry = { remoteAddress?.let(::onCameraTapped) }
             view.onStorageHistory = settings::showStorageHistory
             view.onGuide = { settings.showQuickGuide(view) }
             view.onGuideSkip = { settings.dismissFirstRunGuide(view) }
@@ -186,11 +203,11 @@ internal class RemoteDashboardCoordinator(
             view.onModePress = { openDialog ->
                 // A tap can beat the expiry callback. Use one snapshot for feedback and choices.
                 val remote = dashboardRemote
-                val target = remote?.target()
+                val target = remoteTarget()
                 val state = modeState(target)
                 view.renderModeSetting(state.availability)
                 if (!view.explainModeIfBlocked() && openDialog && target != null) {
-                    settings.chooseShootingMode(target, state.choices, remote.observedMode(target))
+                    settings.chooseShootingMode(target, state.choices, remote?.observedMode(target))
                 }
             }
         }
@@ -278,11 +295,13 @@ internal class RemoteDashboardCoordinator(
         } else releaseBinding()
         val phone = host.activity.getSystemService(android.os.BatteryManager::class.java)
             ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        val target = dashboardRemote?.target()?.takeIf {
-            navigation.page == Page.REMOTE && it.address.equals(selection, true)
-        }
+        val displayed = remoteAddress ?: selection
+        val otherPeer = remoteAddress != null && !navigation.matchesRemote(selection)
+        val displayPhase = if (otherPeer) GpsSyncState.Phase.STOPPED else phase
+        val telemetry = if (otherPeer) GpsSyncState.RemoteStatus() else GpsSyncState.remoteStatus
+        val target = remoteTarget()?.takeIf { !otherPeer }
         val groupTargets = if (target == null) emptyList() else dashboardRemote?.groupTargets().orEmpty()
-        actions.bind(view, selection, target, groupTargets)
+        actions.bind(view, selection.takeUnless { otherPeer }, target, groupTargets)
         view.renderGpsSetting(settings.gpsCadenceLabel(dashboardRemote?.effectiveGpsCadence() ?: settings.selectedGpsCadence()))
         val launchTargets = LaunchReconnect.enabled(host.activity)
         host.main.removeCallbacks(recoveryRefresh)
@@ -304,16 +323,22 @@ internal class RemoteDashboardCoordinator(
                 readings, action, if (inLibrary) cameras.saved.lastConnection(it.mac, readings.values) else null,
                 GpsSyncState.durations.since(address, now))
         },
-            selection,
-            phase, GpsSyncState.remoteStatus, phone, target != null, scan.isScanning,
+            displayed,
+            displayPhase, telemetry, phone, target != null, scan.isScanning,
             modeState(target).availability, stream.holdsLink)
         if (refreshAt != Long.MAX_VALUE) host.main.postDelayed(recoveryRefresh, refreshAt - SystemClock.elapsedRealtime())
         view.renderHighlight(dashboardRemote?.canRequestHighlight(target) == true)
+        if (remoteAddress != null && telemetry.recording == true && host.isForeground && visible) {
+            if (!host.main.hasCallbacks(positionTick)) positionTick.run()
+        } else {
+            host.main.removeCallbacks(positionTick)
+            view.renderPosition(false, null)
+        }
         val missing = scan.missingFiles?.let { address ->
             cameras.rows.firstOrNull { it.mac.equals(address, true) }?.let { it.name ?: it.model.name }
         }
         view.renderScanStatus(if (phase == GpsSyncState.Phase.STOPPED) scan.status else null, missing)
-        scan.updateWatch(launchTargets.isNotEmpty())
+        scan.updateWatch(navigation.watchTargets(launchTargets))
     }
 
     fun releaseBinding() {

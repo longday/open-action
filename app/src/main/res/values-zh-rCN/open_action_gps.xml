@@ -2,6 +2,10 @@
 <resources>
     <string name="dashboard_gps_settings">GPS 传输</string>
     <string name="dashboard_gps_summary">GPS：%1$s</string>
+    <string name="recording_gps_position">GPS · %1$s · %2$d 秒前\n%3$s</string>
+    <string name="recording_gps_accuracy">±%1$.1f 米</string>
+    <string name="recording_gps_unavailable">GPS · —</string>
+    <string name="recording_gps_distance">距起点 %1$d 米</string>
     <string name="dashboard_gps_off">关闭</string>
     <string name="dashboard_gps_rate">最高 %1$d Hz</string>
     <string name="dashboard_link_title">相机遥控 · %1$s</string>

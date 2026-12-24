@@ -234,8 +234,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             onAutoPick = { connection.choose(it) },
             onShortcutCameraSeen = dashboard::onShortcutCameraSeen,
             onFilesReady = ::browse,
-            canWatch = { dashboard.idleLibrary && !busySnapshot().blocksDiscovery() && !stream.holdsLink },
-            onPresence = gps::connectEnabled,
+            canWatch = { !busySnapshot().blocksDiscovery() && !stream.holdsLink },
+            onPresence = { gps.connectEnabled(it, dashboard.remoteAddress) },
         ))
 
         logLine("Open Action $packageName started")
@@ -325,7 +325,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         super.onResume()
         isForeground = true
         scan.onResume()
-        dashboard.refreshLibrary()
+        dashboard.render()
         dashboard.renderGuide()
         settings.resume()
     }
@@ -356,7 +356,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
 
     override fun onPostResume() {
         super.onPostResume()
-        gps.onPostResume()
+        gps.onPostResume(dashboard.remoteAddress)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

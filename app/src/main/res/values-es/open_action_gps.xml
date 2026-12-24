@@ -2,6 +2,10 @@
 <resources>
     <string name="dashboard_gps_settings">Transmisión de GPS</string>
     <string name="dashboard_gps_summary">GPS: %1$s</string>
+    <string name="recording_gps_position">GPS · %1$s · hace %2$d s\n%3$s</string>
+    <string name="recording_gps_accuracy">±%1$.1f m</string>
+    <string name="recording_gps_unavailable">GPS · —</string>
+    <string name="recording_gps_distance">Desde el inicio: %1$d m</string>
     <string name="dashboard_gps_off">Desactivada</string>
     <string name="dashboard_gps_rate">Hasta %1$d Hz</string>
     <string name="dashboard_link_title">Control remoto · %1$s</string>

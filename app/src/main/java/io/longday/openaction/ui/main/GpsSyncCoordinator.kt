@@ -85,14 +85,16 @@ internal class GpsSyncCoordinator(
         retryDialogs.clear()
     }
 
-    fun onPostResume() {
+    fun onPostResume(remoteAddress: String?) {
         if (!launchReconnect.consume() || host.activity.isFinishing || GpsSyncState.locked ||
             LaunchHooks.read(IntentExtras(host.activity.intent)).special) return
-        connectEnabled(null)
+        connectEnabled(null, remoteAddress)
     }
 
-    fun connectEnabled(seen: Set<String>?) {
-        val eligible = roster.rows.filter { it.saved && it.model.gpsSync }
+    fun connectEnabled(seen: Set<String>?, remoteAddress: String?) {
+        val eligible = roster.rows.filter {
+            it.saved && it.model.gpsSync && (remoteAddress == null || it.mac.equals(remoteAddress, true))
+        }
             .mapNotNull { row -> LaunchReconnect.address(row.mac)?.let { it to row.remoteTarget().copy(address = it) } }
             .toMap()
         val targets = LaunchReconnect.targets(eligible.keys.toList(), LaunchReconnect.enabled(host.activity))

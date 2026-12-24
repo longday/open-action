@@ -14,6 +14,7 @@ import android.view.View
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import io.longday.openaction.rsdk.CameraReadings
 import io.longday.openaction.rsdk.CameraReadings.Field
+import io.longday.openaction.rsdk.RecordingPosition
 import io.longday.openaction.ui.main.LibraryNavigation.Page
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -64,8 +65,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val more = navigation(R.string.library_connections)
     private val empty = text(16f, muted, false).apply { setText(R.string.library_empty); gravity = Gravity.CENTER; minimumHeight = dp(96) }
     private val pending = text(15f, ink, true).apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
-    private val back = button("‹", surfaceColor, ink).apply {
-        textSize = 26f
+    private val back = ImageButton(context).apply {
+        background = actionShape(surfaceColor, 24)
+        setImageResource(R.drawable.ic_video_back)
+        imageTintList = ColorStateList.valueOf(ink)
         contentDescription = context.getString(R.string.library_back)
         setOnClickListener { onBack() }
     }
@@ -80,14 +83,6 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val unlockHint = text(13f, palette.blue, true).apply {
         setText(R.string.dashboard_hold_unlock)
         visibility = GONE
-    }
-    // Reserve the hint's measured height during a session, even at large font scales.
-    private fun updateUnlockHint(locked: Boolean, session: Boolean) {
-        unlockHint.visibility = when {
-            locked -> VISIBLE
-            session -> INVISIBLE
-            else -> GONE
-        }
     }
     private val touchLock = ImageButton(context).apply {
         background = actionShape(panel, 24)
@@ -115,6 +110,11 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
     private val mode = text(16f, muted, true)
     private val recordingFormat = text(16f, ink, true)
+    private val positionLabel = text(14f, ink, true).apply {
+        visibility = GONE
+        gravity = Gravity.CENTER
+        fontFeatureSettings = "tnum"
+    }
     private val remaining = text(14f, muted, false)
     private val thermal = text(14f, palette.warning, true)
     private val quickSwitch = button(context.getString(R.string.dashboard_quick_switch), panel, ink)
@@ -151,6 +151,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val stop = button(context.getString(R.string.remote_stop), panel, ink)
     private val sleep = button(context.getString(R.string.dashboard_sleep_title), panel, ink)
     private val disconnect = button(context.getString(R.string.remote_disconnect), panel, ink)
+    private val retry = button(context.getString(R.string.library_retry_connection), palette.blue, palette.onBlue)
     private val scan = button(context.getString(R.string.library_add), surfaceColor, palette.blue).apply {
         maxWidth = dp(142)
     }
@@ -198,7 +199,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             // ScrollView gives its body unbounded height. Anchor to the viewport instead.
             val center = viewportHeight / 2 - this@RemoteDashboardView.paddingTop -
                 header.measuredHeight - (header.layoutParams as LayoutParams).bottomMargin -
-                connection.measuredHeight - (connection.layoutParams as LayoutParams).bottomMargin
+                (if (unlockHint.isVisible) unlockHint.measuredHeight else 0)
             val sideBySide = center < dp(180) && MeasureSpec.getSize(widthMeasureSpec) >= dp(420)
             val axis = if (sideBySide) HORIZONTAL else VERTICAL
             if (orientation != axis) {
@@ -243,6 +244,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     var onLocalVideo: () -> Unit = {}
     var onShutter: (Boolean) -> Unit = {}
     var onDisconnect: () -> Unit = {}
+    var onRetry: () -> Unit = {}
     var onGpsSettings: () -> Unit = {}
     var onModePress: (openDialog: Boolean) -> Unit = {}
     var onGroup: (Boolean) -> Unit = {}
@@ -270,21 +272,21 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         refresh.setOnRefreshListener { scan.performClick(); refresh.isRefreshing = false }
         addView(refresh, LayoutParams(-1, -1))
         body.addView(header.apply {
+            isBaselineAligned = false
             addView(back, LayoutParams(dp(48), dp(48)))
-            addView(column().apply {
-                addView(title)
-                addView(unlockHint)
-            }, LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+            addView(title, LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
             addView(scan, LayoutParams(-2, -2))
             addView(touchLock, LayoutParams(dp(48), dp(48)))
         }, spaced())
+        body.addView(unlockHint.apply { gravity = Gravity.CENTER }, LayoutParams(-1, -2))
         touchLock.setOnClickListener {
             Toast.makeText(context, touchLock.contentDescription, Toast.LENGTH_SHORT).show()
         }
         touchLock.setOnLongClickListener { setTouchLocked(!controlsLocked); true }
 
         body.addView(capture)
-        capture.addView(connection, spaced())
+        capture.addView(retry, spaced())
+        retry.bindControl { onRetry() }
         connection.statistics.bindControl { lastSelected?.let(library.onConnections) }
         statusColumn.apply {
             gravity = Gravity.CENTER
@@ -292,6 +294,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             addView(sessionLabel)
             addView(metric, LayoutParams(-1, -2))
             addView(mode, LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            addView(positionLabel, LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }
         detailColumn.apply {
             setPadding(dp(6), 0, dp(6), 0)
@@ -345,6 +348,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         scanAction.bindControl(RemoteControl.SCAN) { onScanAction(recoveryAction) }
 
         body.addView(tools)
+        tools.addView(connection, spaced())
         tools.addView(strip().apply {
             addView(cameraTile, LayoutParams(0, -1, 1f).apply { marginEnd = dp(5) })
             addView(phoneTile, LayoutParams(0, -1, 1f).apply { marginStart = dp(5) })
@@ -402,6 +406,30 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         setOnClickListener { if (!explain(binding)) action() }
         setOnLongClickListener { explain(binding) || longAction?.invoke() == true }
         isLongClickable = binding.hasLongAction
+    }
+
+    fun renderPosition(recording: Boolean, track: RecordingPosition?) {
+        if (!recording) {
+            if (positionLabel.isVisible) {
+                positionLabel.visibility = GONE
+                positionLabel.text = null
+            }
+            return
+        }
+        positionLabel.visibility = VISIBLE
+        val position = track?.latest
+        val age = position?.ageSeconds(android.os.SystemClock.elapsedRealtime())
+        val label = if (position == null || age == null) {
+            context.getString(R.string.recording_gps_unavailable)
+        } else {
+            val accuracy = position.accuracyMm?.let { context.getString(R.string.recording_gps_accuracy, it / 1000.0) }
+                ?: context.getString(R.string.dashboard_unavailable)
+            val coordinates = String.format(Locale.ROOT, "%.7f, %.7f", position.lat1e7 / 1e7, position.lon1e7 / 1e7)
+            val distance = track.distanceMetres()?.let { context.getString(R.string.recording_gps_distance, it) }
+            val fix = context.getString(R.string.recording_gps_position, accuracy, age, coordinates)
+            if (distance == null) fix else "$fix\n$distance"
+        }
+        if (positionLabel.text != label) positionLabel.text = label
     }
 
     fun renderModeSetting(availability: SwitchAvailability) {
@@ -464,7 +492,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         touchLock.contentDescription = context.getString(if (value) R.string.dashboard_hold_unlock else R.string.dashboard_hold_lock)
         touchLock.setImageResource(if (value) R.drawable.ic_remote_locked else R.drawable.ic_remote_unlocked)
         touchLock.imageTintList = ColorStateList.valueOf(if (value) palette.blue else ink)
-        updateUnlockHint(value, capture.isVisible)
+        unlockHint.isVisible = value && capture.isVisible
         keepAwakeSwitch.isEnabled = !value
         gestureSwitch.isEnabled = !value
         saveLogs.isEnabled = !value
@@ -594,7 +622,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val identity = when (page) {
             Page.LIBRARY -> context.getString(R.string.library_title)
             Page.SETTINGS -> context.getString(R.string.library_settings)
-            Page.REMOTE -> camera?.label ?: GpsSyncState.cameraName ?: context.getString(R.string.the_camera)
+            Page.REMOTE -> camera?.label ?: GpsSyncState.cameraName?.takeIf { selected.equals(GpsSyncState.selectedAddress, true) }
+                ?: context.getString(R.string.the_camera)
         }
         if (session && selected != null) {
             val since = camera?.phaseSince ?: GpsSyncState.durations.since(selected, android.os.SystemClock.elapsedRealtime())
@@ -611,10 +640,13 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         empty.visibility = if (rows.isEmpty() && !scanning) VISIBLE else GONE
         more.visibility = if (livestreamActive || (!scanning && rows.any { it.availability == Availability.IN_RANGE })) VISIBLE else GONE
         refresh.isEnabled = home && !scanning && phase == GpsSyncState.Phase.STOPPED && !livestreamActive
-        updateUnlockHint(controlsLocked, session)
+        unlockHint.isVisible = controlsLocked && session
         capture.visibility = touchLock.visibility
         tools.visibility = capture.visibility
-        disconnect.visibility = capture.visibility
+        val offline = phase == GpsSyncState.Phase.STOPPED
+        retry.visibility = if (session && offline) VISIBLE else GONE
+        disconnect.visibility = if (session && !offline) VISIBLE else GONE
+        livePanel.visibility = if (offline) GONE else VISIBLE
         if (home) library.render(rows, selected)
         val next = Inputs(phase, state, controlReady, scanning, controlsLocked, modeSwitch, livestreamActive)
         val controls = RemoteDashboardControls.from(next)
@@ -642,10 +674,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val details = state.shootingDetails?.takeIf { connected }
         recordingFormat.visibility = if (recording && details != null) VISIBLE else GONE
         recordingFormat.text = details
-        modeTile.visibility = if (recording) GONE else VISIBLE
+        modeTile.visibility = if (recording || offline) GONE else VISIBLE
         quickSwitch.visibility = modeTile.visibility
-        sleep.visibility = if (session && !recording && !state.preRecording) VISIBLE else GONE
-        gpsSettings.visibility = modeTile.visibility
+        sleep.visibility = if (session && connected && !recording && !state.preRecording) VISIBLE else GONE
+        gpsSettings.visibility = if (recording) GONE else VISIBLE
         shootingDetails.text = details ?: if (connected && controls.photoMode) {
             context.getString(R.string.dashboard_mode_photo)
         } else unknown

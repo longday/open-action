@@ -41,3 +41,11 @@
 - [x] 6.1 Record confirmed remote intervals per address. Preserve prior battery data, exclude retries and bound interrupted sessions by the last checkpoint. Test range clipping, isolation and reconnects.
 - [x] 6.2 Add a statistics action next to each timer. Show intervals, live state and total connected time across all five history windows in six locales. Check the dialog, battery and storage on Android.
 - [x] 6.3 Share the connection strip with Remote. Check timer continuity, camera-specific history, touch lock and shutter placement.
+
+## 7. Offline Remote and recording GPS
+
+- [x] 7.1 Preserve the open camera across sleep, link loss and recreation. Block other peers' telemetry and commands. Allow manual retry and scoped auto-connect.
+- [x] 7.2 Show the selected camera's outgoing position, horizontal accuracy and fix age during recording only. Clear failed or expired writes and keep coordinates out of logs.
+- [x] 7.3 Align Back, camera name and lock, and place connection status immediately above the battery tiles.
+- [x] 7.4 Recover when the status feed is silent and Android persistently rejects subscription writes without a disconnect callback.
+- [x] 7.5 Show displacement in metres from the first sent fix of each observed recording, excluding unknown starts.

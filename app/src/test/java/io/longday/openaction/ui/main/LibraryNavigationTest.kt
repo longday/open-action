@@ -20,7 +20,7 @@ class LibraryNavigationTest {
         assertNull(nav.requested)
     }
 
-    @Test fun replacingOrLosingAPeerCannotExposeTheWrongRemote() {
+    @Test fun anotherPeerCannotTakeOverAnOpenRemote() {
         val nav = LibraryNavigation()
         nav.remote("A")
         nav.remote("B")
@@ -28,19 +28,39 @@ class LibraryNavigationTest {
         assertEquals(Page.LIBRARY, nav.page)
         nav.selectionChanged("B")
         nav.selectionChanged("A")
-        assertEquals(Page.LIBRARY, nav.page)
-        assertNull(nav.requested)
+        assertEquals(Page.REMOTE, nav.page)
+        assertEquals("B", nav.requested)
+        assertFalse(nav.matchesRemote("A"))
+        assertTrue(nav.matchesRemote("b"))
     }
 
-    @Test fun recreationRestoresOnlyTheVisibleDestinationAndMatchingPeer() {
+    @Test fun sleepAndRecreationKeepTheAddressUntilBack() {
         val nav = LibraryNavigation()
-        nav.restore(false, "A", "B")
-        assertEquals(Page.LIBRARY, nav.page)
-        nav.restore(false, "A", "A")
-        assertEquals(Page.REMOTE, nav.page)
+        nav.remote("A")
+        nav.selectionChanged("A")
         nav.selectionChanged(null)
-        assertEquals(Page.LIBRARY, nav.page)
-        nav.restore(true, null, "B")
+        assertEquals(Page.REMOTE, nav.page)
+        assertEquals("A", nav.requested)
+        assertFalse(nav.matchesRemote(null))
+        val restored = LibraryNavigation()
+        restored.restore(false, nav.requested)
+        assertEquals(Page.REMOTE, restored.page)
+        assertEquals(setOf("A"), restored.watchTargets(setOf("A", "B")))
+        assertTrue(restored.watchTargets(setOf("B")).isEmpty())
+        restored.selectionChanged("A")
+        assertTrue(restored.matchesRemote("A"))
+        restored.home()
+        restored.selectionChanged("A")
+        assertEquals(Page.LIBRARY, restored.page)
+        assertEquals(setOf("A", "B"), restored.watchTargets(setOf("A", "B")))
+    }
+
+    @Test fun settingsAndPendingSelectionDoNotScan() {
+        val nav = LibraryNavigation()
+        nav.remote("B")
+        assertTrue(nav.watchTargets(setOf("B")).isEmpty())
+        nav.restore(true, null)
+        assertTrue(nav.watchTargets(setOf("B")).isEmpty())
         nav.selectionChanged("B")
         assertEquals(Page.SETTINGS, nav.page)
     }

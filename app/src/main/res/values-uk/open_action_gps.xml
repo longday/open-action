@@ -2,6 +2,10 @@
 <resources>
     <string name="dashboard_gps_settings">Передавання GPS</string>
     <string name="dashboard_gps_summary">GPS: %1$s</string>
+    <string name="recording_gps_position">GPS · %1$s · %2$d с тому\n%3$s</string>
+    <string name="recording_gps_accuracy">±%1$.1f м</string>
+    <string name="recording_gps_unavailable">GPS · —</string>
+    <string name="recording_gps_distance">Від старту: %1$d м</string>
     <string name="dashboard_gps_off">Вимкнено</string>
     <string name="dashboard_gps_rate">До %1$d Гц</string>
     <string name="dashboard_link_title">Пульт камери · %1$s</string>

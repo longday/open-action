@@ -55,6 +55,7 @@ class GpsService : Service() {
     ) {
         val retry = ReconnectSession()
         var readings: CameraReadings? = null
+        val recordingPosition = RecordingPosition()
         val sleep = SleepIntent()
         var timeout: Runnable? = null
         var retryTask: Runnable? = null
@@ -99,7 +100,7 @@ class GpsService : Service() {
      * symptom. Mirrors the demo's `is_current_gps_data_valid()` gate. Age is measured from the fix's
      * own timestamp, so a stale seed can never masquerade as live.
      */
-    private fun freshFix(maxAgeMs: Long = PUSH_MAX_AGE_MS): Location? {
+    private fun freshFix(maxAgeMs: Long = GpsPosition.MAX_AGE_MS): Location? {
         val loc = latest ?: return null
         return loc.takeIf { fixAgeMs(it) in 0..maxAgeMs }
     }
@@ -110,14 +111,23 @@ class GpsService : Service() {
 
     // The cadence limits packet attempts, not the phone GNSS or the camera track rate.
     private val pushTick = object : Runnable {
+        private var previous: Location? = null
+        private lateinit var position: GpsPosition
+
         override fun run() {
             val loc = freshFix()
             if (loc != null) {
+                if (previous !== loc) {
+                    position = GpsPosition(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy else null,
+                        loc.elapsedRealtimeNanos / 1_000_000L)
+                    previous = loc
+                }
                 for (peer in peers.values) {
                     val session = peer.value
                     if (session.sleep.pending(session.key)) continue
                     val transport = links.ready(session.key)?.transport ?: continue
-                    val ok = transport.sendGps(buildGpsFrame(transport, loc))
+                    val ok = transport.sendGps(buildGpsFrame(transport, loc, position))
+                    session.recordingPosition.sent(if (ok) position else null)
                     pushes++
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now - lastHealthLog >= 15_000) {
@@ -309,6 +319,7 @@ class GpsService : Service() {
                 session.readings = CameraReadings(prefs, peer.address)
                 session.everConnected = true
                 LaunchReconnect.recovery.clear(peer.address)
+                LaunchReconnect.presence.clear(peer.address)
                 CameraWake.recentSleep.clear(key.address)
                 session.phase = GpsSyncState.Phase.ACTIVE
                 publishSelected()
@@ -318,6 +329,7 @@ class GpsService : Service() {
                 val current = link() ?: return
                 val now = android.os.SystemClock.elapsedRealtime()
                 current.observeNumeric(status, now)
+                session.recordingPosition.observe(status.recording, status.recordTimeS)
                 session.sleep.observe(key, now)
                 session.readings?.numeric(status)
                 if (current.connected) status.battery?.let { level ->
@@ -393,6 +405,7 @@ class GpsService : Service() {
     private fun closeTransport(session: Session) {
         session.readings?.flush()
         session.readings = null
+        session.recordingPosition.observe(false, 0)
         val key = session.key
         if (key != null) BatteryHistory.checkpoint(this, key.address, closing = true)
         if (key != null && links.ready(key) != null) {
@@ -446,7 +459,7 @@ class GpsService : Service() {
     }
     private var tzLogged = false
 
-    private fun buildGpsFrame(rsdk: RsdkController, loc: Location): ByteArray {
+    private fun buildGpsFrame(rsdk: RsdkController, loc: Location, position: GpsPosition): ByteArray {
         logTimeZoneOnce()
         // Stamp **now**, not the fix's own timestamp.
         //
@@ -455,7 +468,7 @@ class GpsService : Service() {
         // the recording's clock as well as its position. Two clips off an Action 6 came back with 119
         // and 63 samples all carrying a single identical timestamp, which is worse than a slightly
         // aged position: a frozen clock makes the whole track undatable, while a position up to
-        // [PUSH_MAX_AGE_MS] old is what a GPS receiver would report anyway between fixes.
+        // GpsPosition.MAX_AGE_MS old is what a GPS receiver would report anyway between fixes.
         //
         // When the fix is fresh the two are the same value; [freshFix] still decides whether the
         // position is fit to send at all, and the log carries the age so staleness stays visible.
@@ -465,12 +478,12 @@ class GpsService : Service() {
         // Split scalar speed + bearing into N/E components (cm/s); phone has no vertical velocity.
         val speedCmS = loc.speed * 100f
         val brg = Math.toRadians(loc.bearing.toDouble())
-        val horizAcc = if (loc.hasAccuracy()) (loc.accuracy * 1000).roundToInt() else 1000
+        val horizAcc = position.accuracyMm ?: 1000
         val vertAcc = if (loc.hasVerticalAccuracy()) (loc.verticalAccuracyMeters * 1000).roundToInt() else 1000
         val speedAcc = if (loc.hasSpeedAccuracy()) (loc.speedAccuracyMetersPerSecond * 100).roundToInt() else 10
         return rsdk.gpsFrame(
             yearMonthDay = ymd, hourMinuteSecond = hms,
-            lon1e7 = (loc.longitude * 1e7).roundToInt(), lat1e7 = (loc.latitude * 1e7).roundToInt(),
+            lon1e7 = position.lon1e7, lat1e7 = position.lat1e7,
             heightMm = if (loc.hasAltitude()) (loc.altitude * 1000).roundToInt() else 0,
             speedNorthCmS = (speedCmS * cos(brg)).toFloat(), speedEastCmS = (speedCmS * sin(brg)).toFloat(),
             speedDownCmS = 0f, vertAccMm = vertAcc, horizAccMm = horizAcc, speedAccCmS = speedAcc, satellites = satellites,
@@ -485,6 +498,8 @@ class GpsService : Service() {
         internal fun effectiveGpsCadence(): GpsCadence = gpsCadence
 
         internal fun target(): CameraLinks.Key? = links.ready(currentKey)?.key
+        internal fun recordingPosition(key: CameraLinks.Key): RecordingPosition? =
+            if (key === currentKey && !sleepPending(key)) peers[key.address]?.value?.recordingPosition else null
         internal fun freshFields(address: String) = peers[address]?.value?.readings?.freshFields.orEmpty()
 
         internal fun groupTargets(): List<RecordingGroup.Target> = peers.values.map {
@@ -690,8 +705,6 @@ class GpsService : Service() {
     companion object {
         private const val CHANNEL = "gps_sync"
         private const val NOTIF_ID = 42
-        /** Never stream a fix older than this — a stale seed must not pose as the live position. */
-        private const val PUSH_MAX_AGE_MS = 30_000L
         /** Tighter bound for the notification's "gps: healthy" readout. */
         private const val HEALTH_MAX_AGE_MS = 6_000L
         const val ACTION_STOP = "io.longday.openaction.GPS_STOP"

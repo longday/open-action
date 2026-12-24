@@ -20,6 +20,7 @@ internal class LibraryNavigation {
     }
 
     fun remote(address: String) {
+        if (matchesRemote(address)) return
         requested = address
         page = Page.LIBRARY
     }
@@ -27,14 +28,23 @@ internal class LibraryNavigation {
     fun selectionChanged(selected: String?) {
         val address = requested ?: return
         if (address.equals(selected, ignoreCase = true)) page = Page.REMOTE
-        else if (page == Page.REMOTE) home()
     }
 
-    fun restore(showSettings: Boolean, address: String?, selected: String?) {
+    val remoteAddress get() = requested.takeIf { page == Page.REMOTE }
+
+    fun matchesRemote(address: String?) = address != null && address.equals(remoteAddress, ignoreCase = true)
+
+    fun watchTargets(enabled: Set<String>): Set<String> = when {
+        page == Page.LIBRARY && requested == null -> enabled
+        page == Page.REMOTE -> enabled.filterTo(mutableSetOf(), ::matchesRemote)
+        else -> emptySet()
+    }
+
+    fun restore(showSettings: Boolean, address: String?) {
         if (showSettings) settings()
-        else if (address != null && address.equals(selected, ignoreCase = true)) {
-            remote(address)
-            selectionChanged(selected)
+        else if (address != null) {
+            requested = address
+            page = Page.REMOTE
         }
     }
 }

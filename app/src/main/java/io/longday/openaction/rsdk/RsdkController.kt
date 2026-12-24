@@ -74,13 +74,13 @@ class RsdkController(
 
     private fun nextSeq(): Int { seq = (seq + 1) and 0xFFFF; return seq }
 
-    private fun send(cmdSet: Int, cmdId: Int, cmdType: Int, payload: ByteArray, useSeq: Int = nextSeq()) {
+    private fun send(cmdSet: Int, cmdId: Int, cmdType: Int, payload: ByteArray, useSeq: Int = nextSeq()): Boolean {
         // A silent camera triggers a subscription poll every 1.5 seconds.
         val subscription = cmdSet == RsdkProtocol.SET_CAMERA && cmdId == RsdkProtocol.ID_STATUS_SUB
-        gatt?.writeCommand(
+        return gatt?.writeCommand(
             RsdkProtocol.frame(cmdSet, cmdId, cmdType, payload, useSeq),
             "R-SDK: write ($cmdSet/$cmdId)", if (subscription) subscriptionFailures else null,
-        )
+        ) == true
     }
 
     /** Enqueue an explicit camera command; acceptance here does not confirm camera execution. */
@@ -173,13 +173,13 @@ class RsdkController(
                 f.isResponse && f.payload.size == 1 ->
                 listener.onLog("Remote: power mode response code=${f.payload[0].toInt() and 0xff}")
             f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH ->
-                RsdkProtocol.parseCameraStatus(f.payload)?.also { lastStatusMs = System.currentTimeMillis() }
+                RsdkProtocol.parseCameraStatus(f.payload)?.also { feed.received(android.os.SystemClock.elapsedRealtime()) }
                     ?.let { main.post { listener.onStatus(it) } }
                     ?: listener.onLog("R-SDK: status push too short to decode (${f.payload.size}B)")
             // The "new" status push: an Action 6 reports its mode here as text and never sends the
             // numeric 0x1D/0x02 at all, which is why the mode read as unknown on it.
             f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH_NEW ->
-                RsdkProtocol.parseNewCameraStatus(f.payload)?.also { lastStatusMs = System.currentTimeMillis() }
+                RsdkProtocol.parseNewCameraStatus(f.payload)?.also { feed.received(android.os.SystemClock.elapsedRealtime()) }
                     ?.let { main.post { listener.onModeInfo(it) } }
                     ?: listener.onLog("R-SDK: new status push not in the documented shape (${f.payload.size}B)")
             // Anything else the camera volunteers: we asked for a subscription and this is what came
@@ -199,7 +199,7 @@ class RsdkController(
         RsdkProtocol.statusSubscription(pushMode = 3, pushFreq = 20),
     )
 
-    private var lastStatusMs = 0L
+    private val feed = StatusFeed()
     private var polling = false
 
     /**
@@ -216,12 +216,16 @@ class RsdkController(
     private val statusPoll = object : Runnable {
         override fun run() {
             if (!connected) return
-            if (System.currentTimeMillis() - lastStatusMs > STATUS_STALE_MS) {
-                if (!polling && lastStatusMs != 0L) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (feed.needsPoll(now)) {
+                if (!polling && feed.hasStatus) {
                     polling = true
                     listener.onLog("R-SDK: camera answers the status subscription once — polling it instead")
                 }
-                subscribeStatus()
+                if (feed.stalled(now, subscribeStatus())) {
+                    fail("Camera silent and status writes rejected")
+                    return
+                }
             }
             main.postDelayed(this, STATUS_POLL_MS)
         }
@@ -262,8 +266,6 @@ class RsdkController(
     private companion object {
         /** How often to check the status feed. Also the poll rate on a camera that needs one. */
         const val STATUS_POLL_MS = 1500L
-        /** Quiet for longer than this and the subscription is treated as not running. */
-        const val STATUS_STALE_MS = 2000L
     }
 
     private fun fail(reason: String) {

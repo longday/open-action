@@ -37,7 +37,8 @@ Each saved card SHALL show its local name, connection status with text and an ic
 
 #### Scenario: Follow the connection on Remote
 - **WHEN** the user opens Remote for a camera
-- **THEN** the same connection state, elapsed time and history action SHALL appear below the camera name without restarting the clock
+- **THEN** the same connection state, elapsed time and history action SHALL appear immediately above the battery tiles without restarting the clock
+- **AND** the camera name, Back and lock controls SHALL be vertically centered on one row
 - **AND** the history action SHALL respect the remote touch lock and show only the selected camera's sessions
 
 #### Scenario: Inspect connection history
@@ -74,6 +75,18 @@ Remote and Files MUST address the chosen camera by identity, not by display name
 - **AND** controls never target a different camera during connection or failure
 - **AND** Back returns to the library without stopping the active session or disabling launch reconnect
 
+#### Scenario: Stay with the open camera
+- **WHEN** an open remote loses its link, including after Sleep or Disconnect
+- **THEN** it SHALL retain that camera across recreation until the user leaves, show its offline timer and history, and allow manual retry
+- **AND** it SHALL NOT show another camera's live data or direct actions to another camera
+- **AND** when idle it SHALL reconnect only the displayed opted-in camera on appearance, respecting deliberate stops
+
+#### Scenario: Inspect outgoing GPS during recording
+- **WHEN** the displayed camera reports recording
+- **THEN** its recording panel SHALL show the position and horizontal accuracy from its last successful Bluetooth write and the fix age
+- **AND** show straight-line distance in metres from this recording's first sent position, resetting for each clip and omitting distance when joining mid-clip
+- **AND** failed, absent or expired positions SHALL be unavailable, missing measured accuracy SHALL NOT be presented as a measurement, and coordinates SHALL NOT be logged or shown outside recording
+
 #### Scenario: Browse files directly
 - **WHEN** the user taps Files with the link available
 - **THEN** the app locates only that camera, preserves pairing and Wi-Fi consent and opens its gallery without another camera picker
@@ -91,7 +104,7 @@ My cameras SHALL automatically connect a saved, opted-in camera on a fresh adver
 #### Scenario: Camera appears later
 - **WHEN** the camera becomes available after app launch
 - **THEN** periodic discovery connects it without user action
-- **AND** discovery pauses off the library, in the background, during manual scans, active connections, Files, transfers or streaming
+- **AND** discovery pauses outside the library and offline Remote, in the background, during manual scans, active connections, Files, transfers or streaming
 
 #### Scenario: Deliberate stop
 - **WHEN** the user disconnects one camera or stops the service

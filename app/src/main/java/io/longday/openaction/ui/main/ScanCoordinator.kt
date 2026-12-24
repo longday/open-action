@@ -105,9 +105,15 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     private val nextWindow = Runnable { watch() }
     private val endWindow = Runnable { finishWindow(success = true) }
 
-    fun updateWatch(enabled: Boolean) {
+    private var watchTargets = emptySet<String>()
+
+    fun updateWatch(targets: Set<String>) {
         if (!::events.isInitialized) return
-        if (!enabled || !events.canWatch()) {
+        if (watchTargets != targets) {
+            if (watching) pauseWatch()
+            watchTargets = targets
+        }
+        if (targets.isEmpty() || !events.canWatch()) {
             if (watching) pauseWatch()
         } else if (!watching) {
             watching = true
@@ -133,7 +139,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         if (!events.canWatch()) return pauseWatch()
         val adapter = btAdapter ?: return pauseWatch()
         if (!readyForWatch()) return finishWindow(success = false)
-        val enabled = LaunchReconnect.enabled(host.activity).mapNotNullTo(mutableSetOf(), LaunchReconnect::address)
+        val enabled = watchTargets.mapNotNullTo(mutableSetOf(), LaunchReconnect::address)
         if (enabled.isEmpty()) return pauseWatch()
         seen.clear()
         lateinit var current: OsmoScanner
