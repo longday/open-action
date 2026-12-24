@@ -32,4 +32,6 @@
 ## 5. Foreground auto-connect
 
 - [x] 5.1 Connect opted-in cameras on appearance, pause during competing work, preserve opt-in on both stop paths and update all locales. Test presence, interruptions and re-entry.
-- [ ] 5.2 Verify the debug build and strict delta. Check idle library auto-connect, explicit disconnect and competing actions on Samsung.
+- [x] 5.2 Verify the debug build and strict delta. Check idle library auto-connect, explicit disconnect and competing actions on Samsung.
+- [x] 5.3 Place Files on the left and Remote on the right in a 1:3 ratio. Pack live and historical readings into shared rows without losing timestamps. Check the rendered card and both actions.
+- [x] 5.4 Show elapsed time for each connection state on its status strip. Check independent clocks, transitions, telemetry updates and returning from Remote.

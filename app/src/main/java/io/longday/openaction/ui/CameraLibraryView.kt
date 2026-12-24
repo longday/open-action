@@ -13,6 +13,7 @@ import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.Chronometer
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -139,6 +140,12 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
         }
         private val statusRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        private val elapsed = Chronometer(context).apply {
+            textSize = 15f
+            fontFeatureSettings = "tnum"
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, 0, dp(12), 0)
+        }
         private val detail = label(13f, palette.muted).apply {
             // TalkBack reads this line with the camera name.
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -186,13 +193,18 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 addView(menu, LayoutParams(dp(48), -2))
             })
             statusRow.addView(status, LayoutParams(0, -2, 1f))
+            statusRow.addView(elapsed, LayoutParams(-2, -2))
             statusRow.addView(retry, LayoutParams(dp(48), dp(48)))
             root.addView(statusRow, spaced(4))
             root.addView(detail, spaced(6))
             root.addView(pair(battery.root, space.root), spaced(10))
             root.addView(readings)
             root.addView(wake, spaced(10))
-            root.addView(pair(remote, files), spaced(12))
+            root.addView(LinearLayout(context).apply {
+                isBaselineAligned = false
+                addView(files, LayoutParams(0, -1, 1f).apply { marginEnd = dp(4) })
+                addView(remote, LayoutParams(0, -1, 3f).apply { marginStart = dp(4) })
+            }, spaced(10))
         }
 
         fun bind(row: Camera, accessibleName: String, selected: Boolean) {
@@ -235,6 +247,10 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 wake.visibility = if (row.recovery == Recovery.WAKE) VISIBLE else GONE
             }
             if (old == null || old.phase != row.phase) showConnection(row.phase)
+            if (old?.phaseSince != row.phaseSince) {
+                elapsed.base = row.phaseSince
+                elapsed.start()
+            }
             if (old != null && old.phase == row.phase && old.remembered == row.remembered &&
                 old.availability == row.availability && old.compatible == row.compatible) return
             val offline = row.phase == null || row.phase == Phase.STOPPED
@@ -275,6 +291,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             }
             statusRow.background = shape(fill, 12)
             status.setTextColor(ink)
+            elapsed.setTextColor(ink)
             val drawable = AppCompatResources.getDrawable(context, icon)?.mutate()
             drawable?.setTint(ink)
             status.setCompoundDrawablesRelativeWithIntrinsicBounds(drawable, null, null, null)
@@ -331,24 +348,27 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             }
             val ordered = groups.values.flatten().filterNot { it == Field.BATTERY || it == Field.SPACE }.sorted()
             val wide = resources.configuration.fontScale < 1.3f && resources.configuration.screenWidthDp >= 350
-            for (fresh in listOf(true, false)) {
-                val extras = ordered.filter { (it in current) == fresh }
-                if (extras.isEmpty()) continue
-                if (!fresh && row.phase == Phase.ACTIVE) {
-                    readings.addView(label(13f, palette.muted, true).apply { setText(R.string.camera_history) }, spaced(10))
-                }
-                for (pair in extras.chunked(if (wide) 2 else 1)) {
-                    val line = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-                    for (field in pair) {
-                        val view = label(14f, if (fresh) palette.ink else palette.muted, true)
-                        view.gravity = Gravity.CENTER_VERTICAL
-                        view.fontFeatureSettings = "tnum"
-                        view.bindMeasurement(field, row.readings.getValue(field).value, stamp(field))
-                        fields[field] = view
-                        line.addView(view, LayoutParams(0, -2, 1f))
+            for (pair in ordered.chunked(if (wide) 2 else 1)) {
+                val line = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+                for (field in pair) {
+                    val fresh = field in current
+                    val view = label(14f, if (fresh) palette.ink else palette.muted, true)
+                    view.gravity = Gravity.CENTER_VERTICAL
+                    view.fontFeatureSettings = "tnum"
+                    view.bindMeasurement(field, row.readings.getValue(field).value, stamp(field))
+                    if (connectedNow && !fresh) {
+                        val clock = AppCompatResources.getDrawable(context, R.drawable.ic_reading_time)?.mutate()
+                        clock?.setTint(palette.muted)
+                        clock?.setBounds(0, 0, dp(15), dp(15))
+                        view.compoundDrawablePadding = dp(5)
+                        view.setCompoundDrawablesRelative(view.compoundDrawablesRelative[0], null, clock, null)
                     }
-                    readings.addView(line, spaced(6))
+                    fields[field] = view
+                    line.addView(view, LayoutParams(0, -2, 1f).apply {
+                        if (field == pair.first()) marginEnd = dp(4) else marginStart = dp(4)
+                    })
                 }
+                readings.addView(line, spaced(6))
             }
         }
     }
@@ -502,7 +522,10 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
     }
     private fun action(title: Int, fill: Int, ink: Int, click: () -> Unit) = button(fill, ink).apply {
         setText(title)
-        chevron(ink)
+        if (title == R.string.library_files) {
+            setPadding(dp(2), dp(8), dp(2), dp(8))
+            setAutoSizeTextTypeUniformWithConfiguration(12, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        } else chevron(ink)
         setOnClickListener { click() }
     }
 }

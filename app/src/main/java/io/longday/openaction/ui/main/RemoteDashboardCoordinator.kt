@@ -286,10 +286,11 @@ internal class RemoteDashboardCoordinator(
         val launchTargets = LaunchReconnect.enabled(host.activity)
         host.main.removeCallbacks(recoveryRefresh)
         var refreshAt = Long.MAX_VALUE
+        val now = SystemClock.elapsedRealtime()
         view.render(cameras.rows.map {
-            val enabled = it.saved && it.model.gpsSync && LaunchReconnect.address(it.mac) in launchTargets
+            val address = it.mac.uppercase(java.util.Locale.ROOT)
+            val enabled = it.saved && it.model.gpsSync && address in launchTargets
             val action = if (enabled && navigation.page == Page.LIBRARY) {
-                val now = SystemClock.elapsedRealtime()
                 recovery(it.mac)?.also { _ ->
                     CameraWake.recentSleep.nextChange(it.mac, now)?.let { at -> refreshAt = minOf(refreshAt, at) }
                 }
@@ -297,10 +298,10 @@ internal class RemoteDashboardCoordinator(
             val inLibrary = navigation.page == Page.LIBRARY && it.saved
             val readings = if (inLibrary) CameraReadings.load(prefs, it.mac) else emptyMap()
             RemoteDashboardView.Camera(it.mac, it.name ?: it.model.name, it.saved, it.model.gpsSync,
-                peerPhases[it.mac.uppercase(java.util.Locale.ROOT)], it.availability,
-                enabled,
-                dashboardRemote?.freshFields(it.mac.uppercase(java.util.Locale.ROOT)).orEmpty(),
-                readings, action, if (inLibrary) cameras.saved.lastConnection(it.mac, readings.values) else null)
+                peerPhases[address], it.availability, enabled,
+                dashboardRemote?.freshFields(address).orEmpty(),
+                readings, action, if (inLibrary) cameras.saved.lastConnection(it.mac, readings.values) else null,
+                GpsSyncState.durations.since(address, now))
         },
             selection,
             phase, GpsSyncState.remoteStatus, phone, target != null, scan.isScanning,

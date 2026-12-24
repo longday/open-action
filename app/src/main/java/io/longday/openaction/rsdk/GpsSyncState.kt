@@ -1,5 +1,6 @@
 package io.longday.openaction.rsdk
 
+import android.os.SystemClock
 import io.longday.openaction.core.LaunchReconnect
 import java.util.concurrent.CopyOnWriteArraySet
 
@@ -50,7 +51,29 @@ object GpsSyncState {
     @Volatile var phase: Phase = Phase.STOPPED; private set
     @Volatile var cameraName: String? = null; private set
     @Volatile var selectedAddress: String? = null; private set
-    @Volatile var peers: Map<String, Phase> = emptyMap(); private set
+    @Volatile var peers: Map<String, Phase> = emptyMap()
+        private set(value) {
+            if (field != value) durations.transition(field, value, SystemClock.elapsedRealtime())
+            field = value
+        }
+
+    // Track service transitions even while the library is hidden or the activity is recreated.
+    internal val durations = PhaseTimes()
+
+    internal class PhaseTimes {
+        private val starts = mutableMapOf<String, Long>()
+
+        fun since(address: String, now: Long): Long = starts.getOrPut(address) { now }
+
+        fun transition(previous: Map<String, Phase>, next: Map<String, Phase>, now: Long) {
+            for ((address, phase) in next) {
+                if (previous[address] != phase) starts[address] = now
+            }
+            for (address in previous.keys) {
+                if (address !in next) starts[address] = now
+            }
+        }
+    }
 
     /** True once the R-SDK link is bound to the camera — the point past which offload must not start. */
     val locked: Boolean get() = phase != Phase.STOPPED

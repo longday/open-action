@@ -30,6 +30,16 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **AND** compact photo and video counters have distinct icons and accessible labels
 - **AND** an unchanged card and its tooltips include the previous date after local midnight without waiting for new telemetry
 
+#### Scenario: Observe connection duration
+- **WHEN** a card reports a connection state
+- **THEN** its status strip shows the elapsed time since the app first observed that state for that camera
+- **AND** only a state transition resets the timer during the process lifetime, not telemetry, selection or navigation
+
+#### Scenario: Reach primary controls with the right thumb
+- **WHEN** the library displays a camera card
+- **THEN** Files occupies the left quarter and Remote the right three quarters of the available button width
+- **AND** secondary readings share rows where space permits, with historical values individually identified
+
 #### Scenario: One camera reconnects with incomplete data
 - **WHEN** only the battery reading is refreshed after reconnect
 - **THEN** the old storage and format retain their original timestamps and historical styling
