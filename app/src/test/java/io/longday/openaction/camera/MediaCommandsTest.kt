@@ -13,6 +13,16 @@ class MediaCommandsTest {
         assertTrue(MediaCommands.parseHighlights(payload).isEmpty())
     }
 
+    @Test fun `Action 6 playback ignores trailing data after the two declared highlights`() {
+        // Reproduce the observed offsets and times, not a full capture. The tail is opaque.
+        val reply = ByteArray(42)
+        reply[13] = 2
+        hex("aa010000").copyInto(reply, 16)
+        hex("b9130000").copyInto(reply, 21)
+        hex("60000000").copyInto(reply, 28)
+        assertEquals(listOf(426, 5049), MediaCommands.parseHighlights(reply))
+    }
+
     @Test fun `status is unsigned and little endian`() {
         assertEquals(214, MediaCommands.replyStatus(hex("d6")))
         assertEquals(0xfed6, MediaCommands.replyStatus(hex("d6feab")))

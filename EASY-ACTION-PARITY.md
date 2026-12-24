@@ -63,7 +63,9 @@ Experimental wake is an explicit action in a saved Action 4, 5 Pro or 6 camera m
 
 Highlight is a separate foreground control for Action 4, Action 5 Pro and Action 6. It reuses the documented public DJI R SDK short Quick Switch command (00/11, payload 02 01 00 00). The app sends it once, to the currently selected connected generation only, with a numeric observation no more than 1.5 seconds old confirming active recording in Video, Slow Motion or Hyperlapse. A conflicting mode name, pending sleep or accepted single/group/gesture stop blocks the action. Stop is latched until the camera reports numeric idle. The app reports a request, not a saved marker: the Android write does not establish persistence, and a physical stop may still race the app tap. [DJI behavior](https://repair.dji.com/help/content?customId=01700008789&lang=en&paperDocType=ARTICLE&re=US&spaceId=17) · [DJI Key Reporting](https://github.com/dji-sdk/Osmo-GPS-Controller-Demo/blob/main/docs/protocol_data_segment.md#key-reporting-0011).
 
-On Action 6, two app requests (near stop and mid-clip) received one-byte 00/11 replies. The player decoded no marks for either clip. The original logs did not distinguish rejection, short replies and valid empty lists. Match the Highlight request and response by sequence, then compare the playback reply's length, status and declared count with the decoded marks.
+On Action 6 in 4K48 HS, the short QS event at about 12 s on `0016` returned `00/11 code=0` but no mark at that time. The SD highlight filter initially found 0 of 12 files. After two manual marks in playback, the same filter returned only `0016`; the same read request changed from one byte (`0xE3`) to 42 bytes (`status=0`, count 2). Both positions decoded repeatedly: 426 and 5049 ms. On these clips `0xE3` occurred only without listed marks; it is not a documented empty list.
+
+Separate press and release reports on `0018` both returned `code=0`; neither a saved mark nor a filter hit followed. The filter still returned only `0016` out of 14 files. `0017` is not a physical QS control: the press was not confirmed. Repeat in 4K48 HS with a confirmed physical press before attributing the result to the app or changing recording modes.
 
 Hardware acceptance: with automatic highlights off, record a roughly 20-second clip on Action 6. Press the physical QS near 5 seconds and the app's Highlight near 12 seconds; look for the camera's two yellow acknowledgments and two diamonds in playback/trim. Repeat for each supported recording mode plus a stop-race and two-camera isolation.
 
@@ -83,11 +85,14 @@ Payload-only synthetic vectors at the same instant, 2026-12-09 15:30:00 UTC (179
 
 On an idle test camera, confirm the expected time and date in its menu and compare a newly captured original's filename, QuickTime UTC date fields and any explicit-offset creation tag; restore the actual local zone. A send result, protocol ACK or host fixture alone does not establish a clock change. Never use this checklist to bulk-shift existing clips.
 
+A phone-side GATT disconnect (`status=0`) on Samsung restored the Action 6 R-SDK session in 1.66 s and GPS writes resumed. This was not a radio timeout or a range test.
+
 GPS reconnect acceptance is separate: with the connected service active and the phone locked, leave range long enough to exhaust all fast retries, return, then verify fresh fixes in a new original MP4. Test separately after service/process termination and after reboot. Current bounded retries and foreground launch reconnection do not demonstrate any of those results. Do not replay capture or Highlight on reconnect.
 
 ### Camera-to-phone transfers and video preparation
 
 - Files supports manual downloads initiated by the phone. TODO: verify whether the camera can initiate delivery (push) before designing that mode. Keep automatic import out of gallery launch.
+- Two successive phone Wi-Fi interruptions during a single Action 6 download recovered automatically. Samsung published one 234,513,464-byte MP4; all 969 frames and audio decoded. This does not establish the HTTP restart offsets or camera-side access point recovery.
 - Video tools operates on a local MP4 without a camera. Trim, split and location export create separate files. Audio/video packet comparisons passed on a saved Action 6 recording. Google Photos location display still needs a private import.
 
 ### Last known camera telemetry offline
