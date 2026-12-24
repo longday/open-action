@@ -35,6 +35,11 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **THEN** its status strip shows the elapsed time since the app first observed that state for that camera
 - **AND** only a state transition resets the timer during the process lifetime, not telemetry, selection or navigation
 
+#### Scenario: Follow the connection on Remote
+- **WHEN** the user opens Remote for a camera
+- **THEN** the same connection state, elapsed time and history action SHALL appear below the camera name without restarting the clock
+- **AND** the history action SHALL respect the remote touch lock and show only the selected camera's sessions
+
 #### Scenario: Inspect connection history
 - **WHEN** the user opens statistics beside a camera timer
 - **THEN** the library SHALL show that camera's confirmed remote sessions, their start, end or ongoing state and duration, and total time within the selected battery-history period

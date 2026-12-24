@@ -13,7 +13,6 @@ import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
-import android.widget.Chronometer
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -134,23 +133,8 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
         }
         private val title = label(19f, palette.ink, true).apply { isAccessibilityHeading = true }
         private val lastConnection = timeLabel()
-        private val status = label(16f, palette.ink, true).apply {
-            compoundDrawablePadding = dp(8)
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(8), dp(8), dp(8))
-            accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
-        }
-        private val statusRow = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-        private val elapsed = Chronometer(context).apply {
-            textSize = 15f
-            fontFeatureSettings = "tnum"
-            setTypeface(typeface, Typeface.BOLD)
-        }
-        private val statistics = ImageButton(context).apply {
-            background = ripple(Color.TRANSPARENT)
-            setImageResource(R.drawable.ic_connection_history)
-            tooltipText = context.getString(R.string.connection_history_title)
-            setOnClickListener { onConnections(address) }
+        private val statusRow = ConnectionStrip(context, palette).apply {
+            statistics.setOnClickListener { onConnections(address) }
         }
         private val detail = label(13f, palette.muted).apply {
             // TalkBack reads this line with the camera name.
@@ -198,9 +182,6 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 addView(launch, LayoutParams(dp(32), dp(48)))
                 addView(menu, LayoutParams(dp(48), -2))
             })
-            statusRow.addView(status, LayoutParams(0, -2, 1f))
-            statusRow.addView(elapsed, LayoutParams(-2, -2))
-            statusRow.addView(statistics, LayoutParams(dp(48), dp(48)))
             statusRow.addView(retry, LayoutParams(dp(48), dp(48)))
             root.addView(statusRow, spaced(4))
             root.addView(detail, spaced(6))
@@ -230,7 +211,6 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 title.text = row.label
                 title.contentDescription = name
                 menu.contentDescription = context.getString(R.string.camera_menu, name)
-                statistics.contentDescription = "${statistics.tooltipText}: $name"
                 launch.contentDescription = "${launch.tooltipText}: $name"
                 wake.contentDescription = "${wake.text}: $name"
                 retry.tooltipText = "${context.getString(R.string.library_launch_failed)}. ${context.getString(R.string.library_retry_connection)}"
@@ -254,11 +234,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 retry.visibility = if (row.recovery == Recovery.RETRY) VISIBLE else GONE
                 wake.visibility = if (row.recovery == Recovery.WAKE) VISIBLE else GONE
             }
-            if (old == null || old.phase != row.phase) showConnection(row.phase)
-            if (old?.phaseSince != row.phaseSince) {
-                elapsed.base = row.phaseSince
-                elapsed.start()
-            }
+            statusRow.bind(row.phase, row.phaseSince, name)
             if (old != null && old.phase == row.phase && old.remembered == row.remembered &&
                 old.availability == row.availability && old.compatible == row.compatible) return
             val offline = row.phase == null || row.phase == Phase.STOPPED
@@ -271,39 +247,6 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             val description = if (range != null && hint != null) "$range · $hint" else range ?: hint
             detail.show(description.orEmpty())
             ViewCompat.setStateDescription(title, description)
-        }
-
-        private fun showConnection(phase: Phase?) {
-            val fill: Int
-            val ink: Int
-            val icon: Int
-            when (phase) {
-                Phase.ACTIVE -> {
-                    fill = palette.connected
-                    ink = palette.onConnected
-                    icon = R.drawable.ic_check
-                    status.setText(R.string.dashboard_camera_connected)
-                }
-                Phase.STARTING, Phase.RECONNECTING -> {
-                    fill = palette.selected
-                    ink = palette.blue
-                    icon = R.drawable.ic_retry_connection
-                    status.setText(if (phase == Phase.STARTING) R.string.gps_notif_connecting else R.string.dashboard_reconnecting)
-                }
-                null, Phase.STOPPED -> {
-                    fill = palette.recording
-                    ink = palette.warning
-                    icon = R.drawable.ic_link_off
-                    status.setText(R.string.not_connected)
-                }
-            }
-            statusRow.background = shape(fill, 12)
-            status.setTextColor(ink)
-            elapsed.setTextColor(ink)
-            statistics.setColorFilter(ink)
-            val drawable = AppCompatResources.getDrawable(context, icon)?.mutate()
-            drawable?.setTint(ink)
-            status.setCompoundDrawablesRelativeWithIntrinsicBounds(drawable, null, null, null)
         }
 
         // Keep the latest sample in bound, but live timestamps alone don't change the card.

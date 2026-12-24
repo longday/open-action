@@ -40,3 +40,4 @@
 
 - [x] 6.1 Record confirmed remote intervals per address. Preserve prior battery data, exclude retries and bound interrupted sessions by the last checkpoint. Test range clipping, isolation and reconnects.
 - [x] 6.2 Add a statistics action next to each timer. Show intervals, live state and total connected time across all five history windows in six locales. Check the dialog, battery and storage on Android.
+- [x] 6.3 Share the connection strip with Remote. Check timer continuity, camera-specific history, touch lock and shutter placement.

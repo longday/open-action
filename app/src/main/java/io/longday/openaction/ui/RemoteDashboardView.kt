@@ -179,6 +179,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val phoneTile = tile(R.string.dashboard_phone_battery, phoneBattery, R.string.battery_history_title)
     private val sdTile = tile(R.string.dashboard_sd_remaining, sdRemaining, R.string.sd_history_title)
     private val capture = column()
+    private val connection = ConnectionStrip(context, palette)
     private val discovery = column()
     private val tools = column()
     private val gpsSettings = navigation(R.string.dashboard_gps_settings)
@@ -196,7 +197,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             // ScrollView gives its body unbounded height. Anchor to the viewport instead.
             val center = viewportHeight / 2 - this@RemoteDashboardView.paddingTop -
-                header.measuredHeight - (header.layoutParams as LayoutParams).bottomMargin
+                header.measuredHeight - (header.layoutParams as LayoutParams).bottomMargin -
+                connection.measuredHeight - (connection.layoutParams as LayoutParams).bottomMargin
             val sideBySide = center < dp(180) && MeasureSpec.getSize(widthMeasureSpec) >= dp(420)
             val axis = if (sideBySide) HORIZONTAL else VERTICAL
             if (orientation != axis) {
@@ -282,6 +284,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         touchLock.setOnLongClickListener { setTouchLocked(!controlsLocked); true }
 
         body.addView(capture)
+        capture.addView(connection, spaced())
+        connection.statistics.bindControl { lastSelected?.let(library.onConnections) }
         statusColumn.apply {
             gravity = Gravity.CENTER
             setPadding(dp(6), 0, dp(6), dp(8))
@@ -586,11 +590,15 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val session = page == Page.REMOTE
         val home = page == Page.LIBRARY
         lastSelected = selected
+        val camera = if (session) rows.firstOrNull { it.id.equals(selected, ignoreCase = true) } else null
         val identity = when (page) {
             Page.LIBRARY -> context.getString(R.string.library_title)
             Page.SETTINGS -> context.getString(R.string.library_settings)
-            Page.REMOTE -> rows.firstOrNull { it.id.equals(selected, ignoreCase = true) }?.label
-                ?: GpsSyncState.cameraName ?: context.getString(R.string.the_camera)
+            Page.REMOTE -> camera?.label ?: GpsSyncState.cameraName ?: context.getString(R.string.the_camera)
+        }
+        if (session && selected != null) {
+            val since = camera?.phaseSince ?: GpsSyncState.durations.since(selected, android.os.SystemClock.elapsedRealtime())
+            connection.bind(phase, since, identity)
         }
         val lines = if (session) 1 else 3
         if (title.maxLines != lines) title.maxLines = lines
@@ -613,14 +621,13 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         scan.setText(if (scanning) R.string.scanning else R.string.library_add)
         val recording = controls.recording
         val status = when {
-            !session -> R.string.dashboard_no_camera
-            phase == GpsSyncState.Phase.RECONNECTING -> R.string.dashboard_reconnecting
-            !connected -> R.string.gps_notif_connecting
+            !session || !connected -> R.string.dashboard_no_camera
             recording -> R.string.remote_recording
             state.preRecording -> R.string.dashboard_prerecord
             state.recording == false -> R.string.remote_idle
             else -> R.string.remote_record_unknown
         }
+        sessionLabel.visibility = if (connected) VISIBLE else GONE
         if (sessionLabel.text != context.getText(status)) sessionLabel.setText(status)
         sessionLabel.setTextColor(if (recording) palette.warning else ink)
         liveBackground.setColor(if (recording) palette.recording else panel)
