@@ -312,7 +312,6 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         capture.addView(stop, spaced())
         capture.addView(highlight, spaced())
         capture.addView(modeTile, spaced())
-        capture.addView(quickSwitch, spaced())
         capture.addView(group, spaced())
         shutter.bindControl(RemoteControl.SHUTTER) { onShutter(shutterStart) }
         stop.bindControl(RemoteControl.STOP) { onShutter(false) }
@@ -322,7 +321,6 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         modeTile.setOnClickListener { onModePress(true) }
         modeTile.setOnLongClickListener { onModePress(false); true }
         modeTile.isLongClickable = false
-        quickSwitch.bindControl(RemoteControl.QUICK_SWITCH) { onQuickSwitch() }
         groupStart.bindControl(RemoteControl.GROUP_START) { onGroup(true) }
         groupStop.bindControl(RemoteControl.GROUP_STOP) { onGroup(false) }
 
@@ -373,6 +371,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }, spaced())
         body.addView(sleep, spaced().apply { topMargin = dp(24) })
         sleep.bindControl(RemoteControl.SLEEP) { onSleep() }
+        body.addView(quickSwitch, spaced())
+        quickSwitch.bindControl(RemoteControl.QUICK_SWITCH) { onQuickSwitch() }
         body.addView(disconnect, LayoutParams(-1, -2))
         disconnect.bindControl(RemoteControl.DISCONNECT) { onDisconnect() }
         applyAvailability(inputs)
@@ -675,7 +675,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         recordingFormat.visibility = if (recording && details != null) VISIBLE else GONE
         recordingFormat.text = details
         modeTile.visibility = if (recording || offline) GONE else VISIBLE
-        quickSwitch.visibility = modeTile.visibility
+        quickSwitch.visibility = if (session && !recording && !offline) VISIBLE else GONE
         sleep.visibility = if (session && connected && !recording && !state.preRecording) VISIBLE else GONE
         gpsSettings.visibility = if (recording) GONE else VISIBLE
         shootingDetails.text = details ?: if (connected && controls.photoMode) {
