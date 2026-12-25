@@ -29,9 +29,11 @@
             android:textSize="12sp" />
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/rtmpUrlInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/stream_url_label"
+            app:errorIconDrawable="@null"
             app:placeholderText="@string/rtmp_url_hint"
             app:endIconMode="password_toggle">
 
@@ -45,10 +47,12 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/rtmpSsidInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:hint="@string/rtmp_ssid_hint"
+            app:errorIconDrawable="@null"
             app:endIconMode="password_toggle">
 
             <com.google.android.material.textfield.TextInputEditText
