@@ -52,6 +52,7 @@
   - Samsung, Action 6: Sleep returned code 0 without a failure message. CI APK `1d230a7`, Android 37: disabling the virtual camera's radio during GPS writes exhausted all three retries and showed “Потеряна связь с …” with the device address. The notification cleared.
 - [ ] M.3 Revoke Bluetooth permission (Nearby devices) while a session runs: the app does not crash on the next GPS push and the log has one write-failure line followed by at most one per 15 s.
   - CI APK `1d230a7`, Android 37: revoking `BLUETOOTH_CONNECT` killed the process (`permissions revoked`) before the next push. Denying the UID's Bluetooth connect operation instead produced one `GPS: push rejected (status=9)` before recovery began 11 s later. Writes resumed after access was restored. No crash, but the denial window did not span two log intervals.
+  - `FailureLogTest.suppressesRepeatsUntilIntervalExpiresOrWriteSucceeds` passed: the JVM policy suppressed a repeat at 14,999 ms, allowed one at 15,000 ms and reset after a successful write. This does not verify a second interval on the device.
 - [x] M.4 Deny location permission and start GPS sync: the "location unavailable" message shows once and the notification reads "not healthy".
 - [ ] M.5 Trigger the wake advertisement with Bluetooth off, then with advertising unsupported: the existing toasts show and the log names the cause.
   - Android 37 emulator, Bluetooth off: “Bluetooth advertising is unavailable.” and `Wake: adapter off or missing` in the saved log. Advertising unsupported with Bluetooth on remains unverified.

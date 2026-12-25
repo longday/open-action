@@ -77,6 +77,6 @@ Run on a device with the CI APK built from the final commit, once per change (no
 - [x] M.10 Bluetooth off then Rescan; Wi-Fi off then connect: the enable prompts return to the flow. [`ScanCoordinator`, `WifiDatalinkFlow`]
 - [x] M.11 Drone approval dialog with blinking power button (if a drone is available), otherwise camera approval dialog. [`OffloadDialogs`]
 - [ ] M.12 Open Camera files after upgrading with legacy import enabled. Verify no automatic copy and confirm selected photos and videos can still be downloaded manually.
-  - The CI APKs for `f228ab7` (before auto-import removal) and `1d230a7` have different signing certificates. An in-place upgrade requires builds signed with the same key; uninstalling would discard the setting under test.
+  - Android 37: re-signed copies of the `f228ab7` and `1d230a7` CI APKs with one disposable key. Seeded `action6_auto_import.enabled=true` in the old app's preferences because its dashboard hides the checkbox. `install -r` preserved the UID and flag; after cold launch MediaStore still had no photos or videos. Opening a real camera grid and manually downloading selected files remain unverified.
 - [ ] M.13 Wake offer after a camera sleeps; Save logs on/off and share dialog; first-run guide on a fresh install. [`CameraWakeController`, `LogExportController`, `SettingsDialogs`]
   - Android 37 emulator: fresh-install guide, logging on/off and system share sheet verified. A seeded recent sleep showed the wake offer after restart; repeat after a physical camera sleeps with the CI APK.
