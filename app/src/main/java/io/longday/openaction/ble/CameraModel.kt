@@ -32,7 +32,7 @@ data class CameraModel(
     val djiStreamType: Int = DJI_TYPE_NONE,
     // The camera's device id in DJI's R-SDK, the Osmo GPS Controller protocol GpsService speaks. Only
     // the models that SDK supports have one (https://github.com/dji-sdk/Osmo-GPS-Controller-Demo);
-    // null means no GPS sync, and the camera row's swipe menu leaves the GPS tile out.
+    // null means no GPS sync; the camera row omits the GPS button.
     val rsdkDeviceId: Int? = null,
     // RTMP livestream over BLE (djictl's flow, see RtmpStreamer) is offered on this model: the Osmo
     // Action 1 through 6, the Pocket 3, 4 and 4 Pro, and their Xtra rebadges, which inherit it from the

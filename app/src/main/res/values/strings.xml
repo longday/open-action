@@ -37,7 +37,6 @@
     <string name="pairing_approval_message">Approve the pairing on the camera\'s screen.</string>
     <string name="drone_approval_message">The drone\'s lights should be flashing / chasing around now — that means it got the request.\n\nPress and hold its power button for 2–3 seconds to confirm the connection.</string>
 
-    <!-- Camera row swipe menu: Delete's confirmation -->
     <string name="delete_camera_title">Delete %1$s?</string>
     <string name="delete_camera_message">Its saved Wi-Fi password is removed too. Pair it again to use it.</string>
 
@@ -83,7 +82,6 @@
 
     <!-- RTMP livestream -->
     <string name="rtmp_start">Stream to RTMP</string>
-    <!-- The camera row's swipe-menu tile: one short word, it has to fit a 72dp tile. -->
     <string name="rtmp_tile">Stream</string>
     <string name="rtmp_title">%1$s — RTMP livestream</string>
     <string name="rtmp_url_hint">rtmp://server/app/stream-key</string>
@@ -280,6 +278,7 @@
     <string name="library_launch_failed">Could not connect automatically</string>
     <string name="library_retry_connection">Retry connection</string>
     <string name="camera_menu">Camera menu: %1$s</string>
+    <string name="camera_menu_symbol" translatable="false">⋮</string>
     <string name="camera_history">Last readings</string>
     <string name="library_last_connected">Last connected</string>
     <string name="camera_no_data">No data</string>

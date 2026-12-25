@@ -54,9 +54,7 @@ internal class SessionLockBanner(
             lockBanner.text = banner.second
         }
         lockBanner.visibility = if (banner != null) View.VISIBLE else View.GONE
-        // Lock camera selection + rescan while a session holds the BLE: rows dim and stop swiping, and a
-        // tap on one gets the lockout toast from onCamRowClick (onCameraChosen hard-guards too). The
-        // streaming camera's row stays bright, under its LIVE tag.
+        // Keep the live camera highlighted while its session owns the link.
         val locked = banner != null
         cameras.lock(locked, if (stream.rtmpStreaming) stream.rtmpRow?.mac else null)
         rescan.apply { isEnabled = !locked; alpha = if (locked) 0.4f else 1f }

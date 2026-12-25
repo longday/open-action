@@ -37,7 +37,6 @@
     <string name="pairing_approval_message">Aprueba el emparejamiento en la pantalla de la cámara.</string>
     <string name="drone_approval_message">Las luces del dron deberían estar parpadeando / girando ahora: eso significa que recibió la solicitud.\n\nMantén pulsado su botón de encendido 2–3 segundos para confirmar la conexión.</string>
 
-    <!-- Camera row swipe menu: Delete's confirmation -->
     <string name="delete_camera_title">¿Eliminar %1$s?</string>
     <string name="delete_camera_message">También se borra su contraseña Wi-Fi guardada. Vuelve a emparejarla para usarla.</string>
 

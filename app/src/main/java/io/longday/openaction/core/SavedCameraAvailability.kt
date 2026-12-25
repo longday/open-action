@@ -13,7 +13,7 @@ internal fun availability(seen: Boolean, scan: ScanPhase): Availability = when {
     else -> Availability.UNKNOWN
 }
 
-internal fun swipeTiles(saved: Boolean, livestreamModel: Boolean, gpsSyncModel: Boolean, availability: Availability) =
+internal fun cameraActions(saved: Boolean, livestreamModel: Boolean, gpsSyncModel: Boolean, availability: Availability) =
     Tiles(stream = livestreamModel && availability == Availability.IN_RANGE, gps = gpsSyncModel, delete = saved)
 
 internal fun statusIcon(saved: Boolean, availability: Availability) = when {

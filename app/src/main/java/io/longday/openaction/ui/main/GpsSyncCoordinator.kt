@@ -115,7 +115,7 @@ internal class GpsSyncCoordinator(
         outState.putBoolean("launch_reconnect_consumed", launchReconnect.consumed)
     }
 
-    /** Swipe menu → GPS sync: connect over R-SDK (BLE only, no WiFi) via the foreground service. */
+    /** Connect over R-SDK (BLE only, no WiFi) via the foreground service. */
     fun onRowGps(r: CamRow) {
         if (!r.model.gpsSync) return   // the row only offers it on R-SDK models; belt and braces
         if (GpsSyncState.locked) {

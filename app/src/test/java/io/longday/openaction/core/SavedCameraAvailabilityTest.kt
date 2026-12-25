@@ -13,9 +13,9 @@ class SavedCameraAvailabilityTest {
 
     @Test fun onlyStreamingNeedsALiveDevice() {
         for (state in Availability.entries) {
-            assertEquals(Tiles(state == Availability.IN_RANGE, true, true), swipeTiles(true, true, true, state))
-            assertEquals(Tiles(false, true, false), swipeTiles(false, false, true, state))
-            assertEquals(Tiles(false, false, true), swipeTiles(true, false, false, state))
+            assertEquals(Tiles(state == Availability.IN_RANGE, true, true), cameraActions(true, true, true, state))
+            assertEquals(Tiles(false, true, false), cameraActions(false, false, true, state))
+            assertEquals(Tiles(false, false, true), cameraActions(true, false, false, state))
         }
     }
 

@@ -59,15 +59,8 @@ internal class CameraListCoordinator(
         rescan.setOnClickListener { routes.scan() }
         cameraList.layoutManager = LinearLayoutManager(host.activity)
         cameraList.adapter = cameraAdapter
-        // Rebind a changed row in place: the default cross-fade swaps in a second view, which would
-        // drop a swipe in progress.
+        // Avoid flicker as scan results update.
         (cameraList.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
-        // A scroll closes the open row, so a half-uncovered menu doesn't ride off with the list.
-        cameraList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
-                if (newState == RecyclerView.SCROLL_STATE_DRAGGING) cameraAdapter.closeOpen()
-            }
-        })
     }
 
     fun lock(locked: Boolean, liveMac: String?) {
@@ -110,24 +103,18 @@ internal class CameraListCoordinator(
     override fun onLivestream(r: CamRow) = routes.livestream(r)
     override fun onGpsSync(r: CamRow) = routes.gps(r)
 
-    /** Swipe menu → Delete: confirm first. The row stays open behind the dialog; any way out but Delete closes it. */
     override fun onDelete(r: CamRow) {
         AlertDialog.Builder(host.activity)
             .setTitle(host.activity.getString(R.string.delete_camera_title, r.name ?: r.model.name))
             .setMessage(R.string.delete_camera_message)
             .setPositiveButton(R.string.delete) { _, _ -> forgetCamera(r) }
             .setNegativeButton(R.string.cancel, null)
-            .setOnDismissListener { cameraAdapter.closeOpen() }
             .show()
             .getButton(AlertDialog.BUTTON_POSITIVE)
             .setTextColor(ContextCompat.getColor(host.activity, R.color.osmo_danger))
     }
 
-    /**
-     * Forget a saved camera: its entry, its Wi-Fi password and its launcher shortcut. The row slides out
-     * before the list closes the gap; a camera still in range comes straight back as NEW, since the
-     * scan still sees it.
-     */
+    /** A forgotten camera still in range returns as NEW on rebuild. */
     private fun forgetCamera(r: CamRow) {
         if (r.mac.uppercase(Locale.ROOT) in GpsSyncState.peers) return
         LaunchReconnect.disable(host.activity, listOf(r.mac))
@@ -136,6 +123,6 @@ internal class CameraListCoordinator(
         host.activity.cameraPrefs.edit { remove("pass_${r.mac}") }
         logLine("Forgot ${r.name ?: r.mac}")
         CameraShortcuts.refresh(host.activity)   // drop it from the launcher shortcuts too
-        cameraAdapter.dismissOpen { rebuild() }
+        rebuild()
     }
 }

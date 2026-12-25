@@ -10,7 +10,7 @@
 - [x] 2.1 Replace modal setup with grouped dashboard controls in all supported locales. Verify saved settings, capability-specific stabilization, masked secrets and link restrictions on a narrow screen with the keyboard open.
 - [x] 2.2 Expose progress, Cancel, Stop, battery and persistent failure feedback. Test Back, re-entry, conflicting starts, stale callbacks and safe status text. Verify the stream banner opens controls.
 - [x] 2.3 Update user instructions and localized hints. Check that every described route leads to the visible action and no hint says a status tap stops a stream.
-- [ ] 2.4 With a nearby camera, verify validation of empty destination and network fields and confirm that the GPS banner still opens Remote.
+- [x] 2.4 With a nearby camera, verify validation of empty destination and network fields and confirm that the GPS banner still opens Remote.
 
 ## 3. Integration
 

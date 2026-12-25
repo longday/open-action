@@ -37,7 +37,6 @@
     <string name="pairing_approval_message">Bestätige die Kopplung auf dem Kamerabildschirm.</string>
     <string name="drone_approval_message">Die Lichter der Drohne sollten jetzt blinken / umlaufen – das bedeutet, dass sie die Anfrage erhalten hat.\n\nHalte den Ein-/Ausschalter 2–3 Sekunden gedrückt, um die Verbindung zu bestätigen.</string>
 
-    <!-- Camera row swipe menu: Delete's confirmation -->
     <string name="delete_camera_title">%1$s löschen?</string>
     <string name="delete_camera_message">Das gespeicherte WLAN-Passwort wird ebenfalls entfernt. Kopple die Kamera erneut, um sie wieder zu verwenden.</string>
 

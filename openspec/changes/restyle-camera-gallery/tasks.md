@@ -10,4 +10,4 @@
 
 - [x] 2.1 Move actions outside the grid and collapse idle feedback. Verify the final row stays reachable and the Delete count matches the selection.
 - [x] 2.2 Check overall and file progress layouts and restored idle spacing. Run `bash tools/build-debug.sh` and visually check narrow and landscape Android layouts in light and dark themes.
-- [ ] 2.3 On a connected camera, verify paging spinner visibility, Download count, confirmation before deletion, and that completion and cancellation retain the visible item and restore idle spacing.
+- [x] 2.3 On a connected camera, verify paging spinner visibility, Download count, confirmation before deletion, and that completion and cancellation retain the visible item and restore idle spacing.
