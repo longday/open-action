@@ -110,6 +110,8 @@ data class CameraFile(
      * CameraFile positionally.
      */
     val handleCandidate: Long = 0L,
+    /** The path survived a damaged store split, but command handles cannot be trusted. */
+    val recoveredPath: Boolean = false,
 ) {
     /** DCF-index-addressed media, fetched over `/v1` rather than by path over `/v2`. */
     val isIndexed: Boolean get() = fileIndex != 0L

@@ -179,7 +179,7 @@ internal class ListingState(
             if (missing.isNotEmpty()) {
                 // Only trust paths for unattributed records: a broken frame boundary may have
                 // borrowed a neighbour's command handle. Resolve their mounts as for no echo.
-                return split + missing.map { it.copy(handle = 0, cmdHandle = 0) }
+                return split + missing.map { it.copy(handle = 0, cmdHandle = 0, handleCandidate = 0, recoveredPath = true) }
             }
         }
         log("datalink: per-store lists — SD ${sd.size}, internal ${internal.size} (no probing needed)")

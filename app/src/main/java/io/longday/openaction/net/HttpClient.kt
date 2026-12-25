@@ -12,13 +12,39 @@ class HttpClient(
     private val ip: String = "192.168.2.1",
     private val log: (String) -> Unit = {},
 ) {
+    // Only the serial download worker owns this copy; thumbnails and previews share the original.
+    internal fun forDownload() = HttpClient(ip, log).also { it.trackDownload = true }
+    private var trackDownload = false
+    @Volatile private var cancelled = false
+    @Volatile private var active: HttpURLConnection? = null
+
+    internal fun cancelDownload() {
+        cancelled = true
+        val connection = active ?: return
+        // disconnect() can wait on a platform socket lock; never run it on the UI thread.
+        Thread { connection.disconnect() }.start()
+    }
+
+    private fun beginRequest(connection: HttpURLConnection) {
+        if (!trackDownload) return
+        active = connection
+        if (cancelled) throw InterruptedException()
+    }
+
+    private fun endRequest(connection: HttpURLConnection) {
+        if (trackDownload) active = null
+        connection.disconnect()
+    }
+
     /** Absolute URL for a camera path, e.g. for MediaExtractor/MediaPlayer data sources. */
     fun url(path: String): String = "http://$ip$path"
 
     private fun open(path: String, method: String, rangeStart: Long = -1): HttpURLConnection =
         (URL("http://$ip$path").openConnection() as HttpURLConnection).apply {
             connectTimeout = 5000
-            readTimeout = 20000
+            // Some implementations serialize disconnect() behind a blocked read. Only
+            // downloads have a resumable range loop to handle a temporary stall.
+            readTimeout = if (trackDownload) 2_000 else 20_000
             requestMethod = method
             setRequestProperty("Accept", "*/*")
             if (rangeStart > 0) setRequestProperty("Range", "bytes=$rangeStart-")
@@ -34,11 +60,12 @@ class HttpClient(
     fun headCode(path: String): Int {
         val c = open(path, "HEAD")
         return try {
+            beginRequest(c)
             c.responseCode
         } catch (e: Exception) {
             log("HEAD $path ERR ${e.javaClass.simpleName}: ${e.message}"); -1
         } finally {
-            c.disconnect()
+            endRequest(c)
         }
     }
 
@@ -46,12 +73,13 @@ class HttpClient(
     fun head(path: String): Long {
         val c = open(path, "HEAD")
         return try {
+            beginRequest(c)
             if (c.responseCode == 200) c.getHeaderField("Content-Length")?.toLongOrNull() ?: -1
             else -1
         } catch (_: Exception) {
             -1
         } finally {
-            c.disconnect()
+            endRequest(c)
         }
     }
 
@@ -150,6 +178,7 @@ class HttpClient(
     ): FetchResult {
         val c = open(path, "GET", rangeStart).apply { setRequestProperty("Connection", "close") }
         return try {
+            beginRequest(c)
             val code = c.responseCode
             if (code == -1) throw IOException("Invalid HTTP response")
             // EOF may have arrived before the previous length check could reach the camera.
@@ -213,10 +242,11 @@ class HttpClient(
             FetchResult(Fetch.DONE)
         } catch (e: Exception) {
             runCatching { out.flush() }   // keep whatever arrived, so the resume starts from it
+            if (cancelled) return FetchResult(Fetch.INTERRUPTED, cause = InterruptedException())
             if (e is SinkWriteException) FetchResult(Fetch.INTERRUPTED, cause = e.cause, sinkFailed = true)
             else FetchResult(Fetch.INTERRUPTED, cause = e)
         } finally {
-            c.disconnect()
+            endRequest(c)
         }
     }
 }

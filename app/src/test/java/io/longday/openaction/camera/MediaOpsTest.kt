@@ -38,6 +38,8 @@ class MediaOpsTest {
     @Test fun `missing delete reply verifies once without resending`() {
         val survivor = CameraFile("a.MP4", "", handle = handle)
         for ((list, status) in listOf(listOf(survivor.copy(handle = 7)) to 0, listOf(survivor) to null,
+            listOf(survivor.copy(handle = 0, recoveredPath = true)) to null,
+            listOf(CameraFile("still.JPG", "")) to 0,
             emptyList<CameraFile>() to null)) {
             val script = ScriptedHost()
             script.files = list

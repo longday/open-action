@@ -140,6 +140,10 @@ internal class MediaOps(private val host: SessionHost) {
         }
         host.resumeKeepAlive()
         if (files.isEmpty()) { host.log("datalink: delete verify — no list, cannot confirm"); return null }
+        if (files.any { it.recoveredPath }) {
+            host.log("datalink: delete verify — recovered paths have no reliable handles; cannot confirm")
+            return null
+        }
         val survivors = handles.filter { h -> files.any { it.handle == h } }
         return if (survivors.isEmpty()) {
             host.log("datalink: delete verify — handle(s) gone from the list; the delete landed")

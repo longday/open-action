@@ -16,7 +16,7 @@ class ListingStateTest {
         val files = listingState().collectStores(raw)
         assertEquals(decodeBlob(original).map { it.path }, files.map { it.path })
         assertTrue(files.first().storageKnown)
-        assertTrue(files.drop(1).all { !it.storageKnown && !it.deletable && it.cmdHandle == 0L })
+        assertTrue(files.drop(1).all { it.recoveredPath && !it.storageKnown && !it.deletable && it.cmdHandle == 0L })
     }
 
     @Test fun `first page seeds each cursor and deduplicates subsequent pages`() {

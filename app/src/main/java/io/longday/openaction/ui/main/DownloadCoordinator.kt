@@ -64,6 +64,7 @@ internal class DownloadCoordinator(
     private val speed = progressArea.requireViewById<TextView>(R.id.downloadSpeed)
     private val clearSpeed = Runnable { speed.text = "" }
     private var worker: Thread? = null
+    private var transferHttp: HttpClient? = null
     private val cancel = host.activity.requireViewById<MaterialButton>(R.id.cancelDownload)
 
     init {
@@ -89,6 +90,7 @@ internal class DownloadCoordinator(
         cancel.setOnClickListener {
             val recovery = network().downloads
             recovery.cancel()
+            transferHttp?.cancelDownload()
             worker?.interrupt()
             cancel.isEnabled = false
             showCancelled()
@@ -288,14 +290,17 @@ internal class DownloadCoordinator(
         overallText.text = host.activity.getString(R.string.download_running)
         progressArea.visibility = View.VISIBLE
         transfer.begin()
+        val client = http.forDownload()
+        transferHttp = client
         worker = Thread {
             try {
-                MediaDownloader(host.activity, http, ::logLine) { run.cancelled }.run(jobs, listener)
+                MediaDownloader(host.activity, client, ::logLine) { run.cancelled }.run(jobs, listener)
             } finally {
                 // In a finally, not in onComplete: a throw anywhere in the run would otherwise wedge
                 // the guard on and leave Download dead for the rest of the session.
                 host.main.post {
                     worker = null
+                    transferHttp = null
                     val recovery = camera.downloads
                     val done = recovery.finish(run)
                     if (network() === camera && camera.request != null) queue.dequeuePaths(done)
