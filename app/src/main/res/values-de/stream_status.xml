@@ -1,5 +1,4 @@
 <resources>
-    <string name="stream_stopped">Stream beendet</string>
     <string name="stream_pairing">Kopplung…</string>
     <string name="stream_pair_failed">Die Kamera hat die Kopplung nicht bestätigt.</string>
     <string name="stream_preparing">Stream wird vorbereitet…</string>

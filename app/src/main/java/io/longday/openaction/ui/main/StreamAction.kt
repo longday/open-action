@@ -16,6 +16,27 @@ internal fun streamAction(
     else -> StreamAction.SEARCH
 }
 
+/** Main-thread callbacks can outlive both stop and the next start. */
+internal class StreamSessions {
+    private var generation = 0
+    var failure: String? = null
+        private set
+
+    fun begin(): Int {
+        failure = null
+        return ++generation
+    }
+
+    fun accepts(session: Int) = generation == session
+
+    fun finish(session: Int, reason: String?): Boolean {
+        if (!accepts(session)) return false
+        generation++
+        failure = reason
+        return true
+    }
+}
+
 /** Only the host can be displayed outside the masked destination field. */
 internal fun streamHost(url: String): String = try {
     URI(url).host ?: "RTMP"

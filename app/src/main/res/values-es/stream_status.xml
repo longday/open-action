@@ -1,5 +1,4 @@
 <resources>
-    <string name="stream_stopped">Emisión detenida</string>
     <string name="stream_pairing">Vinculando…</string>
     <string name="stream_pair_failed">La cámara no aprobó la vinculación.</string>
     <string name="stream_preparing">Preparando la emisión…</string>

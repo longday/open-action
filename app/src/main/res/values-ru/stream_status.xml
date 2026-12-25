@@ -1,5 +1,4 @@
 <resources>
-    <string name="stream_stopped">Эфир остановлен</string>
     <string name="stream_pairing">Сопряжение…</string>
     <string name="stream_pair_failed">Камера не подтвердила сопряжение.</string>
     <string name="stream_preparing">Подготовка эфира…</string>

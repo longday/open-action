@@ -20,7 +20,7 @@ internal class RtmpCoordinator(
         val ended: () -> Unit,
     )
 
-    private var result: String? = null
+    private val sessions = StreamSessions()
     val holdsLink get() = rtmpBusy || rtmpStreaming
     fun stop() { rtmp?.stop() }
 
@@ -43,7 +43,7 @@ internal class RtmpCoordinator(
     var rtmpRow: CamRow? = null
         private set
 
-    fun lastResult(address: String): String? = result?.takeIf { rtmpRow?.mac.equals(address, true) }
+    fun lastResult(address: String): String? = sessions.failure?.takeIf { rtmpRow?.mac.equals(address, true) }
 
     fun statusFor(address: String): String? {
         if (!holdsLink || !rtmpRow?.mac.equals(address, true)) return null
@@ -58,7 +58,6 @@ internal class RtmpCoordinator(
     fun start(r: CamRow) {
         if (!r.model.livestream || guards.sessionBlocked()) return
         val dev = r.device ?: return
-        result = null
         val ssid = rtmpPref("rtmp_ssid", "")
         val url = rtmpPref("rtmp_url", "")
         val psk = rtmpPref("rtmp_psk", "")
@@ -89,22 +88,15 @@ internal class RtmpCoordinator(
         rtmpBusy = true
         rtmpStreaming = false
         rtmpBattery = -1
-        rtmp = RtmpStreamer(host.activity, rtmpListenerFor(++rtmpSession))
+        rtmp = RtmpStreamer(host.activity, rtmpListenerFor(sessions.begin()))
         rtmpStep = host.activity.getString(R.string.rtmp_starting, r.name ?: r.model.name)
         events.stateChanged()
         logLine("RTMP: starting…")
         rtmp?.start(dev, settings)
     }
 
-    /** Bumped per session so a previous streamer's late callbacks can't drive the current banner. */
-    private var rtmpSession = 0
-
-    /**
-     * A fresh listener per session: [startRtmp] ends the previous streamer first, and its queued
-     * `onDone` would otherwise land after the new one started and clear the banner.
-     */
     private fun rtmpListenerFor(session: Int) = object : RtmpStreamer.Listener {
-        private fun live() = session == rtmpSession
+        private fun live() = sessions.accepts(session)
 
         override fun onLog(s: String) = logLine(s)
 
@@ -133,15 +125,13 @@ internal class RtmpCoordinator(
             }
         }
 
-        override fun onDone(reason: String) {
+        override fun onDone(reason: String?) {
             host.main.post {
-                if (!live()) return@post
+                if (!sessions.finish(session, reason)) return@post
                 rtmpBusy = false
                 rtmpStreaming = false
                 rtmpBattery = -1
                 rtmp = null
-                rtmpSession++
-                result = reason
                 events.stateChanged()
                 // The link is released by now, so the camera is advertising again — rescan so the list
                 // marks it in range and it can be tapped for media without restarting the app.

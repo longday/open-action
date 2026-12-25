@@ -36,8 +36,8 @@ class RtmpStreamer(
         fun onStreaming()
         /** Live battery percentage from the camera's 0x0d/0x02 pushes, while streaming. */
         fun onBattery(pct: Int)
-        /** The flow ended — failed before starting, or the link went away. [reason] is for display. */
-        fun onDone(reason: String)
+        /** A displayable failure or link loss; null for explicit cancellation or stop. */
+        fun onDone(reason: String?)
     }
 
     /** Protocol bytes, not labels — the UI resolves them from [OsmoCommands]' tables. */
@@ -96,7 +96,7 @@ class RtmpStreamer(
             isStreaming = false
         }
         disconnect()
-        listener.onDone(context.getString(R.string.stream_stopped))
+        listener.onDone(null)
     }
 
     private fun disconnect() {
@@ -207,7 +207,8 @@ class RtmpStreamer(
 
             isStreaming = true
             listener.onStreaming()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            listener.onLog("RTMP: ${e.javaClass.simpleName} at ${e.stackTrace.firstOrNull()}")
             fail(context.getString(R.string.stream_failed))
         }
     }

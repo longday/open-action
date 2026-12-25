@@ -1,9 +1,30 @@
 package io.longday.openaction.ui.main
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StreamActionTest {
+    @Test fun stopClearsStatusAndLateCallbacksCannotEndTheNextStream() {
+        val sessions = StreamSessions()
+        val first = sessions.begin()
+        assertTrue(sessions.finish(first, null))
+        assertFalse(sessions.accepts(first))
+        assertNull(sessions.failure)
+
+        val second = sessions.begin()
+        assertFalse(sessions.finish(first, "Late disconnect"))
+        assertTrue(sessions.accepts(second))
+        assertNull(sessions.failure)
+        assertTrue(sessions.finish(second, "Link lost"))
+        assertFalse(sessions.finish(second, null))
+        assertEquals("Link lost", sessions.failure)
+        sessions.begin()
+        assertNull(sessions.failure)
+    }
+
     @Test fun onlyOwnerCanCancelOrStopEvenWhenNoLongerAdvertising() {
         assertEquals(StreamAction.CANCEL, streamAction("aa", "AA", false, false, false, false))
         assertEquals(StreamAction.STOP, streamAction("aa", "AA", true, false, false, false))
