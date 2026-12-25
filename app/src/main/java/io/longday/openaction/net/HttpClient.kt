@@ -42,9 +42,7 @@ class HttpClient(
     private fun open(path: String, method: String, rangeStart: Long = -1): HttpURLConnection =
         (URL("http://$ip$path").openConnection() as HttpURLConnection).apply {
             connectTimeout = 5000
-            // Some implementations serialize disconnect() behind a blocked read. Only
-            // downloads have a resumable range loop to handle a temporary stall.
-            readTimeout = if (trackDownload) 2_000 else 20_000
+            readTimeout = 20_000
             requestMethod = method
             setRequestProperty("Accept", "*/*")
             if (rangeStart > 0) setRequestProperty("Range", "bytes=$rangeStart-")
@@ -222,7 +220,9 @@ class HttpClient(
             var total = start
             c.inputStream.use { ins ->
                 while (true) {
+                    if (cancelled) throw InterruptedException()
                     val n = ins.read(buf)
+                    if (cancelled) throw InterruptedException()
                     if (n < 0) break
                     if (n > last - total) throw ResponseOverrun()
                     sink.write(buf, 0, n)

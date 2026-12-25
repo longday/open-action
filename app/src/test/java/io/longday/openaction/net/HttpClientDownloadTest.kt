@@ -67,12 +67,13 @@ class HttpClientDownloadTest {
         result
     }
 
-    @Test fun cancelReleasesAStalledRequestWithoutWaitingForReadTimeout() {
+    @Test fun cancelAfterFirstChunkDoesNotWaitForRemainingBody() {
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
             server.soTimeout = 3000
             val client = HttpClient("127.0.0.1:${server.localPort}").forDownload()
-            val started = java.util.concurrent.CountDownLatch(1)
-            val worker = FutureTask { client.downloadDetailed("/", out, 0) { started.countDown() } }
+            // The JDK serializes disconnect behind a blocking read, unlike Android. Control
+            // the cancellation point here; the Android socket test covers an in-flight read.
+            val worker = FutureTask { client.downloadDetailed("/", out, 0) { client.cancelDownload() } }
             thread(isDaemon = true) { worker.run() }
             server.accept().use { socket ->
                 socket.soTimeout = 3000
@@ -80,8 +81,6 @@ class HttpClientDownloadTest {
                 assertTrue(request.readLine().startsWith("GET "))
                 while (!request.readLine().isNullOrEmpty()) Unit
                 socket.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 100\r\nConnection: close\r\n\r\nabc".toByteArray())
-                assertTrue(started.await(2, TimeUnit.SECONDS))
-                client.cancelDownload()
                 val result = worker.get(3, TimeUnit.SECONDS)
                 assertEquals(INTERRUPTED, result.fetch)
                 assertTrue(result.cause is InterruptedException)
