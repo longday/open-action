@@ -18,6 +18,50 @@ class DownloadRecoveryTest {
         recovery.finish(run)
     }
 
+    @Test fun cameraDisconnectPreservesQueueAcrossEitherLossAndWorkerOrdering() {
+        for (wifiFirst in listOf(false, true)) for (workerFirst in listOf(false, true)) {
+            val camera = CameraNetwork().apply { bound(begin()) }
+            val jobs = camera.downloads
+            val run = checkNotNull(jobs.start(queue))
+            val old = if (wifiFirst) checkNotNull(camera.lost(run.request)) else run.request
+            if (workerFirst) {
+                run.record("video", false, CONNECTION_LOST)
+                jobs.finish(run)
+            }
+            val next = checkNotNull(camera.bleLost())
+            assertFalse(camera.connected)
+            assertFalse(camera.bound(old))
+            assertNull(camera.lost(old))
+            assertNull(jobs.resume(queue))
+            assertFalse(camera.radioReady(next, true))
+            assertTrue(camera.bleRestored(next))
+            assertFalse(camera.bleRestored(next))
+            assertTrue(camera.radioReady(next, true))
+            assertTrue(camera.bound(next))
+            if (!workerFirst) {
+                assertNull(jobs.resume(queue))
+                run.record("video", false, CONNECTION_LOST)
+                jobs.finish(run)
+            }
+            assertEquals(queue, jobs.resume(queue)?.jobs)
+            assertNull(jobs.resume(queue))
+        }
+    }
+
+    @Test fun bleRecoveryRequiresATransferAndStopsOnTeardownOrExhaustion() {
+        assertNull(link.bleLost())
+        checkNotNull(link.downloads.start(queue))
+        repeat(3) { checkNotNull(link.bleLost()) }
+        assertNull(link.bleLost())
+        val camera = CameraNetwork().apply { bound(begin()) }
+        checkNotNull(camera.downloads.start(queue))
+        val stale = checkNotNull(camera.bleLost())
+        camera.close()
+        assertNull(camera.bleLost())
+        assertFalse(camera.bleRestored(stale))
+        assertFalse(camera.radioReady(stale, true))
+    }
+
     @Test fun lateLossSupersedesHttpRetryEvenAfterTransportExhaustion() {
         val first = checkNotNull(recovery.start(queue))
         pause(first)

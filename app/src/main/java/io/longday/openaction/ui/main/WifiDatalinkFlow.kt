@@ -199,12 +199,27 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     private val action6Gallery: Boolean
         get() = offload.brand == Brand.DJI && offload.modelId == 0x0018 && session.datalink() is CameraSession
 
-    private fun rejoin(request: CameraNetwork.Request) {
-        val camera = offload.network
+    private fun detachForRecovery() {
         cancelRadioWait()
         apJoiner?.release()
         apJoiner = null
         events.networkChanged()
+    }
+
+    fun beginBleRecovery(): CameraNetwork.Request? {
+        if (!action6Gallery) return null
+        val request = offload.network.bleLost() ?: return null
+        detachForRecovery()
+        return request
+    }
+
+    fun bleRestored(request: CameraNetwork.Request) {
+        if (offload.network.bleRestored(request)) rejoin(request)
+    }
+
+    private fun rejoin(request: CameraNetwork.Request) {
+        val camera = offload.network
+        detachForRecovery()
         val wifi = host.activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         fun whenEnabled(enabled: Boolean) {
             if (!host.isUiAlive || !camera.radioReady(request, enabled)) return

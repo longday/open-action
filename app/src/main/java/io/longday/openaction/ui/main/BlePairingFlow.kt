@@ -90,6 +90,12 @@ internal class BlePairingFlow(
         dialogs.dismissPairingApproval()
         if (!offload.offloadMode || offload.credsRequested) return
         offload.credsRequested = true
+        val request = offload.network.request
+        if (request != null && request.awaitingBle) {
+            logLine("OFFLOAD: paired again; restoring camera network")
+            postDelayed({ wifi.bleRestored(request) }, 100)
+            return
+        }
         logLine("Paired — running Mimo's post-pair sequence, then reading WiFi creds…")
         // Paced writes: fff5 is write-without-response, so back-to-back frames drop, and an immediate
         // one also races the pairing-approval ACK. Order + spacing mirror the Mimo HCI snoop:
