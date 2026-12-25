@@ -1,0 +1,17 @@
+# Tasks
+
+## 1. Camera card and navigation
+
+- [ ] 1.1 Stack Files and Stream beside double-height Remote for supported models. Verify the 1:3 width and full-height hit area in both themes, including long labels and an unsupported model with one row.
+- [ ] 1.2 Route the card and advanced entry to the same camera by address. Cover offline discovery, competing GPS and wrong-device callbacks in navigation and availability tests.
+
+## 2. Stream screen and lifecycle
+
+- [ ] 2.1 Replace modal setup with grouped dashboard controls in all supported locales. Verify saved settings, validation, capability-specific stabilization, masked secrets and link restrictions on a narrow screen with the keyboard open.
+- [ ] 2.2 Expose progress, Cancel, Stop, battery and persistent failure feedback. Test Back, re-entry, conflicting starts, stale callbacks and safe status text. Verify the stream banner opens controls and the GPS banner still opens Remote.
+- [ ] 2.3 Update user instructions and localized hints. Check that every described route leads to the visible action and no hint says a status tap stops a stream.
+
+## 3. Integration
+
+- [ ] 3.1 Run `bash tools/build-debug.sh`. Check light and dark layouts, rotation and large text on Android. Verify no overlap or clipped actions.
+- [ ] 3.2 On a supported camera and a local receiver verify start, cancel while connecting, live frames, Back and re-entry, explicit stop, failed join, recovery and rediscovery. Verify no external publication.
