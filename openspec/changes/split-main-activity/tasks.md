@@ -63,17 +63,20 @@ Run on a device with the CI APK built from the final commit, once per change (no
   - CI APK `44b312e`, Android 37, virtual BLE: cold launch restored three saved cards without starting a scan. **Add** scanned for 4002 ms, marked two saved cameras in range and one not found, and listed one new camera. This verifies manual discovery, not automatic scanning on launch.
 - [ ] M.2 Tap a saved in-range camera: pair, Wi-Fi join, grid appears with progress bar; status pill updates. [`BlePairingFlow`, `WifiDatalinkFlow`, `ConnectionCoordinator`]
   - Samsung + Action 6, local debug APK: Files joined Wi-Fi, showed progress, opened the grid and updated the connected battery reading. Repeat with CI APK.
+  - CI APK `1d230a7`, Android 37: tapping the saved in-range virtual Action 6 showed progress, opened GATT and sent `SetPairingPIN`. The R-SDK test peripheral cannot complete the Files handshake.
 - [ ] M.3 In the grid: filter chips, select mode, preview and queue, download with progress, pull-up paging, favorite, single and bulk delete. [`Gallery*`, `DownloadCoordinator`]
   - Same local APK: toggled Photos and Videos, opened preview, selected and deselected one file, pulled up twice with `--ei pagesize 9` (9 → 17 → 21, matching the normal listing). No download, favorite or delete operations.
 - [x] M.4 Rotate during the grid and during a download: grid re-spans, queue and connection survive. [`GalleryCoordinator`, `MainActivity`]
 - [ ] M.5 Turn the camera Wi-Fi off mid-download: rejoin and automatic resume. [`WifiDatalinkFlow`, `DownloadCoordinator`]
-- [ ] M.6 GPS sync: start from the dashboard and from the row menu, lock banner appears, tap it, stop; permission prompt flow on a fresh install. [`GpsSyncCoordinator`, `SessionLockBanner`]
-  - CI APK `44b312e`, Android 37: on a fresh install, **Add** requested Nearby devices; **GPS Sync** requested location and notifications. Both the row and **Remote** on a saved card started a connection. Verify the lock banner and stop with an active camera session.
+- [x] M.6 GPS sync: start from the dashboard and from the row menu, lock banner appears, tap it, stop; permission prompt flow on a fresh install. [`GpsSyncCoordinator`, `SessionLockBanner`]
+  - CI APK `1d230a7`, two Android 37 emulators: **Add** requested Nearby devices; **Remote** requested location and notifications. Both **Remote** and the row's **GPS Sync** completed the R-SDK handshake with a virtual Action 6 and delivered GPS writes. In More connection options the lock banner opened the remote; **Disconnect** removed the banner and closed GATT.
 - [ ] M.7 RTMP form: save, start, banner steps, stop, rescan afterwards. [`RtmpForm`, `RtmpCoordinator`]
+  - CI APK `1d230a7`, Android 37: starting with a loopback URL saved the form and displayed the pairing banner. Cancelling there closed GATT and automatically rediscovered the virtual camera after 25 ms. The peripheral cannot start a live stream; stopping a live stream remains unverified.
 - [x] M.8 Launcher shortcut for a paired camera while the app is running and while it is not. [`LaunchHooks`, `ScanCoordinator`]
 - [x] M.9 Change appearance while idle (recreates) and while connected (toast, no recreate). [`AppearanceController`, `BusySnapshot`]
 - [x] M.10 Bluetooth off then Rescan; Wi-Fi off then connect: the enable prompts return to the flow. [`ScanCoordinator`, `WifiDatalinkFlow`]
 - [x] M.11 Drone approval dialog with blinking power button (if a drone is available), otherwise camera approval dialog. [`OffloadDialogs`]
 - [ ] M.12 Open Camera files after upgrading with legacy import enabled. Verify no automatic copy and confirm selected photos and videos can still be downloaded manually.
+  - The CI APKs for `f228ab7` (before auto-import removal) and `1d230a7` have different signing certificates. An in-place upgrade requires builds signed with the same key; uninstalling would discard the setting under test.
 - [ ] M.13 Wake offer after a camera sleeps; Save logs on/off and share dialog; first-run guide on a fresh install. [`CameraWakeController`, `LogExportController`, `SettingsDialogs`]
   - Android 37 emulator: fresh-install guide, logging on/off and system share sheet verified. A seeded recent sleep showed the wake offer after restart; repeat after a physical camera sleeps with the CI APK.
