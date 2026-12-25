@@ -58,6 +58,21 @@ internal class RtmpForm(
         setPadding(dp(16), dp(14), dp(16), dp(14))
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
+    private val stopExisting = MaterialButton(context).apply {
+        setText(R.string.stream_send_stop)
+        isAllCaps = false
+        cornerRadius = dp(14)
+        minHeight = dp(48)
+        backgroundTintList = ColorStateList.valueOf(colors.panel)
+        setTextColor(colors.ink)
+        setOnClickListener {
+            val row = lookup(camera.mac)
+            if (state(row) == StreamAction.START) {
+                hideKeyboard()
+                stream.stopExisting(checkNotNull(row))
+            } else render()
+        }
+    }
     private val action = MaterialButton(context).apply {
         isAllCaps = false
         cornerRadius = dp(14)
@@ -92,6 +107,7 @@ internal class RtmpForm(
             }, LayoutParams(0, -2, 1f))
         }, -1, -2)
         body.addView(status, LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        body.addView(stopExisting, LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         body.addView(settings)
         addView(ScrollView(context).apply {
             addView(body)
@@ -149,6 +165,7 @@ internal class RtmpForm(
         val mode = state(lookup(camera.mac))
         val active = mode == StreamAction.CANCEL || mode == StreamAction.STOP
         settings.isVisible = !active
+        stopExisting.isVisible = mode == StreamAction.START
         val message = when (mode) {
             StreamAction.STOP, StreamAction.CANCEL -> stream.statusFor(camera.mac)
             StreamAction.DISCONNECT_GPS -> context.getString(R.string.stream_gps_busy)
@@ -164,7 +181,7 @@ internal class RtmpForm(
         status.setTextColor(if (active) colors.blue else colors.ink)
         action.setText(when (mode) {
             StreamAction.STOP -> R.string.rtmp_stop_button
-            StreamAction.CANCEL -> R.string.cancel
+            StreamAction.CANCEL -> if (stream.stopping) R.string.rtmp_stop_button else R.string.cancel
             StreamAction.SEARCH -> R.string.rescan
             StreamAction.SCANNING -> R.string.scanning
             else -> R.string.rtmp_start_button

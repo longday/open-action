@@ -62,6 +62,7 @@ class RtmpStreamer(
         val action5Pro: Boolean,
         val pin: String,
         val identifier: String,
+        val stopOnly: Boolean,
     )
 
     private val main = Handler(Looper.getMainLooper())
@@ -107,7 +108,8 @@ class RtmpStreamer(
         finished = { result ->
             listener.onLog("RTMP: $result")
             val reason = when (result) {
-                StreamCommands.Result.STOPPED -> null
+                StreamCommands.Result.CANCELLED -> null
+                StreamCommands.Result.STOP_ACKNOWLEDGED -> context.getString(R.string.stream_stop_check)
                 StreamCommands.Result.START_FAILED -> context.getString(R.string.stream_start_timeout)
                 StreamCommands.Result.STOP_UNCONFIRMED -> context.getString(R.string.stream_stop_unconfirmed)
             }
@@ -195,6 +197,15 @@ class RtmpStreamer(
         try {
             listener.onStep(context.getString(R.string.stream_pairing))
             if (!pair(s)) return fail(context.getString(R.string.stream_pair_failed))
+            if (s.stopOnly) {
+                main.post {
+                    if (!closed) {
+                        listener.onStep(context.getString(R.string.stream_stopping))
+                        commands.stopExisting()
+                    }
+                }
+                return
+            }
 
             listener.onStep(context.getString(R.string.stream_preparing))
             val st1 = request(OsmoCommands.prepareLiveStreamStage1(), 0x02, 0xE1, "prepare (stage 1)")
@@ -268,7 +279,11 @@ class RtmpStreamer(
                 val respPayload = if (f.cmdSet == 0x00 && f.cmdId == 0x81)
                     OsmoCommands.APP_DEVICE_INFO else f.payload
                 gatt?.writeCommand(DjiMessage(respTarget, f.id, respType, respPayload).encode())
-                if (isStreaming && f.receiverWarning()) listener.onReceiverWarning()
+                if (commands.mayBeSending && f.receiverWarning()) {
+                    listener.onLog("RTMP: receiver warning observing=${commands.observing}")
+                    commands.receiverWarning()
+                    if (!closed) listener.onReceiverWarning()
+                }
                 if (f.cmdSet == 0x07 && f.cmdId == 0x46) {
                     listener.onLog("RTMP: pairing approved")
                     pairApproved = true

@@ -1,4 +1,5 @@
 <resources>
+    <string name="stream_send_stop">Надіслати «Стоп» без запуску ефіру</string>
     <string name="stream_pairing">Сполучення…</string>
     <string name="stream_pair_failed">Камера не підтвердила сполучення.</string>
     <string name="stream_preparing">Підготовка ефіру…</string>
@@ -11,7 +12,8 @@
     <string name="stream_starting">Запуск ефіру…</string>
     <string name="stream_start_timeout">Камера не відповіла на команду запуску.</string>
     <string name="stream_link_lost">Втрачено зв’язок Bluetooth. Перевірте камеру: ефір може тривати.</string>
-    <string name="stream_stopping">Чекаємо підтвердження зупинки від камери…</string>
+    <string name="stream_stopping">Зупиняємо ефір. Перевіряємо, чи камера не підключається знову…</string>
+    <string name="stream_stop_check">Камера прийняла команду зупинки, але може підключитися знову. Перевірте на камері, чи ефір завершено.</string>
     <string name="stream_stop_unconfirmed">Зупинку не підтверджено. Перевірте камеру: ефір може тривати.</string>
     <string name="stream_disconnected">Камера від’єдналася.</string>
 </resources>
