@@ -57,6 +57,8 @@ internal class FileConnectionTiming(val address: String, private val first: File
     fun result(now: Long, previous: Map<FileStep, StepTimes>): Map<FileStep, StepTimes> {
         val updated = previous.toMutableMap()
         for (step in FileStep.entries) {
+            // A Wi-Fi retry skips discovery and pairing, so its total isn't comparable.
+            if (step == FileStep.TOTAL && first > FileStep.BLUETOOTH) continue
             val ms = elapsed(step, now) ?: continue
             updated[step] = previous[step]?.adding(ms) ?: StepTimes(ms, ms, 1)
         }

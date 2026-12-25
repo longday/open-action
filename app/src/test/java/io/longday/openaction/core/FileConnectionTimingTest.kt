@@ -62,6 +62,19 @@ class FileConnectionTimingTest {
         assertEquals(7_700L, times.getValue(FileStep.TOTAL).last)
     }
 
+    @Test fun wifiRetryUpdatesMeasuredStepsButNotFullConnectionHistory() {
+        val retry = FileConnectionTiming("camera", FileStep.WIFI, 0)
+        retry.advance(FileStep.CHANNEL, 6_000)
+        retry.advance(FileStep.FILES, 13_000)
+        val full = StepTimes(24_000, 49_000, 2)
+        val times = retry.result(17_000, mapOf(FileStep.TOTAL to full))
+        assertEquals(full, times[FileStep.TOTAL])
+        assertNull(retry.result(17_000, emptyMap())[FileStep.TOTAL])
+        assertEquals(StepTimes(6_000, 6_000, 1), times[FileStep.WIFI])
+        assertEquals(7_000L, times.getValue(FileStep.CHANNEL).last)
+        assertEquals(4_000L, times.getValue(FileStep.FILES).last)
+    }
+
     @Test fun skippedStepsDoNotDistortPreviousOrAverage() {
         val a = FileConnectionTiming("camera", FileStep.SEARCH, 0)
         a.advance(FileStep.WIFI, 500)
