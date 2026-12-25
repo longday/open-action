@@ -63,6 +63,18 @@ class ScanRequestsTest {
         assertNull(scans.consumeFiles(replacement, second))
     }
 
+    @Test fun streamRecoverySurvivesPermissionButCannotLeakIntoTheNextScan() {
+        val recovery = scans.begin(true, afterStream = first.lowercase())
+        scans.await(Gate.PERMISSION)
+        assertEquals(first, scans.resume(Gate.PERMISSION)?.afterStream)
+        assertTrue(scans.accepts(recovery, second))
+        val other = scans.begin(true, files = second)
+        assertFalse(scans.accepts(recovery, first))
+        assertNull(other.afterStream)
+        assertEquals(second, scans.consumeFiles(other, second))
+        assertNull(scans.begin(true).afterStream)
+    }
+
     @Test fun generalDiscoveryDoesNotInheritFilesAndRetainsLegacyPickAcrossPermission() {
         val files = scans.begin(true, files = first)
         val general = scans.begin(true, pick = "Osmo")

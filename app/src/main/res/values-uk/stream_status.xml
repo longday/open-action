@@ -10,6 +10,8 @@
     <string name="stream_config_rejected">Камера відхилила налаштування ефіру.</string>
     <string name="stream_starting">Запуск ефіру…</string>
     <string name="stream_start_timeout">Камера не відповіла на команду запуску.</string>
-    <string name="stream_link_lost">Ефір перервано: втрачено зв’язок Bluetooth.</string>
+    <string name="stream_link_lost">Втрачено зв’язок Bluetooth. Перевірте камеру: ефір може тривати.</string>
+    <string name="stream_stopping">Чекаємо підтвердження зупинки від камери…</string>
+    <string name="stream_stop_unconfirmed">Зупинку не підтверджено. Перевірте камеру: ефір може тривати.</string>
     <string name="stream_disconnected">Камера від’єдналася.</string>
 </resources>

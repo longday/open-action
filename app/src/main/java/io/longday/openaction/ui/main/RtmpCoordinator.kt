@@ -17,12 +17,23 @@ internal class RtmpCoordinator(
 ) {
     class Events(
         val stateChanged: () -> Unit,
-        val ended: () -> Unit,
+        val ended: (String) -> Unit,
     )
 
     private val sessions = StreamSessions()
     val holdsLink get() = rtmpBusy || rtmpStreaming
-    fun stop() { rtmp?.stop() }
+    var stopping = false
+        private set
+    private var afterStop: (() -> Unit)? = null
+
+    fun stop(onStopped: (() -> Unit)? = null) {
+        val current = rtmp ?: return
+        if (stopping) return
+        stopping = true
+        afterStop = onStopped
+        current.stop()
+        if (host.isUiAlive) events.stateChanged()
+    }
 
     /** Live RTMP session, if any. One at a time: it owns the camera's BLE link while it runs. */
     private var rtmp: RtmpStreamer? = null
@@ -32,8 +43,8 @@ internal class RtmpCoordinator(
         private set
     var rtmpBattery = -1
         private set
-    var rtmpHost = ""
-        private set
+    private var rtmpHost = ""
+    private var receiverWarning = false
 
     /** What the amber banner says the stream is doing: the streamer's latest step. */
     var rtmpStep = ""
@@ -47,9 +58,11 @@ internal class RtmpCoordinator(
 
     fun statusFor(address: String): String? {
         if (!holdsLink || !rtmpRow?.mac.equals(address, true)) return null
+        if (stopping) return host.activity.getString(R.string.stream_stopping)
         if (!rtmpStreaming) return rtmpStep
         val battery = if (rtmpBattery in 0..100) " · " + host.activity.getString(R.string.rtmp_battery, rtmpBattery) else ""
-        return host.activity.getString(R.string.stream_live, rtmpHost) + battery
+        val message = if (receiverWarning) R.string.stream_receiver_warning else R.string.stream_live
+        return host.activity.getString(message, rtmpHost) + battery
     }
 
     private fun rtmpPref(key: String, def: String) =
@@ -66,6 +79,7 @@ internal class RtmpCoordinator(
         val eisByte = if (r.model.djiStreamType == CameraModel.DJI_TYPE_NONE) null
             else OsmoCommands.STREAM_EIS[rtmpPref("rtmp_eis", "Off")]
         rtmpHost = streamHost(url)
+        receiverWarning = false
         rtmpRow = r
         logLine("RTMP: starting at ${bitrateKbps}kbps")
         val settings = RtmpStreamer.StreamSettings(
@@ -117,9 +131,18 @@ internal class RtmpCoordinator(
             }
         }
 
+        override fun onReceiverWarning() {
+            host.main.post {
+                if (!live() || receiverWarning) return@post
+                receiverWarning = true
+                logLine("RTMP: receiver warning")
+                events.stateChanged()
+            }
+        }
+
         override fun onBattery(pct: Int) {
             host.main.post {
-                if (!live()) return@post
+                if (!live() || rtmpBattery == pct) return@post
                 rtmpBattery = pct
                 events.stateChanged()
             }
@@ -127,15 +150,22 @@ internal class RtmpCoordinator(
 
         override fun onDone(reason: String?) {
             host.main.post {
-                if (!sessions.finish(session, reason)) return@post
+                val message = if (stopping && reason != null) host.activity.getString(R.string.stream_stop_unconfirmed) else reason
+                if (!sessions.finish(session, message)) return@post
+                val resume = afterStop
+                afterStop = null
+                stopping = false
                 rtmpBusy = false
                 rtmpStreaming = false
                 rtmpBattery = -1
                 rtmp = null
                 events.stateChanged()
-                // The link is released by now, so the camera is advertising again — rescan so the list
-                // marks it in range and it can be tapped for media without restarting the app.
-                if (host.isUiAlive) events.ended()
+                if (!host.isUiAlive) return@post
+                if (resume != null && message == null) resume()
+                else {
+                    if (message != null) host.toast(message)
+                    events.ended(checkNotNull(rtmpRow).mac)
+                }
             }
         }
     }

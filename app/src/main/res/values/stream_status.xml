@@ -10,6 +10,8 @@
     <string name="stream_config_rejected">The camera rejected the stream settings.</string>
     <string name="stream_starting">Starting stream…</string>
     <string name="stream_start_timeout">No reply to the start command.</string>
-    <string name="stream_link_lost">Stream interrupted: Bluetooth link lost.</string>
+    <string name="stream_link_lost">Bluetooth disconnected. Check the camera: it may still be streaming.</string>
+    <string name="stream_stopping">Waiting for the camera to confirm Stop…</string>
+    <string name="stream_stop_unconfirmed">Stop not confirmed. Check the camera: it may still be streaming.</string>
     <string name="stream_disconnected">Camera disconnected.</string>
 </resources>

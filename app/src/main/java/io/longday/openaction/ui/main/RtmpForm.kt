@@ -157,7 +157,8 @@ internal class RtmpForm(
             StreamAction.SCANNING -> R.string.scanning
             else -> R.string.rtmp_start_button
         })
-        action.isEnabled = mode != StreamAction.BUSY && mode != StreamAction.DISCONNECT_GPS && mode != StreamAction.SCANNING
+        action.isEnabled = !stream.stopping && mode != StreamAction.BUSY &&
+            mode != StreamAction.DISCONNECT_GPS && mode != StreamAction.SCANNING
         action.backgroundTintList = ColorStateList.valueOf(when {
             !action.isEnabled -> colors.panel
             active -> colors.recording

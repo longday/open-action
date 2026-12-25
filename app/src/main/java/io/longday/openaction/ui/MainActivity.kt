@@ -144,7 +144,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             { dashboard.remote }, { dashboard.render() })
         stream = RtmpCoordinator(this, guards, creationHooks.pin, RtmpCoordinator.Events(
             stateChanged = ::renderSession,
-            ended = { scan.start(select = true) },
+            ended = scan::rediscoverAfterStream,
         ))
         remoteDialog = CameraRemoteDialog(this)
         banner = SessionLockBanner(this, views.lockBanner, views.rescan, cameras, stream, remoteDialog::show, ::openStream)

@@ -164,12 +164,12 @@ internal class GpsSyncCoordinator(
             host.toast(host.activity.getString(R.string.dashboard_reconnect_bluetooth_unavailable))
             return
         }
+        if (stream.holdsLink) {
+            stream.stop { startGpsMode(camera, promptPermissions = false) }
+            return
+        }
         logLine("GPS sync: connecting R-SDK")
-        // Cross-flow interlock: free the BLE GATT from any offload session first, so the R-SDK link
-        // owns it exclusively. Running both at once is what caused the field disconnections. An RTMP
-        // stream holds the same link, so it stops too — the camera is on the home network by then.
         events.teardown()
-        stream.stop()
         if (!GpsService.start(host.activity, camera, cadence)) {
             host.toast(host.activity.getString(R.string.remote_not_sent))
             return

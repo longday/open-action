@@ -98,8 +98,9 @@
     <string name="rtmp_starting">Connecting to %1$s…</string>
     <!-- The lockout banner, as for GPS sync: %2$s is the stream's current step, then its host. -->
     <string name="rtmp_connecting_banner">%1$s: %2$s\nTap for stream controls.</string>
-    <string name="rtmp_live_banner">Live from %1$s to %2$s\nTap for stream controls.</string>
-    <string name="stream_live">Live · %1$s</string>
+    <string name="rtmp_live_banner">%1$s · %2$s\nTap for stream controls.</string>
+    <string name="stream_live">Camera acknowledged start · %1$s</string>
+    <string name="stream_receiver_warning">Stream interrupted. Check the receiver · %1$s</string>
     <string name="stream_url_label" translatable="false">RTMP URL</string>
     <string name="stream_destination">Destination and Wi-Fi</string>
     <string name="stream_video">Video</string>
@@ -112,7 +113,7 @@
     <string name="rtmp_stop_first">Stop the current stream before selecting another camera.</string>
     <string name="rtmp_stop_for_gps_title">Stop the livestream?</string>
     <string name="rtmp_stop_for_gps_message">GPS sync needs the camera\'s Bluetooth link, which the livestream is using. Starting GPS sync ends the stream.</string>
-    <string name="live_tag">LIVE</string>
+    <string name="live_tag">RTMP</string>
     <string name="download">Download</string>
     <string name="download_count">Download (%1$d)</string>
     <string name="download_running">Downloading…</string>

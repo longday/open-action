@@ -97,8 +97,9 @@
     <string name="rtmp_need_ssid">Введіть назву мережі Wi-Fi (SSID)</string>
     <string name="rtmp_starting">Під’єднання до %1$s…</string>
     <string name="rtmp_connecting_banner">%1$s: %2$s\nТоркніться для керування ефіром.</string>
-    <string name="rtmp_live_banner">Ефір з %1$s на %2$s\nТоркніться для керування ефіром.</string>
-    <string name="stream_live">В ефірі · %1$s</string>
+    <string name="rtmp_live_banner">%1$s · %2$s\nТоркніться для керування ефіром.</string>
+    <string name="stream_live">Камера підтвердила запуск · %1$s</string>
+    <string name="stream_receiver_warning">Передачу перервано. Перевірте приймач · %1$s</string>
     <string name="stream_destination">Адреса трансляції та Wi-Fi</string>
     <string name="stream_video">Відео</string>
     <string name="stream_gps_busy">Перед запуском ефіру від’єднайте пульт.</string>
@@ -110,7 +111,7 @@
     <string name="rtmp_stop_first">Зупиніть ефір, перш ніж вибрати іншу камеру.</string>
     <string name="rtmp_stop_for_gps_title">Зупинити трансляцію?</string>
     <string name="rtmp_stop_for_gps_message">Синхронізації GPS потрібне Bluetooth-з’єднання камери, яке зараз використовує трансляція. Запуск синхронізації GPS завершить трансляцію.</string>
-    <string name="live_tag">ЕФІР</string>
+    <string name="live_tag">RTMP</string>
     <string name="download">Завантажити</string>
     <string name="download_count">Завантажити (%1$d)</string>
     <string name="download_running">Завантаження…</string>

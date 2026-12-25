@@ -97,8 +97,9 @@
     <string name="rtmp_need_ssid">Introduce el nombre de la red Wi-Fi (SSID)</string>
     <string name="rtmp_starting">Conectando con %1$s…</string>
     <string name="rtmp_connecting_banner">%1$s: %2$s\nToca para controlar la emisión.</string>
-    <string name="rtmp_live_banner">En directo desde %1$s a %2$s\nToca para controlar la emisión.</string>
-    <string name="stream_live">En directo · %1$s</string>
+    <string name="rtmp_live_banner">%1$s · %2$s\nToca para controlar la emisión.</string>
+    <string name="stream_live">Inicio confirmado por la cámara · %1$s</string>
+    <string name="stream_receiver_warning">Emisión interrumpida. Comprueba el receptor · %1$s</string>
     <string name="stream_destination">Destino y Wi-Fi</string>
     <string name="stream_video">Vídeo</string>
     <string name="stream_gps_busy">Desconecta el mando antes de emitir.</string>
@@ -110,7 +111,7 @@
     <string name="rtmp_stop_first">Detén la emisión antes de elegir otra cámara.</string>
     <string name="rtmp_stop_for_gps_title">¿Detener la emisión?</string>
     <string name="rtmp_stop_for_gps_message">La sincronización GPS necesita la conexión Bluetooth de la cámara, que ahora usa la emisión. Al iniciar la sincronización GPS, la emisión termina.</string>
-    <string name="live_tag">EN VIVO</string>
+    <string name="live_tag">RTMP</string>
     <string name="download">Descargar</string>
     <string name="download_count">Descargar (%1$d)</string>
     <string name="download_running">Descargando…</string>

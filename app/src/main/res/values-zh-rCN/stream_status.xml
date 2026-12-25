@@ -10,6 +10,8 @@
     <string name="stream_config_rejected">相机拒绝了直播设置。</string>
     <string name="stream_starting">正在开始直播…</string>
     <string name="stream_start_timeout">相机未响应开始指令。</string>
-    <string name="stream_link_lost">直播中断：蓝牙连接已断开。</string>
+    <string name="stream_link_lost">蓝牙连接已断开。请检查相机是否仍在直播。</string>
+    <string name="stream_stopping">正在等待相机确认停止…</string>
+    <string name="stream_stop_unconfirmed">未确认停止。请检查相机是否仍在直播。</string>
     <string name="stream_disconnected">相机已断开连接。</string>
 </resources>

@@ -1,5 +1,6 @@
 package io.longday.openaction.stream
 
+import io.longday.openaction.duml.DjiMessage
 import io.longday.openaction.duml.OsmoCommands
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,6 +39,19 @@ class DumlReassemblerTest {
         assertEquals(2, out.size)
         assertEquals(0xE1, out[0].cmdId)
         assertEquals(listOf(0x01, 0x01, 0x1A, 0x00, 0x01, 0x02), out[1].payload.map { it.toInt() and 0xFF })
+    }
+
+    @Test fun `only the receiver interruption push warns during a stream`() {
+        val body = byteArrayOf(1, 1, 0x49, 0, 14, 1, 11, 0, 1, 0, 0, 0, 1, 5, 0, 1, 3, 4, 2)
+        fun packet(data: ByteArray, type: Int = 0x8E0240) = DjiMessage(0x0208, 1, type, data).encode()
+        val reader = DumlReassembler()
+        val warning = packet(body)
+        assertTrue(reader.feed(warning.copyOfRange(0, 8)).isEmpty())
+        val frames = reader.feed(warning.copyOfRange(8, warning.size) +
+            packet(body, 0x8E02C0) + packet(body.copyOf(18)) +
+            packet(body.copyOf().apply { this[2] = 0x1A }) +
+            packet(body.copyOf().apply { this[18] = 1 }) + OsmoCommands.stopStream())
+        assertEquals(listOf(true, false, false, false, false, false), frames.map { it.receiverWarning() })
     }
 
     @Test

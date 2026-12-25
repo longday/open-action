@@ -10,6 +10,15 @@ import io.longday.openaction.duml.DjiMessage
 import io.longday.openaction.duml.OsmoCommands
 import java.util.UUID
 
+/** Action 6 reports this parameter after the RTMP receiver disappears. Other 0x8E
+ * messages include setup, stabilization and start/stop replies, not delivery status. */
+internal fun DjiMessage.receiverWarning(): Boolean {
+    if (flags != 0x40 || cmdSet != 0x02 || cmdId != 0x8E || payload.size != 19) return false
+    return payload[0].toInt() == 1 && payload[1].toInt() == 1 &&
+        payload[2].toInt() == 0x49 && payload[3].toInt() == 0 && payload[4].toInt() == 14 &&
+        payload[16].toInt() == 3 && payload[17].toInt() == 4 && payload[18].toInt() == 2
+}
+
 /**
  * Drives DJI's RTMP livestream sequence over the same BLE DUML channel the media path uses:
  * pair -> prepare (stage 1+2) -> ConnectToWiFi -> optional stabilization -> configure -> start.
@@ -20,8 +29,7 @@ import java.util.UUID
  *
  * Every step is a request/reply pair on fff5, which is write-without-response: frames drop, so
  * each step is retried and any stale reply is drained first (djictl's Request does the same).
- * Replies are matched on cmdSet/cmdId rather than message id, because the start/stop/EIS replies
- * all share 0x02/0x8E and a pipelined stale one would satisfy the wrong wait otherwise.
+ * Start and Stop also match the echoed message id: both share 0x02/0x8E with stabilization.
  */
 class RtmpStreamer(
     private val context: Context,
@@ -34,6 +42,7 @@ class RtmpStreamer(
         fun onStep(step: String)
         /** The camera accepted the start frame. From here on, [stop] must be sent to end it. */
         fun onStreaming()
+        fun onReceiverWarning()
         /** Live battery percentage from the camera's 0x0d/0x02 pushes, while streaming. */
         fun onBattery(pct: Int)
         /** A displayable failure or link loss; null for explicit cancellation or stop. */
@@ -74,7 +83,7 @@ class RtmpStreamer(
 
     fun start(device: BluetoothDevice, settings: StreamSettings) {
         listener.onLog("RTMP: connecting to ${device.address}")
-        val gc = GattClient(context, this, armPairing = true)
+        val gc = GattClient(context, this, armPairing = true, retrySetup = true)
         gatt = gc
         closed = false
         ready = false
@@ -83,20 +92,33 @@ class RtmpStreamer(
         main.postDelayed(keepalive, KEEPALIVE_MS)
     }
 
-    /** Stop the stream and release the link. Safe to call when nothing is running. */
-    fun stop() {
-        if (closed) return // already ended; a second report would only repaint the banner
-        if (isStreaming) {
-            listener.onLog("RTMP: sending stop")
-            gatt?.writeCommand(OsmoCommands.stopStream())
-            // Nothing else clears this flag on this path: disconnect() + close() here suppresses the
-            // callback that calls onDisconnected(), which is the only other place it is reset. Left
-            // set, every later Start tap took the stop branch and the stream could never restart
-            // without killing the app.
+    private val commands = StreamCommands(
+        schedule = { task, delay -> main.postDelayed(task, delay) },
+        cancelTimer = { main.removeCallbacks(it) },
+        send = { stop ->
+            val sent = gatt?.writeCommand(if (stop) OsmoCommands.stopStream() else OsmoCommands.startStream()) == true
+            listener.onLog("RTMP: sent ${if (stop) "StopStreaming" else "StartStreaming"} ok=$sent")
+            sent
+        },
+        started = {
+            isStreaming = true
+            listener.onStreaming()
+        },
+        finished = { result ->
+            listener.onLog("RTMP: $result")
+            val reason = when (result) {
+                StreamCommands.Result.STOPPED -> null
+                StreamCommands.Result.START_FAILED -> context.getString(R.string.stream_start_timeout)
+                StreamCommands.Result.STOP_UNCONFIRMED -> context.getString(R.string.stream_stop_unconfirmed)
+            }
             isStreaming = false
-        }
-        disconnect()
-        listener.onDone(null)
+            disconnect()
+            listener.onDone(reason)
+        },
+    )
+
+    fun stop() {
+        if (!closed) commands.stop()
     }
 
     private fun disconnect() {
@@ -139,6 +161,7 @@ class RtmpStreamer(
         frame: ByteArray, set: Int, id: Int, what: String, attempts: Int = 2,
     ): DjiMessage? {
         for (attempt in 1..attempts) {
+            if (closed) return null
             synchronized(lock) { reply = null } // a reply already queued would satisfy the wrong wait
             val ok = gatt?.writeCommand(frame) ?: false
             listener.onLog("RTMP: sent $what ok=$ok (attempt $attempt)")
@@ -202,11 +225,7 @@ class RtmpStreamer(
                 return fail(context.getString(R.string.stream_config_rejected))
 
             listener.onStep(context.getString(R.string.stream_starting))
-            if (request(OsmoCommands.startStream(), 0x02, 0x8E, "StartStreaming") == null)
-                return fail(context.getString(R.string.stream_start_timeout))
-
-            isStreaming = true
-            listener.onStreaming()
+            main.post { if (!closed) commands.start() }
         } catch (e: Exception) {
             listener.onLog("RTMP: ${e.javaClass.simpleName} at ${e.stackTrace.firstOrNull()}")
             fail(context.getString(R.string.stream_failed))
@@ -249,6 +268,7 @@ class RtmpStreamer(
                 val respPayload = if (f.cmdSet == 0x00 && f.cmdId == 0x81)
                     OsmoCommands.APP_DEVICE_INFO else f.payload
                 gatt?.writeCommand(DjiMessage(respTarget, f.id, respType, respPayload).encode())
+                if (isStreaming && f.receiverWarning()) listener.onReceiverWarning()
                 if (f.cmdSet == 0x07 && f.cmdId == 0x46) {
                     listener.onLog("RTMP: pairing approved")
                     pairApproved = true
@@ -256,7 +276,7 @@ class RtmpStreamer(
                 }
                 continue
             }
-            // Live battery pushes (0x0d/0x02): the only signal we get while streaming.
+            // Live battery pushes (0x0d/0x02).
             if (f.cmdSet == 0x0D && f.cmdId == 0x02) {
                 val p = f.payload
                 val pct = when {
@@ -272,6 +292,12 @@ class RtmpStreamer(
                 }
                 continue
             }
+            if (f.flags and 0x80 != 0 && f.cmdSet == 0x02 && f.cmdId == 0x8E) {
+                if (commands.mayBeSending) {
+                    listener.onLog("RTMP: control reply id=${f.id.toString(16)} rc=${f.payload.firstOrNull()}")
+                }
+                commands.reply(f.id, f.payload)
+            }
             synchronized(lock) {
                 reply = f
                 lock.notifyAll()
@@ -280,7 +306,8 @@ class RtmpStreamer(
     }
 
     override fun onDisconnected() {
-        val wasStreaming = isStreaming
+        val wasStreaming = commands.mayBeSending
+        commands.close()
         isStreaming = false
         main.removeCallbacks(keepalive)
         synchronized(lock) { lock.notifyAll() }

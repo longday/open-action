@@ -124,8 +124,8 @@ object OsmoCommands {
     private const val ID_PREPARE_STREAM_STAGE1 = 0xFEAB
     private const val ID_PREPARE_STREAM_STAGE2 = 0xFFAB
     private const val ID_CONFIGURE_STREAM = 0xB3BB
-    private const val ID_START_STREAM = 0xB4BB
-    private const val ID_STOP_STREAM = 0xB5BB
+    internal val startStreamId = streamId(0xB4BB)
+    internal val stopStreamId = streamId(0xB5BB)
 
     /**
      * djictl writes `Message.ID` **big-endian** and [DjiMessage] writes the same field little-endian,
@@ -205,7 +205,7 @@ object OsmoCommands {
 
     /** StartLiveStream (0x02/0x8E). */
     fun startStream(): ByteArray = DjiMessage(
-        TARGET_APP_TO_DM368, streamId(ID_START_STREAM), TYPE_START_STOP_STREAM,
+        TARGET_APP_TO_DM368, startStreamId, TYPE_START_STOP_STREAM,
         byteArrayOf(0x01, 0x01, 0x1A, 0x00, 0x01, 0x01),
     ).encode()
 
@@ -214,7 +214,7 @@ object OsmoCommands {
      * starts, djictl blocks forever reading battery frames. This is the only way back.
      */
     fun stopStream(): ByteArray = DjiMessage(
-        TARGET_APP_TO_DM368, streamId(ID_STOP_STREAM), TYPE_START_STOP_STREAM,
+        TARGET_APP_TO_DM368, stopStreamId, TYPE_START_STOP_STREAM,
         byteArrayOf(0x01, 0x01, 0x1A, 0x00, 0x01, 0x02),
     ).encode()
 

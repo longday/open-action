@@ -97,8 +97,9 @@
     <string name="rtmp_need_ssid">请输入 Wi-Fi 网络名称（SSID）</string>
     <string name="rtmp_starting">正在连接 %1$s…</string>
     <string name="rtmp_connecting_banner">%1$s：%2$s\n点按管理直播。</string>
-    <string name="rtmp_live_banner">正在从 %1$s 直播到 %2$s\n点按管理直播。</string>
-    <string name="stream_live">直播中 · %1$s</string>
+    <string name="rtmp_live_banner">%1$s · %2$s\n点按管理直播。</string>
+    <string name="stream_live">相机已确认启动 · %1$s</string>
+    <string name="stream_receiver_warning">推流中断，请检查接收端 · %1$s</string>
     <string name="stream_destination">直播地址和 Wi-Fi</string>
     <string name="stream_video">视频</string>
     <string name="stream_gps_busy">请先断开遥控器再开始直播。</string>
@@ -110,7 +111,7 @@
     <string name="rtmp_stop_first">请选择其他相机前先停止当前直播。</string>
     <string name="rtmp_stop_for_gps_title">停止直播？</string>
     <string name="rtmp_stop_for_gps_message">GPS 同步需要使用相机的蓝牙连接，而直播正在占用它。开始 GPS 同步将结束直播。</string>
-    <string name="live_tag">直播</string>
+    <string name="live_tag">RTMP</string>
     <string name="download">下载</string>
     <string name="download_count">下载（%1$d）</string>
     <string name="download_running">正在下载…</string>

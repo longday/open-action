@@ -2,16 +2,16 @@ package io.longday.openaction.core
 
 /** Each start owns a distinct request, even when retrying the same address. */
 internal class ScanRequests {
-    class Request(val select: Boolean, val pick: String?, val files: String?)
+    class Request(val select: Boolean, val pick: String?, val files: String?, val afterStream: String?)
     enum class Gate { PERMISSION, BLUETOOTH }
 
     var current: Request? = null
         private set
     private var waiting: Gate? = null
 
-    fun begin(select: Boolean, pick: String? = null, files: String? = null): Request {
+    fun begin(select: Boolean, pick: String? = null, files: String? = null, afterStream: String? = null): Request {
         waiting = null
-        return Request(select, pick, files?.uppercase()).also { current = it }
+        return Request(select, pick, files?.uppercase(), afterStream?.uppercase()).also { current = it }
     }
 
     fun await(gate: Gate) {

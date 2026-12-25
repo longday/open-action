@@ -10,6 +10,8 @@
     <string name="stream_config_rejected">La cámara rechazó los ajustes de emisión.</string>
     <string name="stream_starting">Iniciando la emisión…</string>
     <string name="stream_start_timeout">Sin respuesta a la orden de inicio.</string>
-    <string name="stream_link_lost">Emisión interrumpida: se perdió la conexión Bluetooth.</string>
+    <string name="stream_link_lost">Se perdió la conexión Bluetooth. Comprueba si la cámara sigue emitiendo.</string>
+    <string name="stream_stopping">Esperando que la cámara confirme la parada…</string>
+    <string name="stream_stop_unconfirmed">La cámara no confirmó la parada. Comprueba si sigue emitiendo.</string>
     <string name="stream_disconnected">Cámara desconectada.</string>
 </resources>

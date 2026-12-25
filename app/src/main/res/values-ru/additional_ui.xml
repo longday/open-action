@@ -45,8 +45,9 @@
     <string name="rtmp_need_ssid">Укажите имя сети Wi-Fi (SSID)</string>
     <string name="rtmp_starting">Подключение к %1$s…</string>
     <string name="rtmp_connecting_banner">%1$s: %2$s\nНажмите для управления эфиром.</string>
-    <string name="rtmp_live_banner">Эфир с %1$s на %2$s\nНажмите для управления эфиром.</string>
-    <string name="stream_live">В эфире · %1$s</string>
+    <string name="rtmp_live_banner">%1$s · %2$s\nНажмите для управления эфиром.</string>
+    <string name="stream_live">Камера подтвердила запуск · %1$s</string>
+    <string name="stream_receiver_warning">Передача прервалась. Проверьте приёмник · %1$s</string>
     <string name="stream_destination">Адрес трансляции и Wi-Fi</string>
     <string name="stream_video">Видео</string>
     <string name="stream_gps_busy">Перед запуском эфира отключите пульт.</string>
@@ -58,7 +59,7 @@
     <string name="rtmp_stop_first">Остановите текущий эфир, прежде чем выбрать другую камеру.</string>
     <string name="rtmp_stop_for_gps_title">Остановить эфир?</string>
     <string name="rtmp_stop_for_gps_message">Трансляция заняла Bluetooth камеры. Запуск GPS остановит эфир.</string>
-    <string name="live_tag">ЭФИР</string>
+    <string name="live_tag">RTMP</string>
     <string name="download">Скачать</string>
     <string name="download_count">Скачать (%1$d)</string>
     <string name="download_running">Скачивание…</string>

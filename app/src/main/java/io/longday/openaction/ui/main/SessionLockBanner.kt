@@ -44,8 +44,8 @@ internal class SessionLockBanner(
                 R.color.osmo_amber to host.activity.getString(R.string.dashboard_reconnecting)
             gps == GpsSyncState.Phase.STARTING ->
                 R.color.osmo_amber to host.activity.getString(R.string.gps_sync_connecting_banner, gpsWho)
-            stream.rtmpStreaming -> R.color.osmo_danger to host.activity.getString(R.string.rtmp_live_banner, streamWho, stream.rtmpHost) +
-                if (stream.rtmpBattery in 0..100) "\n" + host.activity.getString(R.string.rtmp_battery, stream.rtmpBattery) else ""
+            stream.rtmpStreaming -> R.color.osmo_danger to host.activity.getString(
+                R.string.rtmp_live_banner, streamWho, stream.statusFor(checkNotNull(stream.rtmpRow).mac))
             stream.rtmpBusy -> R.color.osmo_amber to host.activity.getString(R.string.rtmp_connecting_banner, streamWho, stream.rtmpStep)
             else -> null
         }

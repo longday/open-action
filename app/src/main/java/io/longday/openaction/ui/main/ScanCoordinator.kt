@@ -259,6 +259,10 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         replace(requests.begin(select, pick), returning)
     }
 
+    fun rediscoverAfterStream(address: String) {
+        replace(requests.begin(select = true, afterStream = address))
+    }
+
     fun clearObsoleteFailure(connectedAddress: String?): Boolean {
         if (!ScanDiagnosis.supersededByConnection(status, missingFiles, connectedAddress)) return false
         resetScan()
@@ -328,6 +332,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
             override fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?) {
                 if (scanner === current && requests.accepts(request, device.address)) {
                     recordHit(request, device, rssi, name, modelId)
+                    if (device.address.equals(request.afterStream, ignoreCase = true)) finishScan(current, null)
                 }
             }
         })
@@ -338,7 +343,10 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         if (request.files == null) events.onScanStarting()
         events.onCamerasChanged()
         if (scanner !== current) return
-        scanEnd = Runnable { finishScan(current, null) }.also { host.main.postDelayed(it, OsmoScanner.SCAN_WINDOW_MS) }
+        // RTMP teardown releases BLE before the camera starts advertising again.
+        // Keep one registration until this camera returns, not just the first nearby camera.
+        val timeout = if (request.afterStream != null) 20_000L else OsmoScanner.SCAN_WINDOW_MS
+        scanEnd = Runnable { finishScan(current, null) }.also { host.main.postDelayed(it, timeout) }
         current.start()
     }
 
