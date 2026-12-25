@@ -1,0 +1,16 @@
+<resources>
+    <string name="stream_stopped">Эфир остановлен</string>
+    <string name="stream_pairing">Сопряжение…</string>
+    <string name="stream_pair_failed">Камера не подтвердила сопряжение.</string>
+    <string name="stream_preparing">Подготовка эфира…</string>
+    <string name="stream_prepare_rejected">Камера отклонила подготовку эфира.</string>
+    <string name="stream_prepare_timeout">Камера не ответила при подготовке эфира.</string>
+    <string name="stream_eis_timeout">Камера не ответила на настройку стабилизации.</string>
+    <string name="stream_configuring">Настройка эфира…</string>
+    <string name="stream_config_timeout">Камера не ответила на настройку эфира.</string>
+    <string name="stream_config_rejected">Камера отклонила настройки эфира.</string>
+    <string name="stream_starting">Запуск эфира…</string>
+    <string name="stream_start_timeout">Камера не ответила на команду запуска.</string>
+    <string name="stream_link_lost">Эфир прерван: потеряна связь по Bluetooth.</string>
+    <string name="stream_disconnected">Камера отключилась.</string>
+</resources>

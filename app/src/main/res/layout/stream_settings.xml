@@ -1,52 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- RTMP livestream form. Every value here maps to a field in the ConfigureStreaming frame — see
      OsmoCommands.configureStream and MEDIA_PROTOCOL.md § "RTMP livestream". -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
 
     <LinearLayout
+        android:id="@+id/rtmpDestination"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="8dp">
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/stream_destination"
+            android:textStyle="bold"
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/rtmpHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginVertical="8dp"
             android:text="@string/hint_rtmp_link"
             android:textColor="@color/osmo_muted"
             android:textSize="12sp" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/stream_url_label"
+            android:textSize="12sp" />
+
         <EditText
-            android:id="@+id/rtmpUrl"
+            android:id="@+id/rtmpEndpoint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/rtmp_url_hint"
             android:importantForAutofill="no"
-            android:inputType="textUri"
+            android:inputType="textPassword"
             android:maxLines="1" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@+id/rtmpSsid"
+            android:text="@string/rtmp_ssid_hint"
+            android:textSize="12sp" />
 
         <EditText
             android:id="@+id/rtmpSsid"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/rtmp_ssid_hint"
             android:importantForAutofill="no"
             android:inputType="text"
             android:maxLines="1" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@+id/rtmpPsk"
+            android:text="@string/rtmp_psk_hint"
+            android:textSize="12sp" />
 
         <EditText
             android:id="@+id/rtmpPsk"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/rtmp_psk_hint"
             android:importantForAutofill="no"
             android:inputType="textPassword"
             android:maxLines="1" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/rtmpVideo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/stream_video"
+            android:textStyle="bold"
+            android:textSize="16sp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -60,7 +102,7 @@
             android:id="@+id/rtmpResolution"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="40dp" />
+            android:minHeight="48dp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -74,7 +116,7 @@
             android:id="@+id/rtmpQuality"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="40dp" />
+            android:minHeight="48dp" />
 
         <TextView
             android:id="@+id/rtmpEisLabel"
@@ -89,6 +131,6 @@
             android:id="@+id/rtmpEis"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="40dp" />
+            android:minHeight="48dp" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="stream_stopped">Emisión detenida</string>
+    <string name="stream_pairing">Vinculando…</string>
+    <string name="stream_pair_failed">La cámara no aprobó la vinculación.</string>
+    <string name="stream_preparing">Preparando la emisión…</string>
+    <string name="stream_prepare_rejected">La cámara rechazó la preparación.</string>
+    <string name="stream_prepare_timeout">Sin respuesta durante la preparación.</string>
+    <string name="stream_eis_timeout">Sin respuesta al configurar la estabilización.</string>
+    <string name="stream_configuring">Configurando la emisión…</string>
+    <string name="stream_config_timeout">Sin respuesta al configurar la emisión.</string>
+    <string name="stream_config_rejected">La cámara rechazó los ajustes de emisión.</string>
+    <string name="stream_starting">Iniciando la emisión…</string>
+    <string name="stream_start_timeout">Sin respuesta a la orden de inicio.</string>
+    <string name="stream_link_lost">Emisión interrumpida: se perdió la conexión Bluetooth.</string>
+    <string name="stream_disconnected">Cámara desconectada.</string>
+</resources>

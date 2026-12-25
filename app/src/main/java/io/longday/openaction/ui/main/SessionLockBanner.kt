@@ -13,20 +13,15 @@ internal class SessionLockBanner(
     private val cameras: CameraListCoordinator,
     private val stream: RtmpCoordinator,
     showCameraRemote: () -> Unit,
+    showStream: (io.longday.openaction.ui.CamRow) -> Unit,
 ) {
     init {
-        // GPS sync (R-SDK) and the RTMP livestream start from a camera row's swipe menu. While either
-        // holds the link, the lockout banner is its in-app STOP control (for GPS sync, the service
-        // notification's Stop action is the other).
         lockBanner.setOnClickListener {
             when {
                 GpsSyncState.locked -> {
                     showCameraRemote()
                 }
-                stream.holdsLink -> {
-                    logLine("RTMP: stop requested (banner tapped).")
-                    stream.stop()
-                }
+                stream.holdsLink -> stream.rtmpRow?.let(showStream)
             }
         }
     }
@@ -34,7 +29,7 @@ internal class SessionLockBanner(
     /**
      * Mirror whichever session holds the camera's BLE link into the UI: GPS sync (the service's state,
      * via GpsSyncState) or an RTMP livestream. Both get the same banner, amber while connecting and red
-     * once live, and a locked selector until they end; tapping the banner stops either. They never
+     * once live, and a locked selector until they end; tapping opens the session controls. They never
      * overlap: each refuses to start while the other holds the link.
      */
     fun render() {

@@ -1,0 +1,16 @@
+<resources>
+    <string name="stream_stopped">Ефір зупинено</string>
+    <string name="stream_pairing">Сполучення…</string>
+    <string name="stream_pair_failed">Камера не підтвердила сполучення.</string>
+    <string name="stream_preparing">Підготовка ефіру…</string>
+    <string name="stream_prepare_rejected">Камера відхилила підготовку ефіру.</string>
+    <string name="stream_prepare_timeout">Камера не відповіла під час підготовки ефіру.</string>
+    <string name="stream_eis_timeout">Камера не відповіла на налаштування стабілізації.</string>
+    <string name="stream_configuring">Налаштування ефіру…</string>
+    <string name="stream_config_timeout">Камера не відповіла на налаштування ефіру.</string>
+    <string name="stream_config_rejected">Камера відхилила налаштування ефіру.</string>
+    <string name="stream_starting">Запуск ефіру…</string>
+    <string name="stream_start_timeout">Камера не відповіла на команду запуску.</string>
+    <string name="stream_link_lost">Ефір перервано: втрачено зв’язок Bluetooth.</string>
+    <string name="stream_disconnected">Камера від’єдналася.</string>
+</resources>

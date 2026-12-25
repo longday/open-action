@@ -1,7 +1,6 @@
 package io.longday.openaction.ui.main
 
 import io.longday.openaction.cameraPrefs
-import android.bluetooth.BluetoothDevice
 import io.longday.openaction.R
 import io.longday.openaction.ble.CameraModel
 import io.longday.openaction.drone.DronePairing
@@ -19,10 +18,9 @@ internal class RtmpCoordinator(
     class Events(
         val stateChanged: () -> Unit,
         val ended: () -> Unit,
-        val selectorRequested: () -> Unit,
     )
 
-    private val form = RtmpForm(host, ::startRtmp)
+    private var result: String? = null
     val holdsLink get() = rtmpBusy || rtmpStreaming
     fun stop() { rtmp?.stop() }
 
@@ -45,41 +43,31 @@ internal class RtmpCoordinator(
     var rtmpRow: CamRow? = null
         private set
 
-    /** Swipe menu → Stream: the RTMP form. The stream takes the same BLE link a GPS-sync session holds. */
-    fun onRowLivestream(r: CamRow) {
-        if (!r.model.livestream) return   // the row only offers it on models that stream; belt and braces
-        if (guards.sessionBlocked()) return
-        if (r.device == null) {
-            guards.notInRange(r)
-            return
-        }
-        form.promptRtmp(r)
+    fun lastResult(address: String): String? = result?.takeIf { rtmpRow?.mac.equals(address, true) }
+
+    fun statusFor(address: String): String? {
+        if (!holdsLink || !rtmpRow?.mac.equals(address, true)) return null
+        if (!rtmpStreaming) return rtmpStep
+        val battery = if (rtmpBattery in 0..100) " · " + host.activity.getString(R.string.rtmp_battery, rtmpBattery) else ""
+        return host.activity.getString(R.string.stream_live, rtmpHost) + battery
     }
 
-    /** The stream settings the form saved; [startRtmp] reads them back. */
     private fun rtmpPref(key: String, def: String) =
         host.activity.cameraPrefs.getString(key, def).orEmpty()
 
-    /**
-     * Kick off the livestream sequence with whatever the dialog last saved. The camera leaves its own
-     * AP when it joins the network, which kills every offload path — hence the teardown first, and
-     * why stopping the stream is the only clean way back.
-     */
-    private fun startRtmp(r: CamRow, dev: BluetoothDevice) {
+    fun start(r: CamRow) {
+        if (!r.model.livestream || guards.sessionBlocked()) return
+        val dev = r.device ?: return
+        result = null
         val ssid = rtmpPref("rtmp_ssid", "")
         val url = rtmpPref("rtmp_url", "")
         val psk = rtmpPref("rtmp_psk", "")
         val resolutionByte = OsmoCommands.STREAM_RESOLUTIONS[rtmpPref("rtmp_res", RtmpForm.DEFAULT_STREAM_RESOLUTION)] ?: 0x0A
-        val bitrateKbps = form.rtmpQualities[rtmpPref("rtmp_quality", RtmpForm.DEFAULT_STREAM_QUALITY)] ?: 6000
+        val bitrateKbps = RtmpForm.qualities[rtmpPref("rtmp_quality", RtmpForm.DEFAULT_STREAM_QUALITY)] ?: 6000
         val eisByte = if (r.model.djiStreamType == CameraModel.DJI_TYPE_NONE) null
             else OsmoCommands.STREAM_EIS[rtmpPref("rtmp_eis", "Off")]
-        rtmpHost = url.substringAfter("//").substringBefore("/")
+        rtmpHost = streamHost(url)
         rtmpRow = r
-        rtmp?.stop()
-        // The stream takes the camera off its AP, so the media grid behind us is dead anyway. Switch
-        // first (it also does the teardown) so the user watches the BLE progress in the banner, not a
-        // grid that can no longer load.
-        events.selectorRequested()
         logLine("RTMP: starting at ${bitrateKbps}kbps")
         val settings = RtmpStreamer.StreamSettings(
             ssid = ssid,
@@ -102,7 +90,7 @@ internal class RtmpCoordinator(
         rtmpStreaming = false
         rtmpBattery = -1
         rtmp = RtmpStreamer(host.activity, rtmpListenerFor(++rtmpSession))
-        rtmpStep = host.activity.getString(R.string.rtmp_starting, ssid)
+        rtmpStep = host.activity.getString(R.string.rtmp_starting, r.name ?: r.model.name)
         events.stateChanged()
         logLine("RTMP: starting…")
         rtmp?.start(dev, settings)
@@ -151,9 +139,10 @@ internal class RtmpCoordinator(
                 rtmpBusy = false
                 rtmpStreaming = false
                 rtmpBattery = -1
+                rtmp = null
+                rtmpSession++
+                result = reason
                 events.stateChanged()
-                // The banner goes with the session, so say how it ended (a stop, or why it failed).
-                host.toast(reason)
                 // The link is released by now, so the camera is advertising again — rescan so the list
                 // marks it in range and it can be tapped for media without restarting the app.
                 if (host.isUiAlive) events.ended()

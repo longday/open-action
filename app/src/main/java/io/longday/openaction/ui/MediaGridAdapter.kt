@@ -1,6 +1,7 @@
 package io.longday.openaction.ui
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.TouchDelegate
 import android.view.View
@@ -13,6 +14,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import io.longday.openaction.R
 import io.longday.openaction.core.CameraFile
+import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.core.TrimRange
 import io.longday.openaction.core.thumbUrlPath
 import io.longday.openaction.net.ImageLoader
@@ -41,6 +43,8 @@ class MediaGridAdapter(
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     enum class TypeFilter { ALL, PHOTOS, VIDEOS }
+
+    private val palette = DashboardPalette.forMode(AppearanceSettings.dark(context.resources.configuration))
 
     // Month abbreviations for the "30 JUL 2026" date headers, from resources so they localize.
     private val months: Array<String> = context.resources.getStringArray(R.array.month_abbreviations)
@@ -169,8 +173,8 @@ class MediaGridAdapter(
         }
     }
 
-    private class HeaderVH(v: View) : RecyclerView.ViewHolder(v) {
-        val label: TextView = v.findViewById(R.id.headerLabel)
+    private inner class HeaderVH(v: View) : RecyclerView.ViewHolder(v) {
+        val label = v.findViewById<TextView>(R.id.headerLabel).apply { setTextColor(palette.muted) }
     }
 
     inner class ItemVH(v: View) : RecyclerView.ViewHolder(v) {
@@ -179,8 +183,17 @@ class MediaGridAdapter(
         private val name: TextView = v.findViewById(R.id.name)
         private val star: ImageView = v.findViewById(R.id.star)
         private var file: CameraFile? = null
+        private val selectionBorder = GradientDrawable().apply {
+            cornerRadius = 14f * v.resources.displayMetrics.density
+            setStroke((3f * v.resources.displayMetrics.density).toInt(), palette.blue)
+        }
 
         init {
+            v.clipToOutline = true
+            v.background = GradientDrawable().apply {
+                cornerRadius = selectionBorder.cornerRadius
+                setColor(palette.panel)
+            }
             v.setOnClickListener { file?.let(onOpen) }
             v.setOnLongClickListener { file?.let(onLongPress); true }
             check.setOnClickListener { file?.let { toggleQueue(it) } }
@@ -222,6 +235,7 @@ class MediaGridAdapter(
             val queued = selected.containsKey(path)
             check.isVisible = selectMode || queued
             check.isChecked = queued
+            itemView.foreground = if (queued) selectionBorder else null
             check.contentDescription = file?.name
             updateCheckTarget()
             // The scissors survive async metadata updates because they're a compound drawable.

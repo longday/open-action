@@ -13,15 +13,11 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
-import com.google.android.material.color.MaterialColors
 import io.longday.openaction.R
 import io.longday.openaction.core.CameraStatus
+import io.longday.openaction.core.DashboardPalette
 
-/**
- * Compact camera status card shown atop the gallery — ported from the Claude Design "Status Pill":
- * a white rounded card with a camera-name + battery-% header, a battery bar, then dot-labelled rows
- * for connection and storage. Built in code (the app uses plain Views).
- */
+/** Camera telemetry above the gallery; landscape keeps only connection status. */
 class StatusPillView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null,
 ) : LinearLayout(context, attrs) {
@@ -31,25 +27,21 @@ class StatusPillView @JvmOverloads constructor(
     private val batteryBar: ProgressBar
     private val rows: LinearLayout
 
-    // Neutral colors follow the theme (so they adapt to dark mode + Material You dynamic color); the
-    // battery/storage status hues are fixed semantic colors (with a -night variant).
-    private val ink = attr(com.google.android.material.R.attr.colorOnSurface, 0xFF2B2722.toInt())
-    private val muted = attr(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF8C867D.toInt())
-    private val track = attr(com.google.android.material.R.attr.colorSurfaceVariant, 0xFFE2DCD2.toInt())
-    private val gray = attr(com.google.android.material.R.attr.colorOutline, 0xFFD8D2C8.toInt())
-    private val green = ContextCompat.getColor(context, R.color.osmo_green)
+    private val palette = DashboardPalette.forMode(AppearanceSettings.dark(resources.configuration))
+    private val ink = palette.ink
+    private val muted = palette.muted
+    private val track = palette.selected
+    private val gray = palette.muted
+    private val green = palette.onConnected
     private val orange = ContextCompat.getColor(context, R.color.osmo_warn)
-    private val red = ContextCompat.getColor(context, R.color.osmo_low)
-
-    private fun attr(attrRes: Int, fallback: Int) = MaterialColors.getColor(context, attrRes, fallback)
+    private val red = palette.warning
 
     init {
         orientation = VERTICAL
         background = AppCompatResources.getDrawable(context, R.drawable.pill_bg)
-        setPadding(dp(20), dp(16), dp(20), dp(16))
-        elevation = dp(6).toFloat()
+        backgroundTintList = ColorStateList.valueOf(palette.panel)
 
-        nameView = mkText(17f, true, ink).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        nameView = mkText(19f, true, ink).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
         batteryText = mkText(15f, true, ink)
         addView(LinearLayout(context).apply {
             orientation = HORIZONTAL
@@ -61,11 +53,12 @@ class StatusPillView @JvmOverloads constructor(
         batteryBar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progressDrawable = AppCompatResources.getDrawable(context, R.drawable.battery_progress)
+            progressBackgroundTintList = ColorStateList.valueOf(track)
         }
-        addView(batteryBar, LayoutParams(LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(12) })
+        addView(batteryBar, LayoutParams(LayoutParams.MATCH_PARENT, dp(5)).apply { topMargin = dp(8) })
 
         rows = LinearLayout(context).apply { orientation = VERTICAL }
-        addView(rows, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
+        addView(rows, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
     /**
@@ -76,8 +69,8 @@ class StatusPillView @JvmOverloads constructor(
     fun render(name: String, connection: String, s: CameraStatus, showPower: Boolean, connected: Boolean) {
         // Keep the connection visible even when the full telemetry card would crowd out the grid.
         val compact = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val vertical = dp(if (compact) 4 else 16)
-        setPadding(dp(20), vertical, dp(20), vertical)
+        val vertical = dp(if (compact) 6 else 12)
+        setPadding(dp(14), if (compact) 0 else vertical, dp(14), vertical)
         (nameView.parent as View).visibility = if (compact) GONE else VISIBLE
         batteryBar.visibility = if (compact) GONE else VISIBLE
         rows.removeAllViews()
@@ -171,8 +164,8 @@ class StatusPillView @JvmOverloads constructor(
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(dot, LayoutParams(dp(6), dp(6)).apply { rightMargin = dp(8) })
-            addView(mkText(12f, false, muted).apply { text = label })
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(7) })
+            addView(mkText(13f, false, muted).apply { text = label })
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
     }
 
     private fun mkText(sizeSp: Float, bold: Boolean, color: Int) = TextView(context).apply {

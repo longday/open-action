@@ -53,6 +53,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private lateinit var connection: ConnectionCoordinator
     private lateinit var dashboard: RemoteDashboardCoordinator
     private lateinit var stream: RtmpCoordinator
+    private lateinit var cameras: CameraListCoordinator
+    private var streamPage: RtmpForm? = null
     private lateinit var banner: SessionLockBanner
     private lateinit var gps: GpsSyncCoordinator
     private lateinit var remoteDialog: CameraRemoteDialog
@@ -114,6 +116,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    streamPage != null -> showSelector()
                     galleryVisible && (transfer.running || connection.resumePending) -> toast(getString(R.string.download_running))
                     galleryVisible || views.selectorGroup.isVisible -> showSelector()
                     scan.cancelFiles() || dashboard.back() -> Unit
@@ -127,27 +130,26 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
 
         val creationHooks = LaunchHooks.read(IntentExtras(intent))
         val guards = RowGuards(this) { stream.holdsLink }
-        val cameras = CameraListCoordinator(this, views.cameraList, views.rescan, scan, guards,
+        cameras = CameraListCoordinator(this, views.cameraList, views.rescan, scan, guards,
             CameraListCoordinator.Routes(
                 scan = { scan.start(select = true) },
                 connect = { connection.choose(it) },
-                livestream = { stream.onRowLivestream(it) },
+                livestream = ::openStream,
                 gps = { gps.onRowGps(it) },
-                renderDashboard = { dashboard.render() },
+                renderDashboard = { dashboard.render(); streamPage?.render() },
                 updateScanStatus = scan::updateStatus,
             ))
         settings = SettingsDialogs(this, cameras, appearance, { busySnapshot() },
             { dashboard.remote }, { dashboard.render() })
         stream = RtmpCoordinator(this, guards, creationHooks.pin, RtmpCoordinator.Events(
-            stateChanged = { banner.render(); dashboard.render() },
+            stateChanged = ::renderSession,
             ended = { scan.start(select = true) },
-            selectorRequested = ::showSelector,
         ))
         remoteDialog = CameraRemoteDialog(this)
-        banner = SessionLockBanner(this, views.lockBanner, views.rescan, cameras, stream, remoteDialog::show)
+        banner = SessionLockBanner(this, views.lockBanner, views.rescan, cameras, stream, remoteDialog::show, ::openStream)
         gps = GpsSyncCoordinator(this, savedInstanceState, cameras, settings, guards, stream,
             GpsSyncCoordinator.Events(
-                stateChanged = { banner.render(); dashboard.render() },
+                stateChanged = ::renderSession,
                 teardown = { connection.teardown() },
                 remoteStarted = { address ->
                     if (views.selectorGroup.isVisible) showSelector()
@@ -172,6 +174,9 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
             views.fileText, views.progressArea, views.fabDownload)
         val remoteView = dashboard.setup(views.root)
+        remoteView.library.supportsStream = { cameraRow(it)?.model?.livestream == true }
+        remoteView.library.streamStatus = stream::statusFor
+        remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }
         remoteView.onLocalVideo = {
             pickVideo.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -234,7 +239,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             onAutoPick = { connection.choose(it) },
             onShortcutCameraSeen = dashboard::onShortcutCameraSeen,
             onFilesReady = ::browse,
-            canWatch = { !busySnapshot().blocksDiscovery() && !stream.holdsLink },
+            canWatch = { streamPage == null && !busySnapshot().blocksDiscovery() && !stream.holdsLink },
             onPresence = { gps.connectEnabled(it, dashboard.remoteAddress) },
         ))
 
@@ -404,6 +409,30 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         }
     }
 
+    private fun cameraRow(address: String) = cameras.rows.firstOrNull { it.mac.equals(address, true) }
+
+    private fun renderSession() {
+        banner.render()
+        dashboard.render()
+        streamPage?.render()
+    }
+
+    private fun openStream(row: CamRow) {
+        if (!row.model.livestream || streamPage != null) return
+        scan.cancelFiles()
+        dashboard.setVisible(false)
+        views.selectorGroup.isVisible = false
+        appearance.updateMainSystemBars(views.root, dashboard.surfaceColor)
+        val page = RtmpForm(this, row, stream, ::cameraRow,
+            { GpsSyncState.locked || gps.permissionPending }, { scan.isScanning },
+            { scan.start(select = true) }, ::showSelector)
+        streamPage = page
+        views.root.addView(page, -1, -1)
+        if (!stream.holdsLink && !GpsSyncState.locked && !row.inRange && !scan.isScanning) {
+            scan.start(select = true)
+        }
+    }
+
     private fun showConnections(target: String? = null) {
         dashboard.setVisible(false)
         views.selectorGroup.visibility = View.VISIBLE
@@ -420,10 +449,15 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         dashboard.setVisible(false)
         views.selectorGroup.visibility = View.GONE
         views.gridGroup.visibility = View.VISIBLE
-        appearance.updateMainSystemBars(views.root, null)
+        appearance.updateMainSystemBars(views.root, dashboard.surfaceColor)
     }
 
     override fun showSelector() {
+        streamPage?.let {
+            it.hideKeyboard()
+            views.root.removeView(it)
+            streamPage = null
+        }
         // Returning to the overview must fully release the current camera — GATT, datalink, WiFi binding,
         // AND the 1 Hz BLE keepalive. Leaving the old GATT connected (+ keepalive pinging it) kept the
         // camera from re-advertising ("not available" on rescan) and wedged the next camera's connect on

@@ -7,7 +7,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.longday.openaction.R
 import io.longday.openaction.ui.StatusPillView
@@ -18,7 +17,7 @@ internal class GalleryViews(activity: AppCompatActivity) {
     val chipVideos: MaterialButton = activity.findViewById(R.id.btnFilterVideos)
     val chipFaved: MaterialButton = activity.findViewById(R.id.btnFilterFaved)
     val chipSelect: MaterialButton = activity.findViewById(R.id.btnSelect)
-    val fabDelete: ExtendedFloatingActionButton = activity.findViewById(R.id.fabDelete)
+    val fabDelete: MaterialButton = activity.findViewById(R.id.fabDelete)
 }
 
 internal class MainViews(activity: AppCompatActivity) {
@@ -37,6 +36,6 @@ internal class MainViews(activity: AppCompatActivity) {
     val statusPill: StatusPillView = activity.findViewById(R.id.statusPill)
     val lockBanner: TextView = activity.findViewById(R.id.lockBanner)
     val rescan: View = activity.findViewById(R.id.btnRescan)
-    val fabDownload: ExtendedFloatingActionButton = activity.findViewById(R.id.fabDownload)
+    val fabDownload: MaterialButton = activity.findViewById(R.id.fabDownload)
     val loadMoreSpinner: View = activity.findViewById(R.id.loadMoreSpinner)
 }

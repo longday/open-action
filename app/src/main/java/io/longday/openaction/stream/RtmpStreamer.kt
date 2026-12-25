@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import io.longday.openaction.R
 import io.longday.openaction.ble.GattClient
 import io.longday.openaction.duml.DjiMessage
 import io.longday.openaction.duml.OsmoCommands
@@ -95,7 +96,7 @@ class RtmpStreamer(
             isStreaming = false
         }
         disconnect()
-        listener.onDone("Stream stopped")
+        listener.onDone(context.getString(R.string.stream_stopped))
     }
 
     private fun disconnect() {
@@ -159,7 +160,7 @@ class RtmpStreamer(
             val status = r?.payload?.let { if (it.size >= 2) it[1].toInt() and 0xFF else -1 } ?: -1
             when (status) {
                 0x01 -> { listener.onLog("RTMP: already paired"); return true }
-                0x02 -> listener.onStep("Approve pairing on the camera")
+                0x02 -> listener.onStep(context.getString(R.string.pairing_approval_message))
             }
             if (pairApproved) return true
         }
@@ -169,46 +170,45 @@ class RtmpStreamer(
     /** Runs on a background thread — [request] blocks. */
     private fun runSequence(s: StreamSettings) {
         try {
-            listener.onStep("Pairing")
-            if (!pair(s)) return fail("Camera did not approve pairing")
+            listener.onStep(context.getString(R.string.stream_pairing))
+            if (!pair(s)) return fail(context.getString(R.string.stream_pair_failed))
 
-            listener.onStep("Preparing the stream")
+            listener.onStep(context.getString(R.string.stream_preparing))
             val st1 = request(OsmoCommands.prepareLiveStreamStage1(), 0x02, 0xE1, "prepare (stage 1)")
             if (st1 == null || st1.payload.isEmpty() || st1.payload[0].toInt() != 0x00)
-                return fail("Camera refused prepare stage 1")
+                return fail(context.getString(R.string.stream_prepare_rejected))
             if (request(OsmoCommands.prepareLiveStreamStage2(), 0x02, 0x8E, "prepare (stage 2)") == null)
-                return fail("No reply to prepare stage 2")
+                return fail(context.getString(R.string.stream_prepare_timeout))
 
-            listener.onStep("Joining ${s.ssid}")
+            listener.onStep(context.getString(R.string.stream_join))
             val wifi = request(OsmoCommands.connectWifi(s.ssid, s.psk), 0x07, 0x47, "ConnectToWiFi",
                 attempts = 3)
             if (wifi == null || wifi.payload.size < 2 || wifi.payload[0].toInt() != 0x00)
-                return fail("Camera could not join ${s.ssid}")
+                return fail(context.getString(R.string.stream_join_failed))
 
             if (s.eisByte != null) {
-                listener.onStep("Stabilization")
+                listener.onStep(context.getString(R.string.rtmp_eis))
                 request(OsmoCommands.setImageStabilization(s.eisByte, s.action5Pro),
                     0x02, 0x8E, "SetImageStabilization")
-                    ?: return fail("No reply to the stabilization command")
+                    ?: return fail(context.getString(R.string.stream_eis_timeout))
             }
 
-            listener.onStep("Configuring")
+            listener.onStep(context.getString(R.string.stream_configuring))
             val cfg = request(
                 OsmoCommands.configureStream(s.resolutionByte, s.bitrateKbps, s.fpsByte, s.url, s.action5Pro),
                 0x08, 0x78, "ConfigureStreaming",
-            ) ?: return fail("No reply to the stream configuration")
+            ) ?: return fail(context.getString(R.string.stream_config_timeout))
             if (cfg.payload.isNotEmpty() && cfg.payload[0].toInt() != 0x00)
-                return fail("Camera rejected the stream configuration")
+                return fail(context.getString(R.string.stream_config_rejected))
 
-            listener.onStep("Starting")
+            listener.onStep(context.getString(R.string.stream_starting))
             if (request(OsmoCommands.startStream(), 0x02, 0x8E, "StartStreaming") == null)
-                return fail("No reply to the start command")
+                return fail(context.getString(R.string.stream_start_timeout))
 
             isStreaming = true
-            listener.onStep("Streaming")
             listener.onStreaming()
-        } catch (e: Exception) {
-            fail("RTMP flow crashed: ${e.message}")
+        } catch (_: Exception) {
+            fail(context.getString(R.string.stream_failed))
         }
     }
 
@@ -287,7 +287,7 @@ class RtmpStreamer(
         // quiet here is what keeps the dialog from flashing "Disconnected" over the real reason.
         if (closed) return
         closed = true
-        listener.onDone(if (wasStreaming) "Stream ended — the BLE link dropped" else "Disconnected")
+        listener.onDone(context.getString(if (wasStreaming) R.string.stream_link_lost else R.string.stream_disconnected))
     }
 
     private companion object {

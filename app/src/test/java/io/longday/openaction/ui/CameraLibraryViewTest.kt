@@ -14,6 +14,34 @@ class CameraLibraryViewTest {
         Field.TIME_LEFT to Reading("40", 120_000),
     )
 
+    @Test fun streamRemainsReachableOnOtherSupportedCardsWhileOnlyTheOwnerShowsProgress() {
+        val owner = LibraryStreamAction("AA")
+        val other = LibraryStreamAction("BB")
+        var progress: String? = "Connecting"
+        val status: (String) -> String? = { address -> if (address == "AA") progress else null }
+        owner.update({ true }, status)
+        other.update({ true }, status)
+        assertEquals("Connecting", owner.status)
+        assertEquals(true, other.visible)
+        assertEquals(null, other.status)
+
+        progress = "Live"
+        assertEquals(true, owner.update({ true }, status))
+        assertEquals("Live", owner.status)
+        progress = null
+        assertEquals(true, owner.update({ true }, status))
+        assertEquals(null, owner.status)
+        assertEquals(true, owner.visible)
+    }
+
+    @Test fun losingModelSupportRemovesBothStreamRowAndStaleStatus() {
+        val card = LibraryStreamAction("AA")
+        card.update({ true }, { "Live" })
+        card.update({ false }, { "Live" })
+        assertEquals(false, card.visible)
+        assertEquals(null, card.status)
+    }
+
     @Test fun partialReconnectKeepsOldFormatAndStorageTogetherWithoutRefreshingTheirTime() {
         val groups = libraryMeasurements(samples, Phase.ACTIVE, setOf(Field.BATTERY))
         assertEquals(mapOf(

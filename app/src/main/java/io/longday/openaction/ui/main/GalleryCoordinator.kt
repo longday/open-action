@@ -1,17 +1,22 @@
 package io.longday.openaction.ui.main
 
+import android.content.res.ColorStateList
 import android.view.View
+import android.widget.LinearLayout
+import androidx.core.view.updateLayoutParams
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+import com.google.android.material.progressindicator.CircularProgressIndicator
 import io.longday.openaction.R
 import io.longday.openaction.core.CameraFile
+import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.core.TrimRange
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.net.ImageLoader
 import io.longday.openaction.net.MetaLoader
+import io.longday.openaction.ui.AppearanceSettings
 import io.longday.openaction.ui.MediaGridAdapter
 import io.longday.openaction.ui.MediaPreviewActivity
 
@@ -66,7 +71,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
     private lateinit var chipVideos: MaterialButton
     private lateinit var chipFaved: MaterialButton
     private lateinit var chipSelect: MaterialButton
-    private lateinit var fabDelete: ExtendedFloatingActionButton
+    private lateinit var fabDelete: MaterialButton
     private lateinit var http: HttpClient
     private lateinit var nav: MainNavigation
     private lateinit var session: CameraSessionInfo
@@ -99,7 +104,30 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         actions = GalleryActions(host, session, this,
             { path, starred -> adapter?.setStarredByPath(path, starred) }, ::removeFromGrid)
         fabDelete.setOnClickListener { actions.onBulkDeleteClicked() }
+        styleGallery(spinner)
         wireGalleryChips()
+    }
+
+    private fun styleGallery(spinner: View) {
+        val palette = DashboardPalette.forMode(AppearanceSettings.dark(grid.resources.configuration))
+        host.activity.requireViewById<View>(R.id.gridGroup).setBackgroundColor(palette.background)
+        host.activity.requireViewById<View>(R.id.galleryFooter).setBackgroundColor(palette.panel)
+        arrangeFooter()
+        (spinner as CircularProgressIndicator).setIndicatorColor(palette.blue)
+
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val fill = ColorStateList(states, intArrayOf(palette.blue, palette.panel))
+        val label = ColorStateList(states, intArrayOf(palette.onBlue, palette.ink))
+        val ripple = ColorStateList.valueOf(palette.ripple)
+        for (chip in arrayOf(chipPhotos, chipVideos, chipFaved, chipSelect)) {
+            chip.backgroundTintList = fill
+            chip.setTextColor(label)
+            chip.rippleColor = ripple
+        }
+        fabDelete.backgroundTintList = ColorStateList.valueOf(palette.recording)
+        fabDelete.setTextColor(palette.warning)
+        fabDelete.iconTint = ColorStateList.valueOf(palette.warning)
+        fabDelete.rippleColor = ripple
     }
 
     override val listed get() = adapter != null
@@ -118,7 +146,26 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         metaLoader?.shutdown()
     }
 
+    // In landscape, stacking both progress bars above the actions can leave less than one grid cell.
+    private fun arrangeFooter() {
+        val footer = host.activity.requireViewById<LinearLayout>(R.id.galleryFooter)
+        val landscape = grid.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        footer.orientation = if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        for (i in 0 until footer.childCount) {
+            footer.getChildAt(i).updateLayoutParams<LinearLayout.LayoutParams> {
+                width = if (landscape) 0 else LinearLayout.LayoutParams.MATCH_PARENT
+                weight = if (landscape) 1f else 0f
+                if (i == 0) {
+                    val gap = (6 * grid.resources.displayMetrics.density).toInt()
+                    bottomMargin = if (landscape) 0 else gap
+                    marginEnd = if (landscape) gap else 0
+                }
+            }
+        }
+    }
+
     fun onOrientationChanged() {
+        arrangeFooter()
         val cols = gridColumns()
         if (cols == gridCols) return
         gridCols = cols
@@ -237,19 +284,11 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         }
     }
 
-    /**
-     * The bulk-delete FAB only exists while Select is on with something ticked — an irreversible
-     * button has no business sitting on the ordinary browse screen. Hidden outright rather than
-     * disabled, so there is nothing to fat-finger.
-     */
     fun updateBulkDeleteFab() {
-        val n = adapter?.selectedCount() ?: 0
+        val n = selectedCount()
         val show = n > 0 && chipSelect.isChecked && !transfer.running
-        val fab = fabDelete
-        // show()/hide() animate the FAB's own scale+fade motion, so it grows in / shrinks out instead of
-        // popping. Both are no-ops when already in the target state, so updating the count (1→2) while it
-        // is up just refreshes the label without re-animating.
-        if (show) { fab.text = host.activity.getString(R.string.delete_selected, n); fab.show() } else fab.hide()
+        if (show) fabDelete.text = host.activity.getString(R.string.delete_selected, n)
+        fabDelete.visibility = if (show) View.VISIBLE else View.GONE
     }
 
     private fun resetGalleryChips() {

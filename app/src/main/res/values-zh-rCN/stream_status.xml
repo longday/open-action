@@ -1,0 +1,16 @@
+<resources>
+    <string name="stream_stopped">直播已停止</string>
+    <string name="stream_pairing">正在配对…</string>
+    <string name="stream_pair_failed">相机未确认配对。</string>
+    <string name="stream_preparing">正在准备直播…</string>
+    <string name="stream_prepare_rejected">相机拒绝准备直播。</string>
+    <string name="stream_prepare_timeout">准备直播时相机未响应。</string>
+    <string name="stream_eis_timeout">设置防抖时相机未响应。</string>
+    <string name="stream_configuring">正在配置直播…</string>
+    <string name="stream_config_timeout">配置直播时相机未响应。</string>
+    <string name="stream_config_rejected">相机拒绝了直播设置。</string>
+    <string name="stream_starting">正在开始直播…</string>
+    <string name="stream_start_timeout">相机未响应开始指令。</string>
+    <string name="stream_link_lost">直播中断：蓝牙连接已断开。</string>
+    <string name="stream_disconnected">相机已断开连接。</string>
+</resources>

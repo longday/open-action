@@ -99,10 +99,19 @@
     <string name="rtmp_need_ssid">Enter the Wi-Fi network name (SSID)</string>
     <string name="rtmp_starting">Connecting to %1$s…</string>
     <!-- The lockout banner, as for GPS sync: %2$s is the stream's current step, then its host. -->
-    <string name="rtmp_connecting_banner">Livestream starting on %1$s: %2$s\nTap this banner to cancel.</string>
-    <string name="rtmp_live_banner">Live from %1$s to %2$s\nMedia browsing is disabled while streaming. Tap to open the camera remote.</string>
+    <string name="rtmp_connecting_banner">%1$s: %2$s\nTap for stream controls.</string>
+    <string name="rtmp_live_banner">Live from %1$s to %2$s\nTap for stream controls.</string>
+    <string name="stream_live">Live · %1$s</string>
+    <string name="stream_url_label" translatable="false">RTMP URL</string>
+    <string name="stream_destination">Destination and Wi-Fi</string>
+    <string name="stream_video">Video</string>
+    <string name="stream_gps_busy">Disconnect the remote before starting a stream.</string>
+    <string name="stream_offline">Camera not found. Turn it on and scan again.</string>
+    <string name="stream_join">Joining Wi-Fi…</string>
+    <string name="stream_join_failed">The camera could not join Wi-Fi. Check the password or try a 2.4 GHz WPA2 network.</string>
+    <string name="stream_failed">Could not start the stream.</string>
     <string name="rtmp_battery">Camera battery %1$d%%</string>
-    <string name="rtmp_stop_first">A livestream is running — tap the banner to stop it before selecting a camera.</string>
+    <string name="rtmp_stop_first">Stop the current stream before selecting another camera.</string>
     <string name="rtmp_stop_for_gps_title">Stop the livestream?</string>
     <string name="rtmp_stop_for_gps_message">GPS sync needs the camera\'s Bluetooth link, which the livestream is using. Starting GPS sync ends the stream.</string>
     <string name="live_tag">LIVE</string>

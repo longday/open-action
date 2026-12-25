@@ -1,0 +1,16 @@
+<resources>
+    <string name="stream_stopped">Stream beendet</string>
+    <string name="stream_pairing">Kopplung…</string>
+    <string name="stream_pair_failed">Die Kamera hat die Kopplung nicht bestätigt.</string>
+    <string name="stream_preparing">Stream wird vorbereitet…</string>
+    <string name="stream_prepare_rejected">Die Kamera hat die Vorbereitung abgelehnt.</string>
+    <string name="stream_prepare_timeout">Keine Antwort bei der Vorbereitung.</string>
+    <string name="stream_eis_timeout">Keine Antwort auf die Stabilisierungseinstellung.</string>
+    <string name="stream_configuring">Stream wird konfiguriert…</string>
+    <string name="stream_config_timeout">Keine Antwort auf die Stream-Einstellungen.</string>
+    <string name="stream_config_rejected">Die Kamera hat die Stream-Einstellungen abgelehnt.</string>
+    <string name="stream_starting">Stream startet…</string>
+    <string name="stream_start_timeout">Keine Antwort auf den Startbefehl.</string>
+    <string name="stream_link_lost">Stream unterbrochen: Bluetooth-Verbindung verloren.</string>
+    <string name="stream_disconnected">Kameraverbindung getrennt.</string>
+</resources>

@@ -16,10 +16,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="#99000000"
-        android:paddingHorizontal="4dp"
-        android:paddingVertical="2dp"
-        android:singleLine="true"
+        android:background="#B3000000"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="4dp"
+        android:maxLines="1"
+        android:ellipsize="end"
         android:textColor="#FFFFFF"
         android:textSize="12sp" />
 
@@ -31,17 +32,21 @@
         android:layout_height="30dp"
         android:layout_gravity="top|start"
         android:layout_marginStart="6dp"
-        android:layout_marginTop="9dp"
+        android:layout_marginTop="6dp"
         android:background="@drawable/badge_plate"
         android:padding="6dp"
         android:scaleType="fitCenter"
         android:contentDescription="@string/cd_media_badge" />
 
-    <CheckBox
+    <androidx.appcompat.widget.AppCompatCheckBox
         android:id="@+id/check"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
         android:layout_gravity="top|end"
+        android:layout_marginEnd="5dp"
+        android:layout_marginTop="5dp"
+        android:background="@drawable/badge_plate"
+        android:buttonTint="@android:color/white"
         android:clickable="false"
         android:focusable="false" />
 </FrameLayout>

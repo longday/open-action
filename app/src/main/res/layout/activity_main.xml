@@ -18,7 +18,7 @@
 
         <!-- Lockout banner: shown while a GPS-sync (R-SDK) link or an RTMP livestream owns the camera's
              BLE, so media browsing (which needs the same link for WiFi handoff) is disabled. Amber while
-             connecting, red once live. Tap it to stop. -->
+             connecting, red once live. Tap to open session controls. -->
         <TextView
             android:id="@+id/lockBanner"
             android:layout_width="match_parent"
@@ -33,7 +33,7 @@
             android:lineSpacingExtra="2dp"
             android:visibility="gone"
             tools:visibility="visible"
-            tools:text="GPS sync active with OsmoNano-5A31\nMedia browsing is disabled while GPS is streaming. Tap this banner to stop." />
+            tools:text="GPS sync active with OsmoNano-5A31\nMedia browsing is disabled while GPS is streaming. Tap to open session controls." />
 
         <TextView
             android:layout_width="match_parent"
@@ -53,8 +53,7 @@
             android:textColor="@color/osmo_muted"
             android:textSize="12sp" />
 
-        <!-- Connection progress: invisible by default, space reserved so the camera list doesn't jump
-             when it appears (same idea as the grid's progressArea, one bar tall). -->
+        <!-- Reserve space so the camera list doesn't jump when connection progress appears. -->
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/connectBar"
             android:layout_width="match_parent"
@@ -92,8 +91,9 @@
     </LinearLayout>
 
     <!-- ===== GALLERY (shown after connecting) ===== -->
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/gridGroup"
+        android:orientation="vertical"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -101,20 +101,21 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="8dp"
             android:orientation="vertical">
 
             <io.longday.openaction.ui.StatusPillView
                 android:id="@+id/statusPill"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_margin="12dp" />
+                android:layout_marginBottom="4dp" />
 
             <!-- Gallery toolbar: type/faved filter chips + a Select-mode toggle (long-press = all/none). -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="8dp"
                 android:scrollbars="none">
 
                 <LinearLayout
@@ -155,16 +156,51 @@
                         android:text="@string/select" />
                 </LinearLayout>
             </HorizontalScrollView>
+        </LinearLayout>
 
-            <!-- Progress: invisible by default, space reserved so the grid doesn't jump. -->
+        <!-- Only the grid changes height when feedback appears; its top anchor stays put. -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/grid"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:paddingHorizontal="11dp"
+                android:paddingBottom="5dp"
+                android:scrollbars="vertical" />
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/loadMoreSpinner"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="8dp"
+                android:indeterminate="true"
+                android:visibility="gone"
+                app:indicatorSize="34dp"
+                app:trackThickness="3dp" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/galleryFooter"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp">
+
             <LinearLayout
                 android:id="@+id/progressArea"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
                 android:orientation="vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="4dp"
-                android:visibility="invisible">
+                android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -177,8 +213,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:textColor="@color/osmo_muted"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/downloadSpeed"
@@ -186,8 +221,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:fontFamily="sans-serif-medium"
-                        android:textColor="@color/osmo_ink"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <com.google.android.material.progressindicator.LinearProgressIndicator
@@ -195,84 +229,54 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    app:indicatorColor="@color/osmo_accent"
-                    app:trackColor="@color/osmo_track"
-                    app:trackCornerRadius="3dp"
-                    app:trackThickness="6dp" />
+                    app:trackCornerRadius="2dp"
+                    app:trackThickness="4dp" />
 
                 <TextView
                     android:id="@+id/fileText"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:minLines="2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:textColor="@color/osmo_muted"
-                    android:textSize="11sp" />
+                    android:layout_marginTop="3dp"
+                    android:textSize="12sp" />
 
                 <com.google.android.material.progressindicator.LinearProgressIndicator
                     android:id="@+id/fileBar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    app:indicatorColor="@color/osmo_green"
-                    app:trackColor="@color/osmo_track"
-                    app:trackCornerRadius="3dp"
-                    app:trackThickness="6dp" />
+                    app:trackCornerRadius="2dp"
+                    app:trackThickness="4dp" />
             </LinearLayout>
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/grid"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:clipToPadding="false"
-                android:paddingHorizontal="5dp"
-                android:paddingBottom="92dp"
-                android:scrollbars="vertical" />
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/fabDelete"
+                    style="@style/GalleryAction"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/delete"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_delete" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/fabDownload"
+                    style="@style/GalleryAction"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.2"
+                    android:text="@string/download"
+                    app:icon="@drawable/ic_download" />
+            </LinearLayout>
         </LinearLayout>
-
-        <!-- Pull-up-to-load-more spinner: rises from below as the user overscrolls past the last row,
-             then spins while the next (older) page is fetched. Sits bottom-centre over the grid. -->
-        <com.google.android.material.progressindicator.CircularProgressIndicator
-            android:id="@+id/loadMoreSpinner"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="16dp"
-            android:indeterminate="true"
-            android:visibility="gone"
-            app:indicatorColor="@color/osmo_accent"
-            app:indicatorSize="34dp"
-            app:trackThickness="3dp" />
-
-        <!-- Sits above fabDownload (18dp margin + its ~56dp height + 12dp gap). Gone unless Select is
-             on with something ticked, so the ordinary browse screen is unchanged. -->
-        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-            android:id="@+id/fabDelete"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_marginEnd="18dp"
-            android:layout_marginBottom="86dp"
-            android:text="@string/delete"
-            android:textColor="@color/osmo_on_accent"
-            android:visibility="gone"
-            app:backgroundTint="@color/osmo_danger"
-            app:icon="@drawable/ic_delete"
-            app:iconTint="@color/osmo_on_accent" />
-
-        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-            android:id="@+id/fabDownload"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_margin="18dp"
-            android:text="@string/download"
-            android:textColor="@color/osmo_on_accent"
-            app:backgroundTint="@color/osmo_accent"
-            app:icon="@drawable/ic_download"
-            app:iconTint="@color/osmo_on_accent" />
-    </FrameLayout>
+    </LinearLayout>
 </LinearLayout>

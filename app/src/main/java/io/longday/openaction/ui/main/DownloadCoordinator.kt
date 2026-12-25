@@ -1,15 +1,19 @@
 package io.longday.openaction.ui.main
 
+import android.content.res.ColorStateList
 import android.os.SystemClock
 import android.view.View
 import android.widget.ProgressBar
 import android.widget.TextView
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.longday.openaction.R
+import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.net.DownloadFailure
 import io.longday.openaction.net.DownloadFailureReason
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.net.MediaDownloader
+import io.longday.openaction.ui.AppearanceSettings
 
 internal fun reasonStringRes(reason: DownloadFailureReason): Int = when (reason) {
     DownloadFailureReason.CONNECTION_LOST -> R.string.download_reason_connection_lost
@@ -54,14 +58,29 @@ internal class DownloadCoordinator(
     private val overallText: TextView,
     private val fileText: TextView,
     private val progressArea: View,
-    private val fabDownload: ExtendedFloatingActionButton,
+    private val fabDownload: MaterialButton,
 ) {
-    private val hideProgress = Runnable { progressArea.visibility = View.INVISIBLE }
+    private val hideProgress = Runnable { progressArea.visibility = View.GONE }
     private val speed = progressArea.requireViewById<TextView>(R.id.downloadSpeed)
     private val clearSpeed = Runnable { speed.text = "" }
     private var worker: Thread? = null
 
     init {
+        val palette = DashboardPalette.forMode(AppearanceSettings.dark(progressArea.resources.configuration))
+        overallText.setTextColor(palette.ink)
+        speed.setTextColor(palette.blue)
+        fileText.setTextColor(palette.muted)
+        for (bar in arrayOf(overallBar, fileBar)) {
+            bar as LinearProgressIndicator
+            bar.trackColor = palette.selected
+            bar.setIndicatorColor(if (bar === overallBar) palette.blue else palette.onConnected)
+        }
+        val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf())
+        val label = ColorStateList(states, intArrayOf(palette.muted, palette.onBlue))
+        fabDownload.backgroundTintList = ColorStateList(states, intArrayOf(palette.selected, palette.blue))
+        fabDownload.setTextColor(label)
+        fabDownload.iconTint = label
+        fabDownload.rippleColor = ColorStateList.valueOf(palette.ripple)
         fabDownload.setOnClickListener { onDownloadClicked() }
         transfer.onChanged = ::updateFab
     }
@@ -112,7 +131,7 @@ internal class DownloadCoordinator(
         if (network().request == null) {
             worker?.interrupt()
             host.main.removeCallbacks(hideProgress)
-            progressArea.visibility = View.INVISIBLE
+            hideProgress.run()
         }
         updateFab()
         resumeAfterRejoin()
@@ -173,9 +192,7 @@ internal class DownloadCoordinator(
             override fun onStart(totalFiles: Int, totalBytes: Long) {
                 this.totalBytes = totalBytes; count = totalFiles
                 render {
-                    progressArea.visibility = View.VISIBLE
                     overallText.text = host.activity.getString(R.string.overall_progress_bytes, totalFiles, fmtBytes(host.activity, totalBytes))
-                    overallBar.progress = 0; fileBar.progress = 0
                 }
             }
 
@@ -214,10 +231,12 @@ internal class DownloadCoordinator(
                     overallBar.progress = 100
                     overallText.text = host.activity.getString(R.string.download_done, saved, skipped, failed)
                     val first = firstFailure
-                    if (first == null) {
-                        fileText.text = ""
+                    fileBar.visibility = View.GONE
+                    fileText.visibility = if (first == null) View.GONE else View.VISIBLE
+                    if (first == null || first.second == DownloadFailureReason.CANCELLED) {
                         host.main.postDelayed(hideProgress, 3000)
-                    } else {
+                    }
+                    if (first != null) {
                         val reason = host.activity.getString(reasonStringRes(first.second))
                         val line = host.activity.getString(R.string.download_failure_line, first.first, reason)
                         fileText.text = if (failed == 1) line else {
@@ -234,7 +253,12 @@ internal class DownloadCoordinator(
         host.main.removeCallbacks(hideProgress)
         clearSpeed.run()
         fileText.text = ""
+        fileText.visibility = View.VISIBLE
+        fileBar.visibility = View.VISIBLE
+        overallBar.progress = 0
+        fileBar.progress = 0
         overallText.text = host.activity.getString(R.string.download_running)
+        progressArea.visibility = View.VISIBLE
         transfer.begin()
         worker = Thread {
             try {

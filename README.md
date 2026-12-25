@@ -6,6 +6,8 @@ Open-source Android controller and media browser for DJI cameras; the initial ve
 
 In **My cameras**, use **Add** if your camera isn't listed. Tap **Files** on its card, confirm pairing if prompted and join the camera's Wi-Fi network. If a remote session is active, disconnect it explicitly first; Back leaves it running.
 
+On supported cameras, tap **Stream** below **Files**. Disconnect **Remote** first. Enter the RTMP destination and the Wi-Fi network the camera should join, select video settings and tap **Start stream**. Back leaves the stream running. Reopen **Stream** or tap its status to cancel setup or stop a live stream. Files and GPS sync need the same Bluetooth link and cannot run during a stream.
+
 **Files** asks the camera to set its clock and time zone from the phone on connection and about once a minute while browsing over Wi-Fi. After pairing an **Action 6** in Files, **Remote** also requests a clock update over Bluetooth when starting a new session, without joining Wi-Fi. It skips quick reconnects within a minute of a confirmed update and never interrupts active control or GPS to refresh the clock.
 
 Enable **Connect automatically** in a saved camera’s menu to connect at launch or when it appears. **My cameras** checks periodically. An open, disconnected **Remote** continuously listens for just that camera while the app is in the foreground. It starts connecting on detection. Disconnect or Stop keeps the preference but waits for three consecutive scan windows without the camera before reconnecting on its return. Tap **Retry connection** to connect manually or Back to leave Remote.

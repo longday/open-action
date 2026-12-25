@@ -54,12 +54,32 @@ internal fun libraryMeasurements(
     if (phase == Phase.ACTIVE && field in fresh) null else readings.getValue(field).at / 60_000
 }
 
+// Session state changes independently of the library's camera snapshots.
+internal class LibraryStreamAction(private val address: String) {
+    var visible = false
+        private set
+    var status: String? = null
+        private set
+
+    fun update(supportsStream: (String) -> Boolean, streamStatus: (String) -> String?): Boolean {
+        val supported = supportsStream(address)
+        val current = if (supported) streamStatus(address) else null
+        if (visible == supported && status == current) return false
+        visible = supported
+        status = current
+        return true
+    }
+}
+
 internal class CameraLibraryView(context: Context, private val today: () -> LocalDate) : LinearLayout(context) {
     constructor(context: Context) : this(context, { LocalDate.now() })
     enum class Recovery { RETRY, WAKE }
     var onRecover: (String, Recovery) -> Unit = { _, _ -> }
     var onRemote: (String) -> Unit = {}
     var onFiles: (String) -> Unit = {}
+    var onStream: (String) -> Unit = {}
+    var streamStatus: (String) -> String? = { null }
+    var supportsStream: (String) -> Boolean = { false }
     var onBattery: (String) -> Unit = {}
     var onStorage: (String) -> Unit = {}
     var onConnections: (String) -> Unit = {}
@@ -105,7 +125,10 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
 
     fun render(rows: List<Camera>, selected: String?) {
         if (renderedDay != today()) refreshDates()
-        if (previous == rows && previousSelection == selected) return
+        if (previous == rows && previousSelection == selected) {
+            cards.values.forEach { it.bindStream() }
+            return
+        }
         previous = rows
         previousSelection = selected
         rows.forEachIndexed { index, row ->
@@ -118,6 +141,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 context.getString(R.string.library_camera_number, row.label, index + 1)
             } else row.label
             card.bind(row, name, row.id.equals(selected, ignoreCase = true))
+            card.bindStream()
         }
         while (childCount > rows.size) {
             val removed = getChildAt(childCount - 1)
@@ -168,6 +192,15 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
         }
         private val remote = action(R.string.library_remote, palette.blue, palette.onBlue) { onRemote(address) }
         private val files = action(R.string.library_files, palette.selected, palette.blue) { onFiles(address) }
+        private val streamAction = LibraryStreamAction(address)
+        private val stream = action(R.string.rtmp_tile, palette.selected, palette.blue) { onStream(address) }.apply {
+            visibility = GONE
+        }
+        private val streamState = button(palette.selected, palette.blue).apply {
+            visibility = GONE
+            chevron(palette.blue)
+            setOnClickListener { onStream(address) }
+        }
         private var bound: Camera? = null
         private var name = ""
         private var highlighted = false
@@ -188,11 +221,27 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             root.addView(pair(battery.root, space.root), spaced(10))
             root.addView(readings)
             root.addView(wake, spaced(10))
+            root.addView(streamState, spaced(10))
             root.addView(LinearLayout(context).apply {
                 isBaselineAligned = false
-                addView(files, LayoutParams(0, -1, 1f).apply { marginEnd = dp(4) })
+                addView(column().apply {
+                    addView(files, LayoutParams(-1, -2, 1f))
+                    addView(stream, LayoutParams(-1, -2, 1f).apply { topMargin = dp(8) })
+                }, LayoutParams(0, -1, 1f).apply { marginEnd = dp(4) })
                 addView(remote, LayoutParams(0, -1, 3f).apply { marginStart = dp(4) })
             }, spaced(10))
+        }
+
+        fun bindStream() {
+            if (!streamAction.update(supportsStream, streamStatus)) return
+            stream.visibility = if (streamAction.visible) VISIBLE else GONE
+            streamState.show(streamAction.status.orEmpty())
+            describeStreamState()
+            ViewCompat.setStateDescription(stream, streamAction.status)
+        }
+
+        private fun describeStreamState() {
+            streamState.contentDescription = streamAction.status?.let { "$it: $name" }
         }
 
         fun bind(row: Camera, accessibleName: String, selected: Boolean) {
@@ -217,6 +266,8 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 retry.contentDescription = "${retry.tooltipText}: $name"
                 remote.contentDescription = context.getString(R.string.library_open_remote, name)
                 files.contentDescription = context.getString(R.string.library_open_files, name)
+                stream.contentDescription = context.getString(R.string.rtmp_title, name)
+                describeStreamState()
             }
             if (old?.remembered != row.remembered) {
                 menu.visibility = if (row.remembered) VISIBLE else GONE
@@ -474,10 +525,19 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
     }
     private fun action(title: Int, fill: Int, ink: Int, click: () -> Unit) = button(fill, ink).apply {
         setText(title)
-        if (title == R.string.library_files) {
+        if (title == R.string.library_remote) chevron(ink) else {
             setPadding(dp(2), dp(8), dp(2), dp(8))
-            setAutoSizeTextTypeUniformWithConfiguration(12, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-        } else chevron(ink)
+            // Fit short labels on one line, but let long translations wrap at a readable size.
+            val preferred = textSize
+            val labelWidth = paint.measureText(text.toString())
+            addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+                val width = right - left - paddingLeft - paddingRight
+                val fit = preferred * (width - dp(1)) / labelWidth
+                val size = fit.coerceAtMost(preferred).coerceAtLeast(dp(12).toFloat())
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size)
+                textScaleX = (fit / size).takeIf { it in .85f..1f } ?: 1f
+            }
+        }
         setOnClickListener { click() }
     }
 }
