@@ -14,12 +14,14 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.edit
+import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputLayout
 import io.longday.openaction.R
 import io.longday.openaction.ble.CameraModel
 import io.longday.openaction.cameraPrefs
@@ -42,6 +44,8 @@ internal class RtmpForm(
     private val prefs = context.cameraPrefs
     private val body = LinearLayout(context).apply { orientation = VERTICAL }
     private val settings = host.activity.layoutInflater.inflate(R.layout.stream_settings, body, false)
+    private val urlInput = settings.requireViewById<TextInputLayout>(R.id.rtmpUrlInput)
+    private val ssidInput = settings.requireViewById<TextInputLayout>(R.id.rtmpSsidInput)
     private val url = settings.requireViewById<EditText>(R.id.rtmpEndpoint)
     private val ssid = settings.requireViewById<EditText>(R.id.rtmpSsid)
     private val psk = settings.requireViewById<EditText>(R.id.rtmpPsk)
@@ -94,17 +98,25 @@ internal class RtmpForm(
             isVerticalScrollBarEnabled = false
         }, LayoutParams(-1, 0, 1f))
         addView(action, -1, -2)
+        val muted = ColorStateList.valueOf(colors.muted)
         for (id in listOf(R.id.rtmpDestination, R.id.rtmpVideo)) {
             val group = settings.requireViewById<LinearLayout>(id)
             group.background = panel(colors.panel)
-            for (child in group.children) if (child is TextView) {
-                child.setTextColor(if (child is EditText || child.typeface?.isBold == true) colors.ink else colors.muted)
-                child.setHintTextColor(colors.muted)
+            for (child in group.children) when (child) {
+                is TextInputLayout -> {
+                    child.editText?.setTextColor(colors.ink)
+                    child.defaultHintTextColor = muted
+                    child.placeholderTextColor = muted
+                    child.setEndIconTintList(muted)
+                }
+                is TextView -> child.setTextColor(if (child.typeface?.isBold == true) colors.ink else colors.muted)
             }
         }
         url.setText(prefs.getString("rtmp_url", ""))
         ssid.setText(prefs.getString("rtmp_ssid", currentSsid()))
         psk.setText(prefs.getString("rtmp_psk", ""))
+        url.doAfterTextChanged { if (!it.isNullOrBlank()) urlInput.error = null }
+        ssid.doAfterTextChanged { if (!it.isNullOrBlank()) ssidInput.error = null }
         resolution.options(OsmoCommands.STREAM_RESOLUTIONS.keys, "rtmp_res", DEFAULT_STREAM_RESOLUTION)
         quality.options(qualities.keys, "rtmp_quality", DEFAULT_STREAM_QUALITY)
         eis.options(OsmoCommands.STREAM_EIS.keys, "rtmp_eis", "Off")
@@ -182,8 +194,8 @@ internal class RtmpForm(
                 val destination = url.text.toString().trim()
                 val network = ssid.text.toString().trim()
                 when {
-                    destination.isEmpty() -> url.error = context.getString(R.string.rtmp_need_url)
-                    network.isEmpty() -> ssid.error = context.getString(R.string.rtmp_need_ssid)
+                    destination.isEmpty() -> urlInput.error = context.getString(R.string.rtmp_need_url)
+                    network.isEmpty() -> ssidInput.error = context.getString(R.string.rtmp_need_ssid)
                     else -> {
                         prefs.edit {
                             putString("rtmp_url", destination)
