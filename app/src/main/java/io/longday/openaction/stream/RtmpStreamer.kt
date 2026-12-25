@@ -45,8 +45,8 @@ class RtmpStreamer(
         fun onReceiverWarning()
         /** Live battery percentage from the camera's 0x0d/0x02 pushes, while streaming. */
         fun onBattery(pct: Int)
-        /** A displayable failure or link loss; null for explicit cancellation or stop. */
-        fun onDone(reason: String?)
+        fun onStopSent()
+        fun onDone(reason: String?, canResume: Boolean = false)
     }
 
     /** Protocol bytes, not labels — the UI resolves them from [OsmoCommands]' tables. */
@@ -99,6 +99,7 @@ class RtmpStreamer(
         send = { stop ->
             val sent = gatt?.writeCommand(if (stop) OsmoCommands.stopStream() else OsmoCommands.startStream()) == true
             listener.onLog("RTMP: sent ${if (stop) "StopStreaming" else "StartStreaming"} ok=$sent")
+            if (stop && sent) listener.onStopSent()
             sent
         },
         started = {
@@ -115,7 +116,7 @@ class RtmpStreamer(
             }
             isStreaming = false
             disconnect()
-            listener.onDone(reason)
+            listener.onDone(reason, result.canResume)
         },
     )
 

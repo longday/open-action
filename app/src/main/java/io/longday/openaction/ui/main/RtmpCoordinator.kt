@@ -108,8 +108,7 @@ internal class RtmpCoordinator(
         rtmpStreaming = false
         rtmpBattery = -1
         rtmp = RtmpStreamer(host.activity, rtmpListenerFor(sessions.begin()))
-        stopping = stopOnly
-        rtmpStep = if (stopOnly) host.activity.getString(R.string.stream_stopping)
+        rtmpStep = if (stopOnly) host.activity.getString(R.string.stream_pairing)
             else host.activity.getString(R.string.rtmp_starting, r.name ?: r.model.name)
         events.stateChanged()
         rtmp?.start(dev, settings)
@@ -153,7 +152,13 @@ internal class RtmpCoordinator(
             }
         }
 
-        override fun onDone(reason: String?) {
+        override fun onStopSent() {
+            if (!live() || stopping) return
+            stopping = true
+            if (host.isUiAlive) events.stateChanged()
+        }
+
+        override fun onDone(reason: String?, canResume: Boolean) {
             host.main.post {
                 if (!sessions.finish(session, reason)) return@post
                 val resume = afterStop
@@ -165,11 +170,9 @@ internal class RtmpCoordinator(
                 rtmp = null
                 if (!host.isUiAlive) return@post
                 events.stateChanged()
-                if (resume != null && reason == null) resume()
-                else {
-                    if (reason != null) host.toast(reason)
-                    events.ended(checkNotNull(rtmpRow).mac)
-                }
+                if (reason != null) host.toast(reason)
+                if (resume != null && canResume) resume()
+                else events.ended(checkNotNull(rtmpRow).mac)
             }
         }
     }

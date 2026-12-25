@@ -11,9 +11,14 @@ internal class StreamCommands(
     private val started: () -> Unit,
     private val finished: (Result) -> Unit,
 ) {
-    enum class Result { CANCELLED, START_FAILED, STOP_ACKNOWLEDGED, STOP_UNCONFIRMED }
+    enum class Result {
+        CANCELLED, START_FAILED, STOP_ACKNOWLEDGED, STOP_UNCONFIRMED;
+
+        val canResume get() = this == CANCELLED || this == STOP_ACKNOWLEDGED
+    }
     private enum class Phase { SETUP, STARTING, ACTIVE, STOPPING, OBSERVING, RETRY_PENDING, CLOSED }
     private var retriedAfterWarning = false
+    private var standalone = false
     private var phase = Phase.SETUP
     private var attempts = 0
     private var sent = false
@@ -24,7 +29,9 @@ internal class StreamCommands(
     private var deadline: Runnable? = null
 
     fun stopExisting() {
-        if (phase == Phase.SETUP) beginStop()
+        if (phase != Phase.SETUP) return
+        standalone = true
+        beginStop()
     }
 
     fun start() {
@@ -38,7 +45,8 @@ internal class StreamCommands(
             Phase.SETUP -> finish(Result.CANCELLED)
             Phase.STARTING -> if (sent) beginStop() else finish(Result.CANCELLED)
             Phase.ACTIVE -> beginStop()
-            Phase.STOPPING, Phase.OBSERVING, Phase.RETRY_PENDING, Phase.CLOSED -> Unit
+            Phase.STOPPING -> if (standalone && !sent && !retriedAfterWarning) finish(Result.CANCELLED)
+            Phase.OBSERVING, Phase.RETRY_PENDING, Phase.CLOSED -> Unit
         }
     }
 

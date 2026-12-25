@@ -11,12 +11,13 @@ class StreamCommandsTest {
     private val events = mutableListOf<String>()
     private var timer: Runnable? = null
     private var accepted = true
+    private var resumed = false
     private val commands = StreamCommands(
         schedule = { task, _ -> check(timer == null); timer = task },
         cancelTimer = { if (timer === it) timer = null },
         send = { stop -> events += if (stop) "stop" else "start"; accepted },
         started = { events += "active" },
-        finished = { events += it.name },
+        finished = { events += it.name; resumed = it.canResume },
     )
 
     private fun timeout() = checkNotNull(timer).also { timer = null }.run()
@@ -33,6 +34,22 @@ class StreamCommandsTest {
         assertEquals(listOf("start", "active", "stop", "stop"), events)
         timeout()
         assertEquals(Result.STOP_ACKNOWLEDGED.name, events.last())
+        assertNull(timer)
+    }
+
+    @Test fun acknowledgedStopAllowsPendingGpsOnlyAfterObservation() {
+        commands.start(); started(); commands.stop(); ack()
+        assertEquals(false, resumed)
+        timeout()
+        assertEquals(true, resumed)
+    }
+
+    @Test fun standaloneStopCanBeCancelledUntilAWriteIsAccepted() {
+        accepted = false
+        commands.stopExisting(); commands.stop()
+        accepted = true
+        commands.stopExisting(); ack()
+        assertEquals(listOf("stop", Result.CANCELLED.name), events)
         assertNull(timer)
     }
 
@@ -73,6 +90,7 @@ class StreamCommandsTest {
         commands.reply(stopId, byteArrayOf()); timeout()
         commands.reply(stopId, byteArrayOf(0, 1)); timeout(); timeout(); ack()
         assertEquals(listOf("start", "active", "stop", "stop", "stop", Result.STOP_UNCONFIRMED.name), events)
+        assertEquals(false, resumed)
         assertNull(timer)
     }
 
@@ -119,7 +137,7 @@ class StreamCommandsTest {
     }
 
     @Test fun standaloneStopNeverStartsOrAcceptsAnOldStartReply() {
-        commands.stopExisting(); commands.start(); started()
+        commands.stopExisting(); commands.stop(); commands.start(); started()
         assertEquals(listOf("stop"), events)
         ack(); timeout()
         assertEquals(listOf("stop", Result.STOP_ACKNOWLEDGED.name), events)
