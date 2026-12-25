@@ -1,5 +1,6 @@
 package io.longday.openaction.ui.main
 
+import android.os.SystemClock
 import android.view.View
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -56,6 +57,8 @@ internal class DownloadCoordinator(
     private val fabDownload: ExtendedFloatingActionButton,
 ) {
     private val hideProgress = Runnable { progressArea.visibility = View.INVISIBLE }
+    private val speed = progressArea.requireViewById<TextView>(R.id.downloadSpeed)
+    private val clearSpeed = Runnable { speed.text = "" }
     private var worker: Thread? = null
 
     init {
@@ -105,6 +108,7 @@ internal class DownloadCoordinator(
     }
 
     fun onNetworkChanged() {
+        if (!network().connected) clearSpeed.run()
         if (network().request == null) {
             worker?.interrupt()
             host.main.removeCallbacks(hideProgress)
@@ -153,6 +157,7 @@ internal class DownloadCoordinator(
             private var count = 0
             private var lastO = -1
             private var lastF = -1
+            private val rate = DownloadRate()
 
             private var currentName = ""
             private var firstFailure: Pair<String, DownloadFailureReason>? = null
@@ -177,7 +182,9 @@ internal class DownloadCoordinator(
             override fun onFileStart(index: Int, name: String, fileBytes: Long) {
                 currentName = name
                 fileTotal = fileBytes; lastF = -1
+                rate.reset()
                 render {
+                    clearSpeed.run()
                     overallText.text = host.activity.resources.getQuantityString(R.plurals.overall_progress_files, count, index + 1, count)
                     fileText.text = name; fileBar.progress = 0
                 }
@@ -186,9 +193,15 @@ internal class DownloadCoordinator(
             override fun onTick(fileDone: Long, overallDone: Long) {
                 val op = if (totalBytes > 0) (overallDone * 100 / totalBytes).toInt() else 0
                 val fp = if (fileTotal > 0) (fileDone * 100 / fileTotal).toInt() else 0
-                if (op == lastO && fp == lastF) return
+                val bytesPerSecond = rate.sample(fileDone, SystemClock.elapsedRealtime())
+                if (op == lastO && fp == lastF && bytesPerSecond == null) return
                 lastO = op; lastF = fp
                 render {
+                    if (bytesPerSecond != null && camera.connected) {
+                        speed.text = host.activity.getString(R.string.download_speed, fmtBytes(host.activity, bytesPerSecond))
+                        host.main.removeCallbacks(clearSpeed)
+                        host.main.postDelayed(clearSpeed, 2_000L)
+                    }
                     overallBar.progress = op
                     fileBar.progress = fp
                     fileText.text = host.activity.getString(R.string.file_progress, fp, fmtBytes(host.activity, fileDone), fmtBytes(host.activity, fileTotal))
@@ -197,6 +210,7 @@ internal class DownloadCoordinator(
 
             override fun onComplete(saved: Int, skipped: Int, failed: Int) {
                 render {
+                    clearSpeed.run()
                     overallBar.progress = 100
                     overallText.text = host.activity.getString(R.string.download_done, saved, skipped, failed)
                     val first = firstFailure
@@ -218,6 +232,7 @@ internal class DownloadCoordinator(
         }
         // A previous success must not hide this run, even during the initial size probes.
         host.main.removeCallbacks(hideProgress)
+        clearSpeed.run()
         fileText.text = ""
         overallText.text = host.activity.getString(R.string.download_running)
         transfer.begin()

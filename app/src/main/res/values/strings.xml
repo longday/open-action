@@ -181,6 +181,7 @@
         <item quantity="other">Overall: %1$d/%2$d files</item>
     </plurals>
     <string name="file_progress">%1$d%% — %2$s/%3$s</string>
+    <string name="download_speed">%1$s/s</string>
     <string name="download_done">Done · Saved: %1$d, skipped: %2$d, failed: %3$d</string>
     <string name="fmt_bytes_gb">%.1f GB</string>
     <string name="fmt_bytes_mb">%.0f MB</string>

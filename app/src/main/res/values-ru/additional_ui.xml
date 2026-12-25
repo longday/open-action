@@ -130,6 +130,7 @@
         <item quantity="other">Всего: %1$d из %2$d файлов</item>
     </plurals>
     <string name="file_progress">%1$d%% · %2$s из %3$s</string>
+    <string name="download_speed">%1$s/с</string>
     <string name="download_done">Сохранено: %1$d, пропущено: %2$d, ошибок: %3$d</string>
     <string name="fmt_bytes_gb">%.1f ГБ</string>
     <string name="fmt_bytes_mb">%.0f МБ</string>
