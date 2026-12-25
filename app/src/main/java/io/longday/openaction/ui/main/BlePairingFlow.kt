@@ -4,6 +4,7 @@ import io.longday.openaction.cameraPrefs
 import androidx.core.content.edit
 import io.longday.openaction.ble.CameraModel
 import io.longday.openaction.ble.GattClient
+import io.longday.openaction.core.FileStep
 import io.longday.openaction.drone.DronePairing
 import io.longday.openaction.duml.DjiMessage
 
@@ -14,7 +15,7 @@ internal class BlePairingFlow(
     private val wifi: WifiDatalinkFlow,
     private val nav: MainNavigation,
     private val currentGatt: () -> GattClient?,
-    private val setConnectProgress: (Int) -> Unit,
+    private val setConnectProgress: (FileStep?) -> Unit,
     private val linkLost: () -> Unit,
     private val setupFailed: () -> Unit,
     private val pinOverride: String?,
@@ -147,7 +148,7 @@ internal class BlePairingFlow(
     }
 
     override fun onReady(gatt: GattClient) {
-        if (offload.offloadMode) setConnectProgress(15) // GATT connected + services ready
+        if (offload.offloadMode) setConnectProgress(FileStep.PAIR)
         // Mimo opens with 0x00/0x2b `04 00` *before* pairing — it's the first thing it writes to a
         // sleeping camera (HCI snoop). Pairing follows a beat later so the two writes don't collide
         // on fff5 (write-without-response drops back-to-back frames).

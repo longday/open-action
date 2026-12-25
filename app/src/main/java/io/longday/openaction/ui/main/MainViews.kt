@@ -7,7 +7,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.longday.openaction.R
 import io.longday.openaction.ui.StatusPillView
 
@@ -32,7 +31,6 @@ internal class MainViews(activity: AppCompatActivity) {
     val selectorGroup: View = activity.findViewById(R.id.selectorGroup)
     val gridGroup: View = activity.findViewById(R.id.gridGroup)
     val selectorHint: TextView = activity.findViewById(R.id.selectorHint)
-    val connectBar: LinearProgressIndicator = activity.findViewById(R.id.connectBar)
     val statusPill: StatusPillView = activity.findViewById(R.id.statusPill)
     val lockBanner: TextView = activity.findViewById(R.id.lockBanner)
     val rescan: View = activity.findViewById(R.id.btnRescan)

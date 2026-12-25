@@ -1,15 +1,14 @@
 package io.longday.openaction.ui.main
 
 import android.bluetooth.BluetoothDevice
-import android.view.View
 import androidx.appcompat.app.AlertDialog
-import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.longday.openaction.R
 import io.longday.openaction.ble.Brand
 import io.longday.openaction.ble.CameraModel
 import io.longday.openaction.ble.GattClient
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.CameraStatus
+import io.longday.openaction.core.FileStep
 import io.longday.openaction.core.MediaSession
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.CameraShortcuts
@@ -40,7 +39,6 @@ internal class ConnectionCoordinator(
     private val scan: ScanResults,
     private val roster: CameraRoster,
     private val wifi: WifiDatalinkFlow,
-    private val connectBar: LinearProgressIndicator,
     private val statusPill: StatusPillView,
     private val events: Events,
     hooks: LaunchHooks,
@@ -48,12 +46,15 @@ internal class ConnectionCoordinator(
 ) : CameraSessionInfo {
     class Events(
         val mediaListed: (List<CameraFile>, Boolean) -> Unit,
+        val opening: (String) -> Unit,
         val networkChanged: () -> Unit,
         val selectorRequested: () -> Unit,
         val linkLost: () -> Unit,
     )
 
     private val offload = OffloadState()
+    val steps = FileConnectionPanel(host)
+
     private var currentStatus = CameraStatus()
     private var gattClient: GattClient? = null
     // The datalink session keeps the camera AP alive (the Action 5 sleeps its AP the moment the
@@ -90,7 +91,6 @@ internal class ConnectionCoordinator(
     }
 
     fun onMediaListed() {
-        setConnectProgress(100) // first media in — connection complete
         offload.address?.let {
             roster.saved.save(it, offload.offloadSsid, offload.modelId)
             CameraShortcuts.refresh(host.activity)   // just connected → float this camera to the top of the shortcuts
@@ -130,6 +130,7 @@ internal class ConnectionCoordinator(
     }
 
     fun closeSession() {
+        steps.finish(false)
         pairing.stopKeepalive()
         datalink?.close()
     }
@@ -167,6 +168,11 @@ internal class ConnectionCoordinator(
     /** Drop any live WiFi-offload session (BLE GATT + datalink + WiFi request) so the R-SDK GPS flow
      *  can take the camera's single BLE link without contention. Safe to call when nothing is active. */
     fun teardown() {
+        steps.finish(false)
+        releaseConnection()
+    }
+
+    private fun releaseConnection() {
         pairing.stopKeepalive()
         io.longday.openaction.net.Highlights.provider = null
         io.longday.openaction.net.PreviewNav.clear()
@@ -176,7 +182,6 @@ internal class ConnectionCoordinator(
         currentStatus = CameraStatus()
         releaseBle()
         offload.resetForTeardown()
-        setConnectProgress(0)
     }
 
     private fun safeName(d: BluetoothDevice): String? = try { d.name } catch (_: SecurityException) { null }
@@ -206,8 +211,10 @@ internal class ConnectionCoordinator(
     }
 
     private fun connectAndOffload(device: BluetoothDevice) {
-        teardown()   // fully release any prior camera (GATT, datalink, WiFi, keepalive) first —
-                            // a leaked GATT/keepalive from the last camera otherwise stalls this connect
+        // Keep the addressed search in this attempt while releasing the previous radios.
+        releaseConnection()
+        events.opening(roster.saved.alias(device.address) ?: offload.offloadSsid)
+        steps.begin(device.address, FileStep.BLUETOOTH)
         pairing.selectToken(offload.model)
         offload.offloadPass = dialogs.savedPassFor(device.address)
         offload.offloadMode = true
@@ -216,7 +223,6 @@ internal class ConnectionCoordinator(
         offload.activateState = -1
         offload.wpa3FallbackDone = false
         offload.connecting = true
-        setConnectProgress(3) // tap → offload.connecting
         logLine("OFFLOAD [${offload.brand}]")
         // No wake broadcast here: an HCI snoop of Mimo waking a sleeping Nano showed it never
         // advertises. The sleeping camera keeps advertising ADV_IND itself, and Mimo simply connects
@@ -246,20 +252,11 @@ internal class ConnectionCoordinator(
     /** The `0x0d/0x02` power/dock frame was only mapped on the Nano, so its pill line is Nano-only. */
     override fun isNano() = offload.modelId == CameraModel.ID_OSMO_NANO
 
-    /**
-     * Connection progress shown in the selector (between the hint and the camera list), from tapping
-     * a camera through pairing, WiFi join, and the datalink manifest to the first media. 0 hides it,
-     * 100 completes and hides (the grid takes over).
-     */
-    private fun setConnectProgress(pct: Int) = host.main.post {
-        // INVISIBLE, never GONE: the bar's row stays reserved so showing/hiding it doesn't shift the list.
+    private fun setConnectProgress(step: FileStep?) {
         when {
-            pct <= 0 -> connectBar.visibility = View.INVISIBLE
-            pct >= 100 -> { connectBar.setProgressCompat(100, true); connectBar.visibility = View.INVISIBLE }
-            else -> {
-                if (connectBar.visibility != View.VISIBLE) { connectBar.visibility = View.VISIBLE; connectBar.progress = 0 }
-                connectBar.setProgressCompat(pct, true)
-            }
+            step == null -> steps.finish(false)
+            step == FileStep.WIFI && !steps.running -> offload.address?.let { steps.begin(it, step) }
+            else -> steps.advance(step)
         }
     }
 }

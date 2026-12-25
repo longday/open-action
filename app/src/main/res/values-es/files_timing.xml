@@ -1,0 +1,14 @@
+<resources>
+    <string name="files_step_seconds">Paso · s</string>
+    <string name="files_current">Actual</string>
+    <string name="files_last">Anterior</string>
+    <string name="files_average">Media</string>
+    <string name="files_find">Buscar cámara</string>
+    <string name="files_bluetooth">Bluetooth</string>
+    <string name="files_pair">Vincular cámara</string>
+    <string name="files_ap">Preparar punto de acceso</string>
+    <string name="files_wifi">Conectar a Wi-Fi</string>
+    <string name="files_channel">Abrir canal</string>
+    <string name="files_list">Cargar archivos</string>
+    <string name="files_total">Total</string>
+</resources>

@@ -17,6 +17,7 @@ import io.longday.openaction.ble.GattClient
 import io.longday.openaction.camera.CameraSession
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.CameraStatus
+import io.longday.openaction.core.FileStep
 import io.longday.openaction.core.MediaSession
 import io.longday.openaction.drone.DroneSession
 import io.longday.openaction.net.ApJoiner
@@ -61,7 +62,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     private lateinit var events: ConnectionCoordinator.Events
     private lateinit var gatt: () -> GattClient?
     private lateinit var serial: () -> Pair<ByteArray, Int>?
-    private lateinit var setConnectProgress: (Int) -> Unit
+    private lateinit var setConnectProgress: (FileStep?) -> Unit
     private lateinit var onCameraStatus: (CameraStatus) -> Unit
     private lateinit var publish: (MediaSession) -> Unit
 
@@ -74,7 +75,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         events: ConnectionCoordinator.Events,
         gatt: () -> GattClient?,
         serial: () -> Pair<ByteArray, Int>?,
-        setConnectProgress: (Int) -> Unit,
+        setConnectProgress: (FileStep?) -> Unit,
         onCameraStatus: (CameraStatus) -> Unit,
         publish: (MediaSession) -> Unit,
     ) {
@@ -117,7 +118,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     fun maybeStartOffload() {
         if (!offload.offloadMode || offload.offloadTriggered) return
         offload.offloadTriggered = true
-        setConnectProgress(28) // paired → waking the AP
+        setConnectProgress(FileStep.ACCESS_POINT)
         // The wake/AP now comes from the session sequence in onPaired() (0x00/0x2b to 0xF0, then
         // 0x53/0x10 to 0x1C). ConnectToWiFi (0x07/0x47) is NOT in Mimo's flow at all and correlated
         // with a sleeping camera terminating the link (status=19), so it's only a fallback for
@@ -142,7 +143,10 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         if (hooks.noJoin) {
             logLine("OFFLOAD: --ez nojoin — skipping the WiFi join, using the current default network")
             host.main.postDelayed({
-                if (owner === offload.network && offload.offloadMode && host.isUiAlive) startDatalink()
+                if (owner === offload.network && offload.offloadMode && host.isUiAlive) {
+                    setConnectProgress(FileStep.CHANNEL)
+                    startDatalink()
+                }
             }, 1500)
             return
         }
@@ -181,7 +185,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         offload.datalinkStarted = false
         offload.cameraBindFailure = null
         offload.cameraUnreachable = false
-        setConnectProgress(35)
+        setConnectProgress(FileStep.WIFI)
         join(offload.network.begin())
     }
 
@@ -278,7 +282,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                     apJoiner?.release()
                     events.networkChanged()
                     if (!offload.datalinkStarted) {
-                        setConnectProgress(0)
+                        setConnectProgress(null)
                         reportUnreachable()
                     }
                     return
@@ -310,7 +314,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                     return
                 }
                 offload.datalinkStarted = true
-                setConnectProgress(58)
+                setConnectProgress(FileStep.CHANNEL)
                 startDatalink()
             }
 
@@ -335,7 +339,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         } catch (_: SecurityException) {
             if (!camera.failed(request)) return
             joiner.release()
-            setConnectProgress(0)
+            setConnectProgress(null)
             events.networkChanged()
             host.toast(host.activity.getString(R.string.download_reason_permission_denied))
         }
@@ -359,7 +363,12 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                             if (m.isDrone) DroneSession(::logLine, m.datalinkPort, serial())
                             else CameraSession(::logLine, m.datalinkPort, m.tcpPoke)
                         c.onStatus = { s -> host.main.post { if (generationCurrent(gen)) onCameraStatus(s) } }
-                        c.onFetchProgress = { fp -> setConnectProgress(60 + fp * 38 / 100) } // 60→98
+                        c.onFetchProgress = { fp ->
+                            // Camera and drone both report 50 after registration, before listing.
+                            if (fp == 50) host.main.post {
+                                if (generationCurrent(gen)) setConnectProgress(FileStep.FILES)
+                            }
+                        }
                         // Publish before the fetch, not after: fetchFileList owns the next 10-20 s and
                         // teardown has to be able to close this socket during it.
                         pendingSession = c
@@ -438,7 +447,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
             startWifiFlow(offload.offloadSsid, offload.offloadPass)
             return
         }
-        setConnectProgress(0)
+        setConnectProgress(null)
         val owner = offload.network
         val addr = offload.address ?: return
         if (dialogs.savedPassFor(addr).isEmpty()) return

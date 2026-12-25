@@ -53,17 +53,12 @@
             android:textColor="@color/osmo_muted"
             android:textSize="12sp" />
 
-        <!-- Reserve space so the camera list doesn't jump when connection progress appears. -->
-        <com.google.android.material.progressindicator.LinearProgressIndicator
-            android:id="@+id/connectBar"
+        <ScrollView
+            android:id="@+id/connectionSteps"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:visibility="invisible"
-            app:indicatorColor="@color/osmo_accent"
-            app:trackColor="@color/osmo_track"
-            app:trackCornerRadius="3dp"
-            app:trackThickness="6dp" />
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:visibility="gone" />
 
         <!-- Bleeds out over the group's side padding (and pads it back in) so a swiped card slides off
              the screen edge rather than being cut off 14dp short of it. Start/End, not Horizontal:

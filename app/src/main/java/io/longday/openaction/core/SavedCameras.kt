@@ -65,6 +65,7 @@ class SavedCameras(private val prefs: SharedPreferences) {
         val order = all().map { it.mac }.filterNot { it == mac }
         prefs.edit {
             CameraReadings.forget(this, mac)
+            FileConnectionHistory.forget(this, mac)
             putStringSet(KEY, next)
             remove(tsKey(mac))
             remove(remoteKey(mac))

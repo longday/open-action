@@ -1,0 +1,14 @@
+<resources>
+    <string name="files_step_seconds">Этап · с</string>
+    <string name="files_current">Сейчас</string>
+    <string name="files_last">Прошлое</string>
+    <string name="files_average">Среднее</string>
+    <string name="files_find">Поиск камеры</string>
+    <string name="files_bluetooth">Bluetooth</string>
+    <string name="files_pair">Сопряжение</string>
+    <string name="files_ap">Подготовка точки доступа</string>
+    <string name="files_wifi">Подключение к Wi-Fi</string>
+    <string name="files_channel">Открытие канала</string>
+    <string name="files_list">Список файлов</string>
+    <string name="files_total">Итого</string>
+</resources>

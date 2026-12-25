@@ -1,0 +1,14 @@
+<resources>
+    <string name="files_step_seconds">Step · s</string>
+    <string name="files_current">Now</string>
+    <string name="files_last">Last</string>
+    <string name="files_average">Avg</string>
+    <string name="files_find">Find camera</string>
+    <string name="files_bluetooth">Bluetooth</string>
+    <string name="files_pair">Pair camera</string>
+    <string name="files_ap">Prepare hotspot</string>
+    <string name="files_wifi">Join Wi-Fi</string>
+    <string name="files_channel">Open channel</string>
+    <string name="files_list">Load files</string>
+    <string name="files_total">Total</string>
+</resources>

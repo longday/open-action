@@ -16,6 +16,7 @@ import io.longday.openaction.R
 import io.longday.openaction.camera.CameraSession
 import io.longday.openaction.core.BatteryHistory
 import io.longday.openaction.core.BatterySeries
+import io.longday.openaction.core.FileStep
 import io.longday.openaction.duml.DjiMessage
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.rsdk.GpsSyncState
@@ -160,9 +161,13 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         dashboard = RemoteDashboardCoordinator(this, cameras, scan, settings, gps,
             wake, stream) { scan.start(select = true) }
         val storage = MediaStorageResolver(http) { connection.model }
-        connection = ConnectionCoordinator(this, this, scan, cameras, wifi, views.connectBar, views.statusPill,
+        connection = ConnectionCoordinator(this, this, scan, cameras, wifi, views.statusPill,
             ConnectionCoordinator.Events(
-                mediaListed = { files, reached -> gallery.show(files, reached = reached) },
+                mediaListed = { files, reached ->
+                    connection.steps.finish(reached)
+                    gallery.show(files, reached = reached)
+                },
+                opening = { showConnections(it) },
                 networkChanged = {
                     connection.renderGalleryStatus()
                     download.onNetworkChanged()
@@ -213,14 +218,17 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 guards.notInRange(row)
                 return
             }
-            showConnections(row.name ?: row.model.name)
             cameras.onTap(row)
         }
         remoteView.library.onFiles = { address ->
             val row = cameras.rows.firstOrNull { it.mac.equals(address, true) }
             if (row != null && filesAllowed()) {
                 dashboard.home()
-                if (row.saved) scan.openFiles(address) else {
+                if (row.saved) {
+                    showConnections(row.name ?: row.model.name)
+                    connection.steps.begin(address, FileStep.SEARCH)
+                    scan.openFiles(address)
+                } else {
                     scan.cancelFiles()
                     browse(address)
                 }
@@ -235,7 +243,10 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         LogExportController(this, remoteView.saveLogs)
         scan.bind({ connection.connecting }, ScanCoordinator.Events(
             onScanStarting = connection::onScanStarting,
-            onCamerasChanged = cameras::rebuild,
+            onCamerasChanged = {
+                cameras.rebuild()
+                if (connection.steps.searching && scan.pendingFiles == null) showSelector()
+            },
             onAutoPick = { connection.choose(it) },
             onShortcutCameraSeen = dashboard::onShortcutCameraSeen,
             onFilesReady = ::browse,
@@ -441,7 +452,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         views.selectorHint.visibility = views.cameraList.visibility
         findViewById<android.widget.TextView>(R.id.connectionTitle).text = if (target == null)
             getString(R.string.library_connections) else getString(R.string.library_connecting, target)
-        appearance.updateMainSystemBars(views.root, null)
+        appearance.updateMainSystemBars(views.root, if (target == null) null else dashboard.surfaceColor)
         banner.render()
     }
 
@@ -453,6 +464,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     }
 
     override fun showSelector() {
+        connection.steps.finish(false)
+        scan.cancelFiles()
         streamPage?.let {
             it.hideKeyboard()
             views.root.removeView(it)

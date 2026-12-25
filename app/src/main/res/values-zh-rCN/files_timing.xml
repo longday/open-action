@@ -1,0 +1,14 @@
+<resources>
+    <string name="files_step_seconds">步骤 · 秒</string>
+    <string name="files_current">本次</string>
+    <string name="files_last">上次</string>
+    <string name="files_average">平均</string>
+    <string name="files_find">查找相机</string>
+    <string name="files_bluetooth">蓝牙连接</string>
+    <string name="files_pair">配对</string>
+    <string name="files_ap">准备热点</string>
+    <string name="files_wifi">连接 Wi-Fi</string>
+    <string name="files_channel">打开通道</string>
+    <string name="files_list">加载文件</string>
+    <string name="files_total">总计</string>
+</resources>
