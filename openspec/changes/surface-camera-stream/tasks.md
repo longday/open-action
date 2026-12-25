@@ -15,4 +15,5 @@
 ## 3. Integration
 
 - [x] 3.1 Run `bash tools/build-debug.sh`. Check light and dark layouts, rotation and large text on Android. Verify no overlap or clipped actions.
-- [ ] 3.2 On a supported camera and a local receiver verify start, cancel while connecting, live frames, Back and re-entry, explicit stop, failed join, recovery and rediscovery. Verify no external publication.
+- [x] 3.2 On a supported camera and a local receiver verify start, cancel while connecting, live frames, Back and re-entry, explicit stop, failed join, recovery and rediscovery. Verify no external publication.
+  - Samsung + Action 6, LAN-only FFmpeg null output: Start `bbb4` and Stop `bbb5` returned `0`. Normal Stop ended reception after 691 observed frames. After receiver loss, the camera acknowledged Stop after three sends (4.63 s) and was rediscovered in 4.29 s. Reopening the receiver without Start yielded no frames for 22.37 s and 22.35 s respectively.
