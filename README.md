@@ -18,7 +18,7 @@ During recording, Remote shows the coordinates sent over Bluetooth, horizontal a
 
 On **My cameras** and **Remote**, the status timer shows how long the camera has been in its current connection state. Tap the chart beside it to see remote connections over the last minute, five minutes, hour, day or week. Each entry shows the full session; the total includes only time inside the selected period. History starts with the first confirmed connection after the update. If the app exits unexpectedly, the last checkpoint marks the end of the recorded interval.
 
-Opening the gallery does not copy anything to your phone. Select photos or videos and tap **Download**.
+Opening the gallery does not copy anything to your phone. Select photos or videos and tap **Download**. **Cancel** stops the queue and automatic retries. Finished files stay on the phone. Tap **Download** again to resume unfinished whole files. Trimmed clips restart from the beginning.
 
 New downloads go to `Movies/Open Action`, `Pictures/Open Action` or `Download/Open Action`. Older downloads remain in their original folders and are still recognized.
 

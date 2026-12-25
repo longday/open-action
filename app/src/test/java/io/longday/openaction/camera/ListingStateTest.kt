@@ -4,6 +4,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ListingStateTest {
+    @Test fun `a partial counter echo cannot hide the rest of the manifest`() {
+        val original = capture("oa6_sd_3.bin")
+        val split = original.indices.first { ListWire.readPathField(original, it, 1, "DCIM/") != null }
+        val boundary = ListWire.readPathField(original, split, 1, "DCIM/")!!.end
+        fun chunks(bytes: ByteArray, counter: Byte) = bytes.asList().chunked(250).mapIndexed { i, part ->
+            reply(0, 0x27, byteArrayOf(0x4a, 1, 0, 0, counter, 0, i.toByte(), 0, 0, 0) + part.toByteArray())
+        }
+        val raw = (chunks(original.copyOfRange(0, boundary), 1) +
+            chunks(original.copyOfRange(boundary, original.size), 7)).fold(byteArrayOf()) { a, b -> a + b }
+        val files = listingState().collectStores(raw)
+        assertEquals(decodeBlob(original).map { it.path }, files.map { it.path })
+        assertTrue(files.first().storageKnown)
+        assertTrue(files.drop(1).all { !it.storageKnown && !it.deletable && it.cmdHandle == 0L })
+    }
+
     @Test fun `first page seeds each cursor and deduplicates subsequent pages`() {
         val state = listingState()
         val files = state.collectStores(capture("nano_45.bin"))

@@ -120,7 +120,7 @@ internal class ListingState(
      * split can't be trusted: a camera that doesn't echo the counter, and one that answers both
      * queries with the same list — a single-store body, where there is nothing to attribute.
      */
-    fun collectStores(raw: ByteArray): List<CameraFile> {
+    fun collectStores(raw: ByteArray, observedPaths: Int = ListWire.distinctPaths(raw)): List<CameraFile> {
         // An empty slice means that store answered with nothing — a camera with no card, or a query
         // that went unanswered. Decoding it anyway logs "no CompositePack records — falling back to
         // flat scrape" and runs a scrape over zero bytes, which reads in the log exactly like a decode
@@ -167,12 +167,26 @@ internal class ListingState(
                 " — ${merged.size} files, storage resolved per file")
             return merged
         }
-        log("datalink: per-store lists — SD ${sd.size}, internal ${internal.size} (no probing needed)")
-        // Internal first: it is the larger store on every camera we have, so on the rare overlap the
-        // kept copy is the one more likely to be right.
-        return (internal.map { it.copy(storage = 1, storageKnown = true) } +
+        // Internal first on overlap. A valid end frame does not guarantee that every chunk
+        // echoed the expected counter. Action 6 also leaves the declared count at zero.
+        val split = (internal.map { it.copy(storage = 1, storageKnown = true) } +
             sd.map { it.copy(storage = 0, storageKnown = true) }).distinctBy { it.path }
+        if (split.size < observedPaths) {
+            log("datalink: store split kept ${split.size} of $observedPaths paths: ${ListWire.chunkCensus(raw)}")
+            val merged = decoder.decode(ListWire.manifestBytes(raw))
+            val known = split.mapTo(HashSet()) { it.path }
+            val missing = merged.filterNot { it.path in known }
+            if (missing.isNotEmpty()) {
+                // Only trust paths for unattributed records: a broken frame boundary may have
+                // borrowed a neighbour's command handle. Resolve their mounts as for no echo.
+                return split + missing.map { it.copy(handle = 0, cmdHandle = 0) }
+            }
+        }
+        log("datalink: per-store lists — SD ${sd.size}, internal ${internal.size} (no probing needed)")
+        return split
     }
+
+    fun noStoreAnswered() = lastAnswers.values.all { it == Answer.SILENT || it == Answer.WAITING }
 
     fun seed(files: List<CameraFile>): Boolean {
         // Seed lazy-pagination state: dedup set + one cursor per store, each the oldest handle in that

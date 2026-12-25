@@ -52,7 +52,7 @@ internal class DownloadCoordinator(
     private val transfer: TransferGate,
     private val network: () -> CameraNetwork,
     private val retryNetwork: () -> Unit,
-    private val updateBulkDeleteFab: () -> Unit,
+    private val updateBulkDeleteFab: (Boolean) -> Unit,
     private val overallBar: ProgressBar,
     private val fileBar: ProgressBar,
     private val overallText: TextView,
@@ -64,6 +64,7 @@ internal class DownloadCoordinator(
     private val speed = progressArea.requireViewById<TextView>(R.id.downloadSpeed)
     private val clearSpeed = Runnable { speed.text = "" }
     private var worker: Thread? = null
+    private val cancel = host.activity.requireViewById<MaterialButton>(R.id.cancelDownload)
 
     init {
         val palette = DashboardPalette.forMode(AppearanceSettings.dark(progressArea.resources.configuration))
@@ -82,7 +83,29 @@ internal class DownloadCoordinator(
         fabDownload.iconTint = label
         fabDownload.rippleColor = ColorStateList.valueOf(palette.ripple)
         fabDownload.setOnClickListener { onDownloadClicked() }
+        cancel.backgroundTintList = ColorStateList.valueOf(palette.recording)
+        cancel.setTextColor(palette.warning)
+        cancel.rippleColor = ColorStateList.valueOf(palette.ripple)
+        cancel.setOnClickListener {
+            val recovery = network().downloads
+            recovery.cancel()
+            worker?.interrupt()
+            cancel.isEnabled = false
+            showCancelled()
+            updateFab()
+        }
         transfer.onChanged = ::updateFab
+    }
+
+    private fun showCancelled() {
+        clearSpeed.run()
+        overallText.setText(R.string.download_reason_cancelled)
+        fileText.visibility = View.GONE
+        fileBar.visibility = View.GONE
+        overallBar.visibility = View.GONE
+        progressArea.visibility = View.VISIBLE
+        host.main.removeCallbacks(hideProgress)
+        host.main.postDelayed(hideProgress, 3000)
     }
 
     /** Reflect the queued count on the Download FAB: "Download", "Download (1)", "Download (2)", … */
@@ -106,7 +129,10 @@ internal class DownloadCoordinator(
                 CameraNetwork.Status.CONNECTED -> !transfer.running && !waiting
             }
         }
-        updateBulkDeleteFab()
+        val showCancel = transfer.running || waiting
+        cancel.visibility = if (showCancel) View.VISIBLE else View.GONE
+        if (!transfer.running) cancel.isEnabled = true
+        updateBulkDeleteFab(showCancel)
     }
 
     private fun selection(): Map<String, MediaDownloader.Job> {
@@ -167,7 +193,7 @@ internal class DownloadCoordinator(
         logLine("Downloading ${jobs.size} item(s)${if (trimmed > 0) " ($trimmed trimmed)" else ""} to gallery...")
         fun render(action: () -> Unit) {
             host.main.post {
-                if (network() === camera && camera.request != null && host.isUiAlive) action()
+                if (network() === camera && camera.request != null && host.isUiAlive && !run.cancelled) action()
             }
         }
         val listener = object : MediaDownloader.Progress {
@@ -255,6 +281,8 @@ internal class DownloadCoordinator(
         fileText.text = ""
         fileText.visibility = View.VISIBLE
         fileBar.visibility = View.VISIBLE
+        overallBar.visibility = View.VISIBLE
+        cancel.isEnabled = true
         overallBar.progress = 0
         fileBar.progress = 0
         overallText.text = host.activity.getString(R.string.download_running)
@@ -262,7 +290,7 @@ internal class DownloadCoordinator(
         transfer.begin()
         worker = Thread {
             try {
-                MediaDownloader(host.activity, http, ::logLine).run(jobs, listener)
+                MediaDownloader(host.activity, http, ::logLine) { run.cancelled }.run(jobs, listener)
             } finally {
                 // In a finally, not in onComplete: a throw anywhere in the run would otherwise wedge
                 // the guard on and leave Download dead for the rest of the session.

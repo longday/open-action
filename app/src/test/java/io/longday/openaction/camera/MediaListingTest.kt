@@ -35,6 +35,18 @@ class MediaListingTest {
         assertTrue(state.takePage(files, "repeat") { assertFalse(it) }.isEmpty())
     }
 
+    @Test(expected = IncompleteListing::class)
+    fun `silence on both stores is not a successful empty camera`() {
+        listing.fetchNewest(host.peerIp)
+    }
+
+    @Test fun `explicitly empty stores still open an empty gallery`() {
+        host.batches.add(listOf(1, 2).map {
+            reply(0, 0x27, byteArrayOf(0x4a, 4, 0, 0, it.toByte(), 0, 0, 0, 0, 0))
+        })
+        assertTrue(listing.fetchNewest(host.peerIp).isEmpty())
+    }
+
     @Test fun `short Xtra page ends browsing`() {
         enqueuePage("xtra_13.bin")
         assertEquals(13, listing.fetchNewest(host.peerIp).size)

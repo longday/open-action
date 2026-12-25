@@ -32,6 +32,7 @@ class MediaDownloader(
     private val context: Context,
     private val http: HttpClient,
     private val log: (String) -> Unit,
+    private val cancelled: () -> Boolean,
 ) {
     /** One queued download: a whole file, or a trimmed time window of it. */
     data class Job(val file: CameraFile, val trim: TrimRange? = null)
@@ -58,17 +59,21 @@ class MediaDownloader(
     }
 
     private fun checkInterrupted() {
-        if (Thread.currentThread().isInterrupted) throw InterruptedException()
+        if (cancelled() || Thread.currentThread().isInterrupted) throw InterruptedException()
     }
 
     private val prefs get() = context.downloadPrefs
 
     fun run(jobs: List<Job>, p: Progress) {
-        val sizes = jobs.map { estimateBytes(it) }
+        val sizes = jobs.map {
+            if (cancelled() || Thread.currentThread().isInterrupted) return
+            estimateBytes(it)
+        }
         p.onStart(jobs.size, sizes.sum())
         var overallBase = 0L
         var saved = 0; var skipped = 0; var failed = 0
         for ((i, job) in jobs.withIndex()) {
+            if (cancelled()) break
             val sz = sizes[i]
             p.onFileStart(i, displayName(job), sz)
             val tick = { done: Long ->
@@ -159,6 +164,7 @@ class MediaDownloader(
         var attempt = 0
         var barren = 0                    // consecutive attempts that moved no bytes at all
         while (true) {
+            checkInterrupted()
             val openingTracked = attempt == 0 && pending != null
             val uri = pending ?: run {
                 if (isDownloaded(context, f)) { log("skip ${f.name} (already saved)"); return Result.Skipped }
@@ -317,6 +323,7 @@ class MediaDownloader(
                 extractor.advance()
             }
             muxer.stop()
+            checkInterrupted()
             try {
                 markComplete(uri)
             } catch (e: Exception) {

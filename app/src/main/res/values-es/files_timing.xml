@@ -11,4 +11,5 @@
     <string name="files_channel">Abrir canal</string>
     <string name="files_list">Cargar archivos</string>
     <string name="files_total">Total</string>
+    <string name="files_list_failed">Lista incompleta. Vuelve a abrir Archivos para reintentar.</string>
 </resources>

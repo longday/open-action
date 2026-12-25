@@ -15,6 +15,7 @@ import io.longday.openaction.ble.Brand
 import io.longday.openaction.ble.CameraModel
 import io.longday.openaction.ble.GattClient
 import io.longday.openaction.camera.CameraSession
+import io.longday.openaction.camera.IncompleteListing
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.CameraStatus
 import io.longday.openaction.core.FileStep
@@ -354,7 +355,9 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                     // confirmed on the Xtra rebrand (own OUI EC:9E:EA), so a genuine DJI unit gets the
                     // DJI-standard 9004+poke. Either guess can be wrong on an untested model, so if the
                     // handshake never lands we retry the alternate config and log which port answered.
+                    var incomplete = false
                     fun open(m: CameraModel): Pair<MediaSession, List<CameraFile>> {
+                        incomplete = false
                         logLine("=== media list [${m.name}] via udp/${m.datalinkPort} (poke=${m.tcpPoke}) ===")
                         // A drone speaks a different protocol end to end — the 0x51 session-open gate,
                         // flat DCF records instead of CompositePack, /v1 instead of /v2 (DroneSession).
@@ -373,7 +376,11 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                         // teardown has to be able to close this socket during it.
                         pendingSession = c
                         val f = runCatching { c.fetchFileList("192.168.2.1") }
-                            .getOrElse { logLine("datalink error: ${it.message}"); emptyList() }
+                            .getOrElse {
+                                incomplete = it is IncompleteListing
+                                logLine("datalink error: ${it.message}")
+                                emptyList()
+                            }
                         return c to f
                     }
 
@@ -386,13 +393,15 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                     }
 
                     session.datalink()?.close()
-                    var (dl, files) = open(offload.model)
+                    var model = offload.model
+                    var (dl, files) = open(model)
                     if (superseded(dl)) return@Thread
                     if (!dl.handshakeOk) {
                         val alt = offload.model.alternate()
                         logLine("datalink: nothing answered on udp/${offload.model.datalinkPort} — trying udp/${alt.datalinkPort}")
                         runCatching { dl.close() }
-                        val retry = open(alt)
+                        model = alt
+                        val retry = open(model)
                         dl = retry.first; files = retry.second
                         if (dl.handshakeOk) logLine(
                             "datalink: *** ${offload.model.name} actually speaks udp/${alt.datalinkPort} " +
@@ -400,6 +409,26 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                         )
                     }
                     if (superseded(dl)) return@Thread
+                    if (incomplete) {
+                        dl.close()
+                        if (!generationCurrent(gen)) return@Thread
+                        logLine("datalink: requesting the missing list once in a fresh session")
+                        val retry = open(model)
+                        dl = retry.first
+                        files = retry.second
+                        if (superseded(dl)) return@Thread
+                        if (incomplete || !dl.handshakeOk) {
+                            dl.close()
+                            pendingSession = null
+                            host.main.post {
+                                if (!generationCurrent(gen) || !host.isUiAlive) return@post
+                                setConnectProgress(null)
+                                events.selectorRequested()
+                                host.toast(host.activity.getString(R.string.files_list_failed))
+                            }
+                            return@Thread
+                        }
+                    }
                     pendingSession = null
                     publish(dl)
                     io.longday.openaction.net.Highlights.provider = { h -> dl.getHighlights(h) }

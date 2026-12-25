@@ -11,4 +11,5 @@
     <string name="files_channel">Kanal öffnen</string>
     <string name="files_list">Dateien laden</string>
     <string name="files_total">Gesamt</string>
+    <string name="files_list_failed">Dateiliste unvollständig. Öffne „Dateien“ erneut.</string>
 </resources>

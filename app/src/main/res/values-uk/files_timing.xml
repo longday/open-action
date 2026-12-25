@@ -11,4 +11,5 @@
     <string name="files_channel">Відкриття каналу</string>
     <string name="files_list">Список файлів</string>
     <string name="files_total">Разом</string>
+    <string name="files_list_failed">Не вдалося завантажити весь список. Відкрийте «Файли» ще раз.</string>
 </resources>

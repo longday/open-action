@@ -4,7 +4,7 @@
 
 - [x] 1.1 Style status and filters with DashboardPalette. Check selected and idle states in both themes and reach every filter with long labels.
 - [x] 1.2 Align date headers and round media cells. Scroll and rotate with mixed bright and dark thumbnails; verify badges, favorite indicators and recycled selection state.
-- [ ] 1.3 Verify preview and favorite changes on camera media.
+- [x] 1.3 Verify preview and favorite changes on camera media.
 
 ## 2. Transfers and actions
 

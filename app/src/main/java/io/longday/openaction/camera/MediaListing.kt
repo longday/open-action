@@ -4,6 +4,8 @@ import io.longday.openaction.core.CameraFile
 import io.longday.openaction.net.DumlTransport.Companion.hex
 import io.longday.openaction.net.DumlTransport.Companion.u32le
 
+internal class IncompleteListing : java.io.IOException("Camera file list incomplete or unanswered")
+
 internal class MediaListing(
     private val host: SessionHost,
     private val decoder: ManifestDecoder,
@@ -43,16 +45,6 @@ internal class MediaListing(
         // sequence-interleaving rule that puts this on the keep-alive thread still holds.
         host.enterPlaybackConfirmed()
 
-        // No retry on an empty answer, deliberately. There WAS one, added for a log where a camera
-        // handshook, streamed status and served no media across several connects — but the cause was
-        // ours: the tester tapped connect three times, each tap opened a datalink while the last was
-        // still live, and the camera was holding OUR previous session. Concurrent sessions are stopped
-        // at the source now, and no log since has contained an empty manifest.
-        //
-        // The retry could not tell "answered nothing" from "answered, and the card is empty", so its
-        // one live effect was to make an empty camera pay a re-registration and then be told to power
-        // itself off and on. If a camera ever does wedge for some other reason, a log saying so beats a
-        // retry that hides it — the sequence-channel mismatch is still reported by [openDatalink].
         val files = queryNewestPage()
         host.moreAvailable = state.seed(files)
         host.reportProgress(100)
@@ -82,12 +74,20 @@ internal class MediaListing(
         host.sendDuml(0x00, 0x26, ListWire.listCmd(ListWire.SD_QUERY_CTR, Pagination.NEWEST_SD, state.pageSize()), receiverType = 0x01, receiverId = 0)
         val blob = java.io.ByteArrayOutputStream()
         state.storeEnded.clear(); state.unansweredPages = 0
+        var observedPaths = 0
         collectPage(blob, Pagination.NEWEST_INTERNAL, batches = 15, sdHold = true, internalHold = true) { batch, count, changed ->
             holdPlayback()
+            observedPaths = maxOf(observedPaths, count)
             if (changed) host.log("datalink: $count files (batch $batch)")
             host.reportProgress((55 + batch * 6).coerceAtMost(95))
         }
-        return state.collectStores(retrySdIfNotReady(blob))
+        val beforeRetry = blob.size()
+        val raw = retrySdIfNotReady(blob)
+        if (raw.size > beforeRetry) observedPaths = maxOf(observedPaths, ListWire.distinctPaths(raw))
+        val files = state.collectStores(raw, observedPaths)
+        if (files.size < observedPaths || (files.isEmpty() && state.noStoreAnswered()) ||
+            state.lastSlices.values.any { it.incomplete }) throw IncompleteListing()
+        return files
     }
 
     /**
@@ -109,7 +109,7 @@ internal class MediaListing(
         for (batch in 0 until batches) {
             for (r in host.recvAll(800)) blob.write(r); host.sendAck()
             val raw = blob.toByteArray()
-            val count = ListWire.distinctPaths(blob.toByteArray())
+            val count = ListWire.distinctPaths(raw)
             perBatch(batch, count, count != lastCount)
             lastCount = count
             if (!sd.released) stepTransfer(sd, batch, raw)

@@ -284,9 +284,9 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         }
     }
 
-    fun updateBulkDeleteFab() {
+    fun updateBulkDeleteFab(showCancel: Boolean) {
         val n = selectedCount()
-        val show = n > 0 && chipSelect.isChecked && !transfer.running
+        val show = n > 0 && chipSelect.isChecked && !showCancel
         if (show) fabDelete.text = host.activity.getString(R.string.delete_selected, n)
         fabDelete.visibility = if (show) View.VISIBLE else View.GONE
     }

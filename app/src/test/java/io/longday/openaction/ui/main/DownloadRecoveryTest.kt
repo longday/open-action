@@ -101,6 +101,28 @@ class DownloadRecoveryTest {
         assertEquals(queue, recovery.resume(edited, manual = true)?.jobs)
     }
 
+    @Test fun userCancellationWinsBeforeOrAfterNetworkFailureAndKeepsCompletedItems() {
+        for (cancelFirst in listOf(true, false)) {
+            val run = checkNotNull(recovery.start(queue + ("saved" to clip)))
+            run.record("saved", true, null)
+            if (cancelFirst) recovery.cancel()
+            run.record("video", false, CONNECTION_LOST)
+            if (!cancelFirst) recovery.cancel()
+            assertEquals(setOf("saved"), recovery.finish(run))
+            assertFalse(recovery.resumePending)
+            link.bound(checkNotNull(link.lost(run.request)))
+            assertNull(recovery.resume(queue))
+        }
+    }
+
+    @Test fun cancellingPendingTransportRetryDoesNotBlockManualDownload() {
+        val run = checkNotNull(recovery.start(queue))
+        pause(run)
+        recovery.cancel()
+        assertNull(recovery.resume(queue, timer = run))
+        assertEquals(queue, recovery.start(queue)?.jobs)
+    }
+
     @Test fun cancellationOrSessionEndInvalidatesQueuedRecovery() {
         val run = checkNotNull(recovery.start(queue + ("other" to clip)))
         run.record("video", false, CONNECTION_LOST)

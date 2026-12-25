@@ -11,4 +11,5 @@
     <string name="files_channel">Open channel</string>
     <string name="files_list">Load files</string>
     <string name="files_total">Total</string>
+    <string name="files_list_failed">Could not load the full file list. Open Files to try again.</string>
 </resources>

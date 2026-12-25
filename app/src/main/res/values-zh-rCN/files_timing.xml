@@ -11,4 +11,5 @@
     <string name="files_channel">打开通道</string>
     <string name="files_list">加载文件</string>
     <string name="files_total">总计</string>
+    <string name="files_list_failed">未能加载完整列表。请重新打开“文件”重试。</string>
 </resources>

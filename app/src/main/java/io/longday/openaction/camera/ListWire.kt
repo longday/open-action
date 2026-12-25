@@ -91,7 +91,7 @@ internal object ListWire {
             // Sub-header byte 4 echoes the counter from the request that asked for this chunk (our
             // requests put it at the same offset). That is what lets one blob be split back into the
             // per-store answers it actually contains — see [collectStores].
-            val ctrOk = requestCtr == null || (raw[plStart + 4].toInt() and 0xFF) == requestCtr
+            val ctrOk = requestCtr == null || (plLen > 10 && (raw[plStart + 4].toInt() and 0xFF) == requestCtr)
             if (cmdSet == 0x00 && cmdId == 0x27 && ctrOk &&
                 plLen > 10 && (raw[plStart].toInt() and 0xFF) == 0x4A && (raw[plStart + 1].toInt() and 0xFF) == 0x01
             ) out.write(raw, plStart + 10, plLen - 10) // drop the 10-byte sub-header, keep the chunk

@@ -10,7 +10,7 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
         val removed = mutableSetOf<String>()
         val completed = mutableSetOf<String>()
         val interrupted = mutableSetOf<String>()
-        private var cancelled = false
+        @Volatile var cancelled = false
 
         fun record(key: String, done: Boolean, reason: DownloadFailureReason?) {
             when {
@@ -38,6 +38,12 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
     val needsRetry get() = pending?.let { it.transportRetry && it.request === link.request } == true
     val tracking get() = active != null || pending != null
 
+    fun cancel() {
+        // A worker may already have reported a transport error when the tap arrives.
+        active?.cancelled = true
+        pending = null
+    }
+
     fun retainSelection(selected: Map<String, Job>) {
         val run = active ?: pending ?: return
         for (key in run.jobs.keys) if (!run.matches(key, selected[key])) run.removed.add(key)
@@ -55,7 +61,7 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
         active = null
         run.completed.removeAll(run.removed)
         run.interrupted.removeAll(run.removed)
-        if (run.interrupted.isNotEmpty()) pending = run
+        if (!run.cancelled && run.interrupted.isNotEmpty()) pending = run
         return run.completed
     }
 
