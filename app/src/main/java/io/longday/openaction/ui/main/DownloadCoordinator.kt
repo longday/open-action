@@ -70,6 +70,8 @@ internal class DownloadCoordinator(
     private var transferHttp: HttpClient? = null
     private val cancel = host.activity.requireViewById<MaterialButton>(R.id.cancelDownload)
     private val prepare = MaterialButton(host.activity)
+    private data class Failure(val name: String, val reason: DownloadFailureReason, val count: Int, val preparing: Boolean)
+    private var failure: Failure? = null
 
     init {
         val palette = DashboardPalette.forMode(AppearanceSettings.dark(progressArea.resources.configuration))
@@ -118,11 +120,27 @@ internal class DownloadCoordinator(
     }
 
     private fun failureHint(reason: DownloadFailureReason, preparing: Boolean): String {
-        val action = if (preparing) R.string.gallery_prepare else R.string.download
-        return host.activity.getString(reasonStringRes(reason), host.activity.getString(action))
+        val action = if (preparing) prepare.text else host.activity.getString(R.string.download)
+        return host.activity.getString(reasonStringRes(reason), action)
+    }
+
+    private fun renderFailure(first: Failure, camera: CameraNetwork) {
+        val retry = first.reason == DownloadFailureReason.CONNECTION_LOST && camera.downloads.resumePending
+        val reason = when {
+            !retry -> failureHint(first.reason, first.preparing)
+            !fabDownload.isEnabled -> fabDownload.text
+            else -> host.activity.getString(reasonStringRes(first.reason), fabDownload.text)
+        }
+        val line = host.activity.getString(R.string.download_failure_line, first.name, reason)
+        fileText.text = if (first.count == 1) line else {
+            val more = first.count - 1
+            val suffix = host.activity.resources.getQuantityString(R.plurals.download_failure_more, more, more)
+            "$line $suffix"
+        }
     }
 
     private fun showCancelled(preparing: Boolean) {
+        failure = null
         clearSpeed.run()
         overallText.text = failureHint(DownloadFailureReason.CANCELLED, preparing)
         fileText.visibility = View.GONE
@@ -160,6 +178,7 @@ internal class DownloadCoordinator(
         } else View.GONE
         cancel.visibility = if (showCancel) View.VISIBLE else View.GONE
         if (!transfer.running) cancel.isEnabled = true
+        if (!transfer.running) failure?.let { renderFailure(it, camera) }
         updateBulkDeleteFab(showCancel)
     }
 
@@ -301,20 +320,13 @@ internal class DownloadCoordinator(
                     if (first == null || first.second == DownloadFailureReason.CANCELLED) {
                         host.main.postDelayed(hideProgress, 3000)
                     }
-                    if (first != null) {
-                        val reason = failureHint(first.second, run.originals != null)
-                        val line = host.activity.getString(R.string.download_failure_line, first.first, reason)
-                        fileText.text = if (failed == 1) line else {
-                            val more = failed - 1
-                            val suffix = host.activity.resources.getQuantityString(R.plurals.download_failure_more, more, more)
-                            "$line $suffix"
-                        }
-                    }
+                    failure = first?.let { Failure(it.first, it.second, failed, run.originals != null) }
                 }
                 logLine("DONE: $saved saved, $skipped skipped, $failed failed")
             }
         }
         // A previous success must not hide this run, even during the initial size probes.
+        failure = null
         host.main.removeCallbacks(hideProgress)
         clearSpeed.run()
         fileText.text = ""
