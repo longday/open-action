@@ -1,4 +1,5 @@
 <resources>
+    <string name="stream_send_stop">Enviar la orden de parada sin iniciar la emisión</string>
     <string name="stream_pairing">Vinculando…</string>
     <string name="stream_pair_failed">La cámara no aprobó la vinculación.</string>
     <string name="stream_preparing">Preparando la emisión…</string>
@@ -11,7 +12,8 @@
     <string name="stream_starting">Iniciando la emisión…</string>
     <string name="stream_start_timeout">Sin respuesta a la orden de inicio.</string>
     <string name="stream_link_lost">Se perdió la conexión Bluetooth. Comprueba si la cámara sigue emitiendo.</string>
-    <string name="stream_stopping">Esperando que la cámara confirme la parada…</string>
+    <string name="stream_stopping">Deteniendo la emisión. Comprobando si la cámara se reconecta…</string>
+    <string name="stream_stop_check">La cámara aceptó la orden de parada, pero podría volver a conectarse. Comprueba en la cámara que la emisión haya terminado.</string>
     <string name="stream_stop_unconfirmed">La cámara no confirmó la parada. Comprueba si sigue emitiendo.</string>
     <string name="stream_disconnected">Cámara desconectada.</string>
 </resources>

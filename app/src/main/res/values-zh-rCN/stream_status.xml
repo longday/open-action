@@ -1,4 +1,5 @@
 <resources>
+    <string name="stream_send_stop">仅发送停止指令，不启动直播</string>
     <string name="stream_pairing">正在配对…</string>
     <string name="stream_pair_failed">相机未确认配对。</string>
     <string name="stream_preparing">正在准备直播…</string>
@@ -11,7 +12,8 @@
     <string name="stream_starting">正在开始直播…</string>
     <string name="stream_start_timeout">相机未响应开始指令。</string>
     <string name="stream_link_lost">蓝牙连接已断开。请检查相机是否仍在直播。</string>
-    <string name="stream_stopping">正在等待相机确认停止…</string>
+    <string name="stream_stopping">正在停止直播，检查相机是否重新连接…</string>
+    <string name="stream_stop_check">相机已收到停止指令，但可能重新连接。请在相机上确认直播已结束。</string>
     <string name="stream_stop_unconfirmed">未确认停止。请检查相机是否仍在直播。</string>
     <string name="stream_disconnected">相机已断开连接。</string>
 </resources>

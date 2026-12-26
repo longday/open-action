@@ -1,5 +1,6 @@
 <resources>
     <string name="stream_pairing">Pairing…</string>
+    <string name="stream_send_stop">Send Stop without starting a stream</string>
     <string name="stream_pair_failed">The camera did not approve pairing.</string>
     <string name="stream_preparing">Preparing stream…</string>
     <string name="stream_prepare_rejected">The camera refused stream preparation.</string>
@@ -11,7 +12,8 @@
     <string name="stream_starting">Starting stream…</string>
     <string name="stream_start_timeout">No reply to the start command.</string>
     <string name="stream_link_lost">Bluetooth disconnected. Check the camera: it may still be streaming.</string>
-    <string name="stream_stopping">Waiting for the camera to confirm Stop…</string>
+    <string name="stream_stopping">Stopping stream. Checking for reconnection…</string>
+    <string name="stream_stop_check">Camera acknowledged Stop but may reconnect. Check the camera to make sure the stream has ended.</string>
     <string name="stream_stop_unconfirmed">Stop not confirmed. Check the camera: it may still be streaming.</string>
     <string name="stream_disconnected">Camera disconnected.</string>
 </resources>

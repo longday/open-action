@@ -1,4 +1,5 @@
 <resources>
+    <string name="stream_send_stop">Отправить «Стоп» без запуска эфира</string>
     <string name="stream_pairing">Сопряжение…</string>
     <string name="stream_pair_failed">Камера не подтвердила сопряжение.</string>
     <string name="stream_preparing">Подготовка эфира…</string>
@@ -11,7 +12,8 @@
     <string name="stream_starting">Запуск эфира…</string>
     <string name="stream_start_timeout">Камера не ответила на команду запуска.</string>
     <string name="stream_link_lost">Потеряна связь по Bluetooth. Проверьте камеру: эфир может продолжаться.</string>
-    <string name="stream_stopping">Ждём подтверждения остановки от камеры…</string>
+    <string name="stream_stopping">Останавливаем эфир. Проверяем, не подключается ли камера снова…</string>
+    <string name="stream_stop_check">Камера приняла команду остановки, но может подключиться снова. Проверьте на камере, что эфир завершён.</string>
     <string name="stream_stop_unconfirmed">Остановка не подтверждена. Проверьте камеру: эфир может продолжаться.</string>
     <string name="stream_disconnected">Камера отключилась.</string>
 </resources>

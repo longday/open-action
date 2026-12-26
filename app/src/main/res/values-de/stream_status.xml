@@ -1,4 +1,5 @@
 <resources>
+    <string name="stream_send_stop">Stopp senden, ohne einen Stream zu starten</string>
     <string name="stream_pairing">Kopplung…</string>
     <string name="stream_pair_failed">Die Kamera hat die Kopplung nicht bestätigt.</string>
     <string name="stream_preparing">Stream wird vorbereitet…</string>
@@ -11,7 +12,8 @@
     <string name="stream_starting">Stream startet…</string>
     <string name="stream_start_timeout">Keine Antwort auf den Startbefehl.</string>
     <string name="stream_link_lost">Bluetooth-Verbindung verloren. Prüfe die Kamera: Der Stream läuft möglicherweise noch.</string>
-    <string name="stream_stopping">Warte auf Bestätigung der Kamera…</string>
+    <string name="stream_stopping">Stream wird gestoppt. Prüfe, ob sich die Kamera erneut verbindet…</string>
+    <string name="stream_stop_check">Die Kamera hat den Stoppbefehl bestätigt, kann sich aber erneut verbinden. Prüfe an der Kamera, ob der Stream beendet ist.</string>
     <string name="stream_stop_unconfirmed">Stopp nicht bestätigt. Prüfe die Kamera: Der Stream läuft möglicherweise noch.</string>
     <string name="stream_disconnected">Kameraverbindung getrennt.</string>
 </resources>
