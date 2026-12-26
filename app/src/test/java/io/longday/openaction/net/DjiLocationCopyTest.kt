@@ -251,6 +251,27 @@ class DjiLocationCopyTest {
         }
     }
 
+    @Test fun truncatedMediaAfterFirstWriteDoesNotAppendAnUntaggedCopy() {
+        val bytes = movie(sample(), sample(time = "00:00:01")) + box("free", ByteArray(32))
+        val source = temp.newFile().apply { writeBytes(bytes) }
+        val target = temp.newFile()
+        java.io.RandomAccessFile(source, "rw").use { input ->
+            target.outputStream().use { out ->
+                var prefixSize = 0L
+                assertThrows(IOException::class.java) {
+                    DjiLocationCopy.prepare(input.channel, input.channel, out.channel, 0, Long.MAX_VALUE) {
+                        if (prefixSize == 0L && out.channel.size() > 0) {
+                            prefixSize = out.channel.size()
+                            input.setLength(prefixSize)
+                        }
+                    }
+                }
+                org.junit.Assert.assertTrue(prefixSize > 0)
+                assertEquals(prefixSize, target.length())
+            }
+        }
+    }
+
     @Test fun preparationDoesNotSwallowIoErrorsOrCancellation() {
         val bytes = movie(sample(), sample(time = "00:00:01"))
         val target = temp.newFile()

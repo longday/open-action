@@ -104,7 +104,11 @@ internal object DjiLocationCopy {
                 while (pos < until) {
                     checkpoint()
                     val count = minOf(block.capacity().toLong(), until - pos).toInt()
-                    input.readAt(block, pos, count)
+                    block.clear().limit(count)
+                    while (block.hasRemaining()) {
+                        if (input.read(block, pos + block.position()) <= 0) throw IOException("Incomplete video data")
+                    }
+                    block.flip()
                     output.writeAll(block)
                     pos += count
                 }
