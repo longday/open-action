@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gallery_prepare">准备完整原件</string>
+    <string name="gallery_prepare_limit">每次最多可选择 %1$d 个文件进行准备。</string>
+</resources>

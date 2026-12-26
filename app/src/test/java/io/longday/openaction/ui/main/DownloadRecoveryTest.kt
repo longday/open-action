@@ -81,6 +81,35 @@ class DownloadRecoveryTest {
         assertEquals(queue, recovery.resume(queue)?.jobs)
     }
 
+    @Test fun prepareDownloadsWholeOriginalsAcrossRetriesWithoutChangingOrdinaryTrims() {
+        val segment = clip.copy(trim = TrimRange(1000, 3000))
+        val selected = mapOf("video" to segment, "photo" to Job(CameraFile("photo.jpg", "")))
+        val first = checkNotNull(recovery.start(selected, prepare = true))
+        assertEquals(listOf(clip, selected.getValue("photo")), first.transferJobs())
+        first.record("photo", true, null)
+        pause(first)
+
+        val retry = checkNotNull(recovery.resume(mapOf("video" to segment), timer = first))
+        assertEquals(listOf(clip), retry.transferJobs())
+        assertEquals(listOf("video", "photo"), retry.originals?.keys?.toList())
+        retry.record("video", true, null)
+        recovery.finish(retry)
+
+        val download = checkNotNull(recovery.start(selected))
+        assertEquals(segment, download.transferJobs().first())
+        assertNull(download.originals)
+        pause(download)
+        assertFalse(recovery.resumePending)
+    }
+
+    @Test fun changingTheQueuedTrimDuringPreparationDoesNotDequeueTheReplacement() {
+        val run = checkNotNull(recovery.start(queue, prepare = true))
+        recovery.retainSelection(mapOf("video" to clip.copy(trim = TrimRange(1000, 3000))))
+        run.record("video", true, null)
+        assertTrue(recovery.finish(run).isEmpty())
+        assertFalse(checkNotNull(run.originals).containsKey("video"))
+    }
+
     @Test fun manualRetryAfterHttpStallDoesNotIncludeOtherFailuresOrNewSelections() {
         val selected = queue + listOf("storage", "permission", "done", "burst", "trim").associateWith {
             Job(CameraFile(it, ""))

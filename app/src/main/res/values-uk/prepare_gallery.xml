@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gallery_prepare">Підготувати повні оригінали</string>
+    <string name="gallery_prepare_limit">Для підготовки виберіть не більше ніж %1$d файлів за раз.</string>
+</resources>

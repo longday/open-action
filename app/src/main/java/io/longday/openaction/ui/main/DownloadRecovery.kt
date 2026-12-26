@@ -1,11 +1,22 @@
 package io.longday.openaction.ui.main
 
+import android.net.Uri
 import io.longday.openaction.net.DownloadFailureReason
 import io.longday.openaction.net.MediaDownloader.Job
 
 /** One camera session. The worker writes its results; only the main thread retires or starts a run. */
 internal class DownloadRecovery(private val link: CameraNetwork) {
-    class Run(val jobs: Map<String, Job>, val request: CameraNetwork.Request, val transportRetry: Boolean) {
+    class Run(
+        val jobs: Map<String, Job>,
+        val request: CameraNetwork.Request,
+        val transportRetry: Boolean,
+        // Shared only by successive attempts of this explicit Prepare request, in selection order.
+        val originals: MutableMap<String, Uri?>?,
+    ) {
+        // Keep the queued trim for selection matching, but never fetch a camera-side cut for preparation.
+        fun transferJobs(): List<Job> = jobs.values.map {
+            if (originals != null && it.trim != null) Job(it.file) else it
+        }
         // Main-thread only, separate from worker-owned results until finish().
         val removed = mutableSetOf<String>()
         val completed = mutableSetOf<String>()
@@ -19,7 +30,8 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
                     cancelled = true
                     interrupted.clear()
                 }
-                reason == DownloadFailureReason.CONNECTION_LOST && !cancelled && jobs.getValue(key).trim == null ->
+                reason == DownloadFailureReason.CONNECTION_LOST && !cancelled &&
+                    (originals != null || jobs.getValue(key).trim == null) ->
                     interrupted.add(key)
             }
         }
@@ -50,16 +62,18 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
         if (pending != null && run.interrupted.all { it in run.removed }) pending = null
     }
 
-    fun start(jobs: Map<String, Job>): Run? {
+    fun start(jobs: Map<String, Job>, prepare: Boolean = false): Run? {
         if (active != null || !link.connected || jobs.isEmpty()) return null
         pending = null
-        return Run(jobs, checkNotNull(link.request), transportRetry = false).also { active = it }
+        val originals = if (prepare) jobs.mapValuesTo(linkedMapOf<String, Uri?>()) { null } else null
+        return Run(jobs, checkNotNull(link.request), transportRetry = false, originals = originals).also { active = it }
     }
 
     fun finish(run: Run): Set<String> {
         if (active !== run) return emptySet()
         active = null
         run.completed.removeAll(run.removed)
+        run.originals?.keys?.removeAll(run.removed)
         run.interrupted.removeAll(run.removed)
         if (!run.cancelled && run.interrupted.isNotEmpty()) pending = run
         return run.completed
@@ -76,6 +90,7 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
             key in previous.interrupted && key !in previous.removed && previous.matches(key, job)
         }
         if (jobs.isEmpty()) return null
-        return Run(jobs, checkNotNull(link.request), transportRetry = sameBinding && !manual).also { active = it }
+        return Run(jobs, checkNotNull(link.request), transportRetry = sameBinding && !manual,
+            originals = previous.originals).also { active = it }
     }
 }

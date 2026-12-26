@@ -64,10 +64,11 @@ class MediaDownloader(
 
     private val prefs get() = context.downloadPrefs
 
-    fun run(jobs: List<Job>, p: Progress) {
+    fun run(jobs: List<Job>, p: Progress, onOriginal: ((Int, Uri) -> Unit)? = null) {
         val sizes = jobs.map {
             if (cancelled() || Thread.currentThread().isInterrupted) return
-            estimateBytes(it)
+            // Preparation may be entirely local. Don't contact the camera just for a progress estimate.
+            if (onOriginal != null) it.file.sizeBytes.coerceAtLeast(0L) else estimateBytes(it)
         }
         p.onStart(jobs.size, sizes.sum())
         var overallBase = 0L
@@ -83,7 +84,7 @@ class MediaDownloader(
             val r = try {
                 checkInterrupted()
                 if (job.trim != null) downloadTrimmed(job.file, job.trim, tick)
-                else downloadOne(job.file, tick)
+                else downloadOne(job.file, tick, onOriginal?.let { emit -> { uri -> emit(i, uri) } })
             } catch (e: Exception) {
                 failed(FailureStage.OTHER, e)
             }
@@ -130,7 +131,7 @@ class MediaDownloader(
         null
     }
 
-    private fun downloadOne(f: CameraFile, tick: (Long) -> Unit): Result {
+    private fun downloadOne(f: CameraFile, tick: (Long) -> Unit, onOriginal: ((Uri) -> Unit)?): Result {
         val key = "dl_" + f.path
         // Manifest size is an estimate. Only a complete HTTP body can authorize publication.
         val completedKey = "dl_complete_" + f.path
@@ -166,8 +167,14 @@ class MediaDownloader(
         while (true) {
             checkInterrupted()
             val openingTracked = attempt == 0 && pending != null
+            if (pending == null || (openingTracked && onOriginal != null)) {
+                downloadedUri(context, f)?.let {
+                    log("skip ${f.name} (already saved)")
+                    onOriginal?.invoke(it)
+                    return Result.Skipped
+                }
+            }
             val uri = pending ?: run {
-                if (isDownloaded(context, f)) { log("skip ${f.name} (already saved)"); return Result.Skipped }
                 val created = createPending(f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
                 prefs.edit {
                     putString(key, created.toString())
@@ -228,6 +235,13 @@ class MediaDownloader(
                         putString("saved_name_${f.path}", name)
                         putLong("saved_bytes_${f.path}", item.after)
                     }
+                }
+                if (onOriginal != null) {
+                    // Use the exact published row, including provider-renamed photos.
+                    if (item.after <= 0 || readableBytes(context, uri) != item.after) {
+                        return failed(FailureStage.GALLERY, IOException("Cannot read published original $uri"))
+                    }
+                    onOriginal(uri)
                 }
                 return Result.Saved
             }
@@ -402,7 +416,13 @@ class MediaDownloader(
             else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI to "Download/Open Action"
         }
 
-        fun isDownloaded(context: Context, file: CameraFile): Boolean = downloadedUri(context, file) != null
+        private fun readableBytes(context: Context, uri: Uri): Long? = try {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }
+        } catch (_: IOException) {
+            null // Deleted between query and open; try another sibling.
+        } catch (_: SecurityException) {
+            null
+        }
 
         /** The same readable, published copy for download suppression and Share/Edit. */
         fun downloadedUri(context: Context, file: CameraFile): Uri? {
@@ -443,15 +463,9 @@ class MediaDownloader(
                 resolver.query(collection, columns, selection, args.toTypedArray(), null)?.use { c ->
                     while (c.moveToNext()) {
                         val id = c.getLong(0)
-                        val uri = if (id == savedId) saved else ContentUris.withAppendedId(collection, id)
+                        val uri = if (saved != null && id == savedId) saved else ContentUris.withAppendedId(collection, id)
                         val matches = download.matches(id, c.getString(1), c.getString(2), c.getInt(3) != 0) {
-                            try {
-                                resolver.openFileDescriptor(uri, "r")?.use { it.statSize }
-                            } catch (_: IOException) {
-                                null // Deleted between query and open; try another sibling.
-                            } catch (_: SecurityException) {
-                                null
-                            }
+                            readableBytes(context, uri)
                         }
                         if (matches) return uri
                     }

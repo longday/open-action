@@ -1,8 +1,10 @@
 package io.longday.openaction.ui.main
 
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.SystemClock
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import com.google.android.material.button.MaterialButton
@@ -59,6 +61,7 @@ internal class DownloadCoordinator(
     private val fileText: TextView,
     private val progressArea: View,
     private val fabDownload: MaterialButton,
+    private val openPreparation: (ArrayList<Uri>) -> Unit,
 ) {
     private val hideProgress = Runnable { progressArea.visibility = View.GONE }
     private val speed = progressArea.requireViewById<TextView>(R.id.downloadSpeed)
@@ -66,6 +69,7 @@ internal class DownloadCoordinator(
     private var worker: Thread? = null
     private var transferHttp: HttpClient? = null
     private val cancel = host.activity.requireViewById<MaterialButton>(R.id.cancelDownload)
+    private val prepare = MaterialButton(host.activity)
 
     init {
         val palette = DashboardPalette.forMode(AppearanceSettings.dark(progressArea.resources.configuration))
@@ -84,6 +88,19 @@ internal class DownloadCoordinator(
         fabDownload.iconTint = label
         fabDownload.rippleColor = ColorStateList.valueOf(palette.ripple)
         fabDownload.setOnClickListener { onDownloadClicked() }
+        prepare.apply {
+            setText(R.string.gallery_prepare)
+            isAllCaps = false
+            visibility = View.GONE
+            cornerRadius = fabDownload.cornerRadius
+            backgroundTintList = ColorStateList.valueOf(palette.selected)
+            setTextColor(palette.blue)
+            rippleColor = fabDownload.rippleColor
+            setOnClickListener { onPrepareClicked() }
+        }
+        // A separate row in portrait leaves room for localized Download and Delete counts.
+        // GalleryCoordinator also arranges this child alongside the actions in landscape.
+        host.activity.requireViewById<LinearLayout>(R.id.galleryFooter).addView(prepare, 1)
         cancel.backgroundTintList = ColorStateList.valueOf(palette.recording)
         cancel.setTextColor(palette.warning)
         cancel.rippleColor = ColorStateList.valueOf(palette.ripple)
@@ -132,6 +149,9 @@ internal class DownloadCoordinator(
             }
         }
         val showCancel = transfer.running || waiting
+        prepare.visibility = if (n > 0 && camera.connected && !transfer.running && !camera.downloads.tracking) {
+            View.VISIBLE
+        } else View.GONE
         cancel.visibility = if (showCancel) View.VISIBLE else View.GONE
         if (!transfer.running) cancel.isEnabled = true
         updateBulkDeleteFab(showCancel)
@@ -172,6 +192,17 @@ internal class DownloadCoordinator(
         camera.downloads.resume(selection())?.let { launch(camera, it) }
     }
 
+    private fun onPrepareClicked() {
+        val camera = network()
+        if (!camera.connected || transfer.running || camera.downloads.tracking || !queue.listed) return
+        // Only numeric MediaStore URIs cross Binder. Bound the batch before starting any transfers.
+        if (queue.selectedCount() > MAX_PREPARE_FILES) {
+            host.toast(host.activity.getString(R.string.gallery_prepare_limit, MAX_PREPARE_FILES))
+            return
+        }
+        camera.downloads.start(selection(), prepare = true)?.let { launch(camera, it) }
+    }
+
     private fun onDownloadClicked() {
         val camera = network()
         if (!camera.connected) {
@@ -189,7 +220,7 @@ internal class DownloadCoordinator(
     }
 
     private fun launch(camera: CameraNetwork, run: DownloadRecovery.Run) {
-        val jobs = run.jobs.values.toList()
+        val jobs = run.transferJobs()
         val keys = run.jobs.keys.toList()
         val trimmed = jobs.count { it.trim != null }
         logLine("Downloading ${jobs.size} item(s)${if (trimmed > 0) " ($trimmed trimmed)" else ""} to gallery...")
@@ -294,7 +325,10 @@ internal class DownloadCoordinator(
         transferHttp = client
         worker = Thread {
             try {
-                MediaDownloader(host.activity, client, ::logLine) { run.cancelled }.run(jobs, listener)
+                val collect = run.originals?.let { originals ->
+                    { index: Int, uri: Uri -> originals[keys[index]] = uri }
+                }
+                MediaDownloader(host.activity, client, ::logLine) { run.cancelled }.run(jobs, listener, collect)
             } finally {
                 // In a finally, not in onComplete: a throw anywhere in the run would otherwise wedge
                 // the guard on and leave Download dead for the rest of the session.
@@ -305,7 +339,14 @@ internal class DownloadCoordinator(
                     val done = recovery.finish(run)
                     if (network() === camera && camera.request != null) queue.dequeuePaths(done)
                     transfer.end()
-                    if (network() !== camera || !host.isUiAlive) return@post
+                    if (network() !== camera || camera.request == null || !host.isUiAlive) return@post
+                    // Collect through automatic recovery, but don't withhold successes indefinitely
+                    // when the next attempt needs a manual retry. Never deliver the same rows twice.
+                    if (!run.cancelled && (!recovery.resumePending || recovery.needsRetry) && run.originals != null) {
+                        val available = run.originals.values.filterNotNullTo(ArrayList<Uri>())
+                        if (recovery.resumePending) run.originals.keys.retainAll(run.interrupted)
+                        if (available.isNotEmpty()) openPreparation(available)
+                    }
                     resumeAfterRejoin()
                     // An HTTP failure may precede onLost, or the AP may never drop. Give the
                     // transport one delayed opportunity without claiming a Wi-Fi disconnect.
@@ -319,5 +360,9 @@ internal class DownloadCoordinator(
                 }
             }
         }.also { it.start() }
+    }
+
+    private companion object {
+        const val MAX_PREPARE_FILES = 200
     }
 }

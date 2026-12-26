@@ -1,6 +1,7 @@
 package io.longday.openaction.ui
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -60,6 +61,18 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private lateinit var gps: GpsSyncCoordinator
     private lateinit var remoteDialog: CameraRemoteDialog
     private lateinit var download: DownloadCoordinator
+    private var pendingPreparation: ArrayList<Uri>? = null
+
+    private fun openPreparation(originals: ArrayList<Uri>) {
+        if (!isForeground) {
+            pendingPreparation = originals
+            return
+        }
+        pendingPreparation = null
+        startActivity(Intent(this, VideoExportActivity::class.java).apply {
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, originals)
+        })
+    }
 
     private fun busySnapshot(recentSleepReady: Boolean = false) = BusySnapshot(
         foreground = isForeground,
@@ -177,7 +190,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             ), creationHooks, storage)
         download = DownloadCoordinator(this, http, gallery, transfer, connection::network, wifi::retryNetwork,
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
-            views.fileText, views.progressArea, views.fabDownload)
+            views.fileText, views.progressArea, views.fabDownload, ::openPreparation)
         val remoteView = dashboard.setup(views.root)
         remoteView.library.supportsStream = { cameraRow(it)?.model?.livestream == true }
         remoteView.library.streamStatus = stream::statusFor
@@ -344,6 +357,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         dashboard.render()
         dashboard.renderGuide()
         settings.resume()
+        pendingPreparation?.let(::openPreparation)
     }
 
     override fun onPause() {
