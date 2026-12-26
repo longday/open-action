@@ -2,6 +2,7 @@ package io.longday.openaction.ui.main
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import io.longday.openaction.duml.OsmoCommands
 import java.util.UUID
 
 // A regular class keeps credentials out of generated toString output.
@@ -12,7 +13,7 @@ internal class StreamProfile(
     val ssid: String,
     val password: String,
 ) {
-    val ready get() = url.isNotBlank() && ssid.isNotBlank()
+    val ready = url.isNotBlank() && ssid.isNotBlank() && url.toByteArray().size <= OsmoCommands.MAX_STREAM_URL_BYTES
 }
 
 internal class StreamProfiles(private val prefs: SharedPreferences, defaultName: String) {

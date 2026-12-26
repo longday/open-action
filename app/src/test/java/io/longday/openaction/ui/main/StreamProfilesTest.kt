@@ -42,6 +42,18 @@ class StreamProfilesTest {
         assertFalse(profile.toString().contains(profile.password))
     }
 
+    @Test fun migratedUrlOverTheWireLimitRemainsEditableButCannotStart() {
+        val atLimit = "rtmp://a/" + "x".repeat(217) + "я"
+        values["rtmp_url"] = atLimit + "x"
+        values["rtmp_ssid"] = "Studio"
+        val store = open()
+        val migrated = store.selected!!
+        assertFalse(migrated.ready)
+        assertEquals(atLimit + "x", migrated.url)
+        store.save(migrated.id, migrated.name, atLimit, migrated.ssid, "")
+        assertTrue(open().selected!!.ready)
+    }
+
     @Test fun eachLegacyFieldAloneCreatesAnEditableSelection() {
         for (key in listOf("rtmp_url", "rtmp_ssid", "rtmp_psk")) {
             values.clear()
