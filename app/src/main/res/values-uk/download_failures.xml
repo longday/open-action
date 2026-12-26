@@ -7,11 +7,11 @@
         <item quantity="many">ще %1$d</item>
         <item quantity="other">ще %1$d</item>
     </plurals>
-    <string name="download_reason_connection_lost">Зв’язок втрачено. Підключіться й натисніть «Завантажити».</string>
-    <string name="download_reason_storage_full">Немає місця. Звільніть пам’ять і натисніть «Завантажити».</string>
-    <string name="download_reason_permission_denied">Немає доступу. Дозвольте доступ до галереї й натисніть «Завантажити».</string>
-    <string name="download_reason_camera_busy">Камера зайнята. Натисніть «Завантажити» пізніше.</string>
+    <string name="download_reason_connection_lost">Зв’язок втрачено. Підключіться й натисніть «%1$s».</string>
+    <string name="download_reason_storage_full">Немає місця. Звільніть пам’ять і натисніть «%1$s».</string>
+    <string name="download_reason_permission_denied">Немає доступу. Дозвольте доступ до галереї й натисніть «%1$s».</string>
+    <string name="download_reason_camera_busy">Камера зайнята. Натисніть «%1$s» пізніше.</string>
     <string name="download_reason_unsupported">Не підтримується. Виберіть інший файл або фрагмент.</string>
-    <string name="download_reason_cancelled">Скасовано. Натисніть «Завантажити» ще раз.</string>
-    <string name="download_reason_unknown">Помилка завантаження. Натисніть «Завантажити» ще раз.</string>
+    <string name="download_reason_cancelled">Скасовано. Натисніть «%1$s» ще раз.</string>
+    <string name="download_reason_unknown">Помилка завантаження. Натисніть «%1$s» ще раз.</string>
 </resources>

@@ -342,7 +342,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
             joiner.release()
             setConnectProgress(null)
             events.networkChanged()
-            host.toast(host.activity.getString(R.string.download_reason_permission_denied))
+            host.toast(host.activity.getString(R.string.download_reason_permission_denied, host.activity.getString(R.string.download)))
         }
     }
 

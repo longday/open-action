@@ -6,11 +6,11 @@
         <item quantity="many">+%1$d más</item>
         <item quantity="other">+%1$d más</item>
     </plurals>
-    <string name="download_reason_connection_lost">Sin conexión. Vuelve a conectar y pulsa Descargar.</string>
-    <string name="download_reason_storage_full">Sin espacio. Libera espacio y pulsa Descargar.</string>
-    <string name="download_reason_permission_denied">Acceso denegado. Permite el acceso a la galería y pulsa Descargar.</string>
-    <string name="download_reason_camera_busy">Cámara ocupada. Pulsa Descargar más tarde.</string>
+    <string name="download_reason_connection_lost">Sin conexión. Vuelve a conectar y pulsa %1$s.</string>
+    <string name="download_reason_storage_full">Sin espacio. Libera espacio y pulsa %1$s.</string>
+    <string name="download_reason_permission_denied">Acceso denegado. Permite el acceso a la galería y pulsa %1$s.</string>
+    <string name="download_reason_camera_busy">Cámara ocupada. Pulsa %1$s más tarde.</string>
     <string name="download_reason_unsupported">No compatible. Prueba otro archivo o intervalo.</string>
-    <string name="download_reason_cancelled">Cancelado. Pulsa Descargar para reintentar.</string>
-    <string name="download_reason_unknown">Error de descarga. Vuelve a pulsar Descargar.</string>
+    <string name="download_reason_cancelled">Cancelado. Pulsa %1$s para reintentar.</string>
+    <string name="download_reason_unknown">Error de descarga. Vuelve a pulsar %1$s.</string>
 </resources>

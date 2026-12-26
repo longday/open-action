@@ -106,19 +106,25 @@ internal class DownloadCoordinator(
         cancel.rippleColor = ColorStateList.valueOf(palette.ripple)
         cancel.setOnClickListener {
             val recovery = network().downloads
+            val preparing = recovery.preparing
             recovery.cancel()
             transferHttp?.cancelDownload()
             worker?.interrupt()
             cancel.isEnabled = false
-            showCancelled()
+            showCancelled(preparing)
             updateFab()
         }
         transfer.onChanged = ::updateFab
     }
 
-    private fun showCancelled() {
+    private fun failureHint(reason: DownloadFailureReason, preparing: Boolean): String {
+        val action = if (preparing) R.string.gallery_prepare else R.string.download
+        return host.activity.getString(reasonStringRes(reason), host.activity.getString(action))
+    }
+
+    private fun showCancelled(preparing: Boolean) {
         clearSpeed.run()
-        overallText.setText(R.string.download_reason_cancelled)
+        overallText.text = failureHint(DownloadFailureReason.CANCELLED, preparing)
         fileText.visibility = View.GONE
         fileBar.visibility = View.GONE
         overallBar.visibility = View.GONE
@@ -296,7 +302,7 @@ internal class DownloadCoordinator(
                         host.main.postDelayed(hideProgress, 3000)
                     }
                     if (first != null) {
-                        val reason = host.activity.getString(reasonStringRes(first.second))
+                        val reason = failureHint(first.second, run.originals != null)
                         val line = host.activity.getString(R.string.download_failure_line, first.first, reason)
                         fileText.text = if (failed == 1) line else {
                             val more = failed - 1

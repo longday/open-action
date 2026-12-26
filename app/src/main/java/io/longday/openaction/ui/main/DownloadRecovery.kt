@@ -49,6 +49,7 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
     val resumePending get() = pending != null
     val needsRetry get() = pending?.let { it.transportRetry && it.request === link.request } == true
     val tracking get() = active != null || pending != null
+    val preparing get() = (active ?: pending)?.originals != null
 
     fun cancel() {
         // A worker may already have reported a transport error when the tap arrives.
