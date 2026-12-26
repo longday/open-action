@@ -156,6 +156,7 @@ internal class RtmpForm(
         val profile = profiles.selected
         val profileHint = when {
             active || profile?.ready == true -> null
+            profiles.items.isEmpty() -> context.getString(R.string.stream_profile_new)
             profile == null -> context.getString(R.string.stream_profile_choose)
             profile.url.isBlank() -> context.getString(R.string.rtmp_need_url)
             profile.ssid.isBlank() -> context.getString(R.string.rtmp_need_ssid)

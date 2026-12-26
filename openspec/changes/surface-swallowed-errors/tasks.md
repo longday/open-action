@@ -55,6 +55,7 @@
   - `FailureLogTest.suppressesRepeatsUntilIntervalExpiresOrWriteSucceeds` passed: the JVM policy suppressed a repeat at 14,999 ms, allowed one at 15,000 ms and reset after a successful write. This does not verify a second interval on the device.
 - [x] M.4 Deny location permission and start GPS sync: the "location unavailable" message shows once and the notification reads "not healthy".
 - [ ] M.5 Trigger the wake advertisement with Bluetooth off, then with advertising unsupported: the existing toasts show and the log names the cause.
+  - CI APK `c51fe27`, Android 37 emulator: with Bluetooth off, Try to wake showed “Bluetooth advertising is unavailable.” and saved `Wake: adapter off or missing`. The controller supports 16 advertising sets; Bluetooth on without advertising support remains unverified.
   - Android 37 emulator, Bluetooth off: “Bluetooth advertising is unavailable.” and `Wake: adapter off or missing` in the saved log. Advertising unsupported with Bluetooth on remains unverified.
 - [x] M.6 Join the camera Wi-Fi with an always-on VPN that blocks bypass: the log shows `VPN active: yes` and the single-socket error; with the probe unavailable it shows `unknown`.
   - CI APK `1d230a7`, Android 37: the Wi-Fi-only camera flow on AndroidWifi with an offline always-on VPN and lockdown logged `bindProcessToNetwork=false`, `VPN active: yes` and socket `EPERM`. Stopping the tunnel between reading the active network and querying its capabilities logged `network capabilities unavailable` and `VPN active: unknown`.
