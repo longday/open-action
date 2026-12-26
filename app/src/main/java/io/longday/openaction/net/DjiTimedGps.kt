@@ -12,21 +12,25 @@ import java.util.Locale
 import kotlin.math.abs
 
 internal class DjiTimedGps(private val creationSeconds: Long) {
-    private data class Fix(val lat: Double, val lon: Double, val seconds: Long, val sampleMs: Long)
+    private class Fix(val lat: Double, val lon: Double, val sampleMs: Long)
 
     private var candidate: Fix? = null
-    private var schemaSeen = false
+    private var clockSeconds: Long? = null
+    private var clockStartMs = 0L
+    private var frozen = false
+    var schemaSeen = false
+        private set
 
     // A sender timestamp is repeated across many frames. Keep the first frame, not the
     // last repetition, so a clock frozen for several seconds cannot pass on resumption.
-    fun accept(sample: ByteBuffer, sampleMs: Long): String? {
+    fun accept(sample: ByteBuffer, sampleMs: Long, inRange: Boolean = true): String? {
         sample.order(ByteOrder.LITTLE_ENDIAN)
         val schema = sample.message(1)?.message(1)?.message(1)
         if (schema != null) {
             if (schema != ACTION_6) throw IOException("Unsupported telemetry schema")
             schemaSeen = true
         }
-        if (!schemaSeen) throw IOException("Missing telemetry schema")
+        if (!schemaSeen) return null
         val gps = sample.message(3)?.message(4)?.message(2) ?: return null
         val position = gps.message(1) ?: return null
         val units = position.field(1, 0)?.varint() ?: 0L
@@ -42,15 +46,22 @@ internal class DjiTimedGps(private val creationSeconds: Long) {
         }
         val ageMs = sampleMs - (seconds - creationSeconds) * 1000
         if (ageMs !in -2_000L..30_000L) return null
-        val first = candidate
-        if (first != null) {
-            val deltaMs = (seconds - first.seconds) * 1000
-            if (deltaMs == 0L) return null
-            if (deltaMs > 0 && abs(deltaMs - (sampleMs - first.sampleMs)) <= 1000) {
-                return String.format(Locale.ROOT, "%+011.7f%+012.7f/", first.lat, first.lon)
+        // Pre-roll can establish a frozen clock, but never supply the part's position.
+        if (seconds == clockSeconds) {
+            if (sampleMs - clockStartMs >= 1000) frozen = true
+        } else {
+            val first = candidate
+            if (first != null && !frozen && clockSeconds == seconds - 1 &&
+                abs(1000 - (sampleMs - first.sampleMs)) <= 1000
+            ) {
+                return String.format(Locale.ROOT, "%+09.5f%+010.5f/", first.lat, first.lon)
             }
+            clockSeconds = seconds
+            clockStartMs = sampleMs
+            frozen = false
+            candidate = null
         }
-        candidate = Fix(lat, lon, seconds, sampleMs)
+        if (candidate == null && inRange) candidate = Fix(lat, lon, sampleMs)
         return null
     }
 

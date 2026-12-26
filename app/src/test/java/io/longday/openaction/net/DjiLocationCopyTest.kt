@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CancellationException
@@ -23,18 +24,156 @@ class DjiLocationCopyTest {
         val out = temp.newFile()
         assertTrue(export(input, out))
         val result = out.readBytes()
-        val text = result.toString(Charsets.ISO_8859_1)
-        val xyz = text.indexOf("©xyz") - 4
-        val moov = text.indexOf("moov") - 4
-        val udta = text.indexOf("udta") - 4
-        val bytes = ByteBuffer.wrap(result)
-        assertEquals(result.size - moov, bytes.getInt(moov))
-        assertEquals(udta + bytes.getInt(udta), xyz + bytes.getInt(xyz))
-        assertEquals("+10.0000000-005.0000000/", text.substring(xyz + 12, xyz + bytes.getInt(xyz)))
-        val added = bytes.getInt(xyz)
-        bytes.putInt(moov, bytes.getInt(moov) - added)
-        bytes.putInt(udta, bytes.getInt(udta) - added)
-        assertArrayEquals(input, result.copyOf(xyz) + result.copyOfRange(xyz + added, result.size))
+        val moov = result.body("moov")
+        val original = input.body("moov")
+        assertArrayEquals(input.body("mdat"), result.body("mdat"))
+        assertEquals(input.size - original.size, result.size - moov.size)
+        for (atom in listOf("mvhd", "trak")) assertArrayEquals(original.body(atom), moov.body(atom))
+        assertArrayEquals(original.body("udta").body("meta"), moov.body("udta").body("meta"))
+        assertDualLocation(moov, "+10.00000-005.00000/")
+    }
+
+    @Test fun searchesAfterFrozenClockEvenIfItsJumpMatchesElapsedTime() {
+        val bytes = movie(
+            sample(), sample(), sample(), sample(), sample(),
+            sample(lat = -8.123456, lon = 179.987654, time = "00:00:05", schema = null),
+            sample(time = "00:00:06", schema = null),
+        )
+        assertEquals("-08.12346+179.98765/", find(bytes))
+        assertEquals("-08.12346+179.98765/", find(bytes, 4_000_000))
+        assertNull(find(bytes, 0, 6_000_000))
+    }
+
+    @Test fun ignoresBadInitialPointsAndFindsLateSchemaLessFix() {
+        val initial = Array(70) { sample(time = null) }
+        val bytes = movie(
+            *initial, sample(time = "00:00:01"), sample(time = "00:00:02"),
+            sample(time = "00:01:12", lat = 99.0),
+            sample(lat = 0.0, lon = 23.0, time = "00:01:13", schema = null),
+            sample(time = "00:01:14", schema = null),
+        )
+        assertEquals("+00.00000+023.00000/", find(bytes))
+        assertNull(find(bytes, 0, 73_000_000))
+    }
+
+    @Test fun waitsForConfirmationAfterStaleTimeJump() {
+        val bytes = movie(
+            sample(), sample(time = "00:00:02", lat = -34.0),
+            sample(time = "00:00:03"),
+        )
+        assertEquals("-34.00000-005.00000/", find(bytes))
+        assertNull(find(bytes, 0, 2_000_000))
+    }
+
+    @Test fun absentPositionOrUnidentifiedTelemetryGivesNoLocation() {
+        val schemaOnly = sample().let { it.copyOf(it[1].toInt() + 2) }
+        assertNull(find(movie(schemaOnly, schemaOnly)))
+        assertNull(find(movie(sample(schema = null), sample(schema = null, time = "00:00:01"))))
+    }
+
+    @Test fun verifiesEachPartIndependentlyOnHalfOpenTimeline() {
+        val bytes = movie(
+            sample(), sample(time = "00:00:01", schema = null), sample(time = null, schema = null),
+            sample(lat = 12.0, time = "00:00:03", schema = null),
+            sample(lat = 13.0, time = "00:00:04", schema = null),
+        )
+        assertEquals("+10.00000-005.00000/", find(bytes, 0, 2_000_000))
+        assertEquals("+12.00000-005.00000/", find(bytes, 3_000_000, 4_000_001))
+        assertNull(find(bytes, 2_000_000, 3_000_000))
+        assertNull(find(bytes, 3_000_001, 5_000_000))
+        assertNull(find(bytes, 3_000_000, 4_000_000))
+        assertNull(find(bytes, 0, 0))
+    }
+
+    @Test fun readsExtendedMediaWithChunkOffsetsAboveFourGiB() {
+        val src = temp.newFile()
+        val first = sample()
+        val second = sample(time = "00:00:01")
+        val offset = 0x1_0000_0010L
+        RandomAccessFile(src, "rw").use { file ->
+            file.write(ints(1) + "mdat".toByteArray())
+            file.writeLong(offset + first.size + second.size)
+            file.seek(offset)
+            file.write(first)
+            file.write(second)
+            file.write(movie(first, second, start = offset).let { box("moov", it.body("moov")) })
+            assertEquals("+10.00000-005.00000/", DjiLocationCopy.find(file.channel, 0, Long.MAX_VALUE) {})
+        }
+    }
+
+    @Test fun tagsFastStartMuxerOutputWithoutMovingMediaOrReindexingAndroidKeys() {
+        val location = "+00.00000-123.45678/"
+        val existing = box("mdta", "com.android.version".toByteArray())
+        val version = ints(26, 1) + box("data", ints(1, 0) + "36".toByteArray())
+        for (flags in listOf(byteArrayOf(), ints(0))) {
+            val meta = flags + box("hdlr", ints(0, 0, 0x6d647461, 0, 0, 0)) +
+                box("keys", ints(0, 1) + existing) + box("ilst", version)
+            val head = box("ftyp", "mp42".toByteArray())
+            val video = box("mdat", ints(42, 48))
+            val padding = box("free", ints(77))
+            val offset = head.size + 8 + 20 + 8 + meta.size + padding.size + 8
+            val track = box("stco", ints(0, 1, offset))
+            val source = head + box("moov", track + box("meta", meta)) + padding + video
+            val result = tag(source, location)
+            assertArrayEquals(video, result.copyOfRange(offset - 8, offset + 8))
+            val moov = result.body("moov")
+            assertArrayEquals(track.copyOfRange(8, track.size), moov.body("stco"))
+            val updated = moov.body("meta").let { it.copyOfRange(flags.size, it.size) }
+            assertArrayEquals(version, updated.body("ilst").copyOf(version.size))
+            assertArrayEquals(existing, updated.body("keys").copyOfRange(8, 8 + existing.size))
+            assertDualLocation(moov, location, 2, flags.size)
+            assertThrows(IOException::class.java) { tag(result, location) }
+        }
+    }
+
+    @Test fun tagsCutWithoutTelemetryOrExistingMetadata() {
+        val input = box("ftyp", "mp42".toByteArray()) + box("mdat", ints(12)) + box("moov", ints(8, 0x66726565))
+        val location = "+10.00000-005.00000/"
+        assertDualLocation(tag(input, location).body("moov"), location)
+    }
+
+    private fun assertDualLocation(moov: ByteArray, location: String, index: Int = 1, flags: Int = 0) {
+        val xyz = moov.body("udta").body("©xyz")
+        assertEquals(location.length, ByteBuffer.wrap(xyz).short.toInt())
+        assertEquals(location, String(xyz, 4, xyz.size - 4, Charsets.US_ASCII))
+        val raw = moov.body("meta")
+        val meta = raw.copyOfRange(flags, raw.size)
+        assertEquals(0x6d647461, ByteBuffer.wrap(meta.body("hdlr")).getInt(8))
+        val keys = meta.body("keys")
+        assertEquals(index, ByteBuffer.wrap(keys).getInt(4))
+        val key = box("mdta", "com.apple.quicktime.location.ISO6709".toByteArray())
+        assertArrayEquals(key, keys.copyOfRange(keys.size - key.size, keys.size))
+        val item = meta.body("ilst").body(ints(index).toString(Charsets.ISO_8859_1))
+        assertArrayEquals(ints(1, 0) + location.toByteArray(), item.body("data"))
+    }
+
+    private fun ByteArray.body(type: String): ByteArray {
+        val buffer = ByteBuffer.wrap(this)
+        var pos = 0
+        var result: ByteArray? = null
+        while (pos < size) {
+            val length = buffer.getInt(pos)
+            assertTrue(length in 8..size - pos)
+            if (String(this, pos + 4, 4, Charsets.ISO_8859_1) == type) {
+                check(result == null) { "Duplicate $type" }
+                result = copyOfRange(pos + 8, pos + length)
+            }
+            pos += length
+        }
+        return checkNotNull(result) { "Missing $type" }
+    }
+
+    private fun find(bytes: ByteArray, startUs: Long = 0, endUs: Long = Long.MAX_VALUE): String? =
+        temp.newFile().apply { writeBytes(bytes) }.inputStream().use {
+            DjiLocationCopy.find(it.channel, startUs, endUs) {}
+        }
+
+    private fun tag(bytes: ByteArray, location: String): ByteArray {
+        val target = temp.newFile()
+        temp.newFile().apply { writeBytes(bytes) }.inputStream().use { input ->
+            target.outputStream().use { DjiLocationCopy.tag(input.channel, it.channel, location) {} }
+        }
+        return target.readBytes()
     }
 
     @Test fun rejectsUnknownUnitsOutOfRangeAndMissingCoordinates() {
@@ -69,7 +208,7 @@ class DjiLocationCopyTest {
         val gps = DjiTimedGps(EPOCH)
         assertNull(gps.accept(ByteBuffer.wrap(sample(time = null)), 0))
         assertNull(gps.accept(ByteBuffer.wrap(sample(lat = Math.PI / 4, lon = 0.0, units = 0, time = "00:00:02")), 500))
-        assertEquals("+45.0000000+000.0000000/", gps.accept(ByteBuffer.wrap(sample(time = "00:00:03")), 1100))
+        assertEquals("+45.00000+000.00000/", gps.accept(ByteBuffer.wrap(sample(time = "00:00:03")), 1100))
     }
 
     @Test fun fastStartWithoutTelemetryReportsNoLocationInsteadOfAnIoFailure() {
@@ -114,28 +253,42 @@ class DjiLocationCopyTest {
 
     private fun sample(
         lat: Double = 10.0, lon: Double = -5.0, units: Int = 1, missingLon: Boolean = false,
-        time: String? = "00:00:00", schema: String = "dvtm_ac206.proto",
+        time: String? = "00:00:00", schema: String? = "dvtm_ac206.proto",
     ): ByteArray {
         fun field(n: Int, bytes: ByteArray) = byteArrayOf((8 * n + 2).toByte(), bytes.size.toByte()) + bytes
         fun double(n: Int, v: Double) = ByteBuffer.allocate(9).order(ByteOrder.LITTLE_ENDIAN)
             .put((8 * n + 1).toByte()).putDouble(v).array()
         val coords = byteArrayOf(8, units.toByte()) + double(2, lat) + if (missingLon) byteArrayOf() else double(3, lon)
         val clock = if (time == null) byteArrayOf() else field(6, field(1, "2020-01-01 $time".toByteArray()))
-        return field(1, field(1, field(1, schema.toByteArray()))) + field(3, field(4, field(2, field(1, coords) + clock)))
+        val header = if (schema == null) byteArrayOf() else field(1, field(1, field(1, schema.toByteArray())))
+        return header + field(3, field(4, field(2, field(1, coords) + clock)))
     }
 
-    private fun movie(first: ByteArray, second: ByteArray): ByteArray {
-        fun ints(vararg values: Int) = ByteBuffer.allocate(values.size * 4).apply { values.forEach { putInt(it) } }.array()
-        fun box(type: String, body: ByteArray) = ints(body.size + 8) + type.toByteArray() + body
+    private fun ints(vararg values: Int) = ByteBuffer.allocate(values.size * 4).apply { values.forEach { putInt(it) } }.array()
+    private fun box(type: String, body: ByteArray) = ints(body.size + 8) + type.toByteArray(Charsets.ISO_8859_1) + body
+
+    private fun movie(vararg frames: ByteArray, start: Long = 20): ByteArray {
         val header = box("ftyp", "isom".toByteArray())
-        val offset = header.size + 8
+        val count = frames.size
+        val wide = start > 0xffffffffL
+        var offset = start
+        val offsets = ByteBuffer.allocate(count * if (wide) 8 else 4)
+        val data = ByteBuffer.allocate(frames.sumOf { it.size })
+        for (frame in frames) {
+            if (wide) offsets.putLong(offset) else offsets.putInt(offset.toInt())
+            offset += frame.size
+            data.put(frame)
+        }
         val samples = box("stsd", ints(0, 1) + box("djmd", ints(0, 1, 0))) +
-            box("stsc", ints(0, 1, 1, 1, 1)) + box("stts", ints(0, 1, 2, 1000)) +
-            box("stco", ints(0, 2, offset, offset + first.size)) + box("stsz", ints(0, 0, 2, first.size, second.size))
-        val media = box("mdhd", ints(0, 0, 0, 1000, 2000, 0)) + box("minf", box("stbl", samples))
-        val movie = box("mvhd", ints(0, (EPOCH + 2082844800L).toInt(), 0, 1000, 2000)) +
-            box("trak", box("mdia", media)) + box("udta", box("free", ints(123))) + box("meta", ints(456))
-        return header + box("mdat", first + second) + box("moov", movie)
+            box("stsc", ints(0, 1, 1, 1, 1)) + box("stts", ints(0, 1, count, 1000)) +
+            box(if (wide) "co64" else "stco", ints(0, count) + offsets.array()) +
+            box("stsz", ints(0, 0, count, *frames.map { it.size }.toIntArray()))
+        val duration = count * 1000
+        val media = box("mdhd", ints(0, 0, 0, 1000, duration, 0)) + box("minf", box("stbl", samples))
+        val metadata = box("meta", ints(0) + box("hdlr", ints(0, 0, 0x6d646972)) + box("ilst", byteArrayOf()))
+        val movie = box("mvhd", ints(0, (EPOCH + 2082844800L).toInt(), 0, 1000, duration)) +
+            box("trak", box("mdia", media)) + box("udta", metadata)
+        return header + box("mdat", data.array()) + box("moov", movie)
     }
 
     private companion object { const val EPOCH = 1577836800L }

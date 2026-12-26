@@ -4,14 +4,28 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 
-/** Action 6 originals have one mdat followed by a terminal moov. Grow only the latter:
- * every media byte (including private tracks) remains at its original absolute offset. */
 internal object DjiLocationCopy {
     private const val MAX_MOVIE_BYTES = 16 * 1024 * 1024
     private const val MAX_SAMPLE_BYTES = 64 * 1024
     private const val QUICKTIME_EPOCH = 2_082_844_800L
 
     fun write(input: FileChannel, output: FileChannel, checkpoint: () -> Unit): Boolean {
+        val movie = readMovie(input, checkpoint)
+        val location = movie.find(input, 0, Long.MAX_VALUE, checkpoint) ?: return false
+        movie.tag(input, output, location, checkpoint)
+        return true
+    }
+
+    fun find(input: FileChannel, startUs: Long, endUs: Long, checkpoint: () -> Unit): String? =
+        readMovie(input, checkpoint).find(input, startUs, endUs, checkpoint)
+
+    fun tag(input: FileChannel, output: FileChannel, location: String, checkpoint: () -> Unit) {
+        readMovie(input, checkpoint).tag(input, output, location, checkpoint)
+    }
+
+    private fun readMovie(input: FileChannel, checkpoint: () -> Unit): Movie {
+        var root: Box? = null
+        var movieOffset = 0L
         val header = ByteBuffer.allocate(16)
         val end = input.size()
         var offset = 0L
@@ -36,60 +50,117 @@ internal object DjiLocationCopy {
                     mediaEnd = offset + size
                 }
                 "moov" -> {
-                    valid(prefix == 8 && size <= MAX_MOVIE_BYTES)
+                    valid(root == null && prefix == 8 && size <= MAX_MOVIE_BYTES)
                     val movie = ByteBuffer.allocate(size.toInt())
                     input.readAt(movie, offset, movie.capacity())
-                    val root = Box(movie, 0, movie.capacity())
-                    val table = root.telemetry() ?: return false
-                    valid(mediaStart < mediaEnd && offset + size == end)
-                    val location = table.location(input, mediaStart, mediaEnd, checkpoint) ?: return false
-                    root.copyWithLocation(input, output, offset, location, checkpoint)
-                    return true
+                    root = Box(movie, 0, movie.capacity())
+                    movieOffset = offset
                 }
                 "ftyp", "free", "wide", "skip" -> Unit
                 else -> invalid()
             }
             offset += size
         }
-        invalid()
+        valid(mediaStart < mediaEnd)
+        return Movie(root ?: invalid(), movieOffset, mediaStart, mediaEnd, end)
     }
 
-    private class Box(val data: ByteBuffer, val start: Int, val end: Int) {
-        val body = start + 8
+    private class Movie(
+        val root: Box, val offset: Long, val mediaStart: Long, val mediaEnd: Long, val end: Long,
+    ) {
+        fun find(input: FileChannel, startUs: Long, endUs: Long, checkpoint: () -> Unit): String? =
+            root.telemetry()?.location(input, mediaStart, mediaEnd, startUs, endUs, checkpoint)
 
-        fun copyWithLocation(
-            input: FileChannel, output: FileChannel, movieOffset: Long,
-            location: String, checkpoint: () -> Unit,
-        ) {
-            val udta = child("udta")
-            valid(udta?.child("©xyz") == null)
-            val insert = udta?.end ?: end
-            val xyz = location.toByteArray(Charsets.US_ASCII)
-            val extra = ByteBuffer.allocate(xyz.size + if (udta == null) 20 else 12)
-            if (udta == null) {
-                extra.putInt(extra.capacity()).putInt(0x75647461) // udta
-            } else {
-                data.putInt(udta.start, udta.end - udta.start + extra.capacity())
+        fun tag(input: FileChannel, output: FileChannel, location: String, checkpoint: () -> Unit) {
+            val additions = root.addLocation(location)
+            val block = ByteBuffer.allocateDirect(1024 * 1024)
+            fun copy(start: Long, until: Long) {
+                var pos = start
+                while (pos < until) {
+                    checkpoint()
+                    val count = minOf(block.capacity().toLong(), until - pos).toInt()
+                    input.readAt(block, pos, count)
+                    output.writeAll(block)
+                    pos += count
+                }
             }
-            extra.putInt(xyz.size + 12).putInt(0xa978797a.toInt()) // ©xyz
-            extra.putShort(xyz.size.toShort()).putShort(0x15c7).put(xyz).flip()
-            data.putInt(0, end + extra.capacity())
-
-            val block = ByteBuffer.allocateDirect(minOf(movieOffset, 1024L * 1024).toInt())
-            var copied = 0L
-            while (copied < movieOffset) {
-                checkpoint()
-                val count = minOf(block.capacity().toLong(), movieOffset - copied).toInt()
-                input.readAt(block, copied, count)
-                output.writeAll(block)
-                copied += count
+            copy(0, offset)
+            // MediaMuxer can put moov before mdat. Leave an equal-sized free box and
+            // append the edited movie, so even 64-bit chunk offsets stay unchanged.
+            if (offset + root.end < end) {
+                output.writeAll(ByteBuffer.wrap(ints(root.end, FREE)))
+                copy(offset + 8, end)
             }
             checkpoint()
-            data.limit(insert)
-            output.writeAll(data)
-            output.writeAll(extra)
-            data.limit(end)
-            output.writeAll(data)
+            for ((position, bytes) in additions.sortedBy { it.first }) {
+                root.data.limit(position)
+                output.writeAll(root.data)
+                output.writeAll(ByteBuffer.wrap(bytes))
+            }
+            root.data.limit(root.end)
+            output.writeAll(root.data)
+        }
+    }
+
+    private const val FREE = 0x66726565
+    private const val MDTA = 0x6d647461
+    private const val GPS_KEY = "com.apple.quicktime.location.ISO6709"
+
+    private fun ints(vararg values: Int) =
+        ByteBuffer.allocate(values.size * 4).apply { values.forEach { putInt(it) } }.array()
+
+    private fun atom(type: String, body: ByteArray) =
+        ints(8 + body.size) + type.toByteArray(Charsets.ISO_8859_1) + body
+
+    private class Box(val data: ByteBuffer, val start: Int, val end: Int, val body: Int = start + 8) {
+        fun addLocation(location: String): List<Pair<Int, ByteArray>> {
+            val udta = child("udta")
+            valid(udta?.child("©xyz") == null)
+            // Android and QuickTime use a plain meta; ISO BMFF adds version/flags.
+            val meta = child("meta")?.let {
+                if (it.int(0) == 0) Box(data, it.start, it.end, it.body + 4) else it
+            }
+            val xyz = location.toByteArray(Charsets.US_ASCII)
+            val userData = atom("©xyz", ints((xyz.size shl 16) or 0x15c7) + xyz)
+            val key = atom("mdta", GPS_KEY.toByteArray(Charsets.US_ASCII))
+            val value = atom("data", ints(1, 0) + xyz)
+            val additions = mutableListOf<Pair<Int, ByteArray>>()
+            fun insert(parent: Box, bytes: ByteArray) {
+                additions.add(parent.end to bytes)
+                parent.grow(bytes.size)
+                if (parent !== this) grow(bytes.size)
+            }
+            if (udta != null) insert(udta, userData)
+            if (meta == null) {
+                val handler = atom("hdlr", ints(0, 0, MDTA, 0, 0, 0) + byteArrayOf(0))
+                val keys = atom("keys", ints(0, 1) + key)
+                val items = atom("ilst", ints(value.size + 8, 1) + value)
+                insert(this, atom("meta", handler + keys + items))
+            } else {
+                valid(meta.required("hdlr").int(8) == MDTA)
+                val keys = meta.required("keys")
+                val items = meta.required("ilst")
+                val count = keys.int(4)
+                valid(keys.int(0) == 0 && count >= 0)
+                var index = 0
+                keys.forEachChild(keys.body + 8) { namespace, entry ->
+                    valid(namespace != "mdta" || entry.end - entry.body != GPS_KEY.length ||
+                        String(data.array(), entry.body, GPS_KEY.length, Charsets.US_ASCII) != GPS_KEY)
+                    index++
+                }
+                valid(index == count)
+                data.putInt(keys.body + 4, count + 1)
+                val item = ints(value.size + 8, count + 1) + value
+                insert(keys, key)
+                insert(items, item)
+                meta.grow(key.size + item.size)
+            }
+            if (udta == null) insert(this, atom("udta", userData))
+            return additions
+        }
+
+        private fun grow(size: Int) {
+            data.putInt(start, data.getInt(start) + size)
         }
 
         fun int(offset: Int): Int {
@@ -113,8 +184,8 @@ internal object DjiLocationCopy {
             return found
         }
 
-        private inline fun forEachChild(action: (String, Box) -> Unit) {
-            var pos = body
+        private inline fun forEachChild(from: Int = body, action: (String, Box) -> Unit) {
+            var pos = from
             while (pos < end) {
                 valid(end - pos >= 8)
                 val size = data.getInt(pos)
@@ -180,7 +251,11 @@ internal object DjiLocationCopy {
         val start: Long, val scale: Int, val ticks: Int, val sizes: Box,
         val offsets: Box, val stride: Int, val count: Int,
     ) {
-        fun location(input: FileChannel, mediaStart: Long, mediaEnd: Long, checkpoint: () -> Unit): String? {
+        fun location(
+            input: FileChannel, mediaStart: Long, mediaEnd: Long,
+            startUs: Long, endUs: Long, checkpoint: () -> Unit,
+        ): String? {
+            if (startUs >= endUs) return null
             val gps = DjiTimedGps(start)
             val sample = ByteBuffer.allocate(MAX_SAMPLE_BYTES)
             var result: String? = null
@@ -192,10 +267,14 @@ internal object DjiLocationCopy {
                 val size = if (sizes.int(4) == 0) sizes.int(12 + index * 4) else sizes.int(4)
                 valid(size in 1..MAX_SAMPLE_BYTES && offset >= previousEnd && offset <= mediaEnd - size)
                 previousEnd = offset + size
-                if (result == null) {
-                    input.readAt(sample, offset, size)
-                    result = gps.accept(sample, index.toLong() * ticks * 1000 / scale)
-                }
+                if (result != null) continue
+                val time = index.toLong() * ticks
+                valid(time / scale < Long.MAX_VALUE / 1_000_000)
+                val sampleUs = time / scale * 1_000_000 + time % scale * 1_000_000 / scale
+                if (sampleUs >= endUs) break
+                if (sampleUs < startUs && gps.schemaSeen && startUs - sampleUs > 2_000_000) continue
+                input.readAt(sample, offset, size)
+                result = gps.accept(sample, sampleUs / 1000, sampleUs >= startUs)
             }
             return result
         }
