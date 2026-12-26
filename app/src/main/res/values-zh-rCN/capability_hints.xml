@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint_rtmp_link">相机通过下方指定的 Wi-Fi 网络向你的 RTMP 服务器推流。直播会占用相机的蓝牙连接，停止直播后才能浏览媒体文件或同步 GPS 数据。</string>
+    <string name="hint_rtmp_link">配置指定 RTMP 服务器和 Wi-Fi 网络。直播占用蓝牙连接，停止直播后才能浏览文件或同步 GPS。</string>
     <string name="hint_gps_cadence">此频率是向相机发送位置更新的目标上限。实际频率取决于手机获取新位置的频率。更改将在下次启动 GPS 同步时生效。</string>
     <string name="hint_gps_models">以下机型支持 GPS 同步：%1$s。Xtra 版本不支持此功能。</string>
     <string name="hint_tile_stream">向 RTMP 服务器推流。直播会占用相机的蓝牙连接，停止直播后才能浏览媒体文件。</string>

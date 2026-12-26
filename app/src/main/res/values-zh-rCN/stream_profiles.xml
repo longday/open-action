@@ -1,0 +1,11 @@
+<resources>
+    <string name="stream_profile_default">默认</string>
+    <string name="stream_profile_choose">选择配置</string>
+    <string name="stream_profile_new">新建配置</string>
+    <string name="stream_profile_edit">编辑配置</string>
+    <string name="stream_profile_name">配置名称</string>
+    <string name="stream_profile_required">请输入配置名称</string>
+    <string name="stream_profile_duplicate">该名称已被使用</string>
+    <string name="stream_profile_delete">删除配置“%1$s”？</string>
+    <string name="stream_profile_limit">RTMP 地址不能超过 %1$d 字节</string>
+</resources>

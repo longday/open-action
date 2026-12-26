@@ -1,5 +1,6 @@
 package io.longday.openaction.ui.main
 
+import android.os.SystemClock
 import io.longday.openaction.cameraPrefs
 import io.longday.openaction.R
 import io.longday.openaction.ble.CameraModel
@@ -7,7 +8,28 @@ import io.longday.openaction.drone.DronePairing
 import io.longday.openaction.duml.DjiPairMessagePayload
 import io.longday.openaction.duml.OsmoCommands
 import io.longday.openaction.stream.RtmpStreamer
+import io.longday.openaction.stream.StreamStartup
+import io.longday.openaction.stream.StreamStep
 import io.longday.openaction.ui.CamRow
+
+/** A missing profile is reserved for the standalone Stop path. */
+internal fun streamSettings(
+    profile: StreamProfile?, resolutionByte: Int, bitrateKbps: Int, eisByte: Int?,
+    action5Pro: Boolean, pin: String, identifier: String,
+) = RtmpStreamer.StreamSettings(
+    stopOnly = profile == null,
+    ssid = profile?.ssid.orEmpty(),
+    psk = profile?.password.orEmpty(),
+    url = profile?.url.orEmpty(),
+    resolutionByte = resolutionByte,
+    bitrateKbps = bitrateKbps,
+    // Mimo exposes no frame-rate setting; 30 is its default and djictl's.
+    fpsByte = OsmoCommands.STREAM_FPS_30,
+    eisByte = eisByte,
+    action5Pro = action5Pro,
+    pin = pin,
+    identifier = identifier,
+)
 
 internal class RtmpCoordinator(
     private val host: MainHost,
@@ -21,6 +43,8 @@ internal class RtmpCoordinator(
     )
 
     private val sessions = StreamSessions()
+    private var startup: StreamStartup? = null
+    fun startupFor(address: String) = startup?.takeIf { rtmpRow?.mac.equals(address, true) }
     val holdsLink get() = rtmpBusy || rtmpStreaming
     var stopping = false
         private set
@@ -31,6 +55,7 @@ internal class RtmpCoordinator(
         if (stopping) return
         stopping = true
         afterStop = onStopped
+        startup?.cancel(SystemClock.elapsedRealtime())
         current.stop()
         if (host.isUiAlive) events.stateChanged()
     }
@@ -68,34 +93,19 @@ internal class RtmpCoordinator(
     private fun rtmpPref(key: String, def: String) =
         host.activity.cameraPrefs.getString(key, def).orEmpty()
 
-    fun start(r: CamRow) = connect(r, stopOnly = false)
+    fun start(r: CamRow, profile: StreamProfile) = connect(r, profile)
 
-    fun stopExisting(r: CamRow) = connect(r, stopOnly = true)
+    fun stopExisting(r: CamRow) = connect(r, null)
 
-    private fun connect(r: CamRow, stopOnly: Boolean) {
+    private fun connect(r: CamRow, profile: StreamProfile?) {
         if (!r.model.livestream || guards.sessionBlocked()) return
         val dev = r.device ?: return
-        val ssid = rtmpPref("rtmp_ssid", "")
-        val url = rtmpPref("rtmp_url", "")
-        val psk = rtmpPref("rtmp_psk", "")
         val resolutionByte = OsmoCommands.STREAM_RESOLUTIONS[rtmpPref("rtmp_res", RtmpForm.DEFAULT_STREAM_RESOLUTION)] ?: 0x0A
         val bitrateKbps = RtmpForm.qualities[rtmpPref("rtmp_quality", RtmpForm.DEFAULT_STREAM_QUALITY)] ?: 6000
         val eisByte = if (r.model.djiStreamType == CameraModel.DJI_TYPE_NONE) null
             else OsmoCommands.STREAM_EIS[rtmpPref("rtmp_eis", "Off")]
-        rtmpHost = streamHost(url)
-        receiverWarning = false
-        rtmpRow = r
-        logLine(if (stopOnly) "RTMP: stop only" else "RTMP: starting at ${bitrateKbps}kbps")
-        val settings = RtmpStreamer.StreamSettings(
-            stopOnly = stopOnly,
-            ssid = ssid,
-            psk = psk,
-            url = url,
-            resolutionByte = resolutionByte,
-            bitrateKbps = bitrateKbps,
-            // Mimo exposes no frame-rate setting; 30 is its default and djictl's.
-            fpsByte = OsmoCommands.STREAM_FPS_30,
-            eisByte = eisByte,
+        val settings = streamSettings(
+            profile, resolutionByte, bitrateKbps, eisByte,
             action5Pro = r.model.djiStreamType == CameraModel.DJI_TYPE_ACTION5_PRO,
             pin = pinOverride ?: r.model.pairingToken,
             identifier = if (r.model.isDrone) {
@@ -104,11 +114,16 @@ internal class RtmpCoordinator(
                 DjiPairMessagePayload.DEFAULT_IDENTIFIER
             },
         )
+        rtmpHost = streamHost(settings.url)
+        receiverWarning = false
+        rtmpRow = r
+        logLine(if (settings.stopOnly) "RTMP: stop only" else "RTMP: starting at ${bitrateKbps}kbps")
+        startup = profile?.let { StreamStartup(it.name, eisByte != null, SystemClock.elapsedRealtime()) }
         rtmpBusy = true
         rtmpStreaming = false
         rtmpBattery = -1
         rtmp = RtmpStreamer(host.activity, rtmpListenerFor(sessions.begin()))
-        rtmpStep = if (stopOnly) host.activity.getString(R.string.stream_pairing)
+        rtmpStep = if (settings.stopOnly) host.activity.getString(R.string.stream_pairing)
             else host.activity.getString(R.string.rtmp_starting, r.name ?: r.model.name)
         events.stateChanged()
         rtmp?.start(dev, settings)
@@ -119,21 +134,38 @@ internal class RtmpCoordinator(
 
         override fun onLog(s: String) = logLine(s)
 
-        override fun onStep(step: String) {
+        override fun onStep(step: StreamStep, awaitingApproval: Boolean) {
+            val now = SystemClock.elapsedRealtime()
             host.main.post {
-                if (!live()) return@post
-                rtmpStep = step
+                if (!live() || stopping || startup?.advance(step, now, awaitingApproval) == false) return@post
+                rtmpStep = host.activity.getString(when (step) {
+                    StreamStep.BLUETOOTH -> return@post // Already displayed at connect.
+                    StreamStep.PAIRING -> if (awaitingApproval) R.string.pairing_approval_message else R.string.stream_pairing
+                    StreamStep.PREPARATION -> R.string.stream_preparing
+                    StreamStep.WIFI -> R.string.stream_join
+                    StreamStep.STABILIZATION -> R.string.rtmp_eis
+                    StreamStep.CONFIGURATION -> R.string.stream_configuring
+                    StreamStep.START_ACK -> R.string.stream_starting
+                })
                 events.stateChanged()
             }
         }
 
+        // StreamCommands delivers these callbacks on the main looper.
         override fun onStreaming() {
-            host.main.post {
-                if (!live()) return@post
-                rtmpBusy = false
-                rtmpStreaming = true
-                events.stateChanged()
-            }
+            if (!live() || stopping) return
+            startup?.acknowledgeStart(SystemClock.elapsedRealtime())
+            rtmpBusy = false
+            rtmpStreaming = true
+            events.stateChanged()
+        }
+
+        override fun onStopAttempt() {
+            if (!live() || stopping) return
+            // Automatic recovery after Start failed. Do not charge Stop retries to startup.
+            startup?.fail(SystemClock.elapsedRealtime())
+            rtmpStep = host.activity.getString(R.string.stream_stopping)
+            events.stateChanged()
         }
 
         override fun onReceiverWarning() {
@@ -159,8 +191,10 @@ internal class RtmpCoordinator(
         }
 
         override fun onDone(reason: String?, canResume: Boolean) {
+            val now = SystemClock.elapsedRealtime()
             host.main.post {
                 if (!sessions.finish(session, reason)) return@post
+                startup?.fail(now)
                 val resume = afterStop
                 afterStop = null
                 stopping = false

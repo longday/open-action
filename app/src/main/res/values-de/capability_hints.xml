@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint_rtmp_link">Die Kamera streamt über das unten angegebene WLAN an deinen RTMP-Server. Der Stream belegt die Bluetooth-Verbindung der Kamera. Erst nach dem Ende des Streams kannst du wieder Medien durchsuchen und GPS-Daten synchronisieren.</string>
+    <string name="hint_rtmp_link">Das Profil legt RTMP-Server und WLAN fest. Der Stream belegt Bluetooth. Dateien und GPS-Synchronisierung sind erst nach dem Stopp verfügbar.</string>
     <string name="hint_gps_cadence">Die Rate ist ein Höchstwert für die Übertragung des Standorts an die Kamera. Die tatsächliche Rate hängt davon ab, wie oft dein Smartphone den Standort neu bestimmt. Änderungen gelten ab dem nächsten Start der GPS-Synchronisierung.</string>
     <string name="hint_gps_models">GPS-Synchronisierung ist mit folgenden Modellen möglich: %1$s. Xtra-Varianten werden nicht unterstützt.</string>
     <string name="hint_tile_stream">Live an einen RTMP-Server streamen. Bis du den Stream stoppst, ist die Bluetooth-Verbindung belegt und du kannst keine Medien durchsuchen.</string>

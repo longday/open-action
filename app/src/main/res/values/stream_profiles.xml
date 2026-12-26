@@ -1,0 +1,11 @@
+<resources>
+    <string name="stream_profile_default">Default</string>
+    <string name="stream_profile_choose">Select profile</string>
+    <string name="stream_profile_new">New profile</string>
+    <string name="stream_profile_edit">Edit profile</string>
+    <string name="stream_profile_name">Profile name</string>
+    <string name="stream_profile_required">Enter a profile name</string>
+    <string name="stream_profile_duplicate">This name is already in use</string>
+    <string name="stream_profile_delete">Delete profile “%1$s”?</string>
+    <string name="stream_profile_limit">RTMP URL byte limit: %1$d</string>
+</resources>

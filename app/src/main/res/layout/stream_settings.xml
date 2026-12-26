@@ -28,57 +28,51 @@
             android:textColor="@color/osmo_muted"
             android:textSize="12sp" />
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/rtmpUrlInput"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/streamProfile"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/stream_url_label"
-            app:errorIconDrawable="@null"
-            app:placeholderText="@string/rtmp_url_hint"
-            app:endIconMode="password_toggle">
+            android:gravity="start|center_vertical"
+            android:minHeight="52dp"
+            android:textAllCaps="false"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_remote_chevron"
+            app:iconGravity="end" />
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/rtmpEndpoint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:importantForAutofill="no"
-                android:inputType="textPassword"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/rtmpSsidInput"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/rtmp_ssid_hint"
-            app:errorIconDrawable="@null"
-            app:endIconMode="password_toggle">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/rtmpSsid"
-                android:layout_width="match_parent"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/streamProfileNew"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:importantForAutofill="no"
-                android:inputType="text"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:text="@string/stream_profile_new"
+                android:textAllCaps="false" />
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/rtmp_psk_hint"
-            app:endIconMode="password_toggle">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/rtmpPsk"
-                android:layout_width="match_parent"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/streamProfileEdit"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:importantForAutofill="no"
-                android:inputType="textPassword"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:text="@string/stream_profile_edit"
+                android:textAllCaps="false" />
+
+            <ImageButton
+                android:id="@+id/streamProfileDelete"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/delete"
+                android:src="@drawable/ic_delete" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout

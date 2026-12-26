@@ -3,25 +3,21 @@ package io.longday.openaction.ui.main
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.net.wifi.WifiManager
 import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
-import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.edit
-import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.textfield.TextInputLayout
 import io.longday.openaction.R
 import io.longday.openaction.ble.CameraModel
 import io.longday.openaction.cameraPrefs
@@ -44,11 +40,8 @@ internal class RtmpForm(
     private val prefs = context.cameraPrefs
     private val body = LinearLayout(context).apply { orientation = VERTICAL }
     private val settings = host.activity.layoutInflater.inflate(R.layout.stream_settings, body, false)
-    private val urlInput = settings.requireViewById<TextInputLayout>(R.id.rtmpUrlInput)
-    private val ssidInput = settings.requireViewById<TextInputLayout>(R.id.rtmpSsidInput)
-    private val url = settings.requireViewById<EditText>(R.id.rtmpEndpoint)
-    private val ssid = settings.requireViewById<EditText>(R.id.rtmpSsid)
-    private val psk = settings.requireViewById<EditText>(R.id.rtmpPsk)
+    private val profiles = StreamProfiles(prefs, context.getString(R.string.stream_profile_default))
+    private val startup = StreamStartupPanel(context)
     private val resolution = settings.requireViewById<Spinner>(R.id.rtmpResolution)
     private val quality = settings.requireViewById<Spinner>(R.id.rtmpQuality)
     private val eis = settings.requireViewById<Spinner>(R.id.rtmpEis)
@@ -107,32 +100,22 @@ internal class RtmpForm(
             }, LayoutParams(0, -2, 1f))
         }, -1, -2)
         body.addView(status, LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-        body.addView(stopExisting, LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        body.addView(startup, LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         body.addView(settings)
+        body.addView(stopExisting, LayoutParams(-1, -2).apply { topMargin = dp(12) })
         addView(ScrollView(context).apply {
             addView(body)
             isVerticalScrollBarEnabled = false
         }, LayoutParams(-1, 0, 1f))
         addView(action, -1, -2)
-        val muted = ColorStateList.valueOf(colors.muted)
         for (id in listOf(R.id.rtmpDestination, R.id.rtmpVideo)) {
             val group = settings.requireViewById<LinearLayout>(id)
             group.background = panel(colors.panel)
-            for (child in group.children) when (child) {
-                is TextInputLayout -> {
-                    child.editText?.setTextColor(colors.ink)
-                    child.defaultHintTextColor = muted
-                    child.placeholderTextColor = muted
-                    child.setEndIconTintList(muted)
-                }
-                is TextView -> child.setTextColor(if (child.typeface?.isBold == true) colors.ink else colors.muted)
+            for (child in group.children) if (child is TextView && child !is MaterialButton) {
+                child.setTextColor(if (child.typeface?.isBold == true) colors.ink else colors.muted)
             }
         }
-        url.setText(prefs.getString("rtmp_url", ""))
-        ssid.setText(prefs.getString("rtmp_ssid", currentSsid()))
-        psk.setText(prefs.getString("rtmp_psk", ""))
-        url.doAfterTextChanged { if (!it.isNullOrBlank()) urlInput.error = null }
-        ssid.doAfterTextChanged { if (!it.isNullOrBlank()) ssidInput.error = null }
+        StreamProfileControls(settings, profiles, colors, ::render)
         resolution.options(OsmoCommands.STREAM_RESOLUTIONS.keys, "rtmp_res", DEFAULT_STREAM_RESOLUTION)
         quality.options(qualities.keys, "rtmp_quality", DEFAULT_STREAM_QUALITY)
         eis.options(OsmoCommands.STREAM_EIS.keys, "rtmp_eis", "Off")
@@ -145,12 +128,6 @@ internal class RtmpForm(
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density + .5f).toInt()
     private fun panel(color: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(16).toFloat() }
-
-    @Suppress("DEPRECATION")
-    private fun currentSsid(): String = try {
-        context.getSystemService(WifiManager::class.java)?.connectionInfo?.ssid
-            ?.removeSurrounding("\"")?.takeIf { it != "<unknown ssid>" }.orEmpty()
-    } catch (_: SecurityException) { "" }
 
     private fun Spinner.options(keys: Set<String>, key: String, fallback: String) {
         val choices = keys.toList()
@@ -165,6 +142,7 @@ internal class RtmpForm(
         val mode = state(lookup(camera.mac))
         val active = mode == StreamAction.CANCEL || mode == StreamAction.STOP
         settings.isVisible = !active
+        startup.render(stream, camera.mac)
         stopExisting.isVisible = mode == StreamAction.START
         val message = when (mode) {
             StreamAction.STOP, StreamAction.CANCEL -> stream.statusFor(camera.mac)
@@ -187,7 +165,8 @@ internal class RtmpForm(
             else -> R.string.rtmp_start_button
         })
         action.isEnabled = !stream.stopping && mode != StreamAction.BUSY &&
-            mode != StreamAction.DISCONNECT_GPS && mode != StreamAction.SCANNING
+            mode != StreamAction.DISCONNECT_GPS && mode != StreamAction.SCANNING &&
+            (mode != StreamAction.START || profiles.selected?.ready == true)
         action.backgroundTintList = ColorStateList.valueOf(when {
             !action.isEnabled -> colors.panel
             active -> colors.recording
@@ -208,24 +187,13 @@ internal class RtmpForm(
             StreamAction.CANCEL, StreamAction.STOP -> stream.stop()
             StreamAction.SEARCH -> scan()
             StreamAction.START -> {
-                val destination = url.text.toString().trim()
-                val network = ssid.text.toString().trim()
-                when {
-                    destination.isEmpty() -> urlInput.error = context.getString(R.string.rtmp_need_url)
-                    network.isEmpty() -> ssidInput.error = context.getString(R.string.rtmp_need_ssid)
-                    else -> {
-                        prefs.edit {
-                            putString("rtmp_url", destination)
-                            putString("rtmp_ssid", network)
-                            putString("rtmp_psk", psk.text.toString())
-                            putString("rtmp_res", resolution.selectedItem.toString())
-                            putString("rtmp_quality", quality.selectedItem.toString())
-                            putString("rtmp_eis", eis.selectedItem.toString())
-                        }
-                        hideKeyboard()
-                        stream.start(checkNotNull(row))
-                    }
+                val profile = profiles.selected?.takeIf { it.ready } ?: return
+                prefs.edit {
+                    putString("rtmp_res", resolution.selectedItem.toString())
+                    putString("rtmp_quality", quality.selectedItem.toString())
+                    putString("rtmp_eis", eis.selectedItem.toString())
                 }
+                stream.start(checkNotNull(row), profile)
             }
             else -> render()
         }

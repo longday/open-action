@@ -1,0 +1,12 @@
+<resources>
+    <string name="stream_step_title">Startup (s) · %1$s</string>
+    <string name="stream_step_prepare">Prepare stream</string>
+    <string name="stream_step_wifi">Camera Wi-Fi join</string>
+    <string name="stream_step_configure">Configure stream</string>
+    <string name="stream_step_ack">Camera Start acknowledgement</string>
+    <string name="stream_step_pending">Pending</string>
+    <string name="stream_step_done">Done</string>
+    <string name="stream_step_failed">Failed</string>
+    <string name="stream_step_cancelled">Cancelled</string>
+    <string name="stream_step_delivery">The camera accepted Start. Check the receiver to confirm video delivery.</string>
+</resources>

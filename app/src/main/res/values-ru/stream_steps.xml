@@ -1,0 +1,12 @@
+<resources>
+    <string name="stream_step_title">Запуск (с) · %1$s</string>
+    <string name="stream_step_prepare">Подготовка трансляции</string>
+    <string name="stream_step_wifi">Подключение камеры к Wi-Fi</string>
+    <string name="stream_step_configure">Настройка трансляции</string>
+    <string name="stream_step_ack">Подтверждение запуска камерой</string>
+    <string name="stream_step_pending">Ожидание</string>
+    <string name="stream_step_done">Готово</string>
+    <string name="stream_step_failed">Ошибка</string>
+    <string name="stream_step_cancelled">Отменено</string>
+    <string name="stream_step_delivery">Камера приняла команду запуска. Проверьте на приёмнике, поступает ли видео.</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="stream_step_title">启动（秒）· %1$s</string>
+    <string name="stream_step_prepare">准备推流</string>
+    <string name="stream_step_wifi">相机连接 Wi-Fi</string>
+    <string name="stream_step_configure">配置推流</string>
+    <string name="stream_step_ack">相机确认启动命令</string>
+    <string name="stream_step_pending">等待中</string>
+    <string name="stream_step_done">已完成</string>
+    <string name="stream_step_failed">失败</string>
+    <string name="stream_step_cancelled">已取消</string>
+    <string name="stream_step_delivery">相机已接受启动命令。请在接收端确认是否收到视频。</string>
+</resources>

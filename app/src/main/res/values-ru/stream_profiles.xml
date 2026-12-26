@@ -1,0 +1,11 @@
+<resources>
+    <string name="stream_profile_default">Основной</string>
+    <string name="stream_profile_choose">Выберите профиль</string>
+    <string name="stream_profile_new">Новый профиль</string>
+    <string name="stream_profile_edit">Изменить</string>
+    <string name="stream_profile_name">Имя профиля</string>
+    <string name="stream_profile_required">Введите имя профиля</string>
+    <string name="stream_profile_duplicate">Это имя уже занято</string>
+    <string name="stream_profile_delete">Удалить профиль «%1$s»?</string>
+    <string name="stream_profile_limit">Максимальная длина адреса RTMP — %1$d байт</string>
+</resources>

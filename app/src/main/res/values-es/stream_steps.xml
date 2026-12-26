@@ -1,0 +1,12 @@
+<resources>
+    <string name="stream_step_title">Inicio (s) · %1$s</string>
+    <string name="stream_step_prepare">Preparar emisión</string>
+    <string name="stream_step_wifi">Conectar cámara a Wi-Fi</string>
+    <string name="stream_step_configure">Configurar emisión</string>
+    <string name="stream_step_ack">Confirmación de inicio de la cámara</string>
+    <string name="stream_step_pending">Pendiente</string>
+    <string name="stream_step_done">Listo</string>
+    <string name="stream_step_failed">Error</string>
+    <string name="stream_step_cancelled">Cancelado</string>
+    <string name="stream_step_delivery">La cámara aceptó el inicio. Comprueba si el vídeo llega al receptor.</string>
+</resources>

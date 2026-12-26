@@ -38,8 +38,10 @@ class RtmpStreamer(
 
     interface Listener {
         fun onLog(s: String)
-        /** One line per completed step — the dialog status line, not the log. */
-        fun onStep(step: String)
+        /** Entering a setup operation. Approval waits are part of pairing. */
+        fun onStep(step: StreamStep, awaitingApproval: Boolean = false)
+        /** Includes recovery after a rejected or unanswered Start, even if Stop cannot be sent. */
+        fun onStopAttempt()
         /** The camera accepted the start frame. From here on, [stop] must be sent to end it. */
         fun onStreaming()
         fun onReceiverWarning()
@@ -50,7 +52,7 @@ class RtmpStreamer(
     }
 
     /** Protocol bytes, not labels — the UI resolves them from [OsmoCommands]' tables. */
-    data class StreamSettings(
+    class StreamSettings(
         val ssid: String,
         val psk: String,
         val url: String,
@@ -97,6 +99,7 @@ class RtmpStreamer(
         schedule = { task, delay -> main.postDelayed(task, delay) },
         cancelTimer = { main.removeCallbacks(it) },
         send = { stop ->
+            if (stop) listener.onStopAttempt()
             val sent = gatt?.writeCommand(if (stop) OsmoCommands.stopStream() else OsmoCommands.startStream()) == true
             listener.onLog("RTMP: sent ${if (stop) "StopStreaming" else "StartStreaming"} ok=$sent")
             if (stop && sent) listener.onStopSent()
@@ -186,7 +189,7 @@ class RtmpStreamer(
             val status = r?.payload?.let { if (it.size >= 2) it[1].toInt() and 0xFF else -1 } ?: -1
             when (status) {
                 0x01 -> { listener.onLog("RTMP: already paired"); return true }
-                0x02 -> listener.onStep(context.getString(R.string.pairing_approval_message))
+                0x02 -> listener.onStep(StreamStep.PAIRING, awaitingApproval = true)
             }
             if (pairApproved) return true
         }
@@ -196,39 +199,36 @@ class RtmpStreamer(
     /** Runs on a background thread — [request] blocks. */
     private fun runSequence(s: StreamSettings) {
         try {
-            listener.onStep(context.getString(R.string.stream_pairing))
+            listener.onStep(StreamStep.PAIRING)
             if (!pair(s)) return fail(context.getString(R.string.stream_pair_failed))
             if (s.stopOnly) {
                 main.post {
-                    if (!closed) {
-                        listener.onStep(context.getString(R.string.stream_stopping))
-                        commands.stopExisting()
-                    }
+                    if (!closed) commands.stopExisting()
                 }
                 return
             }
 
-            listener.onStep(context.getString(R.string.stream_preparing))
+            listener.onStep(StreamStep.PREPARATION)
             val st1 = request(OsmoCommands.prepareLiveStreamStage1(), 0x02, 0xE1, "prepare (stage 1)")
             if (st1 == null || st1.payload.isEmpty() || st1.payload[0].toInt() != 0x00)
                 return fail(context.getString(R.string.stream_prepare_rejected))
             if (request(OsmoCommands.prepareLiveStreamStage2(), 0x02, 0x8E, "prepare (stage 2)") == null)
                 return fail(context.getString(R.string.stream_prepare_timeout))
 
-            listener.onStep(context.getString(R.string.stream_join))
+            listener.onStep(StreamStep.WIFI)
             val wifi = request(OsmoCommands.connectWifi(s.ssid, s.psk), 0x07, 0x47, "ConnectToWiFi",
                 attempts = 3)
             if (wifi == null || wifi.payload.size < 2 || wifi.payload[0].toInt() != 0x00)
                 return fail(context.getString(R.string.stream_join_failed))
 
             if (s.eisByte != null) {
-                listener.onStep(context.getString(R.string.rtmp_eis))
+                listener.onStep(StreamStep.STABILIZATION)
                 request(OsmoCommands.setImageStabilization(s.eisByte, s.action5Pro),
                     0x02, 0x8E, "SetImageStabilization")
                     ?: return fail(context.getString(R.string.stream_eis_timeout))
             }
 
-            listener.onStep(context.getString(R.string.stream_configuring))
+            listener.onStep(StreamStep.CONFIGURATION)
             val cfg = request(
                 OsmoCommands.configureStream(s.resolutionByte, s.bitrateKbps, s.fpsByte, s.url, s.action5Pro),
                 0x08, 0x78, "ConfigureStreaming",
@@ -236,7 +236,7 @@ class RtmpStreamer(
             if (cfg.payload.isNotEmpty() && cfg.payload[0].toInt() != 0x00)
                 return fail(context.getString(R.string.stream_config_rejected))
 
-            listener.onStep(context.getString(R.string.stream_starting))
+            listener.onStep(StreamStep.START_ACK)
             main.post { if (!closed) commands.start() }
         } catch (e: Exception) {
             listener.onLog("RTMP: ${e.javaClass.simpleName} at ${e.stackTrace.firstOrNull()}")

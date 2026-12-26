@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hint_rtmp_link">La cámara transmite a tu servidor RTMP por la red Wi-Fi indicada abajo. La transmisión ocupa la conexión Bluetooth de la cámara. Hasta que la detengas, no podrás explorar los archivos ni sincronizar el GPS.</string>
+    <string name="hint_rtmp_link">El perfil define el servidor RTMP y la red Wi-Fi. La emisión usa Bluetooth. Los archivos y la sincronización GPS no estarán disponibles hasta que la detengas.</string>
     <string name="hint_gps_cadence">La frecuencia indica el máximo previsto de actualizaciones de ubicación que se envían a la cámara. La frecuencia real depende de cada cuánto el teléfono obtiene una nueva ubicación. El cambio se aplica la próxima vez que inicies la sincronización GPS.</string>
     <string name="hint_gps_models">La sincronización GPS funciona en %1$s. Las versiones Xtra no son compatibles.</string>
     <string name="hint_tile_stream">Transmite en directo a un servidor RTMP. Hasta que detengas la transmisión, la conexión Bluetooth estará ocupada y no podrás explorar los archivos.</string>
