@@ -1,6 +1,8 @@
 package io.longday.openaction.ui
 
 import android.content.ContentResolver
+import android.content.Intent
+import android.provider.DocumentsContract
 import android.content.OperationApplicationException
 import android.net.Uri
 import android.os.Bundle
@@ -8,6 +10,8 @@ import android.os.RemoteException
 import android.text.format.DateUtils
 import android.view.View
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -20,7 +24,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.textfield.TextInputLayout
 import io.longday.openaction.R
-import io.longday.openaction.net.LocalVideo
+import io.longday.openaction.net.PreparedMedia
 import io.longday.openaction.net.LocalVideo.Result
 import io.longday.openaction.net.VideoCut
 import com.google.android.material.button.MaterialButtonToggleGroup
@@ -29,11 +33,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import java.text.NumberFormat
+import kotlin.coroutines.coroutineContext
 
 class VideoExportActivity : AppCompatActivity() {
     private val model by viewModels<VideoExportModel>()
+    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) model.chooseFolder(tree)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,12 +72,17 @@ class VideoExportActivity : AppCompatActivity() {
         }
         modes.addOnButtonCheckedListener { _, id, checked -> if (checked) showMode(id == R.id.trimMode) }
         showMode(false)
-        findViewById<View>(R.id.exportLocation).setOnClickListener {
+        val folder = findViewById<TextView>(R.id.exportFolder)
+        val whole = findViewById<TextView>(R.id.exportLocation)
+        val all = findViewById<View>(R.id.exportAll)
+        folder.setOnClickListener { folderPicker.launch(model.folder) }
+        all.setOnClickListener { model.export(resolver, cacheDir, null, all = true) }
+        whole.setOnClickListener {
             input.error = null
-            model.export(resolver, null)
+            model.export(resolver, cacheDir, null)
         }
         save.setOnClickListener {
-            val video = model.video ?: return@setOnClickListener
+            val video = model.item?.video ?: return@setOnClickListener
             val start = seconds.text.toString().toLongOrNull()?.times(1_000_000)
             val end = endSeconds.text.toString().toLongOrNull()?.times(1_000_000)
             val duration = video.durationMs * 1000
@@ -84,31 +98,52 @@ class VideoExportActivity : AppCompatActivity() {
                 input.error = getString(if (trim) R.string.video_invalid_range else R.string.video_invalid_position)
             } else {
                 input.error = null
-                model.export(resolver, cut)
+                model.export(resolver, cacheDir, cut)
             }
         }
         cancel.setOnClickListener { model.cancel() }
         model.state.observe(this) { state ->
-            val video = model.video
-            findViewById<TextView>(R.id.exportName).text = video?.name
+            val item = model.item
+            val target = model.folder
+            val choosing = model.fromGallery && target == null
+            val video = item?.video
+            findViewById<TextView>(R.id.exportName).text = item?.name
             findViewById<TextView>(R.id.exportDuration).text = video?.let { DateUtils.formatElapsedTime(it.durationMs / 1000) }
+            folder.text = target?.let { getString(R.string.prep_target, DocumentsContract.getTreeDocumentId(it).substringAfterLast('/')) }
+                ?: getString(R.string.prep_folder)
+            findViewById<View>(R.id.exportNotice).isVisible = model.fromGallery || target != null
+            findViewById<View>(R.id.exportCuts).isVisible = video != null && !choosing
+            findViewById<View>(R.id.exportLocationHint).isVisible = !model.fromGallery && target == null
+            whole.isVisible = !choosing
+            whole.setText(if (target == null) R.string.video_location else R.string.prep_save)
+            all.isVisible = target != null && model.remaining > 1
+            if (state.completed > 0) {
+                seconds.text = ""
+                endSeconds.text = ""
+                input.error = null
+            }
             if (state.busy) {
                 WindowCompat.getInsetsController(window, seconds).hide(WindowInsetsCompat.Type.ime())
                 currentFocus?.clearFocus()
             }
             findViewById<View>(R.id.exportProgress).isVisible = state.busy
-            findViewById<View>(R.id.exportActions).isVisible = video != null && !state.busy
-            cancel.isVisible = state.busy && video != null
+            findViewById<View>(R.id.exportActions).isVisible = item != null && !state.busy
+            cancel.isVisible = state.busy && item != null
             status.text = when {
                 state.trimmed != null -> getString(R.string.video_trim_saved,
                     formatSeconds(state.trimmed.startUs), formatSeconds(state.trimmed.endUs))
                 state.splitUs != null -> getString(R.string.video_parts_saved, formatSeconds(state.splitUs))
+                state.completed > 0 -> buildString {
+                    append(getString(R.string.prep_done, state.completed, if (model.fromGallery) model.remaining else 0))
+                    if (state.missing.isNotEmpty()) append("\n").append(getString(R.string.prep_missing, state.missing.joinToString()))
+                }
                 state.message != null -> getString(state.message)
                 else -> null
             }
             status.isVisible = status.text.isNotEmpty()
         }
-        model.load(resolver, requireNotNull(intent.data))
+        val files = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        model.load(resolver, files ?: listOf(requireNotNull(intent.data)), files != null)
     }
 
     private fun formatSeconds(us: Long) = NumberFormat.getNumberInstance().format(us / 1_000_000.0)
@@ -116,32 +151,66 @@ class VideoExportActivity : AppCompatActivity() {
 
 internal class VideoExportModel : ViewModel() {
     data class State(val busy: Boolean = false, val message: Int? = null, val splitUs: Long? = null,
-                     val trimmed: Result.Trimmed? = null)
+                     val trimmed: Result.Trimmed? = null, val completed: Int = 0, val missing: List<String> = emptyList())
     val state = MutableLiveData<State>()
-    var video: LocalVideo? = null
+    private lateinit var files: List<Uri>
+    private var index = 0
+    val remaining get() = files.size - index
+    var folder: Uri? = null
+        private set
+    var item: PreparedMedia? = null
+        private set
+    var fromGallery = false
         private set
     @Volatile private var cancelled = false
 
-    fun load(resolver: ContentResolver, uri: Uri) {
+    fun chooseFolder(tree: Uri) {
+        folder = tree
+        state.value = State()
+    }
+
+    fun load(resolver: ContentResolver, uris: List<Uri>, gallery: Boolean) {
         if (state.value != null) return
+        files = uris
+        fromGallery = gallery
         runTask {
-            video = withContext(Dispatchers.IO) { LocalVideo.read(resolver, uri) }
+            item = withContext(Dispatchers.IO) { PreparedMedia.read(resolver, files.first(), gallery) }
             State()
         }
     }
 
     fun cancel() { cancelled = true }
 
-    fun export(resolver: ContentResolver, cut: VideoCut?) {
-        val selected = video ?: return
+    fun export(resolver: ContentResolver, cache: File, cut: VideoCut?, all: Boolean = false) {
+        val selected = item ?: return
         if (state.value?.busy == true) return
         cancelled = false
         runTask {
+            val context = coroutineContext
+            val checkpoint = {
+                context.ensureActive()
+                if (cancelled) throw CancellationException()
+            }
+            val tree = folder
+            if (tree != null) {
+                val missing = mutableListOf<String>()
+                var count = 0
+                do {
+                    val current = requireNotNull(item)
+                    val names = withContext(Dispatchers.IO) { current.deliver(resolver, tree, cache, cut, checkpoint) }
+                        ?: return@runTask State(message = R.string.video_no_keyframe)
+                    missing.addAll(names)
+                    count++
+                    if (fromGallery) {
+                        index++
+                        item = null
+                        if (remaining > 0) item = withContext(Dispatchers.IO) { PreparedMedia.read(resolver, files[index], true) }
+                    }
+                } while (all && remaining > 0)
+                return@runTask State(completed = count, missing = missing)
+            }
             val result = withContext(Dispatchers.IO) {
-                selected.export(resolver, cut) {
-                    ensureActive()
-                    if (cancelled) throw CancellationException()
-                }
+                requireNotNull(selected.video).export(resolver, cut, checkpoint)
             }
             when (result) {
                 Result.Located -> State(message = R.string.video_location_saved)
@@ -156,7 +225,7 @@ internal class VideoExportModel : ViewModel() {
     private fun runTask(task: suspend () -> State) {
         state.value = State(busy = true)
         viewModelScope.launch {
-            val failure = State(message = R.string.video_export_failed)
+            val failure = State(message = if (fromGallery || folder != null) R.string.prep_failed else R.string.video_export_failed)
             state.value = try {
                 task()
             } catch (e: CancellationException) {

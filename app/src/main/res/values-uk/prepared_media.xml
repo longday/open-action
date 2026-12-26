@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prep_folder">Вибрати папку</string>
+    <string name="prep_target">Папка: %1$s</string>
+    <string name="prep_notice">Кожне відео або фрагмент отримає першу достовірну точку GPS, навіть якщо вона з’явилася пізніше. Файли без GPS також збережуться. Інші застосунки зможуть прочитати та скопіювати геомітку.</string>
+    <string name="prep_all">Зберегти решту без нарізання</string>
+    <string name="prep_save">Зберегти цей файл без нарізання</string>
+    <string name="prep_done">Оброблено: %1$d · Залишилося: %2$d</string>
+    <string name="prep_missing">Немає достовірних даних GPS: %1$s</string>
+    <string name="prep_failed">Не вдалося обробити файл. Перевірте оригінал, доступ до папки й вільне місце.</string>
+</resources>

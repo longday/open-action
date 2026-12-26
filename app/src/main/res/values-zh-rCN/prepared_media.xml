@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prep_folder">选择文件夹</string>
+    <string name="prep_target">文件夹：%1$s</string>
+    <string name="prep_notice">每段视频都会标记第一个有效的 GPS 位置，即使它稍后才出现。没有 GPS 的文件也会保存。其他应用可读取或备份位置信息。</string>
+    <string name="prep_all">保存所有剩余文件，不剪辑</string>
+    <string name="prep_save">保存当前文件，不剪辑</string>
+    <string name="prep_done">已处理：%1$d · 剩余：%2$d</string>
+    <string name="prep_missing">没有可靠的 GPS 位置：%1$s</string>
+    <string name="prep_failed">无法处理文件。请检查源文件、文件夹权限和可用空间。</string>
+</resources>

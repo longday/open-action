@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prep_folder">Elegir carpeta</string>
+    <string name="prep_target">Carpeta: %1$s</string>
+    <string name="prep_notice">Cada vídeo o fragmento recibe la primera posición GPS válida, aunque aparezca más tarde. También se guardan archivos sin GPS. Otras aplicaciones pueden leer o copiar la ubicación.</string>
+    <string name="prep_all">Guardar el resto sin cortes</string>
+    <string name="prep_save">Guardar este archivo sin cortes</string>
+    <string name="prep_done">Procesados: %1$d · Pendientes: %2$d</string>
+    <string name="prep_missing">Sin GPS válido: %1$s</string>
+    <string name="prep_failed">No se pudo procesar el archivo. Comprueba el original, los permisos de la carpeta y el espacio disponible.</string>
+</resources>

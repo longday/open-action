@@ -24,6 +24,10 @@ Opening the gallery does not copy anything to your phone. Select photos or video
 
 New downloads go to `Movies/Open Action`, `Pictures/Open Action` or `Download/Open Action`. Older downloads remain in their original folders and are still recognized.
 
+To prepare up to 200 selected files, tap **Prepare full originals** in the gallery. Once the originals have downloaded, choose the destination folder. Save the current file, cut a video, or save all remaining files without cuts. **Video tools** also offers a folder for a local MP4. The camera is only needed until downloads finish.
+
+When you choose a folder, each MP4 gets the first verified GPS position in its own interval, even if GPS only starts later. A part without a reliable fix is saved without a new geotag and listed by name. Other apps with access to the folder can read or back up locations. Original files are not removed.
+
 Use **Video tools** in **My cameras** to select a local MP4. Trim one interval, split it at the next video keyframe into two audio/video files, or save a copy with a visible location from a synchronized Action 6 GPS track. Trim expands to surrounding keyframes; leave the end blank to keep the rest. Trimmed and split files omit camera telemetry. Copies go to `Movies/Open Action`; originals are unchanged. Other apps with access to that folder can read or back up the location.
 
 ## Build and test

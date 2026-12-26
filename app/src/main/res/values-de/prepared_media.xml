@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prep_folder">Ordner wählen</string>
+    <string name="prep_target">Ordner: %1$s</string>
+    <string name="prep_notice">Jedes Video oder Teilstück erhält die erste gültige GPS-Position, auch wenn sie erst später vorliegt. Dateien ohne GPS werden ebenfalls gespeichert. Andere Apps können den Standort lesen oder sichern.</string>
+    <string name="prep_all">Alle übrigen Dateien ungeschnitten speichern</string>
+    <string name="prep_save">Diese Datei ungeschnitten speichern</string>
+    <string name="prep_done">Verarbeitet: %1$d · Übrig: %2$d</string>
+    <string name="prep_missing">Keine gültige GPS-Position: %1$s</string>
+    <string name="prep_failed">Datei konnte nicht verarbeitet werden. Quelle, Ordnerzugriff und freien Speicher prüfen.</string>
+</resources>

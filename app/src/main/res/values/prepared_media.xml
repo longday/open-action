@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prep_folder">Choose folder</string>
+    <string name="prep_target">Folder: %1$s</string>
+    <string name="prep_notice">Each video or part gets its first verified GPS point, even if it appears later. Files without a fix are saved too. Other apps can read or back up the location.</string>
+    <string name="prep_all">Save all remaining files without cuts</string>
+    <string name="prep_save">Save this file without cuts</string>
+    <string name="prep_done">Files processed: %1$d · Remaining: %2$d</string>
+    <string name="prep_missing">No verified GPS: %1$s</string>
+    <string name="prep_failed">Cannot prepare this file. Check the source, folder access and free space.</string>
+</resources>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="gallery_prepare">Prepare full originals</string>
-    <string name="gallery_prepare_limit">Select up to %1$d files to prepare at a time.</string>
+    <string name="gallery_prepare_limit">Maximum files per batch: %1$d</string>
 </resources>
