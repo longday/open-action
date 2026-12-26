@@ -153,7 +153,15 @@ internal class RtmpForm(
             StreamAction.START -> null
         }
         val reason = stream.lastResult(camera.mac)
-        status.text = listOfNotNull(reason, message).joinToString("\n")
+        val profile = profiles.selected
+        val profileHint = when {
+            active || profile?.ready == true -> null
+            profile == null -> context.getString(R.string.stream_profile_choose)
+            profile.url.isBlank() -> context.getString(R.string.rtmp_need_url)
+            profile.ssid.isBlank() -> context.getString(R.string.rtmp_need_ssid)
+            else -> context.getString(R.string.stream_profile_limit, OsmoCommands.MAX_STREAM_URL_BYTES)
+        }
+        status.text = listOfNotNull(reason, message, profileHint).joinToString("\n")
         status.isVisible = status.text.isNotEmpty()
         status.background = panel(if (active) colors.selected else colors.panel)
         status.setTextColor(if (active) colors.blue else colors.ink)
@@ -166,7 +174,7 @@ internal class RtmpForm(
         })
         action.isEnabled = !stream.stopping && mode != StreamAction.BUSY &&
             mode != StreamAction.DISCONNECT_GPS && mode != StreamAction.SCANNING &&
-            (mode != StreamAction.START || profiles.selected?.ready == true)
+            (mode != StreamAction.START || profile?.ready == true)
         action.backgroundTintList = ColorStateList.valueOf(when {
             !action.isEnabled -> colors.panel
             active -> colors.recording
