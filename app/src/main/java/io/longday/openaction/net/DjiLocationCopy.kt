@@ -4,6 +4,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 
+internal class UnsupportedVideoMetadata(message: String) : IOException(message)
 internal object DjiLocationCopy {
     private const val MAX_MOVIE_BYTES = 16 * 1024 * 1024
     private const val MAX_SAMPLE_BYTES = 64 * 1024
@@ -21,6 +22,30 @@ internal object DjiLocationCopy {
 
     fun tag(input: FileChannel, output: FileChannel, location: String, checkpoint: () -> Unit) {
         readMovie(input, checkpoint).tag(input, output, location, checkpoint)
+    }
+
+    /** Metadata validation finishes before tag writes its first byte. Never retry a failed stream. */
+    fun prepare(original: FileChannel, part: FileChannel, output: FileChannel, startUs: Long, endUs: Long,
+                checkpoint: () -> Unit): Boolean {
+        try {
+            val location = find(original, startUs, endUs, checkpoint)
+            if (location != null) {
+                tag(part, output, location, checkpoint)
+                return true
+            }
+        } catch (_: UnsupportedVideoMetadata) {
+            // Preserve existing tags and media when we cannot safely add a new location.
+        }
+        val buffer = ByteBuffer.allocateDirect(256 * 1024)
+        part.position(0)
+        while (true) {
+            checkpoint()
+            buffer.clear()
+            if (part.read(buffer) < 0) break
+            buffer.flip()
+            output.writeAll(buffer)
+        }
+        return false
     }
 
     private fun readMovie(input: FileChannel, checkpoint: () -> Unit): Movie {
@@ -294,5 +319,5 @@ internal object DjiLocationCopy {
     }
 
     private fun valid(condition: Boolean) { if (!condition) invalid() }
-    private fun invalid(): Nothing = throw IOException("Invalid or unsupported MP4 layout")
+    private fun invalid(): Nothing = throw UnsupportedVideoMetadata("Invalid or unsupported MP4 layout")
 }

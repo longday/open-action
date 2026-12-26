@@ -6,6 +6,7 @@
     <string name="prep_all">Зберегти решту без нарізання</string>
     <string name="prep_save">Зберегти цей файл без нарізання</string>
     <string name="prep_done">Оброблено: %1$d · Залишилося: %2$d</string>
-    <string name="prep_missing">Немає достовірних даних GPS: %1$s</string>
+    <string name="prep_missing">Збережено без нової геомітки: %1$s</string>
+    <string name="prep_skipped">Не вдалося прочитати: %1$s</string>
     <string name="prep_failed">Не вдалося обробити файл. Перевірте оригінал, доступ до папки й вільне місце.</string>
 </resources>

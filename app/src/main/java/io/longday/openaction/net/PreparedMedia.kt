@@ -40,20 +40,17 @@ internal class PreparedMedia private constructor(
             ParcelFileDescriptor.AutoCloseInputStream(input).use { source ->
                 fun save(fileName: String, stream: FileInputStream, start: Long, end: Long) {
                     checkpoint()
-                    val location = if (video == null) null else DjiLocationCopy.find(source.channel, start, end, checkpoint)
-                    if (video != null && location == null) missing.add(fileName)
-                    checkpoint()
                     // createDocument creates a sibling, never open an existing file by name for writing.
                     val target = DocumentsContract.createDocument(resolver, parent, mime, fileName)
                         ?: throw IOException("Cannot create destination")
                     created.add(target)
                     val output = resolver.openFileDescriptor(target, "w") ?: throw IOException("Cannot open destination")
                     ParcelFileDescriptor.AutoCloseOutputStream(output).use { out ->
-                        if (location != null) {
-                            stream.channel.position(0)
-                            DjiLocationCopy.tag(stream.channel, out.channel, location, checkpoint)
+                        if (video != null) {
+                            if (!DjiLocationCopy.prepare(source.channel, stream.channel, out.channel, start, end, checkpoint)) {
+                                missing.add(fileName)
+                            }
                         } else {
-                            if (video != null) stream.channel.position(0)
                             val buffer = ByteArray(256 * 1024)
                             while (true) {
                                 checkpoint()

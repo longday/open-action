@@ -3,6 +3,7 @@ package io.longday.openaction.ui
 import android.content.ContentResolver
 import android.content.Intent
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.content.OperationApplicationException
 import android.net.Uri
 import android.os.Bundle
@@ -133,9 +134,11 @@ class VideoExportActivity : AppCompatActivity() {
                 state.trimmed != null -> getString(R.string.video_trim_saved,
                     formatSeconds(state.trimmed.startUs), formatSeconds(state.trimmed.endUs))
                 state.splitUs != null -> getString(R.string.video_parts_saved, formatSeconds(state.splitUs))
-                state.completed > 0 -> buildString {
+                state.completed > 0 || state.failed.isNotEmpty() -> buildString {
                     append(getString(R.string.prep_done, state.completed, if (model.fromGallery) model.remaining else 0))
+                    if (state.failed.isNotEmpty()) append("\n").append(getString(R.string.prep_skipped, state.failed.joinToString()))
                     if (state.missing.isNotEmpty()) append("\n").append(getString(R.string.prep_missing, state.missing.joinToString()))
+                    state.message?.let { append("\n").append(getString(it)) }
                 }
                 state.message != null -> getString(state.message)
                 else -> null
@@ -151,7 +154,14 @@ class VideoExportActivity : AppCompatActivity() {
 
 internal class VideoExportModel : ViewModel() {
     data class State(val busy: Boolean = false, val message: Int? = null, val splitUs: Long? = null,
-                     val trimmed: Result.Trimmed? = null, val completed: Int = 0, val missing: List<String> = emptyList())
+                     val trimmed: Result.Trimmed? = null, val completed: Int = 0,
+                     val missing: List<String> = emptyList(), val failed: List<String> = emptyList())
+    private val skipped = mutableListOf<String>()
+    private val unlocated = mutableListOf<String>()
+    private var saved = 0
+
+    private fun report(message: Int? = null) =
+        State(message = message, completed = saved, missing = unlocated.toList(), failed = skipped.toList())
     val state = MutableLiveData<State>()
     private lateinit var files: List<Uri>
     private var index = 0
@@ -166,7 +176,7 @@ internal class VideoExportModel : ViewModel() {
 
     fun chooseFolder(tree: Uri) {
         folder = tree
-        state.value = State()
+        state.value = report()
     }
 
     fun load(resolver: ContentResolver, uris: List<Uri>, gallery: Boolean) {
@@ -174,8 +184,39 @@ internal class VideoExportModel : ViewModel() {
         files = uris
         fromGallery = gallery
         runTask {
-            item = withContext(Dispatchers.IO) { PreparedMedia.read(resolver, files.first(), gallery) }
-            State()
+            loadNext(resolver)
+            report()
+        }
+    }
+
+    private suspend fun loadNext(resolver: ContentResolver) {
+        item = null
+        while (remaining > 0) {
+            val uri = files[index]
+            try {
+                item = withContext(Dispatchers.IO) { PreparedMedia.read(resolver, uri, fromGallery) }
+                return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                if (!fromGallery) throw e
+            } catch (e: RuntimeException) {
+                // A malformed input can also be rejected by MediaMetadataRetriever.
+                if (!fromGallery) throw e
+            }
+            val name = withContext(Dispatchers.IO) {
+                try {
+                    resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                        if (it.moveToFirst()) it.getString(0) else null
+                    }
+                } catch (_: SecurityException) {
+                    null
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+            }
+            skipped.add(name ?: "#${index + 1}")
+            index++
         }
     }
 
@@ -193,21 +234,22 @@ internal class VideoExportModel : ViewModel() {
             }
             val tree = folder
             if (tree != null) {
-                val missing = mutableListOf<String>()
-                var count = 0
+                if (!fromGallery) {
+                    saved = 0
+                    unlocated.clear()
+                }
                 do {
                     val current = requireNotNull(item)
                     val names = withContext(Dispatchers.IO) { current.deliver(resolver, tree, cache, cut, checkpoint) }
-                        ?: return@runTask State(message = R.string.video_no_keyframe)
-                    missing.addAll(names)
-                    count++
+                        ?: return@runTask report(R.string.video_no_keyframe)
+                    unlocated.addAll(names)
+                    saved++
                     if (fromGallery) {
                         index++
-                        item = null
-                        if (remaining > 0) item = withContext(Dispatchers.IO) { PreparedMedia.read(resolver, files[index], true) }
+                        loadNext(resolver)
                     }
                 } while (all && remaining > 0)
-                return@runTask State(completed = count, missing = missing)
+                return@runTask report()
             }
             val result = withContext(Dispatchers.IO) {
                 requireNotNull(selected.video).export(resolver, cut, checkpoint)
@@ -225,21 +267,21 @@ internal class VideoExportModel : ViewModel() {
     private fun runTask(task: suspend () -> State) {
         state.value = State(busy = true)
         viewModelScope.launch {
-            val failure = State(message = if (fromGallery || folder != null) R.string.prep_failed else R.string.video_export_failed)
+            fun failure() = report(if (fromGallery || folder != null) R.string.prep_failed else R.string.video_export_failed)
             state.value = try {
                 task()
             } catch (e: CancellationException) {
                 ensureActive()
-                State(message = R.string.video_cancelled)
+                report(R.string.video_cancelled)
             } catch (_: IOException) {
-                failure
+                failure()
             } catch (_: RemoteException) {
-                failure
+                failure()
             } catch (_: OperationApplicationException) {
-                failure
+                failure()
             } catch (_: RuntimeException) {
                 // Extractors, codecs and document providers signal malformed or unavailable media here.
-                failure
+                failure()
             }
         }
     }

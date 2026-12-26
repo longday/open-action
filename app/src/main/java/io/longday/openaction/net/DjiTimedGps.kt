@@ -1,6 +1,5 @@
 package io.longday.openaction.net
 
-import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.time.LocalDateTime
@@ -27,7 +26,7 @@ internal class DjiTimedGps(private val creationSeconds: Long) {
         sample.order(ByteOrder.LITTLE_ENDIAN)
         val schema = sample.message(1)?.message(1)?.message(1)
         if (schema != null) {
-            if (schema != ACTION_6) throw IOException("Unsupported telemetry schema")
+            if (schema != ACTION_6) throw UnsupportedVideoMetadata("Unsupported telemetry schema")
             schemaSeen = true
         }
         if (!schemaSeen) return null
@@ -120,7 +119,7 @@ internal class DjiTimedGps(private val creationSeconds: Long) {
         malformed()
     }
 
-    private fun malformed(): Nothing = throw IOException("Invalid telemetry message")
+    private fun malformed(): Nothing = throw UnsupportedVideoMetadata("Invalid telemetry message")
 
     private companion object {
         val ACTION_6: ByteBuffer = ByteBuffer.wrap("dvtm_ac206.proto".toByteArray())

@@ -236,6 +236,37 @@ class DjiLocationCopyTest {
         }
     }
 
+    @Test fun preparationPreservesMediaWhenMetadataCannotBeChanged() {
+        val valid = movie(sample(), sample(time = "00:00:01"))
+        val tagged = tag(valid, "+10.00000-005.00000/")
+        for (bytes in listOf(tagged, movie(sample(schema = "dvtm_ac204.proto"), sample()),
+            movie(byteArrayOf(10, 100), sample()), valid + box("uuid", ByteArray(16)))) {
+            val target = temp.newFile()
+            temp.newFile().apply { writeBytes(bytes) }.inputStream().use { input ->
+                target.outputStream().use { out ->
+                    assertEquals(false, DjiLocationCopy.prepare(input.channel, input.channel, out.channel, 0, Long.MAX_VALUE) {})
+                }
+            }
+            org.junit.Assert.assertArrayEquals(bytes, target.readBytes())
+        }
+    }
+
+    @Test fun preparationDoesNotSwallowIoErrorsOrCancellation() {
+        val bytes = movie(sample(), sample(time = "00:00:01"))
+        val target = temp.newFile()
+        temp.newFile().apply { writeBytes(bytes) }.inputStream().use { input ->
+            target.outputStream().use { out ->
+                for (failure in listOf(IOException("storage unavailable"), CancellationException())) {
+                    val thrown = assertThrows(failure.javaClass) {
+                        DjiLocationCopy.prepare(input.channel, input.channel, out.channel, 0, Long.MAX_VALUE) { throw failure }
+                    }
+                    assertEquals(failure, thrown)
+                    assertEquals(0L, target.length())
+                }
+            }
+        }
+    }
+
     @Test fun cancellationPropagatesToCaller() {
         val out = temp.newFile()
         assertThrows(CancellationException::class.java) {
