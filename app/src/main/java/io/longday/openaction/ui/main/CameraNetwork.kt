@@ -15,6 +15,9 @@ internal class CameraNetwork {
         private set
     private var attempts = 0
     val connected get() = status == Status.CONNECTED
+    /** Survives a failed recovery, even when the first listing never finished. */
+    var established = false
+        private set
 
     fun begin(): Request {
         status = Status.RECONNECTING
@@ -22,7 +25,7 @@ internal class CameraNetwork {
     }
 
     fun bleRestored(owner: Request): Boolean {
-        if (owner !== request || !owner.awaitingBle) return false
+        if (owner !== request || !owner.awaitingBle || status != Status.RECONNECTING) return false
         owner.awaitingBle = false
         return true
     }
@@ -38,6 +41,7 @@ internal class CameraNetwork {
     fun bound(owner: Request): Boolean {
         if (request !== owner || status != Status.RECONNECTING) return false
         status = Status.CONNECTED
+        established = true
         return true
     }
 
@@ -66,9 +70,23 @@ internal class CameraNetwork {
         return begin()
     }
 
-    fun retry(): Request? = if (request != null && status == Status.DISCONNECTED) begin() else null
+    /** Retire this binding, not the queue. A later BLE drop can supersede an AP-only loss. */
+    fun disconnect(owner: Request, ble: Boolean): Boolean {
+        if (!established || request !== owner) return false
+        if (status == Status.DISCONNECTED && (!ble || owner.awaitingBle)) return false
+        status = Status.DISCONNECTED
+        request = Request().also { it.awaitingBle = ble || owner.awaitingBle }
+        return true
+    }
+
+    fun retry(): Request? {
+        val previous = request ?: return null
+        if (status != Status.DISCONNECTED) return null
+        return begin().also { it.awaitingBle = previous.awaitingBle }
+    }
 
     fun close() {
+        established = false
         status = Status.DISCONNECTED
         request = null
     }

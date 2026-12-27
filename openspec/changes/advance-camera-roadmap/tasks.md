@@ -48,5 +48,5 @@ Record software results and remaining physical checks in each linked issue. Run 
 
 ## 8. Xtra disconnect recovery (#25)
 
-- [ ] 8.1 Distinguish initial failure, established loss and intentional exit with current request ownership. Test late callbacks, explicit rejection, AP absence, loss during copy and cancellation against #17 behavior.
+- [x] 8.1 Distinguish initial failure, established loss and intentional exit with current request ownership. Test late callbacks, explicit rejection, AP absence, loss during copy and cancellation against #17 behavior.
 - [ ] 8.2 Verify localized retry and return controls on Android without an unsolicited password prompt. Check Xtra and Nano independently on hardware and record evidence in #25.

@@ -20,6 +20,31 @@ internal class OffloadDialogs(
     // Shown while the camera/drone is waiting for the user to confirm pairing (0x07/45 → 0x02).
     // A camera confirms on its own screen; a drone (e.g. Mavic) needs a ~2 s press of its power button.
     private var pairingAlert: AlertDialog? = null
+    private var wifiAlert: AlertDialog? = null
+
+    fun dismissWifi() {
+        wifiAlert?.dismiss()
+        wifiAlert = null
+    }
+
+    fun showWifi(dialog: AlertDialog.Builder) {
+        dismissWifi()
+        wifiAlert = dialog.show().also { alert ->
+            alert.setOnDismissListener { if (wifiAlert === alert) wifiAlert = null }
+        }
+    }
+
+    fun showLoss(owner: CameraNetwork.Request, canDismiss: Boolean, retry: () -> Unit, leave: () -> Unit) {
+        showWifi(AlertDialog.Builder(host.activity)
+            .setTitle(R.string.stream_disconnected)
+            .setPositiveButton(R.string.library_retry_connection) { _, _ ->
+                if (offload.network.request === owner) retry()
+            }
+            .setNegativeButton(R.string.back_to_cameras) { _, _ ->
+                if (offload.network.request === owner) leave()
+            }
+            .setCancelable(canDismiss))
+    }
 
     /** Neither the advert id nor the name matched: the camera defaults are a guess, so say so first. */
     fun warnUnrecognized(device: BluetoothDevice, name: String?, modelId: Int?, onConfirmed: () -> Unit) {
@@ -64,18 +89,21 @@ internal class OffloadDialogs(
         val input = EditText(host.activity).apply {
             setHint(R.string.wifi_password_hint); setText(savedPassFor(addr)); setSelection(text.length)
         }
-        AlertDialog.Builder(host.activity)
+        val owner = offload.network
+        val request = owner.request
+        showWifi(AlertDialog.Builder(host.activity)
             .setTitle(host.activity.getString(R.string.wifi_password_for, offload.offloadSsid))
             .setMessage(R.string.wifi_password_message)
             .setView(input)
-            .setPositiveButton(R.string.save) { _, _ ->
+            .setPositiveButton(R.string.save) { dialog, _ ->
+                if (owner !== offload.network || owner.request !== request || owner.established ||
+                    wifiAlert !== dialog) return@setPositiveButton
                 val p = input.text.toString().trim()
                 if (p.isEmpty()) { logLine("Password empty — not saved."); return@setPositiveButton }
                 prefs.edit { putString("pass_$addr", p) }
                 onSaved()
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+            .setNegativeButton(R.string.cancel, null))
     }
 
     /**
@@ -133,7 +161,7 @@ internal class OffloadDialogs(
      *  return the Wi-Fi panel launcher re-checks and continues the join. */
     fun promptEnableWifi(launch: (Intent) -> Unit) {
         logLine("Wi-Fi is OFF — prompting to enable before the camera join.")
-        AlertDialog.Builder(host.activity)
+        showWifi(AlertDialog.Builder(host.activity)
             .setTitle(R.string.wifi_off_title)
             .setMessage(R.string.wifi_off_message)
             .setNegativeButton(R.string.cancel, null)
@@ -141,7 +169,6 @@ internal class OffloadDialogs(
                 runCatching { launch(Intent(Settings.Panel.ACTION_WIFI)) }
                     .onFailure { runCatching { host.activity.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) } }
             }
-            .setCancelable(false)
-            .show()
+            .setCancelable(false))
     }
 }
