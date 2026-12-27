@@ -13,7 +13,8 @@ internal object HighlightDispatch {
         links: CameraLinks<T>, expected: CameraLinks.Key, selected: CameraLinks.Key?,
         model: Int?, nowMs: Long,
     ): Boolean {
-        if (expected !== selected || model !in setOf(0xFF33, 0xFF44, 0xFF55)) return false
+        // Action 6 accepts short QS reports but did not save marks in either 4K48 HS check.
+        if (expected !== selected || (model != 0xFF33 && model != 0xFF44)) return false
         val link = links.ready(expected) ?: return false
         if (link.stopPending) return false
         val status = link.numeric ?: return false

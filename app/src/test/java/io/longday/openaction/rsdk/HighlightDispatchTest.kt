@@ -7,7 +7,7 @@ class HighlightDispatchTest {
     private val links = CameraLinks<String>()
     private val selected = CameraLinks.Key("camera-A", 1)
     private val other = CameraLinks.Key("camera-B", 1)
-    private val model = 0xFF55
+    private val model = 0xFF44
     private var writes = 0
 
     init {
@@ -45,6 +45,19 @@ class HighlightDispatchTest {
         assertArrayEquals(byteArrayOf(2,1,0,0), RsdkProtocol.quickSwitchPress())
         assertEquals(0, RsdkProtocol.SET_GENERAL)
         assertEquals(0x11, RsdkProtocol.ID_KEY_REPORT)
+    }
+
+    @Test fun action6NeverOffersOrSendsHighlightsWhileOtherSupportedCamerasCan() {
+        for (mode in listOf(1, 0, 0x0A)) {
+            observe(mode, 3)
+            assertFalse(HighlightDispatch.eligible(links, selected, selected, 0xFF55, 1_100))
+            assertFalse(send(bodyModel = 0xFF55))
+        }
+        assertEquals(0, writes)
+        observe(1, 3)
+        assertTrue(send(bodyModel = 0xFF33))
+        assertTrue(send(bodyModel = 0xFF44))
+        assertEquals(2, writes)
     }
 
     @Test fun onlyDocumentedModesCanSendWhileRecording() {
