@@ -12,5 +12,5 @@
 
 ## 3. Manual hardware acceptance
 
-- [ ] 3.1 On physical Android with Action 6, repeat notification returns during capture; confirm uninterrupted recording, unchanged peer, fresh telemetry and separate intentional Disconnect All in #4.
+- [x] 3.1 On physical Android with Action 6, repeat notification returns during capture; confirm uninterrupted recording, unchanged peer, fresh telemetry and separate intentional Disconnect All in #4.
 - [ ] 3.2 On HyperOS with default battery settings, test Home, app switch and lock for 30 s, 2 min and 10 min each, idle and recording. Compare service, GATT, keepalive, observation timestamps and UI. Verify bounded recovery on real link loss. Record sanitized results and any isolated failure in #5.
