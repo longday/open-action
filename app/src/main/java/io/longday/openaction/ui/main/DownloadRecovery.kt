@@ -3,6 +3,7 @@ package io.longday.openaction.ui.main
 import android.net.Uri
 import io.longday.openaction.net.DownloadFailureReason
 import io.longday.openaction.net.MediaDownloader.Job
+import io.longday.openaction.net.MediaDownloader.Result as DownloadResult
 
 /** One camera session. The worker writes its results; only the main thread retires or starts a run. */
 internal class DownloadRecovery(private val link: CameraNetwork) {
@@ -19,13 +20,15 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
         }
         // Main-thread only, separate from worker-owned results until finish().
         val removed = mutableSetOf<String>()
-        val completed = mutableSetOf<String>()
+        val completed = mutableMapOf<String, DownloadResult>()
         val interrupted = mutableSetOf<String>()
         @Volatile var cancelled = false
 
-        fun record(key: String, done: Boolean, reason: DownloadFailureReason?) {
+        fun record(key: String, result: DownloadResult) {
+            if (cancelled) return
+            val reason = (result as? DownloadResult.Failed)?.failure?.reason
             when {
-                done -> completed.add(key)
+                reason == null -> completed[key] = result
                 reason == DownloadFailureReason.CANCELLED -> {
                     cancelled = true
                     interrupted.clear()
@@ -64,8 +67,7 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
     }
 
     fun start(jobs: Map<String, Job>, prepare: Boolean = false): Run? {
-        if (active != null || !link.connected || jobs.isEmpty()) return null
-        pending = null
+        if (tracking || !link.connected || jobs.isEmpty()) return null
         val originals = if (prepare) jobs.mapValuesTo(linkedMapOf<String, Uri?>()) { null } else null
         return Run(jobs, checkNotNull(link.request), transportRetry = false, originals = originals).also { active = it }
     }
@@ -73,11 +75,11 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
     fun finish(run: Run): Set<String> {
         if (active !== run) return emptySet()
         active = null
-        run.completed.removeAll(run.removed)
+        run.completed.keys.removeAll(run.removed)
         run.originals?.keys?.removeAll(run.removed)
         run.interrupted.removeAll(run.removed)
         if (!run.cancelled && run.interrupted.isNotEmpty()) pending = run
-        return run.completed
+        return run.completed.keys
     }
 
     /** One delayed transport retry per binding, independent of the AP rejoin budget. */

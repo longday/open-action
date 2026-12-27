@@ -41,15 +41,14 @@ class MediaDownloader(
         fun onStart(totalFiles: Int, totalBytes: Long)
         fun onFileStart(index: Int, name: String, fileBytes: Long)
         fun onTick(fileDone: Long, overallDone: Long)
-        /** One job finished. [done] is true when it's now on the device (saved OR already-present/skipped) —
-         *  i.e. safe to drop from the queue; false only when it failed/paused and should be retried. */
-        fun onFileDone(index: Int, done: Boolean, failure: DownloadFailure?)
+        fun onFileDone(index: Int, result: Result)
         fun onComplete(saved: Int, skipped: Int, failed: Int)
     }
 
-    private sealed interface Result {
-        object Saved : Result
-        object Skipped : Result
+    sealed interface Result {
+        object Original : Result
+        object Trimmed : Result
+        object Existing : Result
         class Failed(val failure: DownloadFailure) : Result
     }
 
@@ -89,12 +88,12 @@ class MediaDownloader(
                 failed(FailureStage.OTHER, e)
             }
             when (r) {
-                Result.Saved -> saved++
-                Result.Skipped -> skipped++
+                Result.Original, Result.Trimmed -> saved++
+                Result.Existing -> skipped++
                 is Result.Failed -> failed++
             }
             val failure = (r as? Result.Failed)?.failure
-            p.onFileDone(i, failure == null, failure)
+            p.onFileDone(i, r)
             if (failure?.reason == DownloadFailureReason.CANCELLED) break
             overallBase += sz
         }
@@ -171,7 +170,7 @@ class MediaDownloader(
                 downloadedUri(context, f)?.let {
                     log("skip ${f.name} (already saved)")
                     onOriginal?.invoke(it)
-                    return Result.Skipped
+                    return Result.Existing
                 }
             }
             val uri = pending ?: run {
@@ -243,7 +242,7 @@ class MediaDownloader(
                     }
                     onOriginal(uri)
                 }
-                return Result.Saved
+                return Result.Original
             }
             if (outcome.fetch == HttpClient.Fetch.RANGE_IGNORED) {
                 log("camera ignored the resume range — restarting ${f.name} from 0")
@@ -345,7 +344,7 @@ class MediaDownloader(
             }
             saved = true
             log("trimmed ${f.name} → $name (${written / 1_000_000} MB of ${trim.durationMs} ms)")
-            return Result.Saved
+            return Result.Trimmed
         } catch (e: Exception) {
             val reason = classifyTrimFailure(e) { http.headCode(f.urlPath()) > 0 }
             return Result.Failed(DownloadFailure(reason, e.toString()))

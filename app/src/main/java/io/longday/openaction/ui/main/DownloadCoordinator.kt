@@ -11,7 +11,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.longday.openaction.R
 import io.longday.openaction.core.DashboardPalette
-import io.longday.openaction.net.DownloadFailure
+import io.longday.openaction.net.MediaDownloader.Result as DownloadResult
 import io.longday.openaction.net.DownloadFailureReason
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.net.MediaDownloader
@@ -66,8 +66,7 @@ internal class DownloadCoordinator(
     private val hideProgress = Runnable { progressArea.visibility = View.GONE }
     private val speed = progressArea.requireViewById<TextView>(R.id.downloadSpeed)
     private val clearSpeed = Runnable { speed.text = "" }
-    private var worker: Thread? = null
-    private var transferHttp: HttpClient? = null
+    private val worker = DownloadWorker(host.main)
     private val cancel = host.activity.requireViewById<MaterialButton>(R.id.cancelDownload)
     private val prepare = MaterialButton(host.activity)
     private data class Failure(val name: String, val reason: DownloadFailureReason, val count: Int, val preparing: Boolean)
@@ -110,8 +109,7 @@ internal class DownloadCoordinator(
             val recovery = network().downloads
             val preparing = recovery.preparing
             recovery.cancel()
-            transferHttp?.cancelDownload()
-            worker?.interrupt()
+            worker.stop()
             cancel.isEnabled = false
             showCancelled(preparing)
             updateFab()
@@ -202,7 +200,7 @@ internal class DownloadCoordinator(
     fun onNetworkChanged() {
         if (!network().connected) clearSpeed.run()
         if (network().request == null) {
-            worker?.interrupt()
+            worker.stop()
             host.main.removeCallbacks(hideProgress)
             hideProgress.run()
         }
@@ -265,8 +263,9 @@ internal class DownloadCoordinator(
             private var currentName = ""
             private var firstFailure: Pair<String, DownloadFailureReason>? = null
 
-            override fun onFileDone(index: Int, done: Boolean, failure: DownloadFailure?) {
-                run.record(keys[index], done, failure?.reason)
+            override fun onFileDone(index: Int, result: DownloadResult) {
+                run.record(keys[index], result)
+                val failure = (result as? DownloadResult.Failed)?.failure
                 if (failure != null) {
                     if (firstFailure == null) firstFailure = currentName to failure.reason
                     logLine("fail $currentName: ${failure.reason} (${failure.detail})")
@@ -339,45 +338,30 @@ internal class DownloadCoordinator(
         overallText.text = host.activity.getString(R.string.download_running)
         progressArea.visibility = View.VISIBLE
         transfer.begin()
-        val client = http.forDownload()
-        transferHttp = client
-        worker = Thread {
-            try {
-                val collect = run.originals?.let { originals ->
-                    { index: Int, uri: Uri -> originals[keys[index]] = uri }
-                }
-                MediaDownloader(host.activity, client, ::logLine) { run.cancelled }.run(jobs, listener, collect)
-            } finally {
-                // In a finally, not in onComplete: a throw anywhere in the run would otherwise wedge
-                // the guard on and leave Download dead for the rest of the session.
-                host.main.post {
-                    worker = null
-                    transferHttp = null
-                    val recovery = camera.downloads
-                    val done = recovery.finish(run)
-                    if (network() === camera && camera.request != null) queue.dequeuePaths(done)
-                    transfer.end()
-                    if (network() !== camera || camera.request == null || !host.isUiAlive) return@post
-                    // Collect through automatic recovery, but don't withhold successes indefinitely
-                    // when the next attempt needs a manual retry. Never deliver the same rows twice.
-                    if (!run.cancelled && (!recovery.resumePending || recovery.needsRetry) && run.originals != null) {
-                        val available = run.originals.values.filterNotNullTo(ArrayList<Uri>())
-                        if (recovery.resumePending) run.originals.keys.retainAll(run.interrupted)
-                        if (available.isNotEmpty()) openPreparation(available)
-                    }
-                    resumeAfterRejoin()
-                    // An HTTP failure may precede onLost, or the AP may never drop. Give the
-                    // transport one delayed opportunity without claiming a Wi-Fi disconnect.
-                    if (camera.connected && recovery.resumePending && !recovery.needsRetry) {
-                        host.main.postDelayed({
-                            if (network() === camera && camera.connected && !transfer.running && host.isUiAlive) {
-                                recovery.resume(selection(), timer = run)?.let { launch(camera, it) }
-                            }
-                        }, 2_000L)
-                    }
-                }
+        worker.start(host.activity.applicationContext, http, run, jobs, keys, listener) finish@{
+            val recovery = camera.downloads
+            val done = recovery.finish(run)
+            if (network() === camera && camera.request != null) queue.dequeuePaths(done)
+            transfer.end()
+            if (network() !== camera || camera.request == null || !host.isUiAlive) return@finish
+            // Collect through automatic recovery, but don't withhold successes indefinitely
+            // when the next attempt needs a manual retry. Never deliver the same rows twice.
+            if (!run.cancelled && (!recovery.resumePending || recovery.needsRetry) && run.originals != null) {
+                val available = run.originals.values.filterNotNullTo(ArrayList<Uri>())
+                if (recovery.resumePending) run.originals.keys.retainAll(run.interrupted)
+                if (available.isNotEmpty()) openPreparation(available)
             }
-        }.also { it.start() }
+            resumeAfterRejoin()
+            // An HTTP failure may precede onLost, or the AP may never drop. Give the
+            // transport one delayed opportunity without claiming a Wi-Fi disconnect.
+            if (camera.connected && recovery.resumePending && !recovery.needsRetry) {
+                host.main.postDelayed({
+                    if (network() === camera && camera.connected && !transfer.running && host.isUiAlive) {
+                        recovery.resume(selection(), timer = run)?.let { launch(camera, it) }
+                    }
+                }, 2_000L)
+            }
+        }
     }
 
     private companion object {
