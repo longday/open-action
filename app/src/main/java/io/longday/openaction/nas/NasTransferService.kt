@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.bluetooth.BluetoothDevice
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
@@ -30,12 +31,27 @@ import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.net.Inet4Address
 
+/** Never submit a job when binding the new receiver fails or its process already exited. */
+internal inline fun withNasReceiver(
+    start: () -> NasReceiver,
+    submit: (NasReceiver) -> Boolean,
+    collect: (NasReceiver) -> NasTransferService.Failure?,
+): NasTransferService.Failure? {
+    val receiver = try {
+        start()
+    } catch (_: IOException) {
+        return NasTransferService.Failure.RECEIVER
+    }
+    return receiver.use { if (submit(it)) collect(it) else NasTransferService.Failure.RECEIVER }
+}
+
 /** Local binding keeps selection and credentials out of Android's intent history. */
 internal class NasTransferService : Service() {
     interface Transfer {
         val batch: NasBatch
-        suspend fun selectNetwork(lan: Network)
-        suspend fun submit(destination: NasDestination)
+        val camera: BluetoothDevice
+        suspend fun selectNetwork(lan: Network, entries: List<NasWifiScan.Network>): NasSelection?
+        suspend fun submit(destination: NasDestination, radio: NasRadio)
         fun published(original: NasOriginal, uri: Uri)
         fun finished(failure: Failure?)
     }
@@ -102,9 +118,13 @@ internal class NasTransferService : Service() {
                 if (connectivity.boundNetworkForProcess != null) return@launch
                 connectivity.withNasLan(cameraNetwork) { network, address ->
                     failure = Failure.CAMERA
-                    withTimeout(60_000) { transfer.selectNetwork(network) }
-                    failure = withContext(Dispatchers.IO) { receive(transfer, network, address) }
+                    val lan = NasCameraLan(connect = { lost -> NasGatt.open(this@NasTransferService, transfer.camera, lost) })
+                    failure = lan.use({ transfer.selectNetwork(network, it) }) { radio ->
+                        withContext(Dispatchers.IO) { receive(transfer, network, address, radio) }
+                    }
                 }
+            } catch (_: NasLinkLost) {
+                failure = Failure.CAMERA
             } catch (_: LanLost) {
                 failure = Failure.NETWORK
             } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
@@ -125,7 +145,9 @@ internal class NasTransferService : Service() {
         return START_NOT_STICKY
     }
 
-    private suspend fun receive(transfer: Transfer, network: Network, address: Inet4Address): Failure? {
+    private suspend fun receive(
+        transfer: Transfer, network: Network, address: Inet4Address, radio: NasRadio,
+    ): Failure? {
         fun current() = connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true &&
             connectivity.getLinkProperties(network)?.localAddress() == address
 
@@ -138,17 +160,18 @@ internal class NasTransferService : Service() {
             return Failure.STORAGE
         }
         if (!batch.fits(noBackupFilesDir.usableSpace)) return Failure.STORAGE
-        val receiver = try {
-            NasReceiver.start(this, address)
-        } catch (_: IOException) {
-            return Failure.RECEIVER
-        }
-        receiver.use {
-            withContext(Dispatchers.Main) {
-                if (!current()) throw LanLost()
-                if (!receiver.running) return@withContext
-                withTimeout(60_000) { transfer.submit(receiver.destination) }
-            }
+        return withNasReceiver(
+            start = { NasReceiver.start(this, address) },
+            submit = { receiver ->
+                withContext(Dispatchers.Main) {
+                    if (!current()) throw LanLost()
+                    if (!receiver.running) false else {
+                        withTimeout(60_000) { transfer.submit(receiver.destination, radio) }
+                        true
+                    }
+                }
+            },
+        ) { receiver ->
             while (!batch.complete) {
                 context.ensureActive()
                 if (!current()) return Failure.NETWORK
@@ -169,8 +192,8 @@ internal class NasTransferService : Service() {
                 if (batch.stalled(now)) return Failure.CAMERA
                 if (!batch.complete) delay(1000)
             }
+            null
         }
-        return null
     }
 
     private fun stopTransfer() {

@@ -16,7 +16,7 @@
 ## 3. Open Action integration
 
 - [ ] 3.1 Implement setup and submission on the paired camera session using the verified interface. Test fresh scans after timeout, stale callbacks, refusal, backup disabled and exactly one submission for a confirmed selection.
-- [ ] 3.2 Coordinate camera AP release, LAN return, current receiver address and camera Wi-Fi selection. Test changed addresses, missing LAN and receiver startup failure before any job is sent.
+- [x] 3.2 Coordinate camera AP release, LAN return, current receiver address and camera Wi-Fi selection. Test changed addresses, missing LAN and receiver startup failure before any job is sent.
 - [ ] 3.3 Add localized NAS setup and delivery actions in Files, including trusted-network disclosure, step progress, interruption and retry. Check the actual UI on Samsung, verify resource parity and document the offline workflow and limitations.
 - [x] 3.4 Keep the direct download action separate. Run the affected networking, Files, download recovery and Prepare tests and confirm an ordinary download opens no SMB listener.
 

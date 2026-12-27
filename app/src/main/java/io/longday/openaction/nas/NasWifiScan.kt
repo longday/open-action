@@ -2,7 +2,7 @@ package io.longday.openaction.nas
 
 import io.longday.openaction.duml.DjiMessage
 import io.longday.openaction.duml.OsmoCommands
-import io.longday.openaction.stream.DumlReassembler
+
 
 /** One scan per paired station-mode connection. Discard this instance when the connection closes. */
 internal class NasWifiScan(private val id: Int) {
@@ -13,21 +13,19 @@ internal class NasWifiScan(private val id: Int) {
     class Rejected(val code: Int) : Outcome
     data object Timeout : Outcome
 
-    private val frames = DumlReassembler()
+
     private var accepted = false
     private var finished = false
 
     fun request() = NasQuery.WIFI_SCAN.request(id)
 
     /** Only the first terminal event is delivered. ACK alone leaves the deadline armed. */
-    fun feed(raw: ByteArray): Outcome? {
+    fun accept(message: DjiMessage): Outcome? {
         if (finished) return null
-        for (message in frames.feed(raw)) {
-            when (val reply = NasQuery.WIFI_SCAN.reply(message, id)) {
-                is NasQuery.Rejected -> return finish(Rejected(reply.code))
-                NasQuery.ScanAccepted -> accepted = true
-                else -> if (accepted) snapshot(message)?.let { return finish(it) }
-            }
+        when (val reply = NasQuery.WIFI_SCAN.reply(message, id)) {
+            is NasQuery.Rejected -> return finish(Rejected(reply.code))
+            NasQuery.ScanAccepted -> accepted = true
+            else -> if (accepted) snapshot(message)?.let { return finish(it) }
         }
         return null
     }

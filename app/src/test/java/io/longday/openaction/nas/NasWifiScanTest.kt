@@ -1,11 +1,14 @@
 package io.longday.openaction.nas
 
 import io.longday.openaction.duml.DjiMessage
+import io.longday.openaction.stream.DumlReassembler
 import org.junit.Assert.*
 import org.junit.Test
 
 class NasWifiScanTest {
     private val scan = NasWifiScan(12)
+    private val frames = DumlReassembler()
+    private fun NasWifiScan.feed(bytes: ByteArray) = frames.feed(bytes).firstNotNullOfOrNull(::accept)
     private fun ack(id: Int = 12, code: Byte = 0) = DjiMessage(0x0207, id, 0xAB07C0, byteArrayOf(code)).encode()
     private fun push(records: ByteArray, flag: Byte = 0) =
         DjiMessage(0x0207, 7, 0xAC0740, byteArrayOf(0, 0x11, flag, 0) + records).encode()
