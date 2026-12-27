@@ -438,8 +438,14 @@ class GpsService : Service() {
                     return
                 }
                 session.numericExpiry = null
+                val before = session.readings?.freshFields
                 session.readings?.expireNumeric()
-                if (key === currentKey) publishSelected() else GpsSyncState.readingsChanged()
+                val previous = GpsSyncState.remoteStatus
+                if (key === currentKey) publishSelected()
+                // A mode update may already have published the expired remote before this callback.
+                if (before != session.readings?.freshFields && previous == GpsSyncState.remoteStatus) {
+                    GpsSyncState.readingsChanged()
+                }
             }
         }
         session.numericExpiry = expiry

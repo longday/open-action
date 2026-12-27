@@ -43,11 +43,16 @@ internal class CameraReadings(private val prefs: SharedPreferences, address: Str
 
     fun numeric(status: RsdkProtocol.CameraStatus, at: Long = System.currentTimeMillis()) {
         current.clear()
+        if (Field.MODE in textFields && !samples[Field.MODE]?.value.equals(status.modeName, ignoreCase = true)) {
+            textFields.clear()
+        }
         put(Field.BATTERY, status.battery?.toString(), at)
         put(Field.SPACE, status.sdRemainingMb?.toString(), at)
         if (!status.modeName.startsWith("Mode 0x")) put(Field.MODE, status.modeName, at)
         if (status.videoResolution != null && status.framesPerSecond != null) {
-            put(Field.FORMAT, CaptureFormat.fromNumeric(status, null).details, at)
+            val details = CaptureFormat.fromNumeric(status, null).details
+            if (!details.isNullOrBlank() && details != samples[Field.FORMAT]?.value) textFields.remove(Field.FORMAT)
+            put(Field.FORMAT, details, at)
         }
         if (status.photoMode) put(Field.PHOTOS, status.remainPhotos?.toString(), at)
         else put(Field.TIME_LEFT, status.remainRecordingS?.toString(), at)
