@@ -53,5 +53,14 @@ internal class CameraLinks<T> {
 
     fun ready(key: Key?): Link<T>? = get(key)?.takeIf { it.connected }
 
+    fun latestRecordingMs(): Long? {
+        var latest: Long? = null
+        for (link in current.values) {
+            val at = link.numericAtMs ?: continue
+            if (link.connected && link.numeric?.recording == true && (latest == null || at > latest)) latest = at
+        }
+        return latest
+    }
+
     fun close(key: Key?): T? = get(key)?.let { current.remove(it.key.address)?.transport }
 }

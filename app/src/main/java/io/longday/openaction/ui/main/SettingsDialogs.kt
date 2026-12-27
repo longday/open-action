@@ -116,6 +116,7 @@ internal class SettingsDialogs(
     }
 
     fun configureDashboardOptions(view: RemoteDashboardView) {
+        view.bindRecordingHaptics { showRecordingVibration(host.activity) }
         val prefs = host.activity.getSharedPreferences("open_action", Context.MODE_PRIVATE)
         view.configureOptions(
             keepAwake = prefs.getBoolean("keep_awake", false),

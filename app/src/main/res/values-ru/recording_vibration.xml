@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recording_vibration">Вибрация при записи</string>
+    <string name="pulse_enabled">Вибрировать во время записи</string>
+    <string name="pulse_duration">Длительность импульса (мс)</string>
+    <string name="pulse_interval">Интервал между началами импульсов (с)</string>
+    <string name="pulse_invalid">Введите целые положительные числа. Импульс должен быть короче интервала.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recording_vibration">Recording vibration</string>
+    <string name="pulse_enabled">Vibrate while recording</string>
+    <string name="pulse_duration">Pulse duration (ms)</string>
+    <string name="pulse_interval">Interval between starts (seconds)</string>
+    <string name="pulse_invalid">Use positive whole numbers. The pulse must be shorter than the interval.</string>
+</resources>

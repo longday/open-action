@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recording_vibration">录制振动</string>
+    <string name="pulse_enabled">录制时振动</string>
+    <string name="pulse_duration">振动时长（毫秒）</string>
+    <string name="pulse_interval">两次振动开始时间的间隔（秒）</string>
+    <string name="pulse_invalid">请输入正整数。振动时长必须小于间隔。</string>
+</resources>

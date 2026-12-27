@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recording_vibration">Vibration bei Aufnahme</string>
+    <string name="pulse_enabled">Während der Aufnahme vibrieren</string>
+    <string name="pulse_duration">Impulsdauer (ms)</string>
+    <string name="pulse_interval">Abstand zwischen Impulsstarts (s)</string>
+    <string name="pulse_invalid">Positive ganze Zahlen eingeben. Der Impuls muss kürzer als der Abstand sein.</string>
+</resources>

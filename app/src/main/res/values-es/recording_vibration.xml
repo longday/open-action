@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recording_vibration">Vibración al grabar</string>
+    <string name="pulse_enabled">Vibrar durante la grabación</string>
+    <string name="pulse_duration">Duración del pulso (ms)</string>
+    <string name="pulse_interval">Intervalo entre inicios de pulso (s)</string>
+    <string name="pulse_invalid">Usa enteros positivos. El pulso debe ser más corto que el intervalo.</string>
+</resources>

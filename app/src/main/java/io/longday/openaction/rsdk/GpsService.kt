@@ -53,6 +53,7 @@ class GpsService : Service() {
 
     private val main = Handler(Looper.getMainLooper())
     private val links = CameraLinks<RsdkController>()
+    private lateinit var reminders: RecordingReminders
     private class Session(
         val device: android.bluetooth.BluetoothDevice, val name: String, val slot: Int, val modelId: Int?,
         val launch: LaunchReconnect.Recovery.Attempt?,
@@ -180,6 +181,7 @@ class GpsService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        reminders = RecordingReminders(this, main, links)
         // The Activity may never have run (or be long gone) — open the log ourselves if enabled.
         FileLog.startIfEnabled(this)
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
@@ -317,6 +319,7 @@ class GpsService : Service() {
                 val current = link() ?: return
                 if (!session.retry.connected(token, android.os.SystemClock.elapsedRealtime())) return
                 current.markConnected()
+                reminders.refresh()
                 BatteryHistory.connected(this@GpsService, peer.address)
                 val prefs = cameraPrefs
                 SavedCameras(prefs).remoteConnected(peer.address)
@@ -333,6 +336,7 @@ class GpsService : Service() {
                 val current = link() ?: return
                 val now = android.os.SystemClock.elapsedRealtime()
                 current.observeNumeric(status, now)
+                reminders.refresh()
                 session.recordingPosition.observe(status.recording, status.recordTimeS)
                 session.sleep.observe(key, now)
                 session.readings?.numeric(status)
@@ -429,6 +433,7 @@ class GpsService : Service() {
         }
         session.sleep.clear(key)
         val transport = links.close(session.key)
+        if (started) reminders.refresh()
         session.key = null
         transport?.disconnect()
     }
@@ -710,6 +715,7 @@ class GpsService : Service() {
 
     private fun stop() {
         started = false
+        reminders.reset()
         peers.values.forEach { peers.remove(it.address)?.let { p -> dispose(p.value) } }
         GpsSyncState.set(GpsSyncState.Phase.STOPPED) // service ending → UI unlocks
         main.removeCallbacks(pushTick)
@@ -720,6 +726,7 @@ class GpsService : Service() {
     }
 
     override fun onDestroy() {
+        reminders.close()
         val wasStarted = started
         started = false
         peers.values.forEach { peers.remove(it.address)?.let { p -> dispose(p.value) } }
