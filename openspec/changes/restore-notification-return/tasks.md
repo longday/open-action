@@ -2,12 +2,12 @@
 
 ## 1. Notification return (#4)
 
-- [ ] 1.1 Add the immutable launcher activity action to GpsService; verify the independent Disconnect All action, debug assembly and lint.
-- [ ] 1.2 Tap the Android notification from Home, another app and the lock screen. Check task identity, no duplicate activity, preserved editor state and no session or command restart.
+- [x] 1.1 Add the immutable launcher activity action to GpsService; verify the independent Disconnect All action, debug assembly and lint.
+- [x] 1.2 Tap the Android notification from Home, another app and the lock screen. Check task identity, no duplicate activity, preserved editor state and no session or command restart.
 
 ## 2. State restoration (#5)
 
-- [ ] 2.1 Exercise launcher and notification return with simulated state after Home, switching apps and locking. Check current phase and fresh versus historical readings independently of UI binding lifetime. Record what the fixture cannot prove in #5.
+- [x] 2.1 Exercise launcher and notification return with simulated state after Home, switching apps and locking. Check current phase and fresh versus historical readings independently of UI binding lifetime. Record what the fixture cannot prove in #5.
 
 ## 3. Manual hardware acceptance
 

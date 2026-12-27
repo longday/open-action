@@ -4,12 +4,14 @@ import io.longday.openaction.camera.CameraClock
 import io.longday.openaction.cameraPrefs
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -34,6 +36,7 @@ import io.longday.openaction.core.BatterySeries
 import io.longday.openaction.core.describeFailure
 import io.longday.openaction.rsdk.GpsSyncState.Failure
 import io.longday.openaction.rsdk.GpsSyncState.FailureKind
+import io.longday.openaction.ui.MainActivity
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.cos
@@ -660,6 +663,17 @@ class GpsService : Service() {
             gpsHealthy() -> R.string.gps_notif_healthy
             else -> R.string.gps_notif_not_healthy
         })
+        // Match the task's original filter (launcher or camera shortcut) without replaying extras.
+        // A mismatched MAIN intent can stack a second MainActivity above the video editor.
+        val mainActivity = ComponentName(this, MainActivity::class.java)
+        val task = getSystemService(ActivityManager::class.java).appTasks
+            .firstNotNullOfOrNull { it.taskInfo.baseIntent.takeIf { base -> base.component == mainActivity } }
+        val open = PendingIntent.getActivity(
+            this, 1,
+            (task?.cloneFilter() ?: Intent.makeMainActivity(mainActivity))
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
         val stop = PendingIntent.getService(
             this, 0, Intent(this, GpsService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -668,6 +682,7 @@ class GpsService : Service() {
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle(getString(R.string.dashboard_link_title, cameraName))
             .setContentText(getString(R.string.gps_notif_text, mode, rec, gps))
+            .setContentIntent(open)
             .setOngoing(true)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.dashboard_disconnect_all), stop)
             .build()
