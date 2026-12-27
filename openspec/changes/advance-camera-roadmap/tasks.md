@@ -36,7 +36,7 @@ Record software results and remaining physical checks in each linked issue. Run 
 
 ## 6. Older Action models (#23)
 
-- [ ] 6.1 Compare current indexed decoding and DCF addressing with Action fixtures. Cover storage, index, segment, missing paths and absence of path-only probes in JVM tests.
+- [x] 6.1 Compare current indexed decoding and DCF addressing with Action fixtures. Cover storage, index, segment, missing paths and absence of path-only probes in JVM tests.
 - [ ] 6.2 Verify original access separately on Action 1, 2 and 3. Implement only confirmed transport differences; test AP expiry, preview and interrupted download without regressing path-based cameras.
 - [ ] 6.3 Record per-model list, preview, full copy and byte verification results in #23. Keep unsupported steps explicit in Files and verify the messages on Android.
 

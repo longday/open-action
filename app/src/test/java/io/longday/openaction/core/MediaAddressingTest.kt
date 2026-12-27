@@ -4,6 +4,7 @@ import io.longday.openaction.camera.PathAddressing
 import io.longday.openaction.dcf.DcfAddressing
 import io.longday.openaction.dcf.DcfIndex
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -89,6 +90,16 @@ class MediaAddressingTest {
             "/v2?storage=1&path=DCIM/DJI_001/DJI_20260329115359_0286_D_002.JPG",
             PathAddressing.byPath(1, "DCIM/DJI_001/DJI_20260329115359_0286_D_002.JPG"),
         )
+    }
+
+    @Test
+    fun `only real paths can identify unlisted RAW and audio companions`() {
+        assertNull(dcfFile(video = false).sidecarCandidate())
+        assertNull(dcfFile(video = true).sidecarCandidate())
+        val still = cameraFile(path = "DCIM/test.JPG", storage = 0)
+        val clip = cameraFile(path = "DCIM/test.MP4", storage = 1)
+        assertEquals("/v2?storage=0&path=DCIM/test.DNG", still.sidecarCandidate()?.urlPath())
+        assertEquals("/v2?storage=1&path=DCIM/test.WAV", clip.sidecarCandidate()?.urlPath())
     }
 
     // ---- DCF-indexed devices (/v1) -----------------------------------------------------------------

@@ -211,6 +211,8 @@ class MediaPreviewActivity : AppCompatActivity() {
         intent.getStringExtra(EXTRA_PATH) ?: "", "", intent.getIntExtra(EXTRA_STORAGE, 0),
         intent.getStringExtra(EXTRA_RES), intent.getStringExtra(EXTRA_PROXY),
         handle = intent.getLongExtra(EXTRA_HANDLE, 0L),
+        fileIndex = intent.getLongExtra(EXTRA_FILE_INDEX, 0L),
+        segSubIndex = intent.getIntExtra(EXTRA_SEG_SUB_INDEX, 0),
         sizeBytes = intent.getLongExtra(EXTRA_SIZE, 0L),
         resolution = intent.getStringExtra(EXTRA_RESOLUTION))
 
@@ -879,6 +881,8 @@ class MediaPreviewActivity : AppCompatActivity() {
 
         const val EXTRA_PATH = "path"
         private const val EXTRA_STORAGE = "storage"
+        private const val EXTRA_FILE_INDEX = "file_index"
+        private const val EXTRA_SEG_SUB_INDEX = "seg_sub_index"
         private const val EXTRA_SIZE = "size"    // full manifest byte size → already-downloaded check
         private const val EXTRA_HANDLE = "handle"    // video handle → highlight pull (0x02/0xff)
         private const val EXTRA_RES = "res"          // fps label ("25fps")
@@ -903,6 +907,8 @@ class MediaPreviewActivity : AppCompatActivity() {
             Intent(ctx, MediaPreviewActivity::class.java).apply {
                 putExtra(EXTRA_PATH, file.path)
                 putExtra(EXTRA_STORAGE, file.storage)
+                putExtra(EXTRA_FILE_INDEX, file.fileIndex)
+                putExtra(EXTRA_SEG_SUB_INDEX, file.segSubIndex)
                 putExtra(EXTRA_SIZE, file.sizeBytes)
                 putExtra(EXTRA_HANDLE, file.handle)
                 putExtra(EXTRA_RES, file.resLabel)
