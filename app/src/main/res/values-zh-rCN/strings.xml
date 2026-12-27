@@ -52,7 +52,8 @@
 
     <!-- Wi-Fi join failed dialog -->
     <string name="couldnt_join_wifi">无法加入 %1$s</string>
-    <string name="wifi_join_failed_message">请确认相机在附近且已唤醒。如果找不到相机的 Wi-Fi 网络，请在相机未录像时重启相机，然后重试。</string>
+    <string name="wifi_join_failed_message">请确认相机在附近且已唤醒。如果找不到相机的 Wi-Fi 网络，请在相机未录像时重启相机，然后重试。如果能看到该网络，请核对相机上显示的密码。</string>
+    <string name="wifi_join_failed_wpa_message">使用 WPA3 和 WPA2 均无法连接。请检查手机是否支持相机的 Wi-Fi 安全设置，并核对相机上显示的密码。</string>
     <string name="wifi_join_not_found">手机未找到相机的 Wi-Fi 网络。请靠近并唤醒相机。如果仍找不到网络，请在相机未录像时重启相机。</string>
     <string name="wifi_join_authentication">Wi-Fi 身份验证失败。请核对相机上显示的密码，然后重试。</string>
     <string name="reenter_password">重新输入密码</string>

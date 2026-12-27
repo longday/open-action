@@ -52,7 +52,8 @@
 
     <!-- Wi-Fi join failed dialog -->
     <string name="couldnt_join_wifi">Verbindung mit %1$s fehlgeschlagen</string>
-    <string name="wifi_join_failed_message">Prüfe, ob die Kamera in der Nähe und wach ist. Fehlt ihr WLAN, starte die Kamera neu, wenn sie nicht aufnimmt, und versuche es erneut.</string>
+    <string name="wifi_join_failed_message">Prüfe, ob die Kamera in der Nähe und wach ist. Fehlt ihr WLAN, starte die Kamera neu, wenn sie nicht aufnimmt, und versuche es erneut. Ist das WLAN sichtbar, prüfe das auf der Kamera angezeigte Passwort.</string>
+    <string name="wifi_join_failed_wpa_message">Die Verbindung ist mit WPA3 und WPA2 fehlgeschlagen. Prüfe, ob das Telefon die WLAN-Sicherheitseinstellungen der Kamera unterstützt, und vergleiche das Passwort mit dem auf der Kamera.</string>
     <string name="wifi_join_not_found">Das Telefon hat das Kamera-WLAN nicht gefunden. Geh näher heran und wecke die Kamera. Fehlt das WLAN weiterhin, starte die Kamera neu, wenn sie nicht aufnimmt.</string>
     <string name="wifi_join_authentication">WLAN-Authentifizierung fehlgeschlagen. Prüfe das auf der Kamera angezeigte Passwort und versuche es erneut.</string>
     <string name="reenter_password">Passwort erneut eingeben</string>
