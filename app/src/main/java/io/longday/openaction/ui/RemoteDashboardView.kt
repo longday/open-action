@@ -243,6 +243,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     var onSettings: () -> Unit = {}
     var onMore: () -> Unit = {}
     var onLocalVideo: () -> Unit = {}
+    var onCloseApp: () -> Unit = {}
     var onShutter: (Boolean) -> Unit = {}
     var onDisconnect: () -> Unit = {}
     var onRetry: () -> Unit = {}
@@ -338,6 +339,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }, spaced())
         discovery.addView(navigation(R.string.library_settings).apply {
             bindControl { onSettings() }
+        }, spaced())
+        discovery.addView(button(context.getString(R.string.library_close_app), panel, ink).apply {
+            bindControl { onCloseApp() }
         }, spaced())
         discovery.addView(text(12f, muted, false).apply {
             setText(R.string.library_refresh)

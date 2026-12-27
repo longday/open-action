@@ -2,6 +2,7 @@
     <string name="library_title">My cameras</string>
     <string name="library_add">Add</string>
     <string name="library_settings">App settings</string>
+    <string name="library_close_app">Close app</string>
     <string name="library_back">Back</string>
     <string name="library_refresh">Pull down to refresh</string>
     <string name="library_connections">More connection options</string>

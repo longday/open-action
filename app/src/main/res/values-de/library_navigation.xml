@@ -2,6 +2,7 @@
     <string name="library_title">Meine Kameras</string>
     <string name="library_add">Hinzufügen</string>
     <string name="library_settings">App-Einstellungen</string>
+    <string name="library_close_app">App schließen</string>
     <string name="library_back">Zurück</string>
     <string name="library_refresh">Zum Aktualisieren nach unten ziehen</string>
     <string name="library_connections">Weitere Verbindungsoptionen</string>

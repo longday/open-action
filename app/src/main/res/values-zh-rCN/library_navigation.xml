@@ -2,6 +2,7 @@
     <string name="library_title">我的相机</string>
     <string name="library_add">添加</string>
     <string name="library_settings">应用设置</string>
+    <string name="library_close_app">关闭应用</string>
     <string name="library_back">返回</string>
     <string name="library_refresh">下拉刷新</string>
     <string name="library_connections">更多连接选项</string>

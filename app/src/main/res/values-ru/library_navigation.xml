@@ -2,6 +2,7 @@
     <string name="library_title">Мои камеры</string>
     <string name="library_add">Добавить</string>
     <string name="library_settings">Настройки приложения</string>
+    <string name="library_close_app">Закрыть приложение</string>
     <string name="library_back">Назад</string>
     <string name="library_refresh">Потяните вниз, чтобы обновить</string>
     <string name="library_connections">Другие способы подключения</string>
