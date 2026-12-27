@@ -199,6 +199,9 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
             views.fileText, views.progressArea, views.fabDownload, ::openPreparation)
         val remoteView = dashboard.setup(views.root)
+        val usb = UsbAccessCoordinator(this, remoteView)
+        lifecycle.addObserver(usb)
+        remoteView.onUsbStatus = usb::show
         remoteView.library.supportsStream = { cameraRow(it)?.model?.livestream == true }
         remoteView.library.streamStatus = stream::statusFor
         remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }

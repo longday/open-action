@@ -1,0 +1,13 @@
+<resources>
+    <string name="usb_status">Dateien · USB-Status</string>
+    <string name="usb_no_host">USB-Hostzugriff ist auf diesem Telefon nicht verfügbar.</string>
+    <string name="usb_detached">Kein USB-Gerät erkannt. Datenkabel und USB-Modus prüfen.</string>
+    <string name="usb_multiple">Zum Prüfen der Schnittstellen nur ein USB-Gerät anschließen.</string>
+    <string name="usb_unsupported">Keine Bild- oder Massenspeicherschnittstelle erkannt. USB-Modus prüfen oder WLAN verwenden.</string>
+    <string name="usb_ask">Bild- oder Massenspeicherschnittstelle erkannt. Android-Zugriff prüfen? USB-Import ist nicht verfügbar.</string>
+    <string name="usb_waiting">Warten auf Android-Berechtigung…</string>
+    <string name="usb_denied">USB-Zugriff verweigert. Erneut versuchen oder WLAN verwenden.</string>
+    <string name="usb_authorized">Android hat USB-Zugriff gewährt. Der Import über diese Schnittstelle ist nicht verifiziert. Für Dateien WLAN verwenden.</string>
+    <string name="usb_request">Zugriff prüfen</string>
+    <string name="usb_classes">%1$s\n\nUSB-Schnittstellenklassen: %2$s</string>
+</resources>

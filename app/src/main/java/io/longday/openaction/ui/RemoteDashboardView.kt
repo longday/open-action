@@ -59,6 +59,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private var shutterStart = true
     private var explanation: Toast? = null
     val library = CameraLibraryView(context)
+    val usbStatus = navigation(R.string.usb_status).apply { visibility = View.GONE }
+    var onUsbStatus: () -> Unit = {}
     private val refresh = SwipeRefreshLayout(context)
     private val preferences = column()
     private val settingsGps = navigation(R.string.dashboard_gps_settings)
@@ -335,6 +337,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         discovery.addView(library)
         discovery.addView(more, spaced())
         more.bindControl { onMore() }
+        discovery.addView(usbStatus, spaced())
+        usbStatus.bindControl { onUsbStatus() }
         discovery.addView(navigation(R.string.video_tools).apply {
             bindControl { onLocalVideo() }
         }, spaced())

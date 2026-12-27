@@ -1,0 +1,13 @@
+<resources>
+    <string name="usb_status">Archivos · Estado USB</string>
+    <string name="usb_no_host">El acceso en modo host USB no está disponible en este teléfono.</string>
+    <string name="usb_detached">No se detectó ningún dispositivo USB. Comprueba el cable de datos y el modo USB.</string>
+    <string name="usb_multiple">Conecta un solo dispositivo USB para comprobar sus interfaces.</string>
+    <string name="usb_unsupported">No se detectó una interfaz de imagen fija ni de almacenamiento masivo. Comprueba el modo USB o usa Wi-Fi.</string>
+    <string name="usb_ask">Se detectó una interfaz de imagen fija o de almacenamiento masivo. ¿Comprobar el acceso de Android? No se puede importar por USB.</string>
+    <string name="usb_waiting">Esperando el permiso de Android…</string>
+    <string name="usb_denied">Acceso USB denegado. Vuelve a intentarlo o usa Wi-Fi.</string>
+    <string name="usb_authorized">Android ha concedido acceso USB. No se ha verificado la importación mediante esta interfaz. Usa Wi-Fi para los archivos.</string>
+    <string name="usb_request">Comprobar acceso</string>
+    <string name="usb_classes">%1$s\n\nClases de interfaz USB: %2$s</string>
+</resources>
