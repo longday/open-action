@@ -67,6 +67,7 @@
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">Sincronización GPS</string>
+    <string name="nas_receiving">Recibiendo grabaciones de la cámara</string>
     <string name="gps_notif_text">Modo - %1$s - Grab - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">conectando…</string>
     <string name="gps_notif_rec_yes">sí</string>

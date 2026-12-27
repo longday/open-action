@@ -17,6 +17,7 @@ import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.TrimRange
 import io.longday.openaction.core.urlPath
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 
@@ -175,7 +176,7 @@ class MediaDownloader(
                 }
             }
             val uri = pending ?: run {
-                val created = createPending(f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
+                val created = createPending(context, f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
                 prefs.edit {
                     putString(key, created.toString())
                     remove(completedKey)
@@ -222,19 +223,12 @@ class MediaDownloader(
             }
 
             checkInterrupted()
-            if (item.publishIfComplete { markComplete(uri) }) {
+            if (item.publishIfComplete { markComplete(context, uri) }) {
                 prefs.edit {
                     remove(key)
                     remove(completedKey)
                     remove(expectedKey)
-                    if (f.isVideo) {
-                        // The provider can change DISPLAY_NAME at publication. Keep the actual name and
-                        // HTTP-verified length, not the requested name and approximate manifest length.
-                        val name = publishedName(uri)
-                        putString("saved_uri_${f.path}", uri.toString())
-                        putString("saved_name_${f.path}", name)
-                        putLong("saved_bytes_${f.path}", item.after)
-                    }
+                    if (f.isVideo) rememberVideo(context, f, uri, item.after, log)
                 }
                 if (onOriginal != null) {
                     // Use the exact published row, including provider-renamed photos.
@@ -281,7 +275,7 @@ class MediaDownloader(
         if (!trim.isValid) return Result.Failed(DownloadFailure(DownloadFailureReason.UNSUPPORTED, "Invalid trim range"))
         val resolver = context.contentResolver
         val name = trimmedName(f, trim)
-        val uri = createPending(f, name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
+        val uri = createPending(context, f, name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
         var pfd: ParcelFileDescriptor? = null
         var extractor: MediaExtractor? = null
         var muxer: MediaMuxer? = null
@@ -339,7 +333,7 @@ class MediaDownloader(
             muxer.stop()
             checkInterrupted()
             try {
-                markComplete(uri)
+                markComplete(context, uri)
             } catch (e: Exception) {
                 return failed(FailureStage.GALLERY, e)
             }
@@ -357,36 +351,73 @@ class MediaDownloader(
         }
     }
 
-    // ---- MediaStore plumbing ------------------------------------------------
-
-    private fun publishedName(uri: Uri): String? = try {
-        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
-    } catch (e: RuntimeException) {
-        // Publication already succeeded. Standard names remain recognizable without this hint.
-        log("Cannot read published name for $uri: $e")
-        null
-    }
-
-    private fun createPending(f: CameraFile, displayName: String): Uri? {
-        val (collection, relPath) = destination(f)
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeOf(f))
-            put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
-        return context.contentResolver.insert(collection, values)
-    }
-
-    private fun markComplete(uri: Uri) {
-        val updated = context.contentResolver.update(
-            uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null
-        )
-        if (updated == 0) throw IOException("Cannot publish $uri")
-    }
-
     companion object {
+        // Both transfer directions use the provider's final name and verified length, not manifest estimates.
+        private fun android.content.SharedPreferences.Editor.rememberVideo(
+            context: Context, file: CameraFile, uri: Uri, bytes: Long, log: ((String) -> Unit)? = null,
+        ) {
+            val column = MediaStore.MediaColumns.DISPLAY_NAME
+            val name = try {
+                context.contentResolver.query(uri, arrayOf(column), null, null, null)
+                    ?.use { if (it.moveToFirst()) it.getString(0) else null }
+            } catch (e: RuntimeException) {
+                log?.invoke("Cannot read published name for $uri: $e")
+                null
+            }
+            putString("saved_uri_${file.path}", uri.toString())
+            putString("saved_name_${file.path}", name)
+            putLong("saved_bytes_${file.path}", bytes)
+        }
+
+        private fun createPending(context: Context, f: CameraFile, displayName: String): Uri? {
+            val (collection, relPath) = destination(f)
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeOf(f))
+                put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            return context.contentResolver.insert(collection, values)
+        }
+
+        private fun markComplete(context: Context, uri: Uri) {
+            val updated = context.contentResolver.update(
+                uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null
+            )
+            if (updated == 0) throw IOException("Cannot publish $uri")
+        }
+
+        internal fun publishReceived(
+            context: Context, file: CameraFile, source: InputStream, expected: Long, checkpoint: () -> Unit,
+        ): Uri {
+            require(expected > 0 && file.isVideo)
+            val resolver = context.contentResolver
+            val uri = createPending(context, file, file.name) ?: throw IOException("Insert failed")
+            var published = false
+            try {
+                val target = resolver.openOutputStream(uri) ?: throw IOException("Cannot open pending recording")
+                target.use { out ->
+                    val buffer = ByteArray(256 * 1024)
+                    var remaining = expected
+                    while (remaining > 0) {
+                        checkpoint()
+                        val count = source.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                        if (count < 0) throw IOException("Incomplete recording")
+                        out.write(buffer, 0, count)
+                        remaining -= count
+                    }
+                    if (source.read() != -1) throw IOException("Recording exceeds expected length")
+                }
+                if (readableBytes(context, uri) != expected) throw IOException("Stored length differs from original")
+                checkpoint()
+                markComplete(context, uri)
+                published = true
+                context.downloadPrefs.edit { rememberVideo(context, file, uri, expected) }
+                return uri
+            } finally {
+                if (!published) resolver.delete(uri, null, null)
+            }
+        }
         /**
          * Total attempts allowed per whole-file job, productive or not — a runaway guard, not a budget.
          *

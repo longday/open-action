@@ -67,6 +67,7 @@
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">GPS 同步</string>
+    <string name="nas_receiving">正在接收相机录像</string>
     <string name="gps_notif_text">模式 - %1$s - 录制 - %2$s - GPS：%3$s</string>
     <string name="gps_notif_connecting">连接中…</string>
     <string name="gps_notif_rec_yes">是</string>
