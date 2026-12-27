@@ -137,6 +137,34 @@ The camera hands out its **own AP SSID + passphrase** over BLE — no manual ent
 - Nano status: not re-verified against these exact getters, so it currently rides the saved-password
   fallback; the getters very likely work there too.
 
+### 5a-2. Action 6 as a LAN client (NAS investigation)
+
+**Paired Action 6, BLE, Samsung, Mimo stopped.** These are not the phone's AP credentials.
+
+- Read mode: App → `07`, `07/39 00`, matching `c0` response `00 00` (success, AP).
+  In a separate 16 s run with the app codec, this AP response preceded a successful
+  scan ACK, 12 status reports and no list. Station mode was not tested.
+- Scan: App → `0x1b`, flags `40`, `07/ab`, empty body. The camera replied from `07` to
+  App with `c0`, the same message ID and `00`. A second request 10 s later was also
+  acknowledged. No `07/ac` list arrived in the 24 s session despite 170 decoded frames.
+  An ACK is not a list, not even an empty one. End a timed-out session before retrying.
+- Transfer status: App → `0xf0`, `00/2b 01 01` (also our session keepalive). The camera
+  returned `00 26 09 01 01` (version `0x01010926`, state bit clear). The SDK reads `[result:u8][word:u32le]`
+  on success: the low 31 bits are the library version and bit 31 is the transfer state.
+  Neither a successful query nor a task ACK proves arrival of a closed original on SMB.
+
+**SDK only, not verified on this camera.** `07/ac` has a four-byte header (sequence in
+the low nibble of byte 1, update flag at 2, count at 3). Records start with inclusive
+length, security, support, signal, band and one more byte, then the raw SSID at offset 6.
+Updates can remove networks. `07/bd` saved networks are distinct from scan results.
+`07/48` selects AP or station mode. `07/47` has separate forms for a saved connection
+(one zero byte) and explicit network credentials (two length-prefixed fields).
+
+The SDK transfers destination and selection as separate control files. `00/2b` also
+multiplexes task creation, start, stop and automatic backup. No configuration or task
+was sent in the scan test. The control-file contents and offline prerequisites remain
+unverified; do not infer them from the status word or from the phone's LAN connection.
+
 ### 5b. Wake the AP
 
 | dir | flags | set/id | name | payload |
