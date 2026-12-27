@@ -12,4 +12,4 @@
 ## 3. Device checks
 
 - [x] 3.1 Verify phone vibration requests on a physical phone with controlled recording reports, screen on and off, GPS disabled, app backgrounded and settings changed. Document OS suppression separately in #14.
-- [ ] 3.2 Verify on Action 6 with camera-started and remote-started recording, stop, signal loss, reconnect and service shutdown. Record observed pulses and absence of false reminders in #14.
+- [x] 3.2 Verify on Action 6 with camera-started and remote-started recording, stop, signal loss, reconnect and service shutdown. Record observed pulses and absence of false reminders in #14.
