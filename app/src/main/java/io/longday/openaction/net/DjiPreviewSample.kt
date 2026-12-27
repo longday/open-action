@@ -9,8 +9,7 @@ internal class DjiPreviewSample(
     private val range: (Long, Long) -> ByteArray?,
 ) {
     private var requests = 0
-    private var window = ByteBuffer.allocate(0)
-    private var base = 0L
+    private val headers = ArrayList<Pair<Long, ByteBuffer>>()
     private var movieEnd = 0L
     private var boxes = 0
 
@@ -27,11 +26,18 @@ internal class DjiPreviewSample(
     }
 
     private fun header(at: Long, count: Int): ByteBuffer {
-        if (at < base || at - base > window.limit() - count) {
-            base = at
-            window = read(at, if (movieEnd == 0L) count else minOf(4096L, movieEnd - at).toInt())
+        if (movieEnd == 0L) return read(at, count)
+        // Table validation revisits the first entries after scanning the remaining tracks.
+        // Retain only the already bounded moov windows for this one sample lookup.
+        for (i in headers.indices.reversed()) {
+            val (base, window) = headers[i]
+            if (at >= base && at - base <= window.limit() - count) {
+                window.position((at - base).toInt())
+                return window
+            }
         }
-        window.position((at - base).toInt())
+        val window = read(at, minOf(4096L, movieEnd - at).toInt())
+        headers.add(at to window)
         return window
     }
 
@@ -42,7 +48,7 @@ internal class DjiPreviewSample(
             return header(body + offset, 4).int
         }
 
-        fun children(visit: (String, Box) -> Unit) {
+        inline fun children(visit: (String, Box) -> Unit) {
             var pos = body
             while (pos < end) {
                 valid(++boxes <= 512 && end - pos >= 8)
@@ -87,17 +93,21 @@ internal class DjiPreviewSample(
         val root = movie ?: return null
         movieEnd = root.end
         var track: Map<String, Box>? = null
-        root.children { type, box ->
-            if (type != "trak") return@children
-            val table = box.child("mdia")?.child("minf")?.child("stbl") ?: return@children
+        root.children tracks@{ type, box ->
+            if (type != "trak") return@tracks
+            val table = box.child("mdia")?.child("minf")?.child("stbl") ?: return@tracks
             val fields = mutableMapOf<String, Box>()
             table.children { key, entry ->
                 when (key) {
-                    "stsd", "stsc", "stsz", "stco", "co64" -> valid(fields.put(key, entry) == null)
+                    "stsd" -> {
+                        // Do not walk large video/audio/debug sample tables just to revisit stsd.
+                        if (entry.int(12) != 0x646a6d64) return@tracks // not djmd
+                        valid(fields.put(key, entry) == null)
+                    }
+                    "stsc", "stsz", "stco", "co64" -> valid(fields.put(key, entry) == null)
                 }
             }
-            val desc = fields["stsd"] ?: return@children
-            if (desc.int(12) != 0x646a6d64) return@children // djmd
+            val desc = fields["stsd"] ?: return@tracks
             valid(track == null && desc.int(0) == 0 && desc.int(4) == 1)
             valid(desc.int(8) >= 16 && desc.int(8).toLong() == desc.length - 8)
             track = fields

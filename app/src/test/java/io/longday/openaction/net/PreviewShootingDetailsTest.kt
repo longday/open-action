@@ -60,6 +60,21 @@ class PreviewShootingDetailsTest {
         assertNull(Source(movie(sample("ac206", iso(3, Float.NaN) + ratio(15, 28, 0)))).read())
     }
 
+    @Test fun largeUnrelatedSampleTablesDoNotExhaustTheAction6RangeBudget() {
+        val frame = sample("ac206", iso(3, 800f) + ratio(15, 23, 10))
+        val prefix = box("ftyp", "isom".toByteArray()) + box("free", ByteArray(0)) + box("wide", ByteArray(0))
+        fun track(kind: String): ByteArray {
+            val table = box("stsd", ints(0, 1) + box(kind, ints(0, 1, 0))) +
+                box("stsc", ints(0, 1, 1, 1, 1)) + box("stsz", ints(0, 0, 1956, frame.size) + ByteArray(7820)) +
+                box("stco", ints(0, 1956, prefix.size + 8) + ByteArray(7820))
+            return box("trak", box("mdia", box("minf", box("stbl", table))))
+        }
+        val tracks = track("hvc1") + track("mp4a") + track("djmd") + track("dbgi") + track("tmcd")
+        val source = Source(prefix + box("mdat", frame) + box("moov", tracks + box("udta", ByteArray(80000))))
+        assertEquals(ShootingDetails(800, null, null, 2.3, null), source.read())
+        assertTrue(source.requests <= 16)
+    }
+
     @Test fun aircraftUsesOnlyIndexedOriginalWithItsSegmentAndSchema() {
         val frame = sample("wm265e", iso(2, 800f) + ratio(3, 1, -6, 1)) // varint 250
         val source = Source(movie(frame, wide = true), mavic, CameraModel.ID_MAVIC_3)
