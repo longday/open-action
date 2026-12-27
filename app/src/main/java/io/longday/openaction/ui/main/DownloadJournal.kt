@@ -26,7 +26,8 @@ internal class DownloadJournal(context: Context, private val camera: String) {
 
     data class Snapshot(val jobs: Map<String, Job>, val prepare: Boolean)
 
-    fun hasPending(): Boolean = prefs.contains(key)
+    // Ignore an incompatible journal without removing it or repeatedly requesting more pages.
+    fun hasPending(): Boolean = read() != null
 
     private fun read(): DownloadQueue? = prefs.getString(key, null)?.let { DownloadQueue.decode(camera, it) }
 

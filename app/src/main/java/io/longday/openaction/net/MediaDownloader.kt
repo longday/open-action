@@ -210,6 +210,7 @@ class MediaDownloader(
                 val created = createPending(f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
                 if (!prefs.edit().putString(key, created.toString()).putString("source_$created", source)
                         .remove(completedKey).remove(expectedKey).commit()) {
+                    runCatching { context.contentResolver.delete(created, null, null) }
                     return failed(FailureStage.GALLERY, IOException("Cannot checkpoint pending item"))
                 }
                 pending = created
@@ -364,9 +365,8 @@ class MediaDownloader(
             try {
                 // Commit before publication: after a crash IS_PENDING distinguishes an abandoned
                 // muxer output (restart) from a completed export (never duplicate this batch).
-                val bytes = pfd.statSize
                 val receipt = trimKey(f.downloadSource(camera), trim)
-                if (bytes <= 0 || !prefs.edit().putString(receipt, "$bytes:$uri").commit()) {
+                if (pfd.statSize <= 0 || !prefs.edit().putString(receipt, uri.toString()).commit()) {
                     throw IOException("Cannot checkpoint trimmed item")
                 }
                 checkInterrupted()
@@ -457,22 +457,24 @@ class MediaDownloader(
 
         internal fun trimKey(source: String, trim: TrimRange) = "trim_${trim.startMs}:${trim.endMs}:$source"
 
-        private fun publication(context: Context, uri: Uri, bytes: Long): ResumeRow {
+        private fun isPending(context: Context, uri: Uri): Boolean? {
             val cursor = context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.IS_PENDING), null, null, null)
-                ?: return ResumeRow.UNVERIFIED
-            val pending = cursor.use { if (it.moveToFirst()) it.getInt(0) != 0 else null }
+                ?: throw IOException("Cannot verify publication")
+            return cursor.use { if (it.moveToFirst()) it.getInt(0) != 0 else null }
+        }
+
+        private fun publication(context: Context, uri: Uri, bytes: Long): ResumeRow {
+            val pending = isPending(context, uri)
             return resumeRow(pending, bytes, if (pending == false) readableBytes(context, uri) else null)
         }
 
-        internal fun publishedTrim(context: Context, key: String): Boolean {
-            val receipt = context.downloadPrefs.getString(key, null) ?: return false
-            val bytes = receipt.substringBefore(':').toLongOrNull() ?: throw IOException("Invalid trim receipt")
-            return when (publication(context, receipt.substringAfter(':').toUri(), bytes)) {
-                ResumeRow.MISSING, ResumeRow.PENDING -> false
-                ResumeRow.PUBLISHED -> true
-                ResumeRow.UNVERIFIED -> throw IOException("Cannot verify trim publication")
-            }
-        }
+        internal fun publishedTrim(context: Context, key: String): Boolean =
+            publishedTrim(context.downloadPrefs.getString(key, null)) { isPending(context, it.toUri()) }
+
+        // A trim is only a completion receipt, never an input to Prepare or an append. Edits to
+        // the published file must not cause a duplicate export or block the rest of the queue.
+        internal fun publishedTrim(receipt: String?, pending: (String) -> Boolean?): Boolean =
+            receipt != null && pending(receipt) == false
 
         /** Unlike the gallery's legacy lookup, recovery requires the exact source and HTTP byte count. */
         internal fun verifiedOriginal(context: Context, source: String): Uri? {

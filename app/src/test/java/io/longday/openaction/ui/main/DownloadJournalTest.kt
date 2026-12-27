@@ -4,9 +4,9 @@ import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.TrimRange
 import io.longday.openaction.net.MediaDownloader
 import io.longday.openaction.net.MediaDownloader.Job
-import io.longday.openaction.net.ResumeRow
 import io.longday.openaction.net.downloadSource
 import io.longday.openaction.net.resumeRow
+import java.io.IOException
 import java.util.Base64
 import java.util.zip.CRC32
 import org.junit.Assert.assertEquals
@@ -75,12 +75,25 @@ class DownloadJournalTest {
         val otherCut = DownloadQueue.capture(camera, mapOf(movie.path to Job(movie, trim.copy(startMs = 1051))), false)
         assertNotEquals(otherCut.items.single().trimKey, receipt)
         fun restored(pending: Boolean) = queue.restore(listOf(member, movie)) { item ->
-            item.trimKey == receipt && resumeRow(pending, 501, 501) == ResumeRow.PUBLISHED
+            item.trimKey == receipt && MediaDownloader.publishedTrim("content://media/1") { pending }
         }
         assertEquals(jobs, restored(true)?.jobs)
         assertEquals(mapOf(lead.path to Job(member)), restored(false)?.jobs)
         assertTrue(checkNotNull(queue.restore(emptyList()) { true }).jobs.isEmpty())
         assertNull(queue.originals<String> { error("ordinary download must not enter Prepare") })
+    }
+
+    @Test fun anEditedPublishedTrimStillCountsButMissingAndPendingRowsRestart() {
+        val uri = "content://media/1"
+        assertTrue(MediaDownloader.publishedTrim(uri) { false })
+        assertFalse(MediaDownloader.publishedTrim(uri) { true })
+        assertFalse(MediaDownloader.publishedTrim(uri) { null })
+        assertFalse(MediaDownloader.publishedTrim(null) { error("No row was created") })
+    }
+
+    @Test(expected = IOException::class)
+    fun inconclusiveQueryMustNotAuthorizeAnotherExport() {
+        MediaDownloader.publishedTrim("content://media/1") { throw IOException("Provider unavailable") }
     }
 
     @Test fun prepareUsesOnlySourceBoundPublishedReceiptsEvenIfAcknowledgementWasLost() {
