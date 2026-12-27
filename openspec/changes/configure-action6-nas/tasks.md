@@ -8,8 +8,8 @@
 
 ## 2. Android receiver (independent of camera command discovery)
 
-- [ ] 2.1 Qualify and pin an Android-compatible SMB server. Verify packaging, supported ABIs, license compatibility and TCP 445 binding as the installed app without root or a shell listener.
-- [ ] 2.2 Restrict authenticated access to a single LAN address and session staging root. Verify signed read/write, failed guest and expired-session access, path confinement and no credential logging with an isolated client.
+- [x] 2.1 Qualify and pin an Android-compatible SMB server. Verify packaging, supported ABIs, license compatibility and TCP 445 binding as the installed app without root or a shell listener.
+- [x] 2.2 Restrict authenticated access to a single LAN address and session staging root. Verify signed read/write, failed guest and expired-session access, path confinement and no credential logging with an isolated client.
 - [ ] 2.3 Tie the listener to a foreground transfer with a stop action. Test busy port, network loss, insufficient space, cancellation and successful shutdown; confirm no listener remains.
 - [ ] 2.4 Reconcile finalized files with the selection and publish originals to Prepare. Test full-size partials, unexpected files, companion LRF, duplicate completion, interrupted batches and retry without overwriting existing media.
 
