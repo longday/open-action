@@ -19,6 +19,9 @@ class NasCameraLanTest {
     private var reply = byteArrayOf(0, 0)
     private var scanTimeout = false
     private var loseStation = false
+    private enum class ApFault { REFUSED, LOST_REPLY, DROPPED, UNAVAILABLE }
+    private var fault: ApFault? = null
+    private val restoreIds = mutableSetOf<Int>()
     private val password = byteArrayOf(1, 2)
 
     private inner class Link(val lost: () -> Unit) : NasRadio {
@@ -37,6 +40,21 @@ class NasCameraLanTest {
                 0x39 -> result(byteArrayOf(0, if (station) 1 else 0))
                 0x48 -> {
                     switches += msg.payload.single().toInt()
+                    if (switches.last() == 0) {
+                        check(restoreIds.add(msg.id))
+                        if (restoreIds.size == 1 || fault == ApFault.UNAVAILABLE) {
+                            when (fault) {
+                                ApFault.REFUSED, ApFault.UNAVAILABLE -> throw NasWifiFailure("BLE write")
+                                ApFault.LOST_REPLY -> delay(4000)
+                                ApFault.DROPPED -> {
+                                    disconnected = true
+                                    lost()
+                                    throw NasWifiFailure("BLE disconnected")
+                                }
+                                null -> Unit
+                            }
+                        }
+                    }
                     station = switches.last() == 1
                     result(byteArrayOf(0))
                 }
@@ -146,6 +164,46 @@ class NasCameraLanTest {
         assertEquals(1, joins)
         assertEquals(0, jobs)
         restored()
+    }
+
+    private fun recoverAfter(problem: ApFault) {
+        fault = problem
+        NasClock().run { lan.use({ NasSelection(it.single(), password) }) { jobs++ } }
+        assertFalse(station)
+        assertEquals(2, restoreIds.size)
+        assertEquals(1, joins)
+        assertEquals(1, jobs)
+        assertEquals(connections, closed)
+    }
+
+    @Test fun `refused AP write retries only restoration with a fresh id`() = recoverAfter(ApFault.REFUSED)
+
+    @Test fun `missing AP reply and unchanged mode retry within recovery deadline`() = recoverAfter(ApFault.LOST_REPLY)
+
+    @Test fun `disconnect during AP restoration reconnects without repeating the job`() {
+        // Losing the original connection cancels its owner, not the recovery scope.
+        fault = ApFault.DROPPED
+        assertThrows(NasLinkLost::class.java) {
+            NasClock().run { lan.use({ NasSelection(it.single(), password) }) { jobs++ } }
+        }
+        assertFalse(station)
+        assertEquals(2, connections)
+        assertEquals(connections, closed)
+        assertEquals(2, restoreIds.size)
+        assertEquals(1, joins)
+        assertEquals(1, jobs)
+    }
+
+    @Test fun `unavailable AP terminates recovery and closes the link`() {
+        fault = ApFault.UNAVAILABLE
+        val failure = assertThrows(NasWifiFailure::class.java) {
+            NasClock().run { lan.use({ NasSelection(it.single(), password) }) { jobs++ } }
+        }
+        assertEquals("AP recovery timeout", failure.step)
+        assertTrue(restoreIds.size > 1)
+        assertEquals(connections, closed)
+        assertEquals(1, joins)
+        assertEquals(1, jobs)
     }
 
     @Test fun `receiver bind failure closes station without sending a camera job`() {

@@ -74,12 +74,7 @@ internal class NasCameraLan(
                 deliver(radio)
             } finally {
                 withContext(NonCancellable) {
-                    bounded(24_000, "AP recovery timeout") {
-                        if (radio.disconnected) {
-                            radio.close()
-                            connect {}.use { it.restore() }
-                        } else radio.restore()
-                    }
+                    bounded(24_000, "AP recovery timeout") { restore(radio) }
                 }
             }
         } finally {
@@ -100,12 +95,32 @@ internal class NasCameraLan(
         if (code != 0) throw NasWifiFailure("switch rejected", code)
     }
 
-    private suspend fun NasRadio.restore() {
-        switch(NasQuery.Mode.AP, 0x8148)
-        settle(2150)
-        if (mode(0x8239) == NasQuery.Mode.AP) return
-        settle(2950)
-        if (mode(0x8339) != NasQuery.Mode.AP) throw NasWifiFailure("AP not restored")
+    private suspend fun restore(original: NasRadio) {
+        var link = original
+        var id = 0x8148
+        try {
+            while (true) {
+                try {
+                    if (link.disconnected) {
+                        link.close()
+                        link = connect {}
+                    }
+                    try {
+                        link.switch(NasQuery.Mode.AP, id++)
+                    } catch (failure: NasWifiFailure) {
+                        // The camera may already have switched despite a missing ACK.
+                        if (link.disconnected) throw failure
+                    }
+                    settle(2150)
+                    if (link.mode(id++) == NasQuery.Mode.AP) return
+                } catch (_: NasWifiFailure) {
+                    // Only AP restoration is idempotent. Never replay selection or a job.
+                }
+                delay(500)
+            }
+        } finally {
+            if (link !== original) link.close()
+        }
     }
 
     private suspend fun <T : Any> bounded(ms: Long, step: String, action: suspend () -> T): T =
