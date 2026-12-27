@@ -200,6 +200,8 @@ internal class DownloadCoordinator(
     fun onNetworkChanged() {
         if (!network().connected) clearSpeed.run()
         if (network().request == null) {
+            // Release ends the gallery session. A transient rejoin replaces the request without closing it.
+            queue.downloadedOriginals.clear()
             worker.stop()
             host.main.removeCallbacks(hideProgress)
             hideProgress.run()
@@ -341,7 +343,10 @@ internal class DownloadCoordinator(
         worker.start(host.activity.applicationContext, http, queue.cameraSource, run, jobs, keys, listener) finish@{
             val recovery = camera.downloads
             val done = recovery.finish(run)
-            if (network() === camera && camera.request != null) queue.dequeuePaths(done)
+            if (network() === camera && camera.request != null) {
+                queue.downloadedOriginals.record(run)
+                queue.dequeuePaths(done)
+            }
             transfer.end()
             if (network() !== camera || camera.request == null || !host.isUiAlive) return@finish
             // Collect through automatic recovery, but don't withhold successes indefinitely

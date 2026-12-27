@@ -23,6 +23,7 @@ import io.longday.openaction.ui.MediaPreviewActivity
 internal interface GalleryQueue {
     val listed: Boolean
     val cameraSource: String
+    val downloadedOriginals: GalleryOriginals
     fun selectedCount(): Int
     fun selectedEntries(): List<Pair<CameraFile, TrimRange?>>
     fun selectedKeys(): List<String>
@@ -30,6 +31,8 @@ internal interface GalleryQueue {
 }
 
 internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
+    override val downloadedOriginals = GalleryOriginals()
+
     class Events(
         val queueChanged: () -> Unit,
         val mediaListed: () -> Unit,

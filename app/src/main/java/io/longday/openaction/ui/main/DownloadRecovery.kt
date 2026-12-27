@@ -75,11 +75,12 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
     fun finish(run: Run): Set<String> {
         if (active !== run) return emptySet()
         active = null
-        run.completed.keys.removeAll(run.removed)
         run.originals?.keys?.removeAll(run.removed)
         run.interrupted.removeAll(run.removed)
         if (!run.cancelled && run.interrupted.isNotEmpty()) pending = run
-        return run.completed.keys
+        // Selection edits affect dequeueing, not the record of files already published.
+        val completed = run.completed.keys
+        return if (run.removed.any { it in completed }) completed - run.removed else completed
     }
 
     /** One delayed transport retry per binding, independent of the AP rejoin budget. */
