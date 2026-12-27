@@ -24,7 +24,7 @@ object EmbeddedJpeg {
      * The embedded thumbnail in [head] (the first bytes of a JPEG), or null if there isn't one.
      * [head] may be truncated mid-segment; a thumbnail that runs past the end is simply not found.
      */
-    fun fromHeader(head: ByteArray): ByteArray? {
+    fun fromHeader(head: ByteArray, onDetails: ((ShootingDetails) -> Unit)? = null): ByteArray? {
         if (head.size < 4 || u8(head, 0) != 0xFF || u8(head, 1) != 0xD8) return null
         var i = 2
         while (i + 4 <= head.size) {
@@ -37,6 +37,7 @@ object EmbeddedJpeg {
                     if (len < 2) return null
                     if (marker == 0xE1) {                       // APP1 — where EXIF lives
                         val end = minOf(i + 2 + len, head.size)
+                        if (onDetails != null) ExifExposure.read(head, i + 4, end)?.let(onDetails)
                         jpegWithin(head, i + 4, end)?.let { return it }
                     }
                     i += 2 + len

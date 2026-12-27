@@ -3,6 +3,7 @@ package io.longday.openaction.net
 import java.io.EOFException
 import java.io.FilterOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -81,6 +82,18 @@ class HttpClient(
         }
     }
 
+    // A camera may ignore Range and send the whole original. Never drain it for a thumbnail.
+    internal fun InputStream.readAtMost(limit: Int): ByteArray {
+        val bytes = ByteArray(limit)
+        var used = 0
+        while (used < limit) {
+            val count = read(bytes, used, limit - used)
+            if (count < 0) return bytes.copyOf(used)
+            used += count
+        }
+        return bytes
+    }
+
     /** Fetch an inclusive byte range from start to end. Null on error. */
     fun getRange(path: String, start: Long, end: Long): ByteArray? {
         val c = (URL("http://$ip$path").openConnection() as HttpURLConnection).apply {
@@ -90,7 +103,9 @@ class HttpClient(
             setRequestProperty("Range", "bytes=$start-$end")
         }
         return try {
-            if (c.responseCode in 200..299) c.inputStream.use { it.readBytes() } else null
+            val code = c.responseCode
+            if (code != 206 && !(code == 200 && start == 0L)) return null
+            c.inputStream.use { it.readAtMost(Math.toIntExact(end - start + 1)) }
         } catch (_: Exception) {
             null
         } finally {

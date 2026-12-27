@@ -67,6 +67,33 @@ class HttpClientDownloadTest {
         result
     }
 
+    @Test fun jpegRangeAcceptsPartialOrBoundedOriginalButNotErrors() {
+        fun fetch(status: Int, body: String, start: Long = 0): ByteArray? =
+            ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
+                val response = FutureTask {
+                    server.soTimeout = 3000
+                    server.accept().use { socket ->
+                        socket.soTimeout = 3000
+                        val input = socket.getInputStream().bufferedReader()
+                        val headers = generateSequence { input.readLine() }.takeWhile { it.isNotEmpty() }.toList()
+                        val range = if (status == 206) "Content-Range: bytes 0-2/3\r\n" else ""
+                        val reply = "HTTP/1.1 $status Test\r\nContent-Length: ${body.length}\r\n" +
+                            "${range}Connection: close\r\n\r\n$body"
+                        socket.getOutputStream().write(reply.toByteArray())
+                        assertTrue("Range: bytes=$start-3" in headers)
+                    }
+                }
+                thread(isDaemon = true) { response.run() }
+                val result = HttpClient("127.0.0.1:${server.localPort}").getRange("/", start, 3)
+                response.get(4, TimeUnit.SECONDS)
+                result
+            }
+        assertArrayEquals("abc".toByteArray(), fetch(206, "abc"))
+        assertArrayEquals("abcd".toByteArray(), fetch(200, "abcdef"))
+        assertNull(fetch(200, "abcdef", start = 1))
+        assertNull(fetch(404, "not found"))
+    }
+
     @Test fun cancelAfterFirstChunkDoesNotWaitForRemainingBody() {
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
             server.soTimeout = 3000

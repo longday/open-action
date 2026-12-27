@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import android.widget.ImageView
+import io.longday.openaction.core.CameraFile
 import java.util.concurrent.Executors
 
 /**
@@ -21,6 +22,7 @@ import java.util.concurrent.Executors
 class ImageLoader(private val http: HttpClient, private val log: (String) -> Unit) {
     private val exec = Executors.newFixedThreadPool(4)
     private val cache = LruCache<String, Bitmap>(96)
+    internal val jpegHeads = JpegHeads(http::getRange)
     @Volatile private var loggedFailure = false
 
     fun load(thumbUrlPath: String, view: ImageView) {
@@ -33,11 +35,8 @@ class ImageLoader(private val http: HttpClient, private val log: (String) -> Uni
             // `.scr` isn't there, fall back to `.thm` before giving up — the camera lists one or the
             // other, never both. Only the first view of such a file pays the extra request; the decoded
             // bitmap caches under the original key.
-            val exif = io.longday.openaction.core.CameraFile.EXIF_THUMB
-            var bytes = if (thumbUrlPath.startsWith(exif)) {
-                http.getRange(thumbUrlPath.removePrefix(exif), 0,
-                    (io.longday.openaction.core.EmbeddedJpeg.HEAD_BYTES - 1).toLong())
-                    ?.let { io.longday.openaction.core.EmbeddedJpeg.fromHeader(it) }
+            var bytes = if (thumbUrlPath.startsWith(CameraFile.EXIF_THUMB)) {
+                jpegHeads.thumbnail(thumbUrlPath)
             } else {
                 http.getBytes(thumbUrlPath)
             }
