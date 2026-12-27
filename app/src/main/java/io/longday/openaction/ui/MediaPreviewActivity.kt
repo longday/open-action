@@ -901,9 +901,9 @@ class MediaPreviewActivity : AppCompatActivity() {
                 }.getOrNull()
             }
             main.post {
-                if (isFinishing || isDestroyed || frame != selectedFrame || navIndex != at || source !== PreviewNav.shooting) return@post
+                if (isFinishing || isDestroyed || frame != selectedFrame || navIndex != at) return@post
                 if (resTag == null) resTag = resolution
-                shooting = details?.let(::formatShootingDetails)
+                shooting = if (source === PreviewNav.shooting) details?.let(::formatShootingDetails) else null
                 renderTop()
                 if (bmp != null) {
                     photoView.setImageBitmap(bmp)

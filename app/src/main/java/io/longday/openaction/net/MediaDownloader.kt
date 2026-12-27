@@ -149,6 +149,7 @@ class MediaDownloader(
                 putString("source_$uri", source)
             }
         }
+        var changedPublication = false
         var pending = prefs.getString(key, null)?.toUri()
         pending?.let { uri ->
             val bytes = prefs.getLong(completedKey, -1L)
@@ -158,6 +159,12 @@ class MediaDownloader(
             when (publication(context, uri, bytes)) {
                 ResumeRow.PENDING -> Unit
                 ResumeRow.MISSING -> pending = null
+                ResumeRow.CHANGED -> {
+                    // The user owns the edited row. Never append, delete it or match it by filename.
+                    prefs.edit { remove(key); remove(completedKey); remove(expectedKey) }
+                    pending = null
+                    changedPublication = true
+                }
                 ResumeRow.UNVERIFIED -> return failed(FailureStage.GALLERY, IOException("Unverified published item"))
                 ResumeRow.PUBLISHED -> {
                     acknowledge(uri, bytes)
@@ -195,7 +202,7 @@ class MediaDownloader(
         while (true) {
             checkInterrupted()
             val openingTracked = attempt == 0 && pending != null
-            if (pending == null || (openingTracked && onOriginal != null)) {
+            if (!changedPublication && (pending == null || (openingTracked && onOriginal != null))) {
                 // A legacy filename match can suppress an ordinary copy, but cannot authorize
                 // handing a different camera's bytes to Prepare.
                 val existing = if (onOriginal == null) downloadedUri(context, f, camera)

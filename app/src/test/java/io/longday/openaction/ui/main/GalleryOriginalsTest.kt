@@ -67,15 +67,22 @@ class GalleryOriginalsTest {
         }
     }
 
-    @Test fun cancellationKeepsEarlierSuccessButNotCancelledOrLateOutputs() {
+    @Test fun cancellationKeepsEarlierSuccessButNotCancelledOutputs() {
         val run = checkNotNull(recovery.start(mapOf(lead.path to Job(frame), video.path to Job(video))))
         run.record(lead.path, DownloadResult.Original)
         recovery.cancel()
         run.record(video.path, failure(DownloadFailureReason.CANCELLED))
-        run.record(video.path, DownloadResult.Original)
         retire(run)
         assertTrue(frame in saved)
         assertFalse(video in saved)
+    }
+
+    @Test fun cancellationBetweenPublicationAndCallbackStillMarksTheNewOriginal() {
+        val run = checkNotNull(recovery.start(mapOf(video.path to Job(video))))
+        recovery.cancel()
+        run.record(video.path, DownloadResult.Original)
+        retire(run)
+        assertTrue(video in saved)
     }
 
     @Test fun prepareMarksFullOriginalInsteadOfQueuedCutAndDistinguishesIndexedSegments() {

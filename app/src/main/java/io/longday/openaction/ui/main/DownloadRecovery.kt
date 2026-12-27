@@ -25,7 +25,8 @@ internal class DownloadRecovery(private val link: CameraNetwork) {
         @Volatile var cancelled = false
 
         fun record(key: String, result: DownloadResult) {
-            if (cancelled) return
+            // Cancel may arrive between MediaStore publication and the worker reporting success.
+            if (cancelled && result is DownloadResult.Failed) return
             val reason = (result as? DownloadResult.Failed)?.failure?.reason
             when {
                 reason == null -> completed[key] = result

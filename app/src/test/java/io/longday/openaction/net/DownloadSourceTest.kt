@@ -21,9 +21,10 @@ class DownloadSourceTest {
     @Test fun crashBetweenPublicationAndAcknowledgementNeverReopensAPublishedFileForWriting() {
         assertEquals(ResumeRow.PENDING, resumeRow(true, -1, null))
         assertEquals(ResumeRow.PUBLISHED, resumeRow(false, 900, 900))
-        assertEquals(ResumeRow.UNVERIFIED, resumeRow(false, 900, 899))
+        assertEquals(ResumeRow.CHANGED, resumeRow(false, 900, 899))
+        assertEquals(ResumeRow.UNVERIFIED, resumeRow(false, 900, -1))
         assertEquals(ResumeRow.UNVERIFIED, resumeRow(false, 900, null))
-        assertEquals(ResumeRow.UNVERIFIED, resumeRow(false, -1, 900))
+        assertEquals(ResumeRow.CHANGED, resumeRow(false, -1, 900))
         assertEquals(ResumeRow.MISSING, resumeRow(null, 900, null))
     }
 }

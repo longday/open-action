@@ -28,9 +28,9 @@ class DownloadRecoveryTest {
         first.record("cut", DownloadResult.Trimmed)
         recovery.cancel()
         first.record("late", DownloadResult.Original)
-        assertEquals(setOf("lead", "local", "cut"), recovery.finish(first))
+        assertEquals(setOf("lead", "local", "cut", "late"), recovery.finish(first))
         val originals = first.completed.filterValues { it == DownloadResult.Original }.keys
-        assertEquals(listOf("frame-2.jpg"), originals.map { first.jobs.getValue(it).file.path })
+        assertEquals(listOf("frame-2.jpg", "video.mp4"), originals.map { first.jobs.getValue(it).file.path })
         val next = checkNotNull(recovery.start(queue))
         assertTrue(recovery.finish(first).isEmpty())
         assertNull(recovery.start(queue))
