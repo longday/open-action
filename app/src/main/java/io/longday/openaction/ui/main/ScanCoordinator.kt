@@ -135,7 +135,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
             if (watching) pauseWatch()
         } else if (!watching) {
             watching = true
-            host.main.post(nextWindow)
+            host.main.postDelayed(nextWindow, LaunchReconnect.recovery.watchDelayMs(targets))
         }
     }
 

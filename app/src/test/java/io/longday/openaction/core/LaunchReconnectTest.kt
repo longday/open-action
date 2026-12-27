@@ -25,6 +25,19 @@ class LaunchReconnectTest {
         recovery.fail(replacement)
         assertFalse(recovery.failed(a))
     }
+    @Test fun failedAutoConnectDelaysRescanOnlyUntilTheOriginalDeadline() {
+        val recovery = LaunchReconnect.Recovery()
+        val attempt = recovery.begin(a, true)!!
+        recovery.fail(attempt, 100L)
+        assertEquals(5_000L, recovery.watchDelayMs(setOf(a), 100L))
+        assertEquals(0L, recovery.watchDelayMs(setOf(b), 100L))
+        assertEquals(2_000L, recovery.watchDelayMs(setOf(a), 3_100L))
+        assertEquals(0L, recovery.watchDelayMs(setOf(a), 5_100L))
+        assertTrue(recovery.failed(a))
+        recovery.begin(a, false)
+        assertEquals(0L, recovery.watchDelayMs(setOf(a), 5_101L))
+    }
+
     @Test fun onlyFreshSightingsCanStartAnIdleConnection() {
         val presence = LaunchReconnect.Presence()
         assertEquals(emptyList<String>(), presence.complete(listOf(a), setOf(b)))
