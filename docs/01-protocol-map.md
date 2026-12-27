@@ -162,9 +162,18 @@ The camera hands out its **own AP SSID + passphrase** over BLE — no manual ent
 - Records start with length, security, support, signal, band and one more byte, then
   the raw SSID at offset 6. Preserve SSID bytes, not a decoded display string.
 
+- Explicit join in station mode: `07/47`, one byte of SSID length, raw SSID bytes,
+  one byte of password length and password bytes. Send once for a selected, supported
+  entry from the current scan. Action 6 returned `c0` with the same ID and `00 00`
+  on a temporary 2.4 GHz local-only hotspot. This is acceptance, not a connectivity
+  test. Independently, the hotspot reported station association and a reachable peer.
+  Returning to AP mode was confirmed by `07/39 00` → `00 00`.
+- Treat nonzero status as rejection. An unexpected matching reply is distinct from
+  timeout. Neither proves a bad password. No NAS destination or job was sent.
+
 **SDK only, not verified on this camera.** Updates can remove networks. `07/bd` saved
-networks are distinct from scan results. `07/47` has separate forms for a saved connection
-(one zero byte) and explicit network credentials (two length-prefixed fields).
+networks are distinct from scan results. The saved-network form of `07/47` (one zero
+byte) was not used and is not a fallback for an explicit join.
 
 ### 5a-3. NAS control files (SDK only; no camera write verified)
 
