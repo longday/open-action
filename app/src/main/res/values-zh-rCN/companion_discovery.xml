@@ -2,4 +2,5 @@
     <string name="companion_choose">通过 Android 选择相机</string>
     <string name="companion_manual">手动搜索</string>
     <string name="companion_fallback">未选择相机。下拉即可手动搜索。</string>
+    <string name="companion_remove_failed">已移除相机。如仍有关联，请在 Android 设置中解除关联。</string>
 </resources>

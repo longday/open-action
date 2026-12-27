@@ -19,13 +19,30 @@ internal class ScanRequests {
     var current: Request? = null
         private set
     private var waiting: Gate? = null
+    var closed = false
+        private set
+
+    fun close() {
+        closed = true
+        finish()
+    }
+
+    fun forget(address: String): Boolean {
+        val request = current ?: return false
+        request.association?.forget(address)
+        if (!address.equals(request.target, ignoreCase = true)) return false
+        finish()
+        return true
+    }
 
     fun begin(
         select: Boolean, pick: String? = null, files: String? = null, afterStream: String? = null,
         association: CameraAssociation? = null,
     ): Request {
         waiting = null
-        return Request(select, pick, files?.uppercase(), afterStream?.uppercase(), association).also { current = it }
+        return Request(select, pick, files?.uppercase(), afterStream?.uppercase(), association).also {
+            if (!closed) current = it
+        }
     }
 
     fun await(gate: Gate) {

@@ -67,6 +67,12 @@ internal object LaunchReconnect {
         fun hold(address: String) { misses[address] = 0 }
         fun clear(address: String) { misses.remove(address) }
         fun allowed(address: String) = address !in misses
+
+        fun eligible(saved: List<String>, enabled: Set<String>, seen: Set<String>? = null): List<String> {
+            val targets = targets(saved, enabled)
+            return if (seen == null) targets.filter(::allowed) else complete(targets, seen)
+        }
+
         fun interrupt() { misses.keys.forEach { misses[it] = 0 } }
 
         // Don't end a group scan on the first camera, or count a partial window as absence.

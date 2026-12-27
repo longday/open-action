@@ -97,9 +97,7 @@ internal class GpsSyncCoordinator(
         }
             .mapNotNull { row -> LaunchReconnect.address(row.mac)?.let { it to row.remoteTarget().copy(address = it) } }
             .toMap()
-        val targets = LaunchReconnect.targets(eligible.keys.toList(), LaunchReconnect.enabled(host.activity))
-        val ids = if (seen == null) targets.filter(LaunchReconnect.presence::allowed)
-            else LaunchReconnect.presence.complete(targets, seen)
+        val ids = LaunchReconnect.presence.eligible(eligible.keys.toList(), LaunchReconnect.enabled(host.activity), seen)
         if (ids.isEmpty()) return
         if (!GpsService.bluetoothReady(host.activity)) {
             host.toast(host.activity.getString(R.string.dashboard_reconnect_bluetooth_unavailable))

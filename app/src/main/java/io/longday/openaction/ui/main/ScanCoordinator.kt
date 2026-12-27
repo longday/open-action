@@ -128,7 +128,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     private var continuous = false
 
     fun updateWatch(targets: Set<String>, continuous: Boolean) {
-        if (!::events.isInitialized) return
+        if (requests.closed || !::events.isInitialized) return
         if (watchTargets != targets || this.continuous != continuous) {
             if (watching) pauseWatch()
             watchTargets = targets
@@ -221,9 +221,19 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         scanner = null
     }
 
+    fun forget(address: String): Boolean {
+        if (address.equals(autoPickMac, ignoreCase = true)) autoPickMac = null
+        if (requests.forget(address)) {
+            approvedOnResume = null
+            resetScan()
+        }
+        return picker.remove(address)
+    }
+
     fun onDestroy() {
+        requests.close()
+        approvedOnResume = null
         pauseWatch()
-        requests.finish()
         bluetoothDialog?.dismiss()
         stopScan()
     }
@@ -280,7 +290,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     private fun associationResult(owner: Request, address: String?) {
-        if (requests.current !== owner || requests.resume(Gate.ASSOCIATION) !== owner) return
+        if (!host.isUiAlive || requests.current !== owner || requests.resume(Gate.ASSOCIATION) !== owner) return
         if (owner.association?.approve(address) != true) {
             requests.finish()
             events.onCamerasChanged()
@@ -488,7 +498,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
             if (requests.current !== request) return
             requests.finish()
             if (!hasAccess()) return blocked(ScanBlock.PERMISSION)
-            association.admit(addr, host.isForeground && !connecting())
+            association.admit(addr, host.isUiAlive && host.isForeground && !connecting())
             events.onCamerasChanged()
             return
         }

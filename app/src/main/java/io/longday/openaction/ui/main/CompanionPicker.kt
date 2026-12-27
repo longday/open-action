@@ -43,6 +43,19 @@ internal class CompanionPicker(
     )
 
     @Suppress("DEPRECATION")
+    fun remove(address: String): Boolean {
+        if (!host.activity.packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)) return true
+        val manager = host.activity.getSystemService(CompanionDeviceManager::class.java) ?: return false
+        return if (Build.VERSION.SDK_INT >= 33) {
+            CameraAssociation.removeMatching(address, { manager.myAssociations },
+                { it.deviceMacAddress?.toString() }, { manager.disassociate(it.id) })
+        } else {
+            CameraAssociation.removeMatching(address, { manager.associations.distinctBy { it.uppercase() } },
+                { it }, { manager.disassociate(it) })
+        }
+    }
+
+    @Suppress("DEPRECATION")
     private fun selectedAddress(data: Intent): String? = if (Build.VERSION.SDK_INT >= 33) {
         IntentCompat.getParcelableExtra(data, CompanionDeviceManager.EXTRA_ASSOCIATION, AssociationInfo::class.java)
             ?.deviceMacAddress?.toString()

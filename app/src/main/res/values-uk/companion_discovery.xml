@@ -2,4 +2,5 @@
     <string name="companion_choose">Вибрати камеру через Android</string>
     <string name="companion_manual">Знайти вручну</string>
     <string name="companion_fallback">Камеру не вибрано. Потягніть униз для пошуку вручну.</string>
+    <string name="companion_remove_failed">Камеру видалено. Якщо зв’язок із застосунком зберігся, видаліть його в налаштуваннях Android.</string>
 </resources>

@@ -37,7 +37,7 @@ internal class CameraListCoordinator(
     private val host: MainHost,
     cameraList: RecyclerView,
     rescan: View,
-    private val scan: ScanResults,
+    private val scan: ScanCoordinator,
     private val guards: RowGuards,
     private val routes: Routes,
 ) : CameraListAdapter.Actions, CameraRoster {
@@ -121,7 +121,7 @@ internal class CameraListCoordinator(
         CameraWake.recentSleep.clear(r.mac)
         saved.remove(r.mac)
         host.activity.cameraPrefs.edit { remove("pass_${r.mac}") }
-        logLine("Forgot ${r.name ?: r.mac}")
+        if (!scan.forget(r.mac)) host.toast(host.activity.getString(R.string.companion_remove_failed))
         CameraShortcuts.refresh(host.activity)   // drop it from the launcher shortcuts too
         rebuild()
     }

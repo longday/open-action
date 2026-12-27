@@ -2,4 +2,5 @@
     <string name="companion_choose">Elegir una cámara con Android</string>
     <string name="companion_manual">Buscar manualmente</string>
     <string name="companion_fallback">No se seleccionó ninguna cámara. Desliza hacia abajo para buscar manualmente.</string>
+    <string name="companion_remove_failed">Cámara eliminada. Si sigue vinculada a la aplicación, elimina la vinculación en los ajustes de Android.</string>
 </resources>

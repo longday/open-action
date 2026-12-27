@@ -209,7 +209,8 @@ class GpsService : Service() {
             val byAddress = addresses.withIndex().associate { (i, address) ->
                 address to RemoteCameraTarget(address, names.getOrNull(i) ?: address, models.getOrNull(i))
             }
-            LaunchReconnect.targets(addresses, LaunchReconnect.enabled(this)).mapNotNull(byAddress::get)
+            // A disconnect or forget may have won while the automatic start was queued.
+            LaunchReconnect.presence.eligible(addresses, LaunchReconnect.enabled(this)).mapNotNull(byAddress::get)
         } else listOfNotNull(intent.getStringExtra(EXTRA_MAC)?.let(LaunchReconnect::address)
             ?.let { RemoteCameraTarget(it, intent.getStringExtra(EXTRA_NAME) ?: it, intent.getIntExtra(EXTRA_MODEL, 0)) })
         if (requested.isEmpty()) {

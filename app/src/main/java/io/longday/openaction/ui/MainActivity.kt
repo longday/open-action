@@ -204,6 +204,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }
         remoteView.onCloseApp = {
             // Unlike Home or Back, explicit exit also ends the foreground remote session.
+            scan.onDestroy()
             stream.shutdown {
                 closingApp = true
                 stopService(Intent(this, GpsService::class.java))
