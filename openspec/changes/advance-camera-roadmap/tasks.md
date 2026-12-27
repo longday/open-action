@@ -19,7 +19,7 @@ Record software results and remaining physical checks in each linked issue. Run 
 ## 3. Shooting details (#20)
 
 - [x] 3.1 Read exposure fields from existing JPEG heads. Test both byte orders, zero EV, invalid denominators, truncated input and unchanged request counts.
-- [ ] 3.2 Implement bounded video and verified aircraft metadata reads. Test size and request limits, missing tracks, malformed samples and unsupported models with sanitized fixtures.
+- [x] 3.2 Implement bounded video and verified aircraft metadata reads. Test size and request limits, missing tracks, malformed samples and unsupported models with sanitized fixtures.
 - [ ] 3.3 Present available fields in preview. Verify units, missing data and fast navigation without stale values on Android. Compare with known still, video and aircraft files in #20.
 
 ## 4. Companion discovery (#21)
