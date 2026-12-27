@@ -50,6 +50,7 @@ internal class NasTransferService : Service() {
             active = transfer
             try {
                 startForegroundService(Intent(this@NasTransferService, NasTransferService::class.java))
+                running = this@NasTransferService
             } catch (e: RuntimeException) {
                 active = null
                 release = null
@@ -66,6 +67,7 @@ internal class NasTransferService : Service() {
     private var release: Runnable? = null
     private var cameraNetwork: Network? = null
     private var cancelPending = false
+    private var afterShutdown: (() -> Unit)? = null
     private var work: Job? = null
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
 
@@ -130,6 +132,11 @@ internal class NasTransferService : Service() {
         val context = currentCoroutineContext()
         val batch = transfer.batch
         if (!current()) return Failure.NETWORK
+        try {
+            NasReceiver.clearAbandoned(this)
+        } catch (_: IOException) {
+            return Failure.STORAGE
+        }
         if (!batch.fits(noBackupFilesDir.usableSpace)) return Failure.STORAGE
         val receiver = try {
             NasReceiver.start(this, address)
@@ -182,7 +189,11 @@ internal class NasTransferService : Service() {
         cancelPending = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+        running = null
+        val exit = afterShutdown
+        afterShutdown = null
         transfer?.finished(failure)
+        exit?.invoke()
     }
 
     override fun onDestroy() {
@@ -190,9 +201,18 @@ internal class NasTransferService : Service() {
         super.onDestroy()
     }
 
-    private companion object {
-        const val CHANNEL = "nas_delivery"
-        const val ID = 43
-        const val STOP = "io.longday.openaction.STOP_NAS"
+    companion object {
+        private const val CHANNEL = "nas_delivery"
+        private const val ID = 43
+        private const val STOP = "io.longday.openaction.STOP_NAS"
+
+        // Main thread only. A bound service can outlive its Activity during a transfer.
+        private var running: NasTransferService? = null
+
+        fun shutdown(done: () -> Unit) {
+            val service = running ?: return done()
+            service.afterShutdown = done
+            service.stopTransfer()
+        }
     }
 }

@@ -36,6 +36,21 @@ internal class NasReceiver private constructor(
 
     companion object {
         private const val START_SECONDS = 5L
+        private var stagingChecked = false
+
+        // A killed process cannot run close(). Only sweep before this process creates its first inbox.
+        @Synchronized
+        fun clearAbandoned(context: Context) {
+            if (stagingChecked) return
+            Files.newDirectoryStream(context.noBackupFilesDir.toPath(), "nas-*").use { paths ->
+                for (path in paths) {
+                    if (path.fileName.toString().removePrefix("nas-").toULongOrNull() != null) {
+                        removeInbox(path.toFile())
+                    }
+                }
+            }
+            stagingChecked = true
+        }
 
         // Do not follow links in a directory a network peer could write to.
         private fun removeInbox(inbox: File) {
@@ -68,6 +83,7 @@ internal class NasReceiver private constructor(
             )
             val dest = NasDestination(requireNotNull(address.hostAddress), "oa${token(9)}", token(24))
             val hash = passwordHash(binary, dest.password)
+            clearAbandoned(context)
             val inbox = Files.createTempDirectory(context.noBackupFilesDir.toPath(), "nas-").toFile()
             var process: Process? = null
             try {

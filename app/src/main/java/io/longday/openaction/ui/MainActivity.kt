@@ -19,6 +19,7 @@ import io.longday.openaction.core.BatteryHistory
 import io.longday.openaction.core.BatterySeries
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.duml.DjiMessage
+import io.longday.openaction.nas.NasTransferService
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
@@ -204,10 +205,12 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }
         remoteView.onCloseApp = {
             // Unlike Home or Back, explicit exit also ends the foreground remote session.
-            stream.shutdown {
-                closingApp = true
-                stopService(Intent(this, GpsService::class.java))
-                finishAndRemoveTask()
+            NasTransferService.shutdown {
+                stream.shutdown {
+                    closingApp = true
+                    stopService(Intent(this, GpsService::class.java))
+                    finishAndRemoveTask()
+                }
             }
         }
         remoteView.onLocalVideo = {
