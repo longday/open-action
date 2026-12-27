@@ -107,9 +107,9 @@ My cameras SHALL automatically connect a saved, opted-in camera on a fresh adver
 - **AND** discovery pauses outside the library and offline Remote, in the background, during manual scans, active connections, Files, transfers or streaming
 
 #### Scenario: Returning from the background
-- **WHEN** the stopped activity returns to an idle library or offline Remote
-- **THEN** it immediately attempts to reconnect eligible opted-in cameras without waiting for the next scan window
-- **AND** it respects manual disconnect and approval holds, leaves active connections alone and never repeats the attempt for a transient pause or recreation
+- **WHEN** the activity returns to an idle library or offline Remote
+- **THEN** it immediately resumes discovery and connects on a fresh sighting without waiting out the window once all targets have appeared
+- **AND** it respects manual disconnect and approval holds, leaves active connections alone and never replays the initial launch request
 
 #### Scenario: Waiting inside Remote
 - **WHEN** an opted-in camera is offline and its Remote is visible and idle

@@ -76,22 +76,23 @@ class LaunchReconnectTest {
         assertEquals(setOf(b), LaunchReconnect.toggled(setOf(a.lowercase(), b), a))
     }
 
-    @Test fun onlyAFullBackgroundRoundTripCanRetryAnIdleCamera() {
-        val launch = LaunchReconnect.Once()
-        assertTrue(launch.consume(watching = false))
-        assertFalse(launch.consume(watching = true))
-        launch.onStop()
-        assertFalse(LaunchReconnect.Once(launch.consumed).consume(watching = true))
-        assertTrue(launch.consume(watching = true))
-        assertFalse(launch.consume(watching = true))
+    @Test fun resumeAndRecreationCannotReplayLaunch() {
+        val initial = LaunchReconnect.Once()
+        assertTrue(initial.consume())
+        assertFalse(initial.consume())
+        assertFalse(LaunchReconnect.Once(initial.consumed).consume())
+        assertTrue(LaunchReconnect.Once().consume())
     }
 
-    @Test fun busyReturnDoesNotDeferAnAttemptUntilTheNextDialogCloses() {
-        val launch = LaunchReconnect.Once(consumed = true)
-        launch.onStop()
-        assertFalse(launch.consume(watching = false))
-        assertFalse(launch.consume(watching = true))
-        launch.onStop()
-        assertTrue(launch.consume(watching = true))
+    @Test fun returnNeedsAFreshHitAndNeverCutsOffTheSecondCamera() {
+        val presence = LaunchReconnect.Presence()
+        assertFalse(presence.ready(setOf(a), emptySet()))
+        assertTrue(presence.ready(setOf(a), setOf(a)))
+        assertFalse(presence.ready(setOf(a, b), setOf(a)))
+        assertTrue(presence.ready(setOf(a, b), setOf(a, b)))
+        presence.hold(a)
+        assertFalse(presence.ready(setOf(a), setOf(a)))
+        assertTrue(presence.ready(setOf(a, b), setOf(a, b)))
+        assertEquals(listOf(b), presence.complete(listOf(a, b), setOf(a, b)))
     }
 }

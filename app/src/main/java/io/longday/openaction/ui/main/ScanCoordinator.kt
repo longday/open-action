@@ -99,8 +99,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     // Separate from user discovery: no permission dialogs, list resets or stale gallery hits.
-    var watching = false
-        private set
+    private var watching = false
     private var window: OsmoScanner? = null
     private val seen = mutableSetOf<String>()
     private val nextWindow = Runnable { watch() }
@@ -136,7 +135,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
             if (watching) pauseWatch()
         } else if (!watching) {
             watching = true
-            host.main.postDelayed(nextWindow, if (continuous) 0L else 1000L)
+            host.main.post(nextWindow)
         }
     }
 
@@ -169,7 +168,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
             }
             override fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?) {
                 if (window !== current || !seen.add(device.address)) return
-                if (continuous && LaunchReconnect.presence.allowed(device.address)) finishWindow(success = true)
+                if (LaunchReconnect.presence.ready(watchTargets, seen)) finishWindow(success = true)
             }
         }, watchAddresses = enabled, continuous = continuous)
         window = current

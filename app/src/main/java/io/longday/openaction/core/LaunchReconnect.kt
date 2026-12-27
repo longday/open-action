@@ -69,6 +69,10 @@ internal object LaunchReconnect {
         fun allowed(address: String) = address !in misses
         fun interrupt() { misses.keys.forEach { misses[it] = 0 } }
 
+        // Don't end a group scan on the first camera, or count a partial window as absence.
+        fun ready(targets: Set<String>, seen: Set<String>) =
+            seen.containsAll(targets) && seen.any(::allowed)
+
         fun complete(targets: List<String>, seen: Set<String>): List<String> {
             for (address in targets) {
                 val previous = misses[address] ?: continue
@@ -102,19 +106,14 @@ internal object LaunchReconnect {
         }
     }
 
-    /** A stopped activity may retry once on return. Never replay that opportunity after recreation. */
+    /** Rotation or transient foreground changes cannot launch another connection attempt. */
     class Once(consumed: Boolean = false) {
         var consumed = consumed
             private set
-        private var stopped = false
-
-        fun onStop() { stopped = true }
-
-        fun consume(watching: Boolean): Boolean {
-            val attempt = !consumed || (stopped && watching)
-            stopped = false
+        fun consume(): Boolean {
+            if (consumed) return false
             consumed = true
-            return attempt
+            return true
         }
     }
 }

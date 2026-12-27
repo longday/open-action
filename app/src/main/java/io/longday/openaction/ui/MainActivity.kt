@@ -405,7 +405,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
 
     override fun onPostResume() {
         super.onPostResume()
-        gps.onPostResume(dashboard.remoteAddress, scan.watching)
+        gps.onPostResume(dashboard.remoteAddress)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
