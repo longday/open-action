@@ -112,6 +112,11 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         appearance = AppearanceController(this) { busySnapshot() }
         appearance.beforeCreate()
         super.onCreate(savedInstanceState)
+        // Launcher re-entry can stack a second home screen above an editor in a shortcut task.
+        if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            finish()
+            return
+        }
         appearance.afterCreate()
         setContentView(R.layout.activity_main)
         views = MainViews(this)
@@ -369,6 +374,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     }
 
     override fun onDestroy() {
+        if (!::views.isInitialized) return super.onDestroy()
         dashboard.destroy()
         settings.dismiss()
         remoteDialog.dismiss()

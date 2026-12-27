@@ -8,6 +8,7 @@
 ## 2. State restoration (#5)
 
 - [x] 2.1 Exercise launcher and notification return with simulated state after Home, switching apps and locking. Check current phase and fresh versus historical readings independently of UI binding lifetime. Record what the fixture cannot prove in #5.
+- [x] 2.2 After a camera shortcut launch, return via the app icon with an unsaved edit. Verify that no duplicate home screen remains, the editor retains its input and normal startup and notification return still work.
 
 ## 3. Manual hardware acceptance
 
