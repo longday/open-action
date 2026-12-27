@@ -78,6 +78,7 @@ internal class GpsSyncCoordinator(
     }
 
     fun detach() {
+        launchReconnect.onStop()
         GpsSyncState.removeListener(gpsStateListener)
         GpsSyncState.removeFailureListener(failureListener)
         host.main.removeCallbacksAndMessages(retryDialogs)
@@ -85,8 +86,8 @@ internal class GpsSyncCoordinator(
         retryDialogs.clear()
     }
 
-    fun onPostResume(remoteAddress: String?) {
-        if (!launchReconnect.consume() || host.activity.isFinishing || GpsSyncState.locked ||
+    fun onPostResume(remoteAddress: String?, watching: Boolean) {
+        if (!launchReconnect.consume(watching) || host.activity.isFinishing || GpsSyncState.locked ||
             LaunchHooks.read(IntentExtras(host.activity.intent)).special) return
         connectEnabled(null, remoteAddress)
     }

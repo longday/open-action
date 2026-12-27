@@ -102,14 +102,19 @@ internal object LaunchReconnect {
         }
     }
 
-    /** Rotation or transient foreground changes cannot launch another connection attempt. */
+    /** A stopped activity may retry once on return. Never replay that opportunity after recreation. */
     class Once(consumed: Boolean = false) {
         var consumed = consumed
             private set
-        fun consume(): Boolean {
-            if (consumed) return false
+        private var stopped = false
+
+        fun onStop() { stopped = true }
+
+        fun consume(watching: Boolean): Boolean {
+            val attempt = !consumed || (stopped && watching)
+            stopped = false
             consumed = true
-            return true
+            return attempt
         }
     }
 }

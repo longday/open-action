@@ -99,7 +99,8 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     // Separate from user discovery: no permission dialogs, list resets or stale gallery hits.
-    private var watching = false
+    var watching = false
+        private set
     private var window: OsmoScanner? = null
     private val seen = mutableSetOf<String>()
     private val nextWindow = Runnable { watch() }
