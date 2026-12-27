@@ -42,7 +42,7 @@ Record software results and remaining physical checks in each linked issue. Run 
 
 ## 7. Additional aircraft (#24)
 
-- [ ] 7.1 Compare Neo 2, Mini 3 and Mavic 3 fixture behavior with current discovery and session code. Test missing identities, record strides, overlapping pages and failed approval without exposing identifiers.
+- [x] 7.1 Compare Neo 2, Mini 3 and Mavic 3 fixture behavior with current discovery and session code. Test missing identities, record strides, overlapping pages and failed approval without exposing identifiers.
 - [ ] 7.2 Confirm the owner-approved Neo 2 session sequence and implement verified differences. Record discovery, list, preview, original integrity and lease release in #24.
 - [ ] 7.3 Independently verify Mini 3 approval and session handling. Test confirmed differences, original integrity and session cleanup; run Mavic 3 regression fixtures and record results in #24.
 

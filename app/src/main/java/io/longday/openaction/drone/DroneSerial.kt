@@ -36,13 +36,19 @@ object DroneSerial {
             var end = i
             while (end < payload.size && isSerialChar(payload[end])) end++
             val len = end - i
-            if (len in MIN..MAX && len > (best?.first?.size ?: 0)) {
-                val tag = if (i > 0) payload[i - 1].toInt() and 0xFF else 0x11
+            if (i > 0 && len in MIN..MAX && len > (best?.first?.size ?: 0)) {
+                val tag = payload[i - 1].toInt() and 0xFF
                 best = payload.copyOfRange(i, end) to tag
             }
             i = end
         }
         return best
+    }
+
+    internal fun tunnelLength(pl: ByteArray): Int? {
+        if (pl.size < 13 || pl[0].toInt() != 0x55 || pl[9].toInt() != 0x51) return null
+        val len = (pl[1].toInt() and 0xFF) or ((pl[2].toInt() and 0x03) shl 8)
+        return len.takeIf { it in 13..pl.size }
     }
 
     /**
@@ -53,14 +59,12 @@ object DroneSerial {
      *
      * **This is what makes the BLE route work.** Measured on a Mavic 3, the identity beacon arrives as a
      * GATT notification on the pairing characteristic while we're still reading WiFi credentials —
-     * `55 44 04 1a e9ee … 00 51 13 | 00 00 00 11 "1581F45T…"` — byte-identical to the body the datalink
+     * `55 44 04 1a e9ee … 00 51 13 | 00 00 00 11 <serial>` — byte-identical to the body the datalink
      * carries half a minute later. Reading it there means the serial is already in hand before the
      * session opens, on any airframe that beacons at all, whatever its beacon's internal layout.
      */
     fun inTunnelFrame(pl: ByteArray): Pair<ByteArray, Int>? {
-        if (pl.size < 13 || (pl[0].toInt() and 0xFF) != 0x55) return null
-        val len = (pl[1].toInt() and 0xFF) or ((pl[2].toInt() and 0x03) shl 8)
-        if (len > pl.size || len < 15) return null
+        val len = tunnelLength(pl) ?: return null
         val inner = pl[10].toInt() and 0xFF
         if (inner != 0x13 && inner != 0x08) return null
         return inPayload(pl.copyOfRange(11, len - 2))

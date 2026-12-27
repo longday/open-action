@@ -45,6 +45,42 @@ class DroneManifestTest {
     }
 
     @Test
+    fun `Mavic session pages drop repeated boundaries and stop on the final replay`() {
+        val session = DroneSession({})
+        val chunks = chunksFor(0xDD)
+        assertEquals(94, DroneManifest.strideOf(chunks))
+        val files = session.decodePage(chunks)
+        assertEquals((177 downTo 168).toList(), files.map { it.seq })
+        assertEquals(files.take(5), session.acceptPage(files.take(5) + files[4]))
+        assertTrue(session.moreAvailable)
+        assertEquals(files.drop(5), session.acceptPage(files.drop(3)))
+        assertTrue(session.moreAvailable)
+        assertTrue(session.acceptPage(listOf(files.last())).isEmpty())
+        assertTrue(!session.moreAvailable)
+    }
+
+    @Test
+    fun `same file number on different stores survives page overlap`() {
+        val session = DroneSession({})
+        val sd = (100L shl 16) or 554L
+        val internal = sd or (1L shl 30)
+        session.acceptPage(DroneManifest.decode(record(internal)))
+        val fresh = session.acceptPage(DroneManifest.decode(record(internal) + record(sd)))
+        assertEquals(sd, fresh.single().fileIndex)
+        assertTrue(session.moreAvailable)
+    }
+
+    @Test
+    fun `invalid declaration does not fall back to Mavic stride or splice a gapped tail`() {
+        val session = DroneSession({})
+        val first = chunksFor(0xDD).single()
+        assertTrue(session.decodePage(listOf(first.copy(totalBytes = 949))).isEmpty())
+        val tail = first.copy(index = 2, count = -1, totalBytes = -1)
+        assertTrue(session.decodePage(listOf(tail)).isEmpty())
+        assertEquals(10, session.decodePage(listOf(tail, first, first)).size)
+    }
+
+    @Test
     fun `decodes a complete reply into all ten files, newest first`() {
         val files = DroneManifest.decode(DroneManifest.assemble(chunksFor(0xDD)))
         assertEquals(10, files.size)

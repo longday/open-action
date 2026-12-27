@@ -18,6 +18,14 @@ import io.longday.openaction.duml.OsmoCommands
  * The GATT plumbing itself is identical, so it stays in `ble/`.
  */
 object DronePairing {
+    /** A 0x07/45 reply can confirm a previous approval, but requesting approval is not a grant. */
+    internal enum class Approval { GRANTED, REQUIRED, NOT_GRANTED }
+
+    internal fun approval(status: Int): Approval = when (status) {
+        0x01 -> Approval.GRANTED
+        0x02 -> Approval.REQUIRED
+        else -> Approval.NOT_GRANTED
+    }
 
     /**
      * The identity sent with `SetPairingPIN` — **this install's own**, minted once and kept.

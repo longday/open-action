@@ -213,22 +213,23 @@ internal class BlePairingFlow(
             when (parsed.cmdId) {
                 0x45 -> {
                     val status = if (p.size >= 2) p[1].toInt() and 0xFF else -1
+                    val approval = DronePairing.approval(status)
                     if (status != offload.lastPairStatus) { // retries may re-ask; only log changes
                         offload.lastPairStatus = status
-                        val meaning = when (status) {
-                            0x01 -> "ALREADY PAIRED"
-                            0x02 -> "APPROVAL REQUIRED — approve on the camera / press the drone button 2s"
-                            else -> "status=0x%02x".format(status)
+                        val meaning = when (approval) {
+                            DronePairing.Approval.GRANTED -> "ALREADY PAIRED"
+                            DronePairing.Approval.REQUIRED -> "APPROVAL REQUIRED — approve on the camera / press the drone button 2s"
+                            DronePairing.Approval.NOT_GRANTED -> "status=0x%02x".format(status)
                         }
                         logLine("PAIRING <- 0x07/45 $meaning")
-                        if (status == 0x02) dialogs.showPairingApproval()
+                        if (approval == DronePairing.Approval.REQUIRED) dialogs.showPairingApproval()
                     }
                     // onPaired() is load-bearing and idempotent (guarded by credsRequested) — call it on
                     // EVERY already-paired reply, not only when the status *changes*. Gating it on the
                     // log-dedup above wedged the next camera: lastPairStatus lingered at 0x01 from the
                     // previous session (teardown's disconnect+close cancels onDisconnected, so it never
                     // reset), so the new camera's identical 0x01 was skipped and offload never started.
-                    if (status == 0x01) onPaired()
+                    if (approval == DronePairing.Approval.GRANTED) onPaired()
                 }
                 0x46 -> {
                     logLine("PAIRING <- 0x07/46 APPROVED")

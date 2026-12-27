@@ -51,12 +51,7 @@ class DroneSession(
     private var sessionStartMs = 0L
 
     override fun onHandshakeReply(reply: ByteArray) {
-        // Log what the drone actually said, not just that *something* typed 0x00 came back: if it answers
-        // with a session id other than the one we chose, we would keep stamping ours on every packet and
-        // it would drop them all — which looks exactly like the observed failure (handshake fine, beacons
-        // flowing, no command accepted).
-        log("datalink: handshake reply ${reply.copyOfRange(0, minOf(16, reply.size))
-            .joinToString("") { "%02x".format(it) }} (we sent session=0x%04x)".format(tx.sessionId))
+        log("datalink: handshake reply ${reply.size}B")
     }
 
     /**
@@ -65,14 +60,7 @@ class DroneSession(
      */
     private fun openSession(ip: String): Boolean {
         log("datalink: local port ${tx.localPort} (drone expects $port)")
-        if (!openDatalink(ip) { first ->
-                // Show what the drone's own packets look like in OUR session, to compare against the
-                // capture (f388: `2280ea9d000001d4 40ef40ef00000000 …` — session echoed, channel in r0-1).
-                first.take(3).forEach {
-                    log("datalink: rx ${it.copyOfRange(0, minOf(24, it.size)).joinToString("") { b -> "%02x".format(b) }}")
-                }
-            }
-        ) return false
+        if (!openDatalink(ip)) return false
 
         // Bring the uplink up FIRST and let the drone start tracking us, then hand back.
         recvAll(300); sendAck()
@@ -82,7 +70,11 @@ class DroneSession(
         // Matching that keeps our id sequence identical to its.
         sendDroneIdentity()
         dronePump(400)
-        droneSessionOpen()
+        if (!droneSessionOpen()) {
+            uplinkRunning = false
+            close()
+            return false
+        }
         // From here the beacon must keep being answered or the data session lapses — see [beaconOn].
         // Started only now so the 0x51 message ids during the open still run 1,2,3… as DJI Fly's do.
         beaconOn = true
@@ -95,14 +87,11 @@ class DroneSession(
 
     override fun fetchFileList(ip: String): List<CameraFile> {
         sessionStartMs = System.currentTimeMillis(); pageNo = 0
+        droneSeen.clear(); droneCursor = 0L; moreAvailable = false
         if (!openSession(ip)) return emptyList()
         runDronePrelude()
         onFetchProgress?.invoke(50)
-        droneSeen.clear(); droneCursor = 0L; moreAvailable = false
-        val files = listPage(cursor = 1L)              // cursor 1 = newest page
-        droneSeen.addAll(files.map { it.fileIndex })
-        droneCursor = files.minOfOrNull { it.fileIndex } ?: 0L
-        moreAvailable = files.isNotEmpty() && droneCursor > 0L
+        val files = acceptPage(listPage(cursor = 1L))
         log("datalink: drone manifest → ${files.size} files (newest page; more=$moreAvailable)")
         onFetchProgress?.invoke(100)
         return files
@@ -120,19 +109,22 @@ class DroneSession(
         // and received nothing at all. Before the keep-alive exists (the very first page) run it inline.
         var page: List<CameraFile> = emptyList()
         if (!onDroneThread(30_000) { page = listPage(droneCursor) }) page = listPage(droneCursor)
-        val fresh = page.filter { droneSeen.add(it.fileIndex) }
-        val oldest = page.filter { it.fileIndex > 0L }.minOfOrNull { it.fileIndex } ?: 0L
-        // Stop when the page brought nothing new or the cursor failed to move older — either means we
-        // reached the oldest file on the card (the drone answers the last page with just that file).
-        val advanced = oldest in 1 until droneCursor
-        if (advanced) droneCursor = oldest
-        moreAvailable = advanced && fresh.isNotEmpty()
+        val fresh = acceptPage(page)
         // Which store each record came from — the top two bits of its index. A Mavic has both a card
         // and internal memory mounted at separate roots, so footage present on both enumerates twice
         // under different storage ids, which would inflate the grid without any record being wrong.
         val byStore = fresh.groupingBy { it.storage }.eachCount().toSortedMap()
             .entries.joinToString(",") { "s${it.key}=${it.value}" }
         log("datalink: drone page → ${fresh.size} new of ${page.size} [$byStore] (more=$moreAvailable)")
+        return fresh
+    }
+
+    /** The packed index includes storage. Stop on a replay or a cursor that no longer moves older. */
+    internal fun acceptPage(page: List<CameraFile>): List<CameraFile> {
+        val fresh = page.filter { droneSeen.add(it.fileIndex) }
+        val oldest = page.minOfOrNull { it.fileIndex } ?: 0L
+        moreAvailable = fresh.isNotEmpty() && oldest > 0L && (droneCursor == 0L || oldest < droneCursor)
+        if (moreAvailable) droneCursor = oldest
         return fresh
     }
 
@@ -151,9 +143,6 @@ class DroneSession(
                 (System.currentTimeMillis() - sessionStartMs) / 1000.0)
         sendDuml(0x00, 0x26, DroneManifest.listQuery(seq, cursor), receiverType = 0x01, receiverId = 0)
         log("datalink: drone list QUERY $tState")
-        // Verbatim, so it can be diffed against DJI Fly's working query (capture f2229):
-        //   4280ea9d701505d5 4815701500000000c601604d 552e04a7020177c94000264a0021…
-        log("datalink: drone query pkt ${tx.lastSentPacket?.joinToString("") { "%02x".format(it) }}")
         for (batch in 0 until 14) {
             dronePump(600, blob, manifestStream = true)  // uplink alive + reassembled data stream
             sendAck()
@@ -199,15 +188,21 @@ class DroneSession(
             return emptyList()
         }
         log("datalink: drone list OK $tState — ${chunks.size} chunks, rx [$rx]")
-        // A gap mid-stream shifts the record phase, so say so rather than emitting silent garbage —
-        // [DroneManifest.decode] drops whatever no longer parses as a real (folder, number).
         if (!chunksComplete(chunks))
-            log("datalink: drone list INCOMPLETE (chunks ${chunks.keys.sorted()}) — decoding what landed")
-        val catalogue = DroneManifest.assemble(chunks.values.toList())
+            log("datalink: drone list INCOMPLETE (chunks ${chunks.keys.sorted()}) — decoding contiguous prefix")
+        return decodePage(chunks.values.toList())
+    }
+
+    internal fun decodePage(chunks: List<DroneManifest.Chunk>): List<CameraFile> {
         // The aircraft declares its own record size in chunk 0 (total = 8 + stride * count): a Mavic 3
         // says 94 and a Mini 3 says 67, with the same fields at the same offsets. Hardcoding one
         // aircraft's answer is why a Mini 3 decoded to nothing at all.
-        val stride = DroneManifest.strideOf(chunks.values.toList()) ?: DroneManifest.RECORD_STRIDE
+        val stride = DroneManifest.strideOf(chunks) ?: run {
+            if (chunks.none { it.index == 0 && it.count == 0 })
+                log("datalink: drone list missing or invalid record declaration")
+            return emptyList()
+        }
+        val catalogue = DroneManifest.assemble(chunks)
         if (stride != DroneManifest.RECORD_STRIDE) log("datalink: record stride ${stride}B (declared)")
         val files = DroneManifest.decode(catalogue, stride)
 
@@ -437,11 +432,6 @@ class DroneSession(
     /** Every `0x51` sub-command seen, so a drone that never beacons is distinguishable from one whose
      *  beacon we failed to parse. Those need completely different fixes. */
     private val seen51 = LinkedHashMap<Int, Int>()
-    /** First `0x51/0x13` payload seen, kept verbatim for the log when the serial can't be read out. */
-    @Volatile private var beacon13: ByteArray? = null
-
-    /** The serial-shaped run in a beacon payload — see [DroneSerial] for why it's found by shape. */
-    internal fun parseDroneSerial(payload: ByteArray): Pair<ByteArray, Int>? = DroneSerial.inPayload(payload)
 
     /** Keep the `0x51` census, and latch the serial out of the beacon or challenge if we lack one.
      *
@@ -452,25 +442,25 @@ class DroneSession(
      *  already replied. */
     private fun watch51Frames(raw: ByteArray) {
         for ((set, cmd, pl) in scanFrames(raw)) {
-            if (set != 0x51 || cmd != 0x01 || pl.size < 13 || (pl[0].toInt() and 0xFF) != 0x55) continue
-            val ln = (pl[1].toInt() and 0xFF) or ((pl[2].toInt() and 0x03) shl 8)
-            if (ln > pl.size) continue
-            val inner = pl[10].toInt() and 0xFF
-            seen51[inner] = (seen51[inner] ?: 0) + 1
-            if (droneSerial != null) continue
-            // 0x13 is the unprompted identity beacon; 0x08 is the session-open challenge, which names
-            // the serial too — and unlike the beacon, it arrives on *every* airframe that answers the
-            // open at all, whatever shape its beacon takes.
-            if (inner != 0x13 && inner != 0x08) continue
-            val body = pl.copyOfRange(11, ln - 2)
-            if (inner == 0x13 && beacon13 == null) beacon13 = body
-            parseDroneSerial(body)?.let { (serial, tag) ->
-                droneSerial = serial
-                serialTag = tag
-                log("datalink: drone serial ${String(serial, Charsets.US_ASCII)} " +
-                    "(${serial.size} chars, tag 0x%02x, from 0x51/0x%02x)".format(tag, inner))
+            if (set == 0x51 && cmd == 0x01) observeTunnel(pl)
+        }
+    }
+
+    internal fun observeTunnel(pl: ByteArray) {
+        val len = DroneSerial.tunnelLength(pl) ?: return
+        val inner = pl[10].toInt() and 0xFF
+        val known = droneSerial
+        if (inner == 0x08 || (inner == 0x13 && known == null)) {
+            val identity = DroneSerial.inPayload(pl.copyOfRange(11, len - 2))
+            // A cached BLE identity cannot turn an empty or unrelated challenge into an answer.
+            if (inner == 0x08 && (identity == null || (known != null && !known.contentEquals(identity.first)))) return
+            if (known == null && identity != null) {
+                droneSerial = identity.first
+                serialTag = identity.second
+                log("datalink: drone serial received from 0x51/0x%02x".format(inner))
             }
         }
+        seen51[inner] = (seen51[inner] ?: 0) + 1
     }
 
     /** What the drone was actually saying when we failed to find a serial — the difference between
@@ -478,10 +468,6 @@ class DroneSession(
     private fun logBeaconDiagnostics() {
         val inner = seen51.entries.joinToString(", ") { "0x%02x×%d".format(it.key, it.value) }
         log("datalink: 0x51 inner cmds seen: ${if (inner.isEmpty()) "NONE" else inner}")
-        beacon13?.let {
-            log("datalink: a 0x51/0x13 beacon DID arrive but carried no readable serial — payload " +
-                it.copyOfRange(0, minOf(64, it.size)).joinToString("") { b -> "%02x".format(b) })
-        }
     }
 
     /** One `0x51`-channel frame: inner DUML (target 0xe9ee) + the shared 22-byte tail. */
@@ -545,16 +531,13 @@ class DroneSession(
      * anything that answers step 1. So the beacon is now only a *fast path*: step 1 goes out either
      * way, and the challenge supplies the serial when the beacon didn't.
      */
-    private fun droneSessionOpen() {
+    private fun droneSessionOpen(): Boolean {
         val sink = java.io.ByteArrayOutputStream()
         // Fast path: a Mavic 3 beacons its serial unprompted, so give it a moment to. [dronePump]
         // latches per-datagram, which also fixes a straddle bug in the old probe loop — it rescanned
         // whole datagrams concatenated *with their headers*, so a beacon spanning a packet boundary
         // failed CRC and vanished, exactly as documented for manifest chunks.
-        bleSerial?.let { (s, tag) ->
-            log("datalink: drone serial ${String(s, Charsets.US_ASCII)} (${s.size} chars, " +
-                "tag 0x%02x) — already known from BLE, no datalink beacon needed".format(tag))
-        }
+        if (bleSerial != null) log("datalink: drone serial already known from BLE")
         val waitUntil = System.currentTimeMillis() + 3000
         while (droneSerial == null && System.currentTimeMillis() < waitUntil) dronePump(200)
 
@@ -562,6 +545,7 @@ class DroneSession(
         // reply to it is the step-2 challenge, which *names the serial*. Bailing here was circular:
         // no serial meant no open, and no open meant no challenge to learn the serial from. Every
         // airframe whose beacon we can't parse died on that loop without us ever asking it anything.
+        val challengesAtStart = seen51[0x08] ?: 0
         for ((n, body) in openRequests.withIndex()) {
             // Count challenges that arrive *after* this open, not in total: an aircraft that already
             // challenged for some other reason would otherwise satisfy the first variant for free.
@@ -590,11 +574,7 @@ class DroneSession(
             while (droneSerial == null && System.currentTimeMillis() < deadline) dronePump(150, sink)
         } else dronePump(400, sink)
 
-        val serial = droneSerial ?: run {
-            log("datalink: no serial from the beacon OR the 0x51/0x08 challenge — cannot open the session")
-            logBeaconDiagnostics()
-            return
-        }
+        val serial = serialForOpen(challengesAtStart) ?: return false
         for (frame in droneOpenResponses(serial)) {
             sendDumlRaw(0xE93B, 0x51, 0x01, frame)
             // DJI Fly paces these ~230 ms, ~2 ms, ~100 ms apart; a uniform gap is close enough.
@@ -611,6 +591,17 @@ class DroneSession(
         log("datalink: 51-channel replies: " +
             (inner.entries.joinToString(", ") { "51/%02x×%d".format(it.key, it.value) }
                 .ifEmpty { "NONE — drone ignored the open" }))
+        return true
+    }
+
+    /** A beacon alone is not an answer to this session's open request. */
+    internal fun serialForOpen(challengesAtStart: Int): ByteArray? {
+        val serial = droneSerial
+        if (serial != null && (seen51[0x08] ?: 0) > challengesAtStart) return serial
+        log(if (serial == null) "datalink: session open failed — no aircraft serial"
+            else "datalink: session open failed — no 0x51/0x08 challenge")
+        logBeaconDiagnostics()
+        return null
     }
 
     /**

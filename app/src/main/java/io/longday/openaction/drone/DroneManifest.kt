@@ -90,12 +90,16 @@ object DroneManifest {
         }
     }
 
-    /** Concatenate one reply's chunks in index order. Chunks may arrive duplicated and out of order. */
+    /** Only a contiguous prefix is aligned to record boundaries. Ignore retransmits and stop at a gap. */
     fun assemble(chunks: List<Chunk>): ByteArray {
         val byIndex = sortedMapOf<Int, ByteArray>()
         for (c in chunks) byIndex.putIfAbsent(c.index, c.data)
         val out = java.io.ByteArrayOutputStream()
-        for ((_, d) in byIndex) out.write(d)
+        var next = 0
+        for ((index, d) in byIndex) {
+            if (index != next++) break
+            out.write(d)
+        }
         return out.toByteArray()
     }
 
