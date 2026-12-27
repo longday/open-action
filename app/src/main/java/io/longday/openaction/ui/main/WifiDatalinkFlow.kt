@@ -475,9 +475,10 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         setConnectProgress(null)
         val owner = offload.network
         val addr = offload.address ?: return
-        val message = when (failure) {
-            ApJoiner.Failure.NOT_FOUND -> R.string.wifi_join_not_found
-            ApJoiner.Failure.AUTHENTICATION -> R.string.wifi_join_authentication
+        val message = when {
+            failure == ApJoiner.Failure.NOT_FOUND -> R.string.wifi_join_not_found
+            offload.model.wpa3 && offload.wpa3FallbackDone -> R.string.wifi_join_failed_wpa_message
+            failure == ApJoiner.Failure.AUTHENTICATION -> R.string.wifi_join_authentication
             else -> R.string.wifi_join_failed_message
         }
         val dialog = AlertDialog.Builder(host.activity)

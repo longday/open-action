@@ -52,7 +52,8 @@
 
     <!-- Wi-Fi join failed dialog -->
     <string name="couldnt_join_wifi">Couldn\'t join %1$s</string>
-    <string name="wifi_join_failed_message">Check that the camera is awake and nearby. If its Wi-Fi network is missing, restart the camera when it is not recording and try again.</string>
+    <string name="wifi_join_failed_message">Check that the camera is awake and nearby. If its Wi-Fi network is missing, restart the camera when it is not recording and try again. If the network is visible, check the password shown on the camera.</string>
+    <string name="wifi_join_failed_wpa_message">Neither WPA3 nor WPA2 worked. Check that the phone supports the camera’s Wi-Fi security settings and verify the password on the camera.</string>
     <string name="wifi_join_not_found">The phone couldn\'t find the camera Wi-Fi network. Move closer and wake the camera. If the network still doesn\'t appear, restart the camera when it is not recording.</string>
     <string name="wifi_join_authentication">Wi-Fi authentication failed. Check the password shown on the camera and try again.</string>
     <string name="reenter_password">Re-enter password</string>

@@ -22,7 +22,8 @@
     <string name="wifi_off_message">Open Action подключается к Wi-Fi камеры для просмотра и скачивания файлов. Включите Wi-Fi.</string>
     <string name="turn_on_wifi">Включить Wi-Fi</string>
     <string name="couldnt_join_wifi">Не удалось подключиться к %1$s</string>
-    <string name="wifi_join_failed_message">Проверьте, что камера рядом и не спит. Если её сети Wi-Fi нет в списке, дождитесь окончания записи, перезагрузите камеру и повторите попытку.</string>
+    <string name="wifi_join_failed_message">Проверьте, что камера рядом и не спит. Если её сети Wi-Fi нет в списке, дождитесь окончания записи, перезагрузите камеру и повторите попытку. Если сеть видна, сверьте пароль с указанным на камере.</string>
+    <string name="wifi_join_failed_wpa_message">Не удалось подключиться ни по WPA3, ни по WPA2. Проверьте, поддерживает ли телефон настройки защиты Wi-Fi камеры, и сверьте пароль с указанным на камере.</string>
     <string name="wifi_join_not_found">Телефон не нашёл сеть Wi-Fi камеры. Подойдите ближе и разбудите камеру. Если сеть не появится, перезагрузите камеру, когда запись не идёт.</string>
     <string name="wifi_join_authentication">Ошибка аутентификации Wi-Fi. Сверьте пароль с указанным на камере и повторите попытку.</string>
     <string name="reenter_password">Ввести пароль заново</string>
