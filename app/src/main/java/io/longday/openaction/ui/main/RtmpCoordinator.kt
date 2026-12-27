@@ -49,6 +49,14 @@ internal class RtmpCoordinator(
     var stopping = false
         private set
     private var afterStop: (() -> Unit)? = null
+    private var onShutdown: (() -> Unit)? = null
+
+    // Exit waits for BLE teardown even when the camera never acknowledges Stop.
+    fun shutdown(done: () -> Unit) {
+        if (rtmp == null) return done()
+        onShutdown = done
+        stop()
+    }
 
     fun stop(onStopped: (() -> Unit)? = null) {
         val current = rtmp ?: return
@@ -203,6 +211,11 @@ internal class RtmpCoordinator(
                 rtmpBattery = -1
                 rtmp = null
                 if (!host.isUiAlive) return@post
+                onShutdown?.let { done ->
+                    onShutdown = null
+                    done()
+                    return@post
+                }
                 events.stateChanged()
                 if (reason != null) host.toast(reason)
                 if (resume != null && canResume) resume()

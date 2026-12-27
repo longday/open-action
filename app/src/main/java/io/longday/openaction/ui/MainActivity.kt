@@ -20,6 +20,7 @@ import io.longday.openaction.core.BatterySeries
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.duml.DjiMessage
 import io.longday.openaction.net.HttpClient
+import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.main.*
 
@@ -62,6 +63,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private lateinit var remoteDialog: CameraRemoteDialog
     private lateinit var download: DownloadCoordinator
     private var pendingPreparation: ArrayList<Uri>? = null
+    private var closingApp = false
 
     private fun openPreparation(originals: ArrayList<Uri>) {
         if (!isForeground) {
@@ -200,6 +202,14 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         remoteView.library.supportsStream = { cameraRow(it)?.model?.livestream == true }
         remoteView.library.streamStatus = stream::statusFor
         remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }
+        remoteView.onCloseApp = {
+            // Unlike Home or Back, explicit exit also ends the foreground remote session.
+            stream.shutdown {
+                closingApp = true
+                stopService(Intent(this, GpsService::class.java))
+                finishAndRemoveTask()
+            }
+        }
         remoteView.onLocalVideo = {
             pickVideo.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -389,6 +399,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         scan.onDestroy()
         connection.releaseRadios()
         gallery.shutdown()
+        // Android otherwise keeps the process cached, including process-scoped reconnect state.
+        if (closingApp) android.os.Process.killProcess(android.os.Process.myPid())
     }
 
     override fun onPostResume() {
