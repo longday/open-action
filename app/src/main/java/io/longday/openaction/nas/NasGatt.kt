@@ -10,8 +10,39 @@ import io.longday.openaction.duml.OsmoCommands
 import io.longday.openaction.stream.DumlReassembler
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+
+/** Match Files: FFF5 can silently drop a write. Only pairing may replay, never a Wi-Fi join. */
+internal suspend fun NasRadio.awaitPairStatus(resend: (ByteArray) -> Unit): Int = coroutineScope {
+    val frame = OsmoCommands.setPairingPin("osmo")
+    val retries = launch {
+        delay(2360) // First write was 140 ms after wake.
+        if (!disconnected) resend(frame)
+        delay(2500)
+        if (!disconnected) resend(frame)
+    }
+    try {
+        exchange(frame) {
+            if (it.cmdSet == 7 && it.cmdId == 0x45 && it.id == OsmoCommands.PAIR_MSG_ID)
+                it.payload.getOrNull(1)?.toInt() else null
+        }
+    } finally {
+        retries.cancel()
+    }
+}
+
+/** A transient busy FFF5 write is not a disconnect. Only the heartbeat measures link health. */
+internal class NasHeartbeat {
+    private var misses = 0
+
+    fun alive(sent: Boolean): Boolean {
+        misses = if (sent) 0 else misses + 1
+        return misses < 3
+    }
+}
 
 /** Main-looper connection to the already paired Action 6 selected in Files. */
 internal class NasGatt private constructor(context: Context, private val lost: () -> Unit) :
@@ -44,7 +75,7 @@ internal class NasGatt private constructor(context: Context, private val lost: (
             if (msg.type == 0x810040) {
                 val target = ((msg.target and 255) shl 8) or (msg.target ushr 8)
                 val reply = DjiMessage(target, msg.id, msg.type or 0x80, OsmoCommands.APP_DEVICE_INFO)
-                if (!gatt.writeCommand(reply.encode())) onDisconnected()
+                gatt.writeCommand(reply.encode())
             } else response?.invoke(msg)
         }
     }
@@ -64,10 +95,11 @@ internal class NasGatt private constructor(context: Context, private val lost: (
     }
 
     private val heartbeat = object : Runnable {
+        private val health = NasHeartbeat()
         private val frame = OsmoCommands.sessionPing(OsmoCommands.SESSION_KEEPALIVE)
         override fun run() {
             if (closed || disconnected) return
-            if (!gatt.writeKeepalive(frame)) onDisconnected() else handler.postDelayed(this, 1000)
+            if (health.alive(gatt.writeKeepalive(frame))) handler.postDelayed(this, 1000) else onDisconnected()
         }
     }
 
@@ -77,10 +109,7 @@ internal class NasGatt private constructor(context: Context, private val lost: (
         if (!gatt.writeCommand(OsmoCommands.sessionPing(OsmoCommands.SESSION_WAKE)))
             throw NasWifiFailure("BLE wake")
         delay(140)
-        val status = exchange(OsmoCommands.setPairingPin("osmo")) {
-            if (it.cmdSet == 7 && it.cmdId == 0x45 && it.id == OsmoCommands.PAIR_MSG_ID)
-                it.payload.getOrNull(1)?.toInt() else null
-        }
+        val status = awaitPairStatus { gatt.writeCommand(it) }
         if (status != 1) throw NasWifiFailure("pairing", status)
         handler.postDelayed(heartbeat, 1000)
         delay(370)

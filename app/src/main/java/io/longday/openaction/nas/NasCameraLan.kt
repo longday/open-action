@@ -37,39 +37,39 @@ internal class NasCameraLan(
             if (radio.mode(0x8039) != NasQuery.Mode.AP) throw NasWifiFailure("initial mode")
             // The command can take effect even if the reply is lost.
             try {
-                bounded(60_000, "selection") {
-                    radio.switch(NasQuery.Mode.STATION, 0x8048)
-                    settle(1900)
-                    if (radio.mode(0x8139) != NasQuery.Mode.STATION) throw NasWifiFailure("station mode")
-                    settle(460)
-                    val scan = NasWifiScan(0x80ab)
-                    val snapshot = when (val result = bounded(18_500, "scan timeout") {
-                        radio.exchange(scan.request(), scan::accept)
-                    }) {
-                        is NasWifiScan.Snapshot -> result
-                        is NasWifiScan.Rejected -> throw NasWifiFailure("scan rejected", result.code)
-                        NasWifiScan.Timeout -> throw NasWifiFailure("scan timeout")
-                    }
-                    val selected = choose(snapshot.networks.filter { it.supported && it.ssid.isNotEmpty() })
-                        ?: throw CancellationException("Network selection cancelled")
-                    val join = NasWifiJoin(snapshot, 0x8047)
-                    val frame = try {
-                        currentCoroutineContext().ensureActive()
-                        if (selected.entry !in snapshot.networks || !selected.entry.supported ||
-                            selected.entry.ssid.isEmpty() || selected.password.size > 255
-                        ) throw NasWifiFailure("invalid selection")
-                        join.request(selected.entry, selected.password)
-                    } finally {
-                        selected.password.fill(0)
-                    }
-                    when (val result = bounded(21_500, "join timeout") { radio.exchange(frame, join::reply) }) {
-                        NasWifiJoin.Accepted -> Unit
-                        is NasWifiJoin.Rejected -> throw NasWifiFailure("join rejected", result.code)
-                        is NasWifiJoin.Unexpected -> throw NasWifiFailure("unexpected join reply", result.status)
-                        NasWifiJoin.Timeout -> throw NasWifiFailure("join timeout")
-                    }
-                    if (radio.mode(0x8439) != NasQuery.Mode.STATION) throw NasWifiFailure("station lost")
+                radio.switch(NasQuery.Mode.STATION, 0x8048)
+                settle(1900)
+                if (radio.mode(0x8139) != NasQuery.Mode.STATION) throw NasWifiFailure("station mode")
+                settle(460)
+                val scan = NasWifiScan(0x80ab)
+                val snapshot = when (val result = bounded(18_500, "scan timeout") {
+                    radio.exchange(scan.request(), scan::accept)
+                }) {
+                    is NasWifiScan.Snapshot -> result
+                    is NasWifiScan.Rejected -> throw NasWifiFailure("scan rejected", result.code)
+                    NasWifiScan.Timeout -> throw NasWifiFailure("scan timeout")
                 }
+                val selected = bounded(110_000, "selection timeout") {
+                    choose(snapshot.networks.filter { it.supported && it.ssid.isNotEmpty() })
+                        ?: throw CancellationException("Network selection cancelled")
+                }
+                val join = NasWifiJoin(snapshot, 0x8047)
+                val frame = try {
+                    currentCoroutineContext().ensureActive()
+                    if (selected.entry !in snapshot.networks || !selected.entry.supported ||
+                        selected.entry.ssid.isEmpty() || selected.password.size > 255
+                    ) throw NasWifiFailure("invalid selection")
+                    join.request(selected.entry, selected.password)
+                } finally {
+                    selected.password.fill(0)
+                }
+                when (val result = bounded(21_500, "join timeout") { radio.exchange(frame, join::reply) }) {
+                    NasWifiJoin.Accepted -> Unit
+                    is NasWifiJoin.Rejected -> throw NasWifiFailure("join rejected", result.code)
+                    is NasWifiJoin.Unexpected -> throw NasWifiFailure("unexpected join reply", result.status)
+                    NasWifiJoin.Timeout -> throw NasWifiFailure("join timeout")
+                }
+                if (radio.mode(0x8439) != NasQuery.Mode.STATION) throw NasWifiFailure("station lost")
                 currentCoroutineContext().ensureActive()
                 deliver(radio)
             } finally {

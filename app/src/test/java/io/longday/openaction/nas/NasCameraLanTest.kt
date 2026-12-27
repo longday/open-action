@@ -3,6 +3,7 @@ package io.longday.openaction.nas
 import io.longday.openaction.duml.DjiMessage
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -42,7 +43,7 @@ class NasCameraLanTest {
                 0xab -> {
                     assertTrue(station)
                     assertNull(decode(result(byteArrayOf(0))))
-                    if (scanTimeout) throw NasWifiFailure("scan timeout")
+                    if (scanTimeout) delay(20_000)
                     DjiMessage(0x0207, 7, 0xac0740, byteArrayOf(0, 1, 0, 0, 7, 2, 1, 70, 1, 0, 42))
                 }
                 0x47 -> {
@@ -76,6 +77,27 @@ class NasCameraLanTest {
         assertEquals(connections, closed)
     }
 
+    @Test fun `owner can spend 100 seconds selecting a network before the separate join deadline`() {
+        NasClock().run {
+            lan.use({ delay(100_000); NasSelection(it.single(), password) }) { jobs++ }
+        }
+        assertEquals(1, jobs)
+        assertEquals(1, joins)
+        restored()
+    }
+
+    @Test fun `selection expiry restores AP without sending a password`() {
+        val failure = assertThrows(NasWifiFailure::class.java) {
+            NasClock().run {
+                lan.use({ delay(111_000); NasSelection(it.single(), password) }) { jobs++ }
+            }
+        }
+        assertEquals("selection timeout", failure.step)
+        assertEquals(0, jobs)
+        assertEquals(0, joins)
+        restored()
+    }
+
     @Test fun `receiver runs only in confirmed station mode and AP returns after delivery`() {
         runSession()
         assertEquals(1, joins)
@@ -93,7 +115,10 @@ class NasCameraLanTest {
 
     @Test fun `accepted scan without list restores AP without any job`() {
         scanTimeout = true
-        assertEquals("scan timeout", assertThrows(NasWifiFailure::class.java) { runSession() }.step)
+        val failure = assertThrows(NasWifiFailure::class.java) {
+            NasClock().run { lan.use({ NasSelection(it.single(), password) }) { jobs++ } }
+        }
+        assertEquals("scan timeout", failure.step)
         assertEquals(0, joins)
         assertEquals(0, jobs)
         restored()
