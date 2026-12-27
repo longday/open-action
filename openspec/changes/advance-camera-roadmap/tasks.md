@@ -14,7 +14,7 @@ Record software results and remaining physical checks in each linked issue. Run 
 ## 2. Downloaded marks (#19)
 
 - [x] 2.1 Consume 1.1 outcomes in gallery-session state. Test fresh original versus skipped, trim, failed, pending and cancelled outputs, transient rejoin and a new session.
-- [ ] 2.2 Render an accessible mark independent of selection. Verify recycling, burst members, filters, pagination, preview return and a clean relaunch on Android; attach results to #19.
+- [x] 2.2 Render an accessible mark independent of selection. Verify recycling, burst members, filters, pagination, preview return and a clean relaunch on Android; attach results to #19.
 
 ## 3. Shooting details (#20)
 

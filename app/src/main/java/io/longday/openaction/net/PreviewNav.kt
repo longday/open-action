@@ -18,5 +18,15 @@ object PreviewNav {
     @Volatile var trimFor: ((path: String) -> TrimRange?)? = null
     @Volatile var setQueued: ((path: String, queued: Boolean, trim: TrimRange?, member: CameraFile?) -> Unit)? = null
 
-    fun clear() { items = emptyList(); isQueued = null; trimFor = null; setQueued = null }
+    internal var originalSaved: ((CameraFile) -> Boolean)? = null
+    internal var shooting: PreviewShootingDetails? = null
+
+    fun clear() {
+        items = emptyList()
+        isQueued = null
+        trimFor = null
+        setQueued = null
+        originalSaved = null
+        shooting = null
+    }
 }

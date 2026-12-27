@@ -140,7 +140,10 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
     override fun selectedCount() = adapter?.selectedCount() ?: 0
     override fun selectedEntries() = adapter?.selectedEntries().orEmpty()
     override fun selectedKeys() = adapter?.selectedKeys().orEmpty()
-    override fun dequeuePaths(paths: Collection<String>) { adapter?.dequeuePaths(paths) }
+    override fun dequeuePaths(paths: Collection<String>) {
+        adapter?.dequeuePaths(paths)
+        adapter?.refreshOriginals()
+    }
 
     fun clear() {
         grid.adapter = null
@@ -226,11 +229,14 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         imageLoader = loader
         metaLoader = ml
         gridCols = gridColumns()
-        val ad = MediaGridAdapter(host.activity, files, loader, ml, gridCols,
+        val ad = MediaGridAdapter(host.activity, files, loader, ml, gridCols, downloadedOriginals::contains,
             onOpen = { openPreview(it) }, onLongPress = { actions.onGridLongPress(it) })
         adapter = ad
         ad.onQueueChanged = { events.queueChanged() }
         // Bridge the live queue into the preview so swiping between items toggles it directly (see PreviewNav).
+        io.longday.openaction.net.PreviewNav.originalSaved = downloadedOriginals::contains
+        io.longday.openaction.net.PreviewNav.shooting = io.longday.openaction.net.PreviewShootingDetails(
+            session.modelId, loader.jpegHeads, http::getRange)
         io.longday.openaction.net.PreviewNav.isQueued = { p -> ad.isQueuedPath(p) }
         io.longday.openaction.net.PreviewNav.trimFor = { p -> ad.trimForPath(p) }
         io.longday.openaction.net.PreviewNav.setQueued = { p, q, t, m -> ad.setQueuedByPath(p, q, t, m) }

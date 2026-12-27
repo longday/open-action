@@ -29,6 +29,9 @@ import androidx.core.view.isVisible
 import io.longday.openaction.R
 import io.longday.openaction.camera.PathAddressing
 import io.longday.openaction.core.CameraFile
+import io.longday.openaction.core.EmbeddedJpeg
+import io.longday.openaction.core.ShootingDetails
+import io.longday.openaction.net.PreviewNav
 import io.longday.openaction.core.TrimRange
 import io.longday.openaction.core.previewCandidates
 import io.longday.openaction.core.urlPath
@@ -138,7 +141,10 @@ class MediaPreviewActivity : AppCompatActivity() {
         topInfo = findViewById(R.id.topInfo)
         savedActions = findViewById(R.id.savedActions)
         controls = findViewById(R.id.controls)
-        val basePadding = listOf(topInfo, savedActions, controls).associateWith {
+        topInfo.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, _ ->
+            savedActions.translationY = bottom.toFloat()
+        }
+        val basePadding = listOf(topInfo, controls).associateWith {
             intArrayOf(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom)
         }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(previewRoot) { _, insets ->
@@ -287,7 +293,7 @@ class MediaPreviewActivity : AppCompatActivity() {
         controls.visibility = View.VISIBLE
         topInfo.visibility = View.VISIBLE
 
-        renderTop()
+        loadShootingDetails()
         updateTrimUi()
         refreshQueueButton()
 
@@ -383,6 +389,10 @@ class MediaPreviewActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(size, size).apply { setMargins(gap, 0, gap, 0) }
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 setPadding(pad, pad, pad, pad)   // background shows through the padding as the border
+                if (PreviewNav.originalSaved?.invoke(groupMember(i)) == true) {
+                    foreground = ContextCompat.getDrawable(context, R.drawable.ic_check)
+                    contentDescription = getString(R.string.already_downloaded)
+                }
                 setOnClickListener { selectFrame(i) }
             }
             burstRow.addView(iv)
@@ -394,6 +404,7 @@ class MediaPreviewActivity : AppCompatActivity() {
     private fun selectFrame(i: Int) {
         if (i == selectedFrame || i !in groupPaths.indices) return
         selectedFrame = i
+        loadShootingDetails()
         updateBurstSelection()
         if (file.isVideo) switchChapter() else loadPhoto()   // spinner shows while it loads
         refreshQueueButton() // a different frame may already be saved (or not)
@@ -661,12 +672,57 @@ class MediaPreviewActivity : AppCompatActivity() {
 
     private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_SHORT).show()
 
+    private var shooting: String? = null
+    private var detailsWorker: Thread? = null
+    private val detailsRequest = Runnable {
+        val source = PreviewNav.shooting ?: return@Runnable
+        val entry = shownFile()
+        detailsWorker = Thread {
+            val result = source.detailsFor(entry) ?: return@Thread
+            val worker = Thread.currentThread()
+            main.post {
+                if (detailsWorker !== worker || source !== PreviewNav.shooting || isFinishing || isDestroyed) return@post
+                shooting = formatShootingDetails(result)
+                renderTop()
+            }
+        }.also { it.start() }
+    }
+
+    private fun loadShootingDetails() {
+        main.removeCallbacks(detailsRequest)
+        detailsWorker?.interrupt()
+        detailsWorker = null
+        shooting = null
+        renderTop()
+        if (file.isVideo) main.postDelayed(detailsRequest, 350)
+    }
+
+    private fun formatShootingDetails(value: ShootingDetails): String {
+        val locale = resources.configuration.locales[0]
+        val number = java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 3 }
+        val units = android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.NARROW)
+        return buildList {
+            value.iso?.let { add("ISO $it") }
+            value.shutterSeconds?.let { seconds ->
+                val inverse = 1.0 / seconds
+                val reciprocal = seconds < 1 && kotlin.math.abs(inverse - kotlin.math.round(inverse)) < 0.01
+                val amount = if (reciprocal) kotlin.math.round(inverse) else seconds
+                val time = units.format(android.icu.util.Measure(amount, android.icu.util.MeasureUnit.SECOND))
+                add(if (reciprocal) "1/$time" else time)
+            }
+            value.fNumber?.let { add("f/${number.format(it)}") }
+            value.exposureBiasEv?.let { add("${number.format(it)} EV") }
+            value.focalLengthMm?.let { add(units.format(android.icu.util.Measure(it, android.icu.util.MeasureUnit.MILLIMETER))) }
+        }.joinToString("  ·  ")
+    }
+
     /** id · date · <resolution>·<fps> — the 4-digit media ID (seq), not the raw filename. */
     private fun renderTop() {
         val resFps = listOfNotNull(resTag, file.resLabel).joinToString("·").ifBlank { "—" }
         val id = "%04d".format(file.seq)
         val name = if (groupPaths.isNotEmpty()) "$id  (${selectedFrame + 1}/${groupPaths.size})" else id
-        topInfo.text = getString(R.string.preview_metadata, name, file.dateTaken, resFps)
+        val title = getString(R.string.preview_metadata, name, file.dateTaken, resFps)
+        topInfo.text = shooting?.let { "$title\n$it" } ?: title
     }
 
     /** Pull this video's highlight marks off-UI (DUML 0x02/0xff via the datalink bridge) and draw them
@@ -821,17 +877,22 @@ class MediaPreviewActivity : AppCompatActivity() {
         // full ~14 MB frame just to downsample it for the display. Cameras have no such rendition — they
         // keep the single full-res URL. Burst frames address a specific path, so they bypass this.
         val urls = if (groupPaths.isEmpty() && file.isIndexed) file.previewCandidates() else listOf(currentUrl())
+        val source = PreviewNav.shooting
+        val entry = shownFile()
         spinner.visibility = ProgressBar.VISIBLE
         statusText.visibility = TextView.GONE
         Thread {
             val bytes = urls.firstNotNullOfOrNull { runCatching { http.getBytes(it) }.getOrNull() }
             var bmp: Bitmap? = null
+            var resolution: String? = null
+            var details = source?.detailsFor(entry)
             if (bytes != null) {
+                if (details == null) details = EmbeddedJpeg.details(bytes)
                 // Bounds are decoded to pick a safe downsample factor; they also backfill the resolution
                 // label for the CAM_ family (Xtra/Action), whose manifest photo dims we don't decode.
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                if (resTag == null && bounds.outWidth > 0) resTag = "${bounds.outWidth}×${bounds.outHeight}"
+                if (bounds.outWidth > 0) resolution = "${bounds.outWidth}×${bounds.outHeight}"
                 var sample = 1
                 while (bounds.outWidth / sample > dm.widthPixels || bounds.outHeight / sample > dm.heightPixels) sample *= 2
                 bmp = runCatching {
@@ -840,7 +901,9 @@ class MediaPreviewActivity : AppCompatActivity() {
                 }.getOrNull()
             }
             main.post {
-                if (isFinishing || frame != selectedFrame || navIndex != at) return@post   // superseded
+                if (isFinishing || isDestroyed || frame != selectedFrame || navIndex != at || source !== PreviewNav.shooting) return@post
+                if (resTag == null) resTag = resolution
+                shooting = details?.let(::formatShootingDetails)
                 renderTop()
                 if (bmp != null) {
                     photoView.setImageBitmap(bmp)
@@ -865,6 +928,9 @@ class MediaPreviewActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        main.removeCallbacks(detailsRequest)
+        detailsWorker?.interrupt()
+        detailsWorker = null
         main.removeCallbacks(tick)
         main.removeCallbacks(highlightsRunnable)
         runCatching { videoView.stopPlayback() }
