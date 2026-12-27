@@ -69,6 +69,10 @@ internal object LaunchReconnect {
         fun allowed(address: String) = address !in misses
         fun interrupt() { misses.keys.forEach { misses[it] = 0 } }
 
+        // Don't end a group scan on the first camera, or count a partial window as absence.
+        fun ready(targets: Set<String>, seen: Set<String>) =
+            seen.containsAll(targets) && seen.any(::allowed)
+
         fun complete(targets: List<String>, seen: Set<String>): List<String> {
             for (address in targets) {
                 val previous = misses[address] ?: continue
@@ -81,8 +85,7 @@ internal object LaunchReconnect {
 
     class Recovery {
         class Attempt(val address: String) {
-            var failed = false
-                internal set
+            internal var retryAtMs: Long? = null
         }
 
         private val attempts = mutableMapOf<String, Attempt>()
@@ -95,11 +98,16 @@ internal object LaunchReconnect {
 
         fun clear(address: String) { attempts.remove(address) }
 
-        fun failed(address: String): Boolean = attempts[address]?.failed == true
+        fun failed(address: String): Boolean = attempts[address]?.retryAtMs != null
 
-        fun fail(attempt: Attempt) {
-            if (attempts[attempt.address] === attempt) attempt.failed = true
+        fun fail(attempt: Attempt, nowMs: Long = System.nanoTime() / 1_000_000L) {
+            if (attempts[attempt.address] === attempt) attempt.retryAtMs = nowMs + 5_000L
         }
+
+        fun watchDelayMs(targets: Set<String>, nowMs: Long = System.nanoTime() / 1_000_000L): Long =
+            targets.maxOfOrNull { address ->
+                attempts[address]?.retryAtMs?.let { (it - nowMs).coerceAtLeast(0L) } ?: 0L
+            } ?: 0L
     }
 
     /** Rotation or transient foreground changes cannot launch another connection attempt. */
