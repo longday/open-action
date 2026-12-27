@@ -9,7 +9,7 @@ Record software results and remaining physical checks in each linked issue. Run 
 - [x] 1.3 Move worker and active AP ownership into a user-started dataSync service. Test rebind, AP and BLE loss in both orders, timeout, retry exhaustion and release without extending a drone lease.
 - [x] 1.4 Connect Files and the ongoing notification to one progress stream with filename, item counter, bytes, pause, resume and cancel. Verify lock-screen privacy, denied notifications, stale actions, rotation and notification return on Android.
 - [x] 1.5 Integrate explicit Close app and one-time Prepare delivery. Test cancellation while paused or reconnecting, partial batches, ordinary downloads and completion while backgrounded; verify no surprise launches or restarts.
-- [ ] 1.6 On a phone and camera, lock the screen during a sustained batch, interrupt the link, then recover and compare original bytes. Record service cleanup and partial visibility in #18.
+- [x] 1.6 On a phone and camera, lock the screen during a sustained batch, interrupt the link, then recover and compare original bytes. Record service cleanup and partial visibility in #18.
 
 ## 2. Downloaded marks (#19)
 
