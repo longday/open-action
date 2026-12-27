@@ -164,9 +164,19 @@ internal class RemoteDashboardCoordinator(
             view.onGuide = { settings.showQuickGuide(view) }
             view.onGuideSkip = { settings.dismissFirstRunGuide(view) }
             view.onPhoneLean = { settings.showPhoneLean() }
-            view.onScan = {
+            view.onRefresh = {
                 navigation.home()
                 startScan()
+            }
+            view.onScan = {
+                navigation.home()
+                scan.addCamera { address ->
+                    if (!visible || navigation.page != Page.LIBRARY || gps.permissionPending || stream.holdsLink) {
+                        return@addCamera
+                    }
+                    val row = cameras.rows.firstOrNull { it.mac == address } ?: return@addCamera
+                    if (row.model.gpsSync) onCameraTapped(address) else view.library.onFiles(address)
+                }
             }
             view.onScanAction = { action ->
                 val missing = scan.missingFiles

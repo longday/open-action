@@ -1,0 +1,5 @@
+<resources>
+    <string name="companion_choose">Choose a camera with Android</string>
+    <string name="companion_manual">Scan manually</string>
+    <string name="companion_fallback">No camera selected. Pull down to scan manually.</string>
+</resources>

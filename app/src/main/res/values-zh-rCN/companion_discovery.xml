@@ -1,0 +1,5 @@
+<resources>
+    <string name="companion_choose">通过 Android 选择相机</string>
+    <string name="companion_manual">手动搜索</string>
+    <string name="companion_fallback">未选择相机。下拉即可手动搜索。</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="companion_choose">Kamera mit Android auswählen</string>
+    <string name="companion_manual">Manuell suchen</string>
+    <string name="companion_fallback">Keine Kamera ausgewählt. Zum manuellen Suchen nach unten ziehen.</string>
+</resources>

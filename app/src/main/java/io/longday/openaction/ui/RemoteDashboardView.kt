@@ -239,6 +239,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private var lastSelected: String? = null
 
     var onScan: () -> Unit = {}
+    var onRefresh: () -> Unit = {}
     var onBack: () -> Unit = {}
     var onSettings: () -> Unit = {}
     var onMore: () -> Unit = {}
@@ -271,7 +272,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         scroll.addView(body)
         refresh.addView(scroll)
         refresh.setColorSchemeColors(palette.blue)
-        refresh.setOnRefreshListener { scan.performClick(); refresh.isRefreshing = false }
+        refresh.setOnRefreshListener { onRefresh(); refresh.isRefreshing = false }
         addView(refresh, LayoutParams(-1, -1))
         body.addView(header.apply {
             isBaselineAligned = false

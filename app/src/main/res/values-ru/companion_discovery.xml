@@ -1,0 +1,5 @@
+<resources>
+    <string name="companion_choose">Выбрать камеру через Android</string>
+    <string name="companion_manual">Найти вручную</string>
+    <string name="companion_fallback">Камера не выбрана. Потяните вниз для поиска вручную.</string>
+</resources>
