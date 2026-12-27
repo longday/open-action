@@ -104,6 +104,15 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     fun generationCurrent(generation: Int) = generation == datalinkGen.get()
     fun invalidate() { datalinkGen.incrementAndGet() }
 
+    fun detachTransfer(link: MediaSession, onLost: () -> Unit): AutoCloseable? {
+        val joiner = apJoiner ?: return null
+        val lease = detachCameraTransfer(offload.network, offload.model.isDrone, link, joiner::detach, onLost)
+            ?: return null
+        invalidate()
+        apJoiner = null
+        return lease
+    }
+
     fun closePending() {
         // Supersede any datalink worker still running, and close the session it is mid-fetch on.
         // Bumping the generation alone is not enough — that only stops it *publishing* its result,
@@ -563,4 +572,31 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
             .show()
     }
 
+}
+
+/** Move only the bound AP and keep-alive. Neither the UI request nor its retry policy follows. */
+internal fun detachCameraTransfer(
+    network: CameraNetwork,
+    drone: Boolean,
+    link: MediaSession,
+    detach: (() -> Unit) -> AutoCloseable?,
+    onLost: () -> Unit,
+): AutoCloseable? {
+    if (drone || link is DroneSession || !network.connected || !link.handshakeOk) return null
+    val ap = detach(onLost) ?: return null
+    network.close()
+    link.onStatus = null
+    link.onFetchProgress = null
+    return object : AutoCloseable {
+        private var closed = false
+        override fun close() {
+            if (closed) return
+            closed = true
+            try {
+                link.close()
+            } finally {
+                ap.close()
+            }
+        }
+    }
 }

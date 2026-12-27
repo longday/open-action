@@ -144,6 +144,16 @@ internal class ConnectionCoordinator(
         nav.showSelector()
     }
 
+    /** Only during destruction with a running transfer. The service supplies both the
+     *  loss callback and the eventual close, on main. BLE stays with normal teardown. */
+    fun detachTransfer(onLost: () -> Unit): AutoCloseable? {
+        val link = datalink ?: return null
+        val lease = wifi.detachTransfer(link, onLost) ?: return null
+        datalink = null
+        io.longday.openaction.net.Highlights.provider = null
+        return lease
+    }
+
     fun closeSession() {
         steps.finish(false)
         pairing.stopKeepalive()

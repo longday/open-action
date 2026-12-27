@@ -44,7 +44,20 @@ data class BindFailure(
  * binds the process to it so our HTTP/UDP sockets egress over the camera network. This is the
  * Android-native replacement for osmo-download's macOS `networksetup` juggling.
  */
-class ApJoiner(context: Context, private val listener: Listener) {
+class ApJoiner(context: Context, initialListener: Listener) {
+    private companion object {
+        val binding = ProcessBinding()
+    }
+
+    private val owner = Any()
+    private val callbacks = ApCallbacks(initialListener)
+    private val listener get() = callbacks.listener
+
+    /** Main thread only. A bound request needs no further callbacks into the activity. */
+    internal fun detach(onLost: () -> Unit): AutoCloseable? {
+        if (!binding.owns(owner) || !callbacks.detach(onLost)) return null
+        return AutoCloseable { release() }
+    }
     enum class Failure {
         NOT_FOUND, AUTHENTICATION, CANCELLED, UNKNOWN;
 
@@ -72,7 +85,7 @@ class ApJoiner(context: Context, private val listener: Listener) {
     private var failure = Failure.UNKNOWN
     private val reportUnavailable = Runnable {
         stopDiagnostics()
-        listener.onFailed("WiFi: onUnavailable ($failure)", failure)
+        listener?.onFailed("WiFi: onUnavailable ($failure)", failure)
     }
 
     private fun stopDiagnostics() {
@@ -91,7 +104,7 @@ class ApJoiner(context: Context, private val listener: Listener) {
             wifi.addLocalOnlyConnectionFailureListener(app.mainExecutor, diagnostic)
             stopListening = { wifi.removeLocalOnlyConnectionFailureListener(diagnostic) }
         } catch (_: SecurityException) {
-            listener.onLog("WiFi: join diagnostics unavailable")
+            listener?.onLog("WiFi: join diagnostics unavailable")
         }
     }
 
@@ -104,10 +117,14 @@ class ApJoiner(context: Context, private val listener: Listener) {
     private val main = Handler(Looper.getMainLooper())
     private val attempt = JoinAttempt<Network> {
         unregister()
-        listener.onFailed("WiFi: request timed out", Failure.UNKNOWN)
+        listener?.onFailed("WiFi: request timed out", Failure.UNKNOWN)
     }
 
     fun join(ssid: String, passphrase: String, wpa3: Boolean, rejoining: Boolean) {
+        if (binding.busy) {
+            listener?.onFailed("WiFi: camera network in use", Failure.UNKNOWN)
+            return
+        }
         val specBuilder = WifiNetworkSpecifier.Builder().setSsid(ssid)
         if (passphrase.isNotEmpty()) {
             // The Osmo 360 AP is WPA3-SAE; the rest are WPA2-PSK.
@@ -123,10 +140,11 @@ class ApJoiner(context: Context, private val listener: Listener) {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 if (!attempt.available(network)) return
+                val listener = listener ?: return
                 stopDiagnostics()
                 main.removeCallbacks(attempt.deadline)
                 val bound = try {
-                    cm.bindProcessToNetwork(network)
+                    binding.bind(owner) { cm.bindProcessToNetwork(network) }
                 } catch (_: SecurityException) {
                     false
                 }
@@ -153,13 +171,12 @@ class ApJoiner(context: Context, private val listener: Listener) {
 
             override fun onLost(network: Network) {
                 if (!attempt.lost(network)) return
-                unregister()
-                listener.onLog("WiFi: onLost")
-                listener.onLost()
+                unbind()
+                callbacks.lost()
             }
         }
         cb = callback
-        listener.onLog("WiFi: requesting camera network (${if (wpa3) "WPA3" else "WPA2"})")
+        listener?.onLog("WiFi: requesting camera network (${if (wpa3) "WPA3" else "WPA2"})")
         if (!rejoining && Build.VERSION.SDK_INT >= 34) listenForFailure(spec)
         try {
             cm.requestNetwork(request, callback, main)
@@ -181,9 +198,9 @@ class ApJoiner(context: Context, private val listener: Listener) {
         val vpn = runCatching {
             val active = cm.activeNetwork ?: return@runCatching false
             val capabilities = cm.getNetworkCapabilities(active)
-            if (capabilities == null) listener.onLog("WiFi: check VPN failed: network capabilities unavailable")
+            if (capabilities == null) listener?.onLog("WiFi: check VPN failed: network capabilities unavailable")
             capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-        }.onFailure { listener.onLog(describeFailure("WiFi: check VPN", it)) }.getOrNull()
+        }.onFailure { listener?.onLog(describeFailure("WiFi: check VPN", it)) }.getOrNull()
         val socketError = runCatching { DatagramSocket().use { network.bindSocket(it) } }
             .exceptionOrNull()?.let { describeFailure("bind", it) }
         return BindFailure(vpn, socketError)
@@ -196,13 +213,65 @@ class ApJoiner(context: Context, private val listener: Listener) {
         attempt.close()
         main.removeCallbacks(attempt.deadline)
         runCatching { cm.unregisterNetworkCallback(callback) }
-            .onFailure { listener.onLog(describeFailure("WiFi: unregister network callback", it)) }
+            .onFailure { listener?.onLog(describeFailure("WiFi: unregister network callback", it)) }
     }
 
     fun release() {
+        unbind()
+        callbacks.close()
+    }
+
+    private fun unbind() {
         unregister()
+        if (!binding.release(owner)) return
         runCatching { cm.bindProcessToNetwork(null) }
-            .onFailure { listener.onLog(describeFailure("WiFi: clear network binding", it)) }
-            .onSuccess { if (!it) listener.onLog("WiFi: clearing network binding rejected") }
+            .onFailure { listener?.onLog(describeFailure("WiFi: clear network binding", it)) }
+            .onSuccess { if (!it) listener?.onLog("WiFi: clearing network binding rejected") }
+    }
+}
+
+/** A request outlives its activity only after all UI callbacks have been retired. */
+internal class ApCallbacks(initial: ApJoiner.Listener) {
+    var listener: ApJoiner.Listener? = initial
+        private set
+    private var transferLost: (() -> Unit)? = null
+
+    fun detach(onLost: () -> Unit): Boolean {
+        if (listener == null) return false
+        listener = null
+        transferLost = onLost
+        return true
+    }
+
+    fun lost() {
+        val ui = listener
+        val lost = transferLost
+        close()
+        ui?.onLog("WiFi: onLost")
+        ui?.onLost() ?: lost?.invoke()
+    }
+
+    fun close() {
+        listener = null
+        transferLost = null
+    }
+}
+
+/** Main-thread ownership across activities. An unrelated or stale release must not unbind us. */
+internal class ProcessBinding {
+    private var current: Any? = null
+    val busy get() = current != null
+    fun owns(owner: Any) = current === owner
+
+    inline fun bind(owner: Any, bindProcess: () -> Boolean): Boolean {
+        if (busy || !bindProcess()) return false
+        current = owner
+        return true
+    }
+
+    fun release(owner: Any): Boolean {
+        if (!owns(owner)) return false
+        current = null
+        return true
     }
 }
