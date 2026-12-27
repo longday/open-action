@@ -35,6 +35,8 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
 
     class Events(
         val queueChanged: () -> Unit,
+        val restore: (DownloadJournal.Snapshot) -> Unit,
+        val prepared: (ArrayList<android.net.Uri>) -> Unit,
         val mediaListed: () -> Unit,
         val renderStatus: () -> Unit,
         val unreachable: () -> Unit,
@@ -66,6 +68,68 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         ad.setQueuedByPath(leadPath, queued, if (s >= 0 && e > s) TrimRange(s, e) else null, member)
         // Favorite lives on the grid long-press now (see GalleryActions), not the preview — the preview
         // no longer touches the datalink, so it can't perturb the browse keep-alive.
+    }
+
+    private var restoreGeneration = 0
+    private var offered = false
+
+    fun checkInterruptedBatch() {
+        val ad = adapter ?: return
+        if (!nav.galleryVisible || offered || selectedCount() != 0 || DownloadService.active != null) return
+        val source = cameraSource
+        val journal = DownloadJournal(host.activity, source)
+        val dl = session.datalink()
+        val generation = ++restoreGeneration
+        fun current() = generation == restoreGeneration && adapter === ad && cameraSource == source &&
+            selectedCount() == 0 && DownloadService.active == null && host.isUiAlive
+        DownloadWorker.io.execute {
+            if (!journal.hasPending()) return@execute
+            host.main.post {
+                if (!current()) return@post
+                val files = ad.allFilesSnapshot()
+                DownloadWorker.io.execute read@{
+                    val snapshot = try {
+                        val ready = journal.preparedOriginals()
+                        if (ready != null) {
+                            host.main.post {
+                                if (current()) {
+                                    events.prepared(ready)
+                                    DownloadWorker.io.execute { journal.clear() }
+                                }
+                            }
+                            return@read
+                        }
+                        val leads = journal.burstLeads()
+                        val members = if (dl == null || leads.isEmpty()) emptyList() else files
+                            .filter { it.isBurst && it.path in leads }.flatMap { dl.expandBurstGroup(it) }
+                        journal.restore(if (members.isEmpty()) files else files + members)
+                    } catch (_: java.io.IOException) {
+                        return@read
+                    } catch (_: SecurityException) {
+                        return@read
+                    } ?: return@read
+                    if (snapshot.jobs.isEmpty()) {
+                        journal.clear()
+                        return@read
+                    }
+                    host.main.post offer@{
+                        if (!current() || !host.isForeground) return@offer
+                        offered = true
+                        androidx.appcompat.app.AlertDialog.Builder(host.activity)
+                            .setMessage(R.string.transfer_recover)
+                            .setNegativeButton(R.string.cancel) { _, _ -> DownloadWorker.io.execute { journal.clear() } }
+                            .setPositiveButton(R.string.transfer_resume) { _, _ ->
+                                if (current()) {
+                                    snapshot.jobs.forEach { (key, job) ->
+                                        ad.setQueuedByPath(key, true, job.trim, job.file.takeIf { it.path != key })
+                                    }
+                                    events.restore(snapshot)
+                                }
+                            }.show()
+                    }
+                }
+            }
+        }
     }
 
     private lateinit var pagination: GalleryPagination
@@ -104,7 +168,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         this.session = session
         this.transfer = transfer
         this.events = events
-        pagination = GalleryPagination(host, grid, spinner, session, storage, pageAuto) { adapter }
+        pagination = GalleryPagination(host, grid, spinner, session, storage, pageAuto, ::checkInterruptedBatch) { adapter }
         actions = GalleryActions(host, session, this,
             { path, starred -> adapter?.setStarredByPath(path, starred) }, ::removeFromGrid)
         fabDelete.setOnClickListener { actions.onBulkDeleteClicked() }
@@ -249,6 +313,8 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         grid.layoutManager = lm
         installGridSpacing()
         grid.adapter = ad
+        offered = false
+        checkInterruptedBatch()
         applyChipsToAdapter()                          // re-apply any active filter to the fresh adapter
         events.queueChanged()                            // queue survives rebuilds (path-keyed) → reflect it
         pagination.installPullToLoadMore()

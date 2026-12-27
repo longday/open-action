@@ -2,7 +2,6 @@ package io.longday.openaction.ui.main
 
 import android.content.res.ColorStateList
 import android.net.Uri
-import android.os.SystemClock
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -11,7 +10,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.longday.openaction.R
 import io.longday.openaction.core.DashboardPalette
-import io.longday.openaction.net.MediaDownloader.Result as DownloadResult
 import io.longday.openaction.net.DownloadFailureReason
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.net.MediaDownloader
@@ -52,6 +50,8 @@ internal class DownloadCoordinator(
     private val http: HttpClient,
     private val queue: GalleryQueue,
     private val transfer: TransferGate,
+    private val externalNetwork: Boolean,
+    private val drone: () -> Boolean,
     private val network: () -> CameraNetwork,
     private val retryNetwork: () -> Unit,
     private val updateBulkDeleteFab: (Boolean) -> Unit,
@@ -62,11 +62,12 @@ internal class DownloadCoordinator(
     private val progressArea: View,
     private val fabDownload: MaterialButton,
     private val openPreparation: (ArrayList<Uri>) -> Unit,
-) {
+) : DownloadWorker.Observer {
     private val hideProgress = Runnable { progressArea.visibility = View.GONE }
     private val speed = progressArea.requireViewById<TextView>(R.id.downloadSpeed)
+    private val notice = progressArea.requireViewById<TextView>(R.id.downloadNotice)
     private val clearSpeed = Runnable { speed.text = "" }
-    private val worker = DownloadWorker(host.main)
+    private val worker get() = DownloadService.active?.takeIf { it.observer === this }
     private val cancel = host.activity.requireViewById<MaterialButton>(R.id.cancelDownload)
     private val prepare = MaterialButton(host.activity)
     private data class Failure(val name: String, val reason: DownloadFailureReason, val count: Int, val preparing: Boolean)
@@ -76,6 +77,7 @@ internal class DownloadCoordinator(
         val palette = DashboardPalette.forMode(AppearanceSettings.dark(progressArea.resources.configuration))
         overallText.setTextColor(palette.ink)
         speed.setTextColor(palette.blue)
+        notice.setTextColor(palette.muted)
         fileText.setTextColor(palette.muted)
         for (bar in arrayOf(overallBar, fileBar)) {
             bar as LinearProgressIndicator
@@ -109,7 +111,9 @@ internal class DownloadCoordinator(
             val recovery = network().downloads
             val preparing = recovery.preparing
             recovery.cancel()
-            worker.stop()
+            val current = worker
+            if (current != null) current.action(current.control.id, TransferControl.Action.CANCEL)
+            else discardPending()
             cancel.isEnabled = false
             showCancelled(preparing)
             updateFab()
@@ -155,7 +159,10 @@ internal class DownloadCoordinator(
         val camera = network()
         val waiting = camera.downloads.resumePending && !camera.downloads.needsRetry
         fabDownload.apply {
+            val running = worker
             text = when {
+                running != null && camera.connected -> host.activity.getString(
+                    if (running.control.paused) R.string.transfer_resume else R.string.transfer_pause)
                 camera.status == CameraNetwork.Status.DISCONNECTED -> host.activity.getString(R.string.camera_wifi_retry)
                 camera.status == CameraNetwork.Status.RECONNECTING -> host.activity.getString(R.string.camera_wifi_reconnecting)
                 camera.downloads.needsRetry -> host.activity.getString(R.string.camera_download_retry)
@@ -167,7 +174,7 @@ internal class DownloadCoordinator(
             isEnabled = when (camera.status) {
                 CameraNetwork.Status.DISCONNECTED -> camera.request != null
                 CameraNetwork.Status.RECONNECTING -> false
-                CameraNetwork.Status.CONNECTED -> !transfer.running && !waiting
+                CameraNetwork.Status.CONNECTED -> running?.let { !it.control.cancelled } ?: (!transfer.running && !waiting)
             }
         }
         val showCancel = transfer.running || waiting
@@ -202,7 +209,7 @@ internal class DownloadCoordinator(
         if (network().request == null) {
             // Release ends the gallery session. A transient rejoin replaces the request without closing it.
             queue.downloadedOriginals.clear()
-            worker.stop()
+            worker?.stopForRecovery()
             host.main.removeCallbacks(hideProgress)
             hideProgress.run()
         }
@@ -225,7 +232,7 @@ internal class DownloadCoordinator(
             host.toast(host.activity.getString(R.string.gallery_prepare_limit, MAX_PREPARE_FILES))
             return
         }
-        camera.downloads.start(selection(), prepare = true)?.let { launch(camera, it) }
+        camera.downloads.start(selection(), prepare = true)?.let { launch(camera, it, saveQueue = true) }
     }
 
     private fun onDownloadClicked() {
@@ -234,98 +241,88 @@ internal class DownloadCoordinator(
             retryNetwork()
             return
         }
+        worker?.let {
+            val action = if (it.control.paused) TransferControl.Action.RESUME else TransferControl.Action.PAUSE
+            it.action(it.control.id, action)
+            return
+        }
         if (transfer.running || !queue.listed) return
         val recovery = camera.downloads
+        val fresh = !recovery.tracking
         val run = when {
             recovery.needsRetry -> recovery.resume(selection(), manual = true)
             recovery.resumePending -> null
             else -> recovery.start(selection())
         }
-        if (run != null) launch(camera, run)
+        if (run != null) launch(camera, run, fresh)
     }
 
-    private fun launch(camera: CameraNetwork, run: DownloadRecovery.Run) {
-        val jobs = run.transferJobs()
-        val keys = run.jobs.keys.toList()
-        val trimmed = jobs.count { it.trim != null }
-        logLine("Downloading ${jobs.size} item(s)${if (trimmed > 0) " ($trimmed trimmed)" else ""} to gallery...")
-        fun render(action: () -> Unit) {
-            host.main.post {
-                if (network() === camera && camera.request != null && host.isUiAlive && !run.cancelled) action()
-            }
+    private fun discardPending() {
+        val journal = DownloadJournal(host.activity, queue.cameraSource)
+        DownloadWorker.io.execute { journal.clear() }
+    }
+
+    fun closeApp(finish: () -> Unit) {
+        val current = DownloadService.active
+        val journal = current?.journal ?: DownloadJournal(host.activity, queue.cameraSource)
+        network().downloads.cancel()
+        current?.action(current.control.id, TransferControl.Action.CANCEL)
+        DownloadService.takeDelivery(host.activity)
+        DownloadWorker.io.execute {
+            journal.clear()
+            host.main.post { finish() }
         }
-        val listener = object : MediaDownloader.Progress {
-            private var totalBytes = 0L
-            private var fileTotal = 0L
-            private var count = 0
-            private var lastO = -1
-            private var lastF = -1
-            private val rate = DownloadRate()
+    }
 
-            private var currentName = ""
-            private var firstFailure: Pair<String, DownloadFailureReason>? = null
+    // The AP may outlive the old activity; never start discovery or a second camera session here.
+    private var returnDialog: androidx.appcompat.app.AlertDialog? = null
 
-            override fun onFileDone(index: Int, result: DownloadResult) {
-                run.record(keys[index], result)
-                val failure = (result as? DownloadResult.Failed)?.failure
-                if (failure != null) {
-                    if (firstFailure == null) firstFailure = currentName to failure.reason
-                    logLine("fail $currentName: ${failure.reason} (${failure.detail})")
-                }
-            }
-
-            override fun onStart(totalFiles: Int, totalBytes: Long) {
-                this.totalBytes = totalBytes; count = totalFiles
-                render {
-                    overallText.text = host.activity.getString(R.string.overall_progress_bytes, totalFiles, fmtBytes(host.activity, totalBytes))
-                }
-            }
-
-            override fun onFileStart(index: Int, name: String, fileBytes: Long) {
-                currentName = name
-                fileTotal = fileBytes; lastF = -1
-                rate.reset()
-                render {
-                    clearSpeed.run()
-                    overallText.text = host.activity.resources.getQuantityString(R.plurals.overall_progress_files, count, index + 1, count)
-                    fileText.text = name; fileBar.progress = 0
-                }
-            }
-
-            override fun onTick(fileDone: Long, overallDone: Long) {
-                val op = if (totalBytes > 0) (overallDone * 100 / totalBytes).toInt() else 0
-                val fp = if (fileTotal > 0) (fileDone * 100 / fileTotal).toInt() else 0
-                val bytesPerSecond = rate.sample(fileDone, SystemClock.elapsedRealtime())
-                if (op == lastO && fp == lastF && bytesPerSecond == null) return
-                lastO = op; lastF = fp
-                render {
-                    if (bytesPerSecond != null && camera.connected) {
-                        speed.text = host.activity.getString(R.string.download_speed, fmtBytes(host.activity, bytesPerSecond))
-                        host.main.removeCallbacks(clearSpeed)
-                        host.main.postDelayed(clearSpeed, 2_000L)
-                    }
-                    overallBar.progress = op
-                    fileBar.progress = fp
-                    fileText.text = host.activity.getString(R.string.file_progress, fp, fmtBytes(host.activity, fileDone), fmtBytes(host.activity, fileTotal))
-                }
-            }
-
-            override fun onComplete(saved: Int, skipped: Int, failed: Int) {
-                render {
-                    clearSpeed.run()
-                    overallBar.progress = 100
-                    overallText.text = host.activity.getString(R.string.download_done, saved, skipped, failed)
-                    val first = firstFailure
-                    fileBar.visibility = View.GONE
-                    fileText.visibility = if (first == null) View.GONE else View.VISIBLE
-                    if (first == null || first.second == DownloadFailureReason.CANCELLED) {
-                        host.main.postDelayed(hideProgress, 3000)
-                    }
-                    failure = first?.let { Failure(it.first, it.second, failed, run.originals != null) }
-                }
-                logLine("DONE: $saved saved, $skipped skipped, $failed failed")
-            }
+    fun reattach() {
+        val current = DownloadService.active ?: return
+        if (current.observer != null || current.control.cancelled) return
+        current.observer = this
+        transfer.begin()
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(host.activity)
+            .setTitle(R.string.transfer_channel)
+            .setMessage("")
+            .setCancelable(false)
+            .setPositiveButton(R.string.transfer_pause, null)
+            .setNegativeButton(R.string.cancel) { _, _ ->
+                current.action(current.control.id, TransferControl.Action.CANCEL)
+            }.show()
+        returnDialog = dialog
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            current.action(current.control.id, if (current.control.paused) TransferControl.Action.RESUME
+                else TransferControl.Action.PAUSE)
         }
+        progress(current)
+    }
+
+    fun detach(connection: ConnectionCoordinator) {
+        val current = worker ?: return
+        current.observer = null
+        if (returnDialog != null) {
+            returnDialog?.dismiss()
+            returnDialog = null
+            return
+        }
+        if (externalNetwork && !current.foregroundOnly) return
+        current.lease = connection.detachTransfer(current::stopForRecovery)
+        if (current.lease == null) current.stopForRecovery()
+    }
+
+    fun restore(snapshot: DownloadJournal.Snapshot) {
+        val camera = network()
+        camera.downloads.start(snapshot.jobs, snapshot.prepare)?.let { launch(camera, it) }
+    }
+
+    private fun launch(camera: CameraNetwork, run: DownloadRecovery.Run, saveQueue: Boolean = false) {
+        val app = host.activity.application
+        val current = DownloadWorker(app, http, queue.cameraSource, camera, run, drone(), saveQueue)
+        current.observer = this
+        notice.visibility = if (!current.foregroundOnly && !DownloadService.notificationsEnabled(app)) {
+            View.VISIBLE
+        } else View.GONE
         // A previous success must not hide this run, even during the initial size probes.
         failure = null
         host.main.removeCallbacks(hideProgress)
@@ -340,33 +337,109 @@ internal class DownloadCoordinator(
         overallText.text = host.activity.getString(R.string.download_running)
         progressArea.visibility = View.VISIBLE
         transfer.begin()
-        worker.start(host.activity.applicationContext, http, queue.cameraSource, run, jobs, keys, listener) finish@{
-            val recovery = camera.downloads
-            val done = recovery.finish(run)
-            if (network() === camera && camera.request != null) {
-                queue.downloadedOriginals.record(run)
-                queue.dequeuePaths(done)
-            }
-            transfer.end()
-            if (network() !== camera || camera.request == null || !host.isUiAlive) return@finish
-            // Collect through automatic recovery, but don't withhold successes indefinitely
-            // when the next attempt needs a manual retry. Never deliver the same rows twice.
-            if (!run.cancelled && (!recovery.resumePending || recovery.needsRetry) && run.originals != null) {
-                val available = run.originals.values.filterNotNullTo(ArrayList<Uri>())
-                if (recovery.resumePending) run.originals.keys.retainAll(run.interrupted)
-                if (available.isNotEmpty()) openPreparation(available)
-            }
-            resumeAfterRejoin()
-            // An HTTP failure may precede onLost, or the AP may never drop. Give the
-            // transport one delayed opportunity without claiming a Wi-Fi disconnect.
-            if (camera.connected && recovery.resumePending && !recovery.needsRetry) {
-                host.main.postDelayed({
-                    if (network() === camera && camera.connected && !transfer.running && host.isUiAlive) {
-                        recovery.resume(selection(), timer = run)?.let { launch(camera, it) }
-                    }
-                }, 2_000L)
-            }
+        DownloadService.launch(current)
+        updateFab()
+    }
+
+    override fun progress(worker: DownloadWorker) {
+        if (!host.isUiAlive || worker.run.cancelled) return
+        returnDialog?.let { dialog ->
+            val activity = host.activity
+            val count = worker.run.jobs.size
+            val position = activity.resources.getQuantityString(R.plurals.overall_progress_files, count, worker.index, count)
+            val bytes = activity.getString(R.string.file_progress, worker.percent,
+                fmtBytes(activity, worker.bytes), fmtBytes(activity, worker.total))
+            dialog.setMessage("$position\n${worker.name}\n$bytes")
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setText(
+                if (worker.control.paused) R.string.transfer_resume else R.string.transfer_pause)
+            return
         }
+        if (network() !== worker.network) return
+        val activity = host.activity
+        if (worker.control.paused || worker.bytes == 0L) clearSpeed.run()
+        val count = worker.run.jobs.size
+        if (worker.index > 0) {
+            val position = activity.resources.getQuantityString(R.plurals.overall_progress_files, count, worker.index, count)
+            overallText.text = if (worker.control.paused) activity.getString(R.string.transfer_paused) + " · " + position else position
+            val size = activity.getString(R.string.file_progress, worker.percent,
+                fmtBytes(activity, worker.bytes), fmtBytes(activity, worker.total))
+            fileText.text = activity.getString(R.string.transfer_file, worker.name, size)
+        }
+        worker.speed?.takeIf { worker.network.connected && !worker.control.paused }?.let {
+            speed.text = activity.getString(R.string.download_speed, fmtBytes(activity, it))
+            host.main.removeCallbacks(clearSpeed)
+            host.main.postDelayed(clearSpeed, 2_000L)
+        }
+        overallBar.progress = worker.overall
+        fileBar.progress = worker.percent
+        if (paused != worker.control.paused) {
+            paused = worker.control.paused
+            updateFab()
+        }
+    }
+
+    private var paused = false
+
+    override fun retired(worker: DownloadWorker) {
+        val run = worker.run
+        val camera = worker.network
+        val recovery = camera.downloads
+        val done = recovery.finish(run)
+        paused = false
+        notice.visibility = View.GONE
+        clearSpeed.run()
+        if (returnDialog != null) {
+            returnDialog?.dismiss()
+            returnDialog = null
+            transfer.end()
+            if (!run.cancelled && !worker.unavailable && worker.failed == 0) {
+                run.originals?.values?.filterNotNullTo(ArrayList<Uri>())?.takeIf { it.isNotEmpty() }?.let(openPreparation)
+                worker.discardJournal()
+            }
+            return
+        }
+        if (network() !== camera || camera.request == null || !host.isUiAlive) {
+            transfer.end()
+            return
+        }
+        queue.downloadedOriginals.record(run)
+        queue.dequeuePaths(done)
+        if (run.cancelled) {
+            showCancelled(run.originals != null)
+        } else {
+            val first = worker.firstFailure
+            failure = first?.let { Failure(it.first, it.second, worker.failed, run.originals != null) }
+            overallBar.progress = if (worker.unavailable) 0 else 100
+            overallText.text = if (worker.unavailable) host.activity.getString(R.string.transfer_unavailable)
+                else host.activity.getString(R.string.download_done, worker.saved, worker.skipped, worker.failed)
+            fileBar.visibility = View.GONE
+            fileText.visibility = if (first == null) View.GONE else View.VISIBLE
+            if (first == null) host.main.postDelayed(hideProgress, 3000)
+        }
+        transfer.end()
+        // Collect through automatic recovery, but don't withhold successes indefinitely
+        // when the next attempt needs a manual retry. Never deliver the same rows twice.
+        if (!run.cancelled && (!recovery.resumePending || recovery.needsRetry) && run.originals != null) {
+            val available = run.originals.values.filterNotNullTo(ArrayList<Uri>())
+            if (recovery.resumePending) {
+                run.originals.keys.retainAll(run.interrupted)
+                // A manual retry may follow a process restart. Do not deliver the first subset twice.
+                val remaining = run.jobs.filterKeys { it in run.interrupted }
+                DownloadWorker.io.execute { worker.journal.save(remaining, prepare = true) }
+            }
+            if (available.isNotEmpty()) openPreparation(available)
+        }
+        resumeAfterRejoin()
+        // An HTTP failure may precede onLost, or the AP may never drop. Give the
+        // transport one delayed opportunity without claiming a Wi-Fi disconnect.
+        if (camera.connected && recovery.resumePending && !recovery.needsRetry) {
+            host.main.postDelayed({
+                if (network() === camera && camera.connected && !transfer.running && host.isUiAlive) {
+                    recovery.resume(selection(), timer = run)?.let { launch(camera, it) }
+                }
+            }, 2_000L)
+        }
+        if (!run.cancelled && !worker.unavailable && !recovery.tracking) worker.discardJournal()
     }
 
     private companion object {

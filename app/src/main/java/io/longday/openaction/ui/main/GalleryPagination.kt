@@ -11,6 +11,7 @@ internal class GalleryPagination(
     private val session: CameraSessionInfo,
     private val storage: MediaStorageResolver,
     private val pageAuto: Boolean,
+    private val onPage: () -> Unit,
     private val adapter: () -> MediaGridAdapter?,
 ) {
     private var loadingMore = false
@@ -73,6 +74,7 @@ internal class GalleryPagination(
             }.getOrElse { emptyList() }
             host.main.post {
                 adapter()?.append(more)
+                if (more.isNotEmpty()) onPage()
                 spinner.animate()?.alpha(0f)?.setDuration(180)
                     ?.withEndAction { spinner.visibility = View.GONE }?.start()
                 if (more.isNotEmpty()) logLine("Loaded ${more.size} older (${adapter()?.totalFiles() ?: 0} total)")

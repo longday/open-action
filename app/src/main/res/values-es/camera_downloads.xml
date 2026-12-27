@@ -1,0 +1,9 @@
+<resources>
+    <string name="transfer_channel">Descargas de cámara</string>
+    <string name="transfer_pause">Pausar</string>
+    <string name="transfer_resume">Reanudar</string>
+    <string name="transfer_paused">En pausa</string>
+    <string name="transfer_silent">Notificaciones desactivadas. Controla la descarga en Archivos.</string>
+    <string name="transfer_unavailable">No se pudo iniciar la descarga. Inténtalo de nuevo en Archivos.</string>
+    <string name="transfer_recover">¿Reanudar la descarga interrumpida?</string>
+</resources>
