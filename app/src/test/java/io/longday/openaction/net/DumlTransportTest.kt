@@ -105,9 +105,7 @@ class DumlTransportTest {
     /**
      * A frame with the length encoded across the full **10 bits** of bytes 1–2.
      *
-     * Hand-built because [DjiMessage.encode] writes the length as a `u8` and byte 2 as a constant
-     * `0x04`, so it cannot express one — fine in practice, since nothing this app *sends* comes close
-     * to 242 bytes of payload, but it means long frames only ever arrive, never depart.
+     * Hand-built to check the wire layout independently of [DjiMessage.encode].
      */
     private fun longFrame(set: Int, cmd: Int, payload: ByteArray): ByteArray {
         val len = 13 + payload.size

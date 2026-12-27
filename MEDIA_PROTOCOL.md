@@ -1376,9 +1376,9 @@ Mimo's **Streaming Quality** setting — djictl exposes no quality field at all,
 Action 4 streams fine with `0x2a`, so the device-byte difference is not fatal, whatever it means.
 
 > [!WARNING]
-> The frame's own length field is a u8, so the payload can never exceed 242 bytes. With 14 bytes of
-> fixed header that caps the RTMP URL at **228 bytes** — `OsmoCommands.configureStream` rejects
-> anything longer rather than wrap the length byte.
+> `OsmoCommands.configureStream` keeps outbound RTMP frames within 255 bytes, leaving
+> **228 bytes** for the URL after 13 framing and 14 fixed payload bytes. DUML itself uses
+> a 10-bit length; receiving longer frames does not establish a larger RTMP limit.
 
 ### 34. Start / stop streaming (`0x02/0x8E`)
 

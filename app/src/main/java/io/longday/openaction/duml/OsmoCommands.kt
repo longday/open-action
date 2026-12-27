@@ -149,8 +149,8 @@ object OsmoCommands {
     )
 
     /**
-     * A configure frame's length field is one byte, so the URL is capped well below djictl's u16
-     * limit: 12 fixed payload bytes + a 2-byte URL length + the URL must fit in 255-13.
+     * Keep the tested 255-byte outbound stream frame limit: 12 fixed payload bytes + a
+     * 2-byte URL length + the URL must fit in 255-13.
      */
     const val MAX_STREAM_URL_BYTES = 228
 

@@ -143,7 +143,7 @@ The camera hands out its **own AP SSID + passphrase** over BLE — no manual ent
 
 - Read mode: App → `07`, `07/39 00`, matching `c0` response `00 00` (success, AP).
   In a separate 16 s run with the app codec, this AP response preceded a successful
-  scan ACK, 12 status reports and no list. Station mode was not tested.
+  scan ACK, 12 status reports and no list.
 - Scan: App → `0x1b`, flags `40`, `07/ab`, empty body. The camera replied from `07` to
   App with `c0`, the same message ID and `00`. A second request 10 s later was also
   acknowledged. No `07/ac` list arrived in the 24 s session despite 170 decoded frames.
@@ -153,11 +153,17 @@ The camera hands out its **own AP SSID + passphrase** over BLE — no manual ent
   on success: the low 31 bits are the library version and bit 31 is the transfer state.
   Neither a successful query nor a task ACK proves arrival of a closed original on SMB.
 
-**SDK only, not verified on this camera.** `07/ac` has a four-byte header (sequence in
-the low nibble of byte 1, update flag at 2, count at 3). Records start with inclusive
-length, security, support, signal, band and one more byte, then the raw SSID at offset 6.
-Updates can remove networks. `07/bd` saved networks are distinct from scan results.
-`07/48` selects AP or station mode. `07/47` has separate forms for a saved connection
+- Mode change: App → `07`, `07/48 01` for station, `07/48 00` for AP. Both returned
+  result `00`; a fresh `07/39` confirmed each mode. In station mode, `07/ab` produced
+  `07/ac` (flags `40`) in 1.856 s. A 650-byte frame arrived as 244 + 244 + 162 bytes
+  despite negotiated MTU 517. Both CRCs matched after reassembly. The full snapshot
+  had sequence 1 (low nibble of byte 1), update flag 0 at byte 2 and **32 records**
+  even though byte 3 was zero. Walk records by inclusive length, not byte 3.
+- Records start with length, security, support, signal, band and one more byte, then
+  the raw SSID at offset 6. Preserve SSID bytes, not a decoded display string.
+
+**SDK only, not verified on this camera.** Updates can remove networks. `07/bd` saved
+networks are distinct from scan results. `07/47` has separate forms for a saved connection
 (one zero byte) and explicit network credentials (two length-prefixed fields).
 
 The SDK transfers destination and selection as separate control files. `00/2b` also

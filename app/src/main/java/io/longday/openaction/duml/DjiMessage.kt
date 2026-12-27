@@ -16,10 +16,9 @@ class DjiMessage(var target: Int, var id: Int, var type: Int, var payload: ByteA
             val reader = ByteReader(data)
             val first = reader.readUInt8()
             if (first != 0x55) throw IllegalArgumentException("Bad first byte")
-            val length = reader.readUInt8()
-            if (data.size != length) throw IllegalArgumentException("Bad length")
-            val version = reader.readUInt8()
-            if (version != 0x04) throw IllegalArgumentException("Bad version")
+            val header = reader.readUInt16Le()
+            require(header ushr 10 == 1) { "Bad version" }
+            require(data.size >= 13 && data.size == (header and 0x3FF)) { "Bad length" }
             val headerCrc = reader.readUInt8()
             val calculatedHeaderCrc = DjiCrc.computeCrc8(data.copyOfRange(0, 3))
             if (headerCrc != calculatedHeaderCrc) throw IllegalArgumentException("Bad header CRC")
@@ -38,8 +37,8 @@ class DjiMessage(var target: Int, var id: Int, var type: Int, var payload: ByteA
     fun encode(): ByteArray {
         val writer = ByteWriter()
         writer.writeUInt8(0x55)
-        writer.writeUInt8(13 + payload.size)
-        writer.writeUInt8(0x04)
+        require(payload.size <= 0x3FF - 13) { "DUML frame exceeds 10-bit length" }
+        writer.writeUInt16Le(0x400 or (13 + payload.size))
         val headerCrc = DjiCrc.computeCrc8(writer.data)
         writer.writeUInt8(headerCrc)
         writer.writeUInt16Le(target)
