@@ -20,7 +20,7 @@ internal class RecordingPulse {
     private var pulseEnd = 0L
 
     fun update(now: Long, report: Long?, settings: PulseSettings, vibrate: (Int) -> Unit, cancel: () -> Unit): Long? {
-        if (!settings.enabled || report == null || now - report !in 0L..4_000L) {
+        if (!settings.enabled || report == null || now - report !in 0L..CameraLinks.NUMERIC_FRESH_MS) {
             if (now < pulseEnd) cancel()
             lastStart = null
             pulseEnd = 0L
@@ -28,7 +28,7 @@ internal class RecordingPulse {
         }
         val last = lastStart
         val due = if (last == null || report >= validUntil) now else last + settings.intervalMs
-        validUntil = report + 4_001L
+        validUntil = report + CameraLinks.NUMERIC_FRESH_MS + 1
         if (now >= due && now >= pulseEnd) {
             vibrate(settings.durationMs)
             lastStart = now

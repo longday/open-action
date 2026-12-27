@@ -2,6 +2,10 @@ package io.longday.openaction.rsdk
 
 /** One entry per camera. A key from a closed transport can never address its replacement. */
 internal class CameraLinks<T> {
+    companion object {
+        const val NUMERIC_FRESH_MS = 4_000L
+    }
+
     class Key(val address: String, val generation: Long)
 
     class Link<T>(val key: Key, val transport: T) {
@@ -18,7 +22,17 @@ internal class CameraLinks<T> {
                 if (value != null) format = CaptureFormat.fromText(value, format)
             }
 
-        fun telemetry(): GpsSyncState.RemoteStatus = remoteTelemetry(numeric, text, format?.details)
+        fun freshNumeric(nowMs: Long): RsdkProtocol.CameraStatus? {
+            val at = numericAtMs ?: return null
+            return if (nowMs - at in 0L..NUMERIC_FRESH_MS) numeric else null
+        }
+
+        fun telemetry(nowMs: Long): GpsSyncState.RemoteStatus {
+            val current = freshNumeric(nowMs)
+            val details = if (current == null && numeric != null) text?.param?.takeIf { it.isNotBlank() }
+                else format?.details
+            return remoteTelemetry(current, text, details)
+        }
 
         var stopPending = false
             private set

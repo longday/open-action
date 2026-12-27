@@ -64,6 +64,7 @@ class GpsService : Service() {
         val sleep = SleepIntent()
         var timeout: Runnable? = null
         var retryTask: Runnable? = null
+        var numericExpiry: Runnable? = null
         var key: CameraLinks.Key? = null
         var phase = GpsSyncState.Phase.STARTING
         var everConnected = false
@@ -72,7 +73,6 @@ class GpsService : Service() {
     private val peers = RemotePeers<Session>()
     private val currentKey get() = peers.selected?.value?.key
     private val connected get() = links.ready(currentKey) != null
-    private val status get() = links.get(currentKey)?.numeric
     private val modeInfo get() = links.get(currentKey)?.text
     private var locationManager: LocationManager? = null
     private var gpsCadence = GpsCadence.ONE
@@ -339,7 +339,7 @@ class GpsService : Service() {
                 reminders.refresh()
                 session.recordingPosition.observe(status.recording, status.recordTimeS)
                 session.sleep.observe(key, now)
-                session.readings?.numeric(status)
+                observeReadings(session, key, status)
                 if (current.connected) status.battery?.let { level ->
                     BatteryHistory.record(this@GpsService, BatterySeries.camera(peer.address), level)
                 }
@@ -422,7 +422,33 @@ class GpsService : Service() {
         session.timeout = null
     }
 
+    private fun observeReadings(session: Session, key: CameraLinks.Key, status: RsdkProtocol.CameraStatus) {
+        val readings = session.readings
+        val before = readings?.freshFields
+        readings?.numeric(status)
+        if (key !== currentKey && before != readings?.freshFields) GpsSyncState.readingsChanged()
+        if (session.numericExpiry != null) return
+        val expiry = object : Runnable {
+            override fun run() {
+                val link = links.get(key) ?: return
+                val at = link.numericAtMs ?: return
+                val remaining = at + CameraLinks.NUMERIC_FRESH_MS + 1 - android.os.SystemClock.elapsedRealtime()
+                if (remaining > 0) {
+                    main.postDelayed(this, remaining)
+                    return
+                }
+                session.numericExpiry = null
+                session.readings?.expireNumeric()
+                if (key === currentKey) publishSelected() else GpsSyncState.readingsChanged()
+            }
+        }
+        session.numericExpiry = expiry
+        expiry.run()
+    }
+
     private fun closeTransport(session: Session) {
+        session.numericExpiry?.let(main::removeCallbacks)
+        session.numericExpiry = null
         session.readings?.flush()
         session.readings = null
         session.recordingPosition.reset()
@@ -458,7 +484,7 @@ class GpsService : Service() {
         GpsSyncState.setSelected(
             selected.value.phase, cameraName, selected.address,
             peers.values.associate { it.address to it.value.phase },
-            links.get(currentKey)?.telemetry() ?: GpsSyncState.RemoteStatus(),
+            links.get(currentKey)?.telemetry(android.os.SystemClock.elapsedRealtime()) ?: GpsSyncState.RemoteStatus(),
         )
         updateNotification()
     }
@@ -517,6 +543,18 @@ class GpsService : Service() {
 
     inner class RemoteBinder : android.os.Binder() {
         internal fun effectiveGpsCadence(): GpsCadence = gpsCadence
+
+        // Handler delays pause in deep sleep; elapsed report age does not.
+        internal fun expireStaleReadings() {
+            val now = android.os.SystemClock.elapsedRealtime()
+            for (peer in peers.values) {
+                val session = peer.value
+                val expiry = session.numericExpiry ?: continue
+                if (links.get(session.key)?.freshNumeric(now) != null) continue
+                main.removeCallbacks(expiry)
+                expiry.run()
+            }
+        }
 
         internal fun target(): CameraLinks.Key? = links.ready(currentKey)?.key
         internal fun recordingPosition(key: CameraLinks.Key): RecordingPosition? =
@@ -648,8 +686,7 @@ class GpsService : Service() {
     }
 
     private fun buildNotification(): Notification {
-        // Prefer the text push: where a camera sends both, it is the camera's own wording, and where it
-        // sends only 0x1D/0x06 (Action 6) it is the only mode there is.
+        val status = links.get(currentKey)?.freshNumeric(android.os.SystemClock.elapsedRealtime())
         val mode = modeInfo?.label ?: status?.modeName
             ?: when {
                 connected -> "—"

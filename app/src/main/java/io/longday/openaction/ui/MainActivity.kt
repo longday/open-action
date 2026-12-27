@@ -359,6 +359,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         super.onResume()
         isForeground = true
         scan.onResume()
+        dashboard.remote?.expireStaleReadings()
         dashboard.render()
         dashboard.renderGuide()
         settings.resume()

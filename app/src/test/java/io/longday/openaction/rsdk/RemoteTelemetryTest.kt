@@ -20,7 +20,45 @@ class RemoteTelemetryTest {
         val link = CameraLinks.Link(CameraLinks.Key("A", 1), Unit)
         if (numeric != null) link.observeNumeric(numeric, 1)
         link.text = text
-        return link.telemetry()
+        return link.telemetry(5L)
+    }
+
+    @Test fun modeUpdatesCannotExtendRecordingOrMeasurementsPastTheNumericDeadline() {
+        val link = CameraLinks.Link(CameraLinks.Key("A", 1), Unit)
+        link.observeNumeric(status(), 100)
+        link.text = RsdkProtocol.ModeInfo("VIDEO", "4K50")
+        assertEquals(10, link.telemetry(4100).recordSeconds)
+        val expired = link.telemetry(4101)
+        assertEquals("VIDEO", expired.mode)
+        assertEquals("4K50", expired.shootingDetails)
+        assertNull(expired.recording)
+        assertNull(expired.recordSeconds)
+        assertNull(expired.cameraBattery)
+        assertNull(expired.sdRemainingMb)
+        assertNull(expired.remainingRecordingSeconds)
+        assertNull(expired.cameraTemperature)
+        link.observeNumeric(status(phase = 0), 4600)
+        assertEquals(false, link.telemetry(4600).recording)
+        assertEquals(72, link.telemetry(4600).cameraBattery)
+    }
+
+    @Test fun identicalReportsExtendOnlyTheirOwnCurrentLink() {
+        val links = CameraLinks<Unit>()
+        val a = CameraLinks.Key("A", 1)
+        val b = CameraLinks.Key("B", 1)
+        links.open(a, Unit)
+        links.open(b, Unit)
+        val report = status(phase = 5)
+        links.get(a)!!.observeNumeric(report, 0)
+        links.get(b)!!.observeNumeric(report, 0)
+        links.get(a)!!.observeNumeric(report, 3000)
+        assertTrue(links.get(a)!!.telemetry(4500).preRecording)
+        assertEquals(GpsSyncState.RemoteStatus(), links.get(b)!!.telemetry(4500))
+        links.close(a)
+        val replacement = CameraLinks.Key("A", 2)
+        links.open(replacement, Unit)
+        assertNull(links.get(a))
+        assertEquals(GpsSyncState.RemoteStatus(), links.get(replacement)!!.telemetry(4500))
     }
 
     @Test fun textOnlyDoesNotInventRecordingBatteryOrSd() {
@@ -91,32 +129,32 @@ class RemoteTelemetryTest {
         val link = CameraLinks.Link(CameraLinks.Key("A", 1), Unit)
         val partial = status().copy(resolution = 255, fps = 4, eis = 2)
         link.observeNumeric(partial, 1)
-        assertEquals("48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("48 fps · HS", link.telemetry(5L).shootingDetails)
         link.text = RsdkProtocol.ModeInfo("VIDEO", "4K48 HS")
         link.observeNumeric(partial.copy(resolution = 45), 2)
-        assertEquals("2.7K 16:9 · 48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("2.7K 16:9 · 48 fps · HS", link.telemetry(5L).shootingDetails)
         link.observeNumeric(partial.copy(fps = 6), 3)
-        assertEquals("60 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("60 fps · HS", link.telemetry(5L).shootingDetails)
         link.observeNumeric(partial, 4)
-        assertEquals("48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("48 fps · HS", link.telemetry(5L).shootingDetails)
         link.text = RsdkProtocol.ModeInfo("VIDEO", "4K48 HS")
         link.observeNumeric(partial.copy(eis = 1), 5)
-        assertEquals("48 fps · RS", link.telemetry().shootingDetails)
+        assertEquals("48 fps · RS", link.telemetry(5L).shootingDetails)
     }
 
     @Test fun blankTextDoesNotRepeatAnOldParameterLineOrMaskCompatibleNumericFields() {
         val link = CameraLinks.Link(CameraLinks.Key("A", 1), Unit)
         link.text = RsdkProtocol.ModeInfo("VIDEO", "4K48 HS")
         link.text = RsdkProtocol.ModeInfo("VIDEO", "")
-        assertEquals("4K", link.telemetry().shootingDetails)
+        assertEquals("4K", link.telemetry(5L).shootingDetails)
         link.observeNumeric(status().copy(resolution = 255, fps = 4, eis = 2), 1)
-        assertEquals("4K · 48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("4K · 48 fps · HS", link.telemetry(5L).shootingDetails)
         link.text = RsdkProtocol.ModeInfo("VIDEO", "2.7K48 HS")
-        assertEquals("2.7K48 HS", link.telemetry().shootingDetails)
+        assertEquals("2.7K48 HS", link.telemetry(5L).shootingDetails)
         link.text = RsdkProtocol.ModeInfo("VIDEO", "")
-        assertEquals("2.7K · 48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("2.7K · 48 fps · HS", link.telemetry(5L).shootingDetails)
         link.observeNumeric(status().copy(resolution = 254, fps = 4, eis = 2), 2)
-        assertEquals("48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("48 fps · HS", link.telemetry(5L).shootingDetails)
     }
 
     @Test fun modeChangesDiscardResolutionEvenWhenReturningToVideo() {
@@ -125,16 +163,16 @@ class RemoteTelemetryTest {
         link.observeNumeric(partial, 1)
         link.text = RsdkProtocol.ModeInfo("VIDEO", "4K48 HS")
         link.text = RsdkProtocol.ModeInfo("PHOTO", "")
-        assertNull(link.telemetry().shootingDetails)
+        assertNull(link.telemetry(5L).shootingDetails)
         link.text = RsdkProtocol.ModeInfo("VIDEO", "")
-        assertNull(link.telemetry().shootingDetails)
+        assertNull(link.telemetry(5L).shootingDetails)
         link.observeNumeric(partial, 2)
-        assertEquals("48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("48 fps · HS", link.telemetry(5L).shootingDetails)
         link.text = RsdkProtocol.ModeInfo("VIDEO", "4K48 HS")
         link.observeNumeric(status(mode = 5), 3)
-        assertNull(link.telemetry().shootingDetails)
+        assertNull(link.telemetry(5L).shootingDetails)
         link.observeNumeric(partial, 4)
-        assertEquals("48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("48 fps · HS", link.telemetry(5L).shootingDetails)
     }
 
     @Test fun selectionAndReconnectionUseOnlyTheCurrentLinksFormat() {
@@ -147,13 +185,13 @@ class RemoteTelemetryTest {
         links.get(a)!!.text = RsdkProtocol.ModeInfo("VIDEO", "4K48 HS")
         links.open(b, Unit)
         links.get(b)!!.observeNumeric(partial, 1)
-        assertEquals("48 fps · HS", links.get(b)!!.telemetry().shootingDetails)
+        assertEquals("48 fps · HS", links.get(b)!!.telemetry(5L).shootingDetails)
         links.get(a)!!.observeNumeric(partial, 2)
-        assertEquals("4K · 48 fps · HS", links.get(a)!!.telemetry().shootingDetails)
+        assertEquals("4K · 48 fps · HS", links.get(a)!!.telemetry(5L).shootingDetails)
         links.close(a)
         links.open(replacement, Unit)
         links.get(replacement)!!.observeNumeric(partial, 3)
-        assertEquals("48 fps · HS", links.get(replacement)!!.telemetry().shootingDetails)
+        assertEquals("48 fps · HS", links.get(replacement)!!.telemetry(5L).shootingDetails)
     }
 
     @Test fun aTextModeWithNoNewParametersDoesNotInheritOldNumericSettings() {

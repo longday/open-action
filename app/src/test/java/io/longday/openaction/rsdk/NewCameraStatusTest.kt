@@ -35,18 +35,18 @@ class NewCameraStatusTest {
     fun `video followed by an unmapped numeric format and blank text keeps confirmed 4K`() {
         val link = CameraLinks.Link(CameraLinks.Key("A", 1), Unit)
         link.text = RsdkProtocol.parseNewCameraStatus(frame("VIDEO", "4K48 HS"))!!
-        assertEquals("4K48 HS", link.telemetry().shootingDetails)
+        assertEquals("4K48 HS", link.telemetry(5L).shootingDetails)
 
         // Synthetic unmapped ID: the field observation established no numeric encoding for 4K.
         val partial = RsdkProtocol.parseCameraStatus(byteArrayOf(1, 3, -1, 4, 2, 10, 0))!!
         assertNull(partial.videoResolution)
         link.observeNumeric(partial, 1)
-        assertEquals("4K · 48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("4K · 48 fps · HS", link.telemetry(5L).shootingDetails)
         link.text = RsdkProtocol.parseNewCameraStatus(frame("VIDEO", "  "))!!
-        assertEquals("4K · 48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals("4K · 48 fps · HS", link.telemetry(5L).shootingDetails)
         link.observeNumeric(partial.copy(recordTimeS = 11), 2)
-        assertEquals(11, link.telemetry().recordSeconds)
-        assertEquals("4K · 48 fps · HS", link.telemetry().shootingDetails)
+        assertEquals(11, link.telemetry(5L).recordSeconds)
+        assertEquals("4K · 48 fps · HS", link.telemetry(5L).shootingDetails)
     }
 
     /** The exact opening bytes the Action 6 sent, so a change in how the prefix is read breaks here. */

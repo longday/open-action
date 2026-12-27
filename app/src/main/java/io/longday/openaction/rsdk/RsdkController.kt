@@ -203,8 +203,7 @@ class RsdkController internal constructor(
                 RsdkProtocol.parseCameraStatus(f.payload)?.also { feed.received(android.os.SystemClock.elapsedRealtime()) }
                     ?.let { main.post { listener.onStatus(it) } }
                     ?: listener.onLog("R-SDK: status push too short to decode (${f.payload.size}B)")
-            // The "new" status push: an Action 6 reports its mode here as text and never sends the
-            // numeric 0x1D/0x02 at all, which is why the mode read as unknown on it.
+            // Some Action 6 sessions report only text mode. This does not confirm recording.
             f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH_NEW ->
                 RsdkProtocol.parseNewCameraStatus(f.payload)?.also { feed.received(android.os.SystemClock.elapsedRealtime()) }
                     ?.let { main.post { listener.onModeInfo(it) } }

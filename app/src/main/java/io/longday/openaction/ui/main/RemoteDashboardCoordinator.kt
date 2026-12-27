@@ -127,6 +127,7 @@ internal class RemoteDashboardCoordinator(
     private val dashboardConnection = object : android.content.ServiceConnection {
         override fun onServiceConnected(name: android.content.ComponentName, service: android.os.IBinder) {
             dashboardRemote = service as? GpsService.RemoteBinder
+            dashboardRemote?.expireStaleReadings()
             dashboardRemote?.modeListeners?.add(modeChanged)
             render()
         }

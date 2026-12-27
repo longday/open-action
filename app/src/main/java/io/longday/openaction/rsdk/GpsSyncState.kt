@@ -102,6 +102,10 @@ object GpsSyncState {
 
     private val listeners = CopyOnWriteArraySet<Listener>()
 
+    internal fun readingsChanged() {
+        listeners.forEach { it.onGpsSyncState(phase, cameraName) }
+    }
+
     internal fun setSelected(newPhase: Phase, name: String, address: String, activePeers: Map<String, Phase>,
         telemetry: RemoteStatus) {
         val nextTelemetry = if (newPhase == Phase.ACTIVE) telemetry else RemoteStatus()
