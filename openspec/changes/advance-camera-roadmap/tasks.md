@@ -26,7 +26,7 @@ Record software results and remaining physical checks in each linked issue. Run 
 
 - [x] 4.1 Integrate owner-selected Android association with manual scanning fallback. Test unsupported APIs, cancellation, revoked permissions and preservation of existing cameras.
 - [x] 4.2 Route presence through normal pairing and reconnect decisions. Test duplicate sightings, auto-connect off, explicit disconnect, removal of one of two cameras and Close app.
-- [ ] 4.3 Verify localized system handoff on Android and record physical pairing, removal and reappearance separately in #21.
+- [x] 4.3 Verify localized system handoff on Android and record physical pairing, removal and reappearance separately in #21.
 
 ## 5. Direct USB-C import (#22)
 
