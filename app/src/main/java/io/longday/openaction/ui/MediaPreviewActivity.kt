@@ -36,6 +36,7 @@ import io.longday.openaction.net.FrameCapture
 import io.longday.openaction.net.Highlights
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.net.ImageLoader
+import io.longday.openaction.net.downloadSource
 
 /**
  * Full-screen media preview. Videos stream DJI's low-res .LRF proxy straight off the camera —
@@ -213,6 +214,7 @@ class MediaPreviewActivity : AppCompatActivity() {
         handle = intent.getLongExtra(EXTRA_HANDLE, 0L),
         fileIndex = intent.getLongExtra(EXTRA_FILE_INDEX, 0L),
         segSubIndex = intent.getIntExtra(EXTRA_SEG_SUB_INDEX, 0),
+        mtimeEpoch = intent.getLongExtra(EXTRA_MTIME, 0L),
         sizeBytes = intent.getLongExtra(EXTRA_SIZE, 0L),
         resolution = intent.getStringExtra(EXTRA_RESOLUTION))
 
@@ -435,12 +437,11 @@ class MediaPreviewActivity : AppCompatActivity() {
         else -> getString(R.string.add_to_queue)
     }
 
-    // Name -> "already fully saved" — checked off the UI thread, cached (per burst frame / the single file).
+    // Cache against the actual source, including storage and the selected burst member.
     private val downloadedCache = HashMap<String, Boolean>()
     private val savedUriCache = HashMap<String, android.net.Uri?>()
 
-    /** The item the download button acts on: the selected group member, or the single file. A member the
-     *  group-expand did not size falls back to a name-only match. */
+    /** The item the download button acts on: the selected group member, or the single file. */
     private fun currentCheckFile(): CameraFile = shownFile()
 
     /**
@@ -449,12 +450,13 @@ class MediaPreviewActivity : AppCompatActivity() {
      */
     private fun refreshQueueButton() {
         val f = currentCheckFile()
-        val name = f.name
+        val camera = intent.getStringExtra(EXTRA_CAMERA).orEmpty()
+        val name = f.downloadSource(camera)
         if (!hasTrim() && !downloadedCache.containsKey(name)) {
             Thread {
                 // One query answers both questions — the row's existence grays out Download, and its id
                 // is the Uri that Share/Edit hand to the other app.
-                val uri = io.longday.openaction.net.MediaDownloader.downloadedUri(this, f)
+                val uri = io.longday.openaction.net.MediaDownloader.downloadedUri(this, f, camera)
                 main.post {
                     downloadedCache[name] = uri != null
                     savedUriCache[name] = uri
@@ -881,6 +883,8 @@ class MediaPreviewActivity : AppCompatActivity() {
 
         const val EXTRA_PATH = "path"
         private const val EXTRA_STORAGE = "storage"
+        private const val EXTRA_CAMERA = "camera_source"
+        private const val EXTRA_MTIME = "mtime"
         private const val EXTRA_FILE_INDEX = "file_index"
         private const val EXTRA_SEG_SUB_INDEX = "seg_sub_index"
         private const val EXTRA_SIZE = "size"    // full manifest byte size → already-downloaded check
@@ -903,10 +907,12 @@ class MediaPreviewActivity : AppCompatActivity() {
         /** [group] = a burst/interval group's frames (from DatalinkClient.expandBurstGroup), sub-index
          *  order, [file] being the lead; empty/size-1 for a normal file → no strip. */
         fun intent(ctx: Context, ip: String, file: CameraFile, position: Int, queued: Boolean,
-                   trim: TrimRange?, group: List<CameraFile> = emptyList()) =
+                   trim: TrimRange?, group: List<CameraFile>, camera: String) =
             Intent(ctx, MediaPreviewActivity::class.java).apply {
                 putExtra(EXTRA_PATH, file.path)
                 putExtra(EXTRA_STORAGE, file.storage)
+                putExtra(EXTRA_CAMERA, camera)
+                putExtra(EXTRA_MTIME, file.mtimeEpoch)
                 putExtra(EXTRA_FILE_INDEX, file.fileIndex)
                 putExtra(EXTRA_SEG_SUB_INDEX, file.segSubIndex)
                 putExtra(EXTRA_SIZE, file.sizeBytes)

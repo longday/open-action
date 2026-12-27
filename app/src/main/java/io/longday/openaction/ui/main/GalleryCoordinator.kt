@@ -22,6 +22,7 @@ import io.longday.openaction.ui.MediaPreviewActivity
 
 internal interface GalleryQueue {
     val listed: Boolean
+    val cameraSource: String
     fun selectedCount(): Int
     fun selectedEntries(): List<Pair<CameraFile, TrimRange?>>
     fun selectedKeys(): List<String>
@@ -130,6 +131,8 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         fabDelete.rippleColor = ripple
     }
 
+    private val anonymousSource = java.util.UUID.randomUUID().toString()
+    override val cameraSource get() = session.address ?: anonymousSource
     override val listed get() = adapter != null
     override fun selectedCount() = adapter?.selectedCount() ?: 0
     override fun selectedEntries() = adapter?.selectedEntries().orEmpty()
@@ -328,7 +331,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         io.longday.openaction.net.PreviewNav.items = ad.visibleFiles()
         val startIndex = ad.visibleIndexOf(f.path)
         previewLauncher.launch(MediaPreviewActivity.intent(
-            host.activity, "192.168.2.1", f, startIndex, ad.isQueuedPath(f.path), ad.trimForPath(f.path), group))
+            host.activity, "192.168.2.1", f, startIndex, ad.isQueuedPath(f.path), ad.trimForPath(f.path), group, cameraSource))
     }
 
     /**

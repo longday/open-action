@@ -19,6 +19,7 @@ internal class DownloadWorker(private val main: Handler) {
     fun start(
         context: Context,
         http: HttpClient,
+        camera: String,
         run: DownloadRecovery.Run,
         jobs: List<MediaDownloader.Job>,
         keys: List<String>,
@@ -33,7 +34,7 @@ internal class DownloadWorker(private val main: Handler) {
                 val collect = run.originals?.let { originals ->
                     { index: Int, uri: Uri -> if (!run.cancelled) originals[keys[index]] = uri }
                 }
-                MediaDownloader(context, transport, ::logLine) { run.cancelled }.run(jobs, listener, collect)
+                MediaDownloader(context, transport, camera, ::logLine) { run.cancelled }.run(jobs, listener, collect)
             } finally {
                 main.post {
                     active = null

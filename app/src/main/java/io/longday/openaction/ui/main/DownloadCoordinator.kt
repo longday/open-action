@@ -338,7 +338,7 @@ internal class DownloadCoordinator(
         overallText.text = host.activity.getString(R.string.download_running)
         progressArea.visibility = View.VISIBLE
         transfer.begin()
-        worker.start(host.activity.applicationContext, http, run, jobs, keys, listener) finish@{
+        worker.start(host.activity.applicationContext, http, queue.cameraSource, run, jobs, keys, listener) finish@{
             val recovery = camera.downloads
             val done = recovery.finish(run)
             if (network() === camera && camera.request != null) queue.dequeuePaths(done)
