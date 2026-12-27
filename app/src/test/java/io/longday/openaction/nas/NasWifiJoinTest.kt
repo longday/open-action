@@ -30,10 +30,23 @@ class NasWifiJoinTest {
         assertNull(join.reply(response(0, 0)))
         join.request(selected, byteArrayOf())
         assertNull(join.reply(response(0, 0, id = 43)))
-        assertNull(join.reply(response(0)))
-        assertNull(join.reply(response(0, 1)))
         assertEquals(NasWifiJoin.Accepted, join.reply(response(0, 0)))
         assertNull(join.timeout())
+    }
+
+    @Test fun `unexpected matching replies preserve status without becoming timeouts`() {
+        for ((frame, expected) in listOf(
+            response() to NasWifiJoin.Unexpected(null, null, 0),
+            response(0) to NasWifiJoin.Unexpected(0, null, 1),
+            response(0, -1) to NasWifiJoin.Unexpected(0, 255, 2),
+            response(0, 0, 1) to NasWifiJoin.Unexpected(0, 0, 3),
+        )) {
+            val attempt = NasWifiJoin(NasWifiScan.Snapshot(listOf(selected)), 42)
+            attempt.request(selected, byteArrayOf())
+            assertEquals(expected, attempt.reply(frame))
+            assertNull(attempt.timeout())
+            assertNull(attempt.reply(response(0, 0)))
+        }
     }
 
     @Test fun `timeout does not become a password rejection or a late success`() {

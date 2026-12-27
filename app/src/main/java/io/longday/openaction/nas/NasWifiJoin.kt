@@ -8,6 +8,7 @@ internal class NasWifiJoin(private val snapshot: NasWifiScan.Snapshot, private v
     sealed interface Outcome
     data object Accepted : Outcome
     class Rejected(val code: Int) : Outcome
+    data class Unexpected(val status: Int?, val detail: Int?, val size: Int) : Outcome
     data object Timeout : Outcome
 
     private var sent = false
@@ -31,11 +32,14 @@ internal class NasWifiJoin(private val snapshot: NasWifiScan.Snapshot, private v
     fun reply(message: DjiMessage): Outcome? {
         if (!sent || finished || message.id != id || message.type != 0x4707C0) return null
         val bytes = message.payload
-        if (bytes.isEmpty()) return null
-        val code = bytes[0].toInt() and 255
-        if (code == 0 && bytes.getOrNull(1)?.toInt() != 0) return null
+        val status = bytes.getOrNull(0)?.toInt()?.and(255)
+        val detail = bytes.getOrNull(1)?.toInt()?.and(255)
         finished = true
-        return if (code == 0) Accepted else Rejected(code)
+        return when {
+            status != null && status != 0 -> Rejected(status)
+            status == 0 && detail == 0 && bytes.size == 2 -> Accepted
+            else -> Unexpected(status, detail, bytes.size)
+        }
     }
 
     fun timeout(): Outcome? {

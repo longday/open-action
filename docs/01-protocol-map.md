@@ -166,10 +166,30 @@ The camera hands out its **own AP SSID + passphrase** over BLE — no manual ent
 networks are distinct from scan results. `07/47` has separate forms for a saved connection
 (one zero byte) and explicit network credentials (two length-prefixed fields).
 
-The SDK transfers destination and selection as separate control files. `00/2b` also
-multiplexes task creation, start, stop and automatic backup. No configuration or task
-was sent in the scan test. The control-file contents and offline prerequisites remain
-unverified; do not infer them from the status word or from the phone's LAN connection.
+### 5a-3. NAS control files (SDK only; no camera write verified)
+
+`StartTransferNetdiskTokenFile` and `StartTransferNetdiskFileListFile` each take a
+local file path and a callback. `StartTransferNetdiskControlFile` passes the file to
+the common transfer manager under the remote name `rclone.conf` (destination) or
+`send_file.json` (selection). These APIs consume files, not a list of recording IDs.
+
+The common transfer handler uses `00/2a`:
+
+| Phase | SDK payload observations |
+|-------|--------------------------|
+| Request receive | `01`, file size (u32le), name length including NUL (u8), NUL-terminated name, transfer options |
+| Negotiate | Successful response starts with `00`, block size and window size (both u16le), then two more bytes |
+| Send blocks | `02` or `04` depending on negotiated mode, block index (u32le), file bytes |
+| Verify | `03` followed by a 16-byte file digest |
+
+`00/2b` separately multiplexes status, task creation, start, stop and automatic backup.
+No configuration or task was sent in the scan test. Neither a filename nor a successful
+file transfer establishes the SMB profile format, recording identifier, acceptance of
+the selection, offline prerequisites or completion of a camera upload.
+
+The separate local storage library exposes rclone RPCs (`config/create`,
+`operations/copyfile`). These do not describe the camera's selection JSON. Do not
+substitute a phone-side copy operation for a camera job or reuse a saved profile.
 
 ### 5b. Wake the AP
 
