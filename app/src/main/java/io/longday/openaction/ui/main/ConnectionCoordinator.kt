@@ -10,6 +10,7 @@ import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.CameraStatus
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.core.MediaSession
+import io.longday.openaction.nas.NasTransferService
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.CameraShortcuts
 import io.longday.openaction.ui.StatusPillView
@@ -162,6 +163,16 @@ internal class ConnectionCoordinator(
         if (!host.isUiAlive) return
         retryDialog = host.showBleSetupFailure(host.activity.getString(R.string.ble_setup_offload_failed)) {
             if (!GpsSyncState.locked) connectAndOffload(device)
+        }
+    }
+
+    fun beginNas(control: NasTransferService.Control, transfer: NasTransferService.Transfer) {
+        val owner = network.request
+        control.begin(transfer) {
+            // A queued foreground start must not release a replacement Files connection.
+            if (owner == null || owner !== network.request || !wifiUp || network.downloads.tracking ||
+                offload.cameraBindFailure != null) throw java.io.IOException("Files connection changed")
+            teardown()
         }
     }
 

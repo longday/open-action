@@ -17,9 +17,11 @@ import io.longday.openaction.R
 import io.longday.openaction.net.MediaDownloader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -31,8 +33,8 @@ import java.net.Inet4Address
 /** Local binding keeps selection and credentials out of Android's intent history. */
 internal class NasTransferService : Service() {
     interface Transfer {
-        val network: Network
         val batch: NasBatch
+        suspend fun selectNetwork(lan: Network)
         suspend fun submit(destination: NasDestination)
         fun published(original: NasOriginal, uri: Uri)
         fun finished(failure: Failure?)
@@ -41,13 +43,17 @@ internal class NasTransferService : Service() {
     enum class Failure { NETWORK, RECEIVER, STORAGE, CAMERA, CANCELLED }
 
     inner class Control : Binder() {
-        fun begin(transfer: Transfer) {
+        fun begin(transfer: Transfer, releaseCamera: Runnable) {
             check(active == null)
+            cameraNetwork = connectivity.boundNetworkForProcess
+            release = releaseCamera
             active = transfer
             try {
                 startForegroundService(Intent(this@NasTransferService, NasTransferService::class.java))
             } catch (e: RuntimeException) {
                 active = null
+                release = null
+                cameraNetwork = null
                 throw e
             }
         }
@@ -57,6 +63,9 @@ internal class NasTransferService : Service() {
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
     private var active: Transfer? = null
+    private var release: Runnable? = null
+    private var cameraNetwork: Network? = null
+    private var cancelPending = false
     private var work: Job? = null
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
 
@@ -79,51 +88,23 @@ internal class NasTransferService : Service() {
             .setContentTitle(title).setOngoing(true)
             .addAction(0, getString(R.string.cancel), stop).build()
         startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        work = scope.launch {
+        if (cancelPending) {
+            finish(transfer, Failure.CANCELLED)
+            return START_NOT_STICKY
+        }
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             var failure: Failure? = Failure.NETWORK
             try {
-                withContext(Dispatchers.IO) {
-                    val network = transfer.network
-                    val address = wifiAddress(network) ?: return@withContext
-                    val batch = transfer.batch
-                    failure = Failure.STORAGE
-                    if (!batch.fits(noBackupFilesDir.usableSpace)) return@withContext
-                    failure = Failure.RECEIVER
-                    NasReceiver.start(this@NasTransferService, address).use { receiver ->
-                        fun connected(): Boolean {
-                            ensureActive()
-                            if (wifiAddress(network) != address) {
-                                failure = Failure.NETWORK
-                                return false
-                            }
-                            if (!receiver.running) {
-                                failure = Failure.RECEIVER
-                                return false
-                            }
-                            return true
-                        }
-                        if (!connected()) return@withContext
-                        failure = Failure.CAMERA
-                        withContext(Dispatchers.Main) { withTimeout(60_000) { transfer.submit(receiver.destination) } }
-                        while (!batch.complete) {
-                            if (!connected()) return@withContext
-                            failure = Failure.STORAGE
-                            val now = SystemClock.elapsedRealtime()
-                            batch.collect(receiver.inbox.toPath(), now) { original, source ->
-                                val uri = MediaDownloader.publishReceived(
-                                    this@NasTransferService, original.file, source, original.bytes,
-                                ) { ensureActive() }
-                                transfer.published(original, uri)
-                            }
-                            if (batch.stalled(now)) {
-                                failure = Failure.CAMERA
-                                return@withContext
-                            }
-                            if (!batch.complete) delay(1000)
-                        }
-                    }
-                    failure = null
+                checkNotNull(release).run()
+                release = null
+                if (connectivity.boundNetworkForProcess != null) return@launch
+                connectivity.withNasLan(cameraNetwork) { network, address ->
+                    failure = Failure.CAMERA
+                    withTimeout(60_000) { transfer.selectNetwork(network) }
+                    failure = withContext(Dispatchers.IO) { receive(transfer, network, address) }
                 }
+            } catch (_: LanLost) {
+                failure = Failure.NETWORK
             } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
                 failure = Failure.CAMERA
             } catch (_: CancellationException) {
@@ -137,23 +118,68 @@ internal class NasTransferService : Service() {
                 finish(transfer, failure)
             }
         }
+        work = job
+        job.start()
         return START_NOT_STICKY
     }
 
-    private fun wifiAddress(network: Network): Inet4Address? {
-        if (connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) return null
-        return connectivity.getLinkProperties(network)?.linkAddresses?.firstNotNullOfOrNull {
-            (it.address as? Inet4Address)?.takeIf { ip -> ip.isSiteLocalAddress }
+    private suspend fun receive(transfer: Transfer, network: Network, address: Inet4Address): Failure? {
+        fun current() = connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true &&
+            connectivity.getLinkProperties(network)?.localAddress() == address
+
+        val context = currentCoroutineContext()
+        val batch = transfer.batch
+        if (!current()) return Failure.NETWORK
+        if (!batch.fits(noBackupFilesDir.usableSpace)) return Failure.STORAGE
+        val receiver = try {
+            NasReceiver.start(this, address)
+        } catch (_: IOException) {
+            return Failure.RECEIVER
         }
+        receiver.use {
+            withContext(Dispatchers.Main) {
+                if (!current()) throw LanLost()
+                if (!receiver.running) return@withContext
+                withTimeout(60_000) { transfer.submit(receiver.destination) }
+            }
+            while (!batch.complete) {
+                context.ensureActive()
+                if (!current()) return Failure.NETWORK
+                if (!receiver.running) return Failure.RECEIVER
+                val now = SystemClock.elapsedRealtime()
+                try {
+                    batch.collect(receiver.inbox.toPath(), now) { original, source ->
+                        val uri = MediaDownloader.publishReceived(this, original.file, source, original.bytes) {
+                            context.ensureActive()
+                        }
+                        transfer.published(original, uri)
+                    }
+                } catch (_: IOException) {
+                    return Failure.STORAGE
+                } catch (_: SecurityException) {
+                    return Failure.STORAGE
+                }
+                if (batch.stalled(now)) return Failure.CAMERA
+                if (!batch.complete) delay(1000)
+            }
+        }
+        return null
     }
 
     private fun stopTransfer() {
-        val job = work
-        if (job != null) job.cancel() else finish(active, Failure.CANCELLED)
+        // An accepted foreground start must post its notification even if cancelled before dispatch.
+        when {
+            work != null -> work?.cancel()
+            active != null -> cancelPending = true
+            else -> stopSelf()
+        }
     }
 
     private fun finish(transfer: Transfer?, failure: Failure?) {
         active = null
+        release = null
+        cameraNetwork = null
+        cancelPending = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         transfer?.finished(failure)
