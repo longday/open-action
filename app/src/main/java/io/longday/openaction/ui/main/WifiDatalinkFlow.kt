@@ -267,13 +267,13 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         val joiner = ApJoiner(host.activity, object : ApJoiner.Listener {
             override fun onLog(s: String) = logLine(s)
 
-            override fun onFailed(reason: String) {
+            override fun onFailed(reason: String, failure: ApJoiner.Failure) {
                 if (!camera.failed(request)) return
                 logLine(reason)
                 events.networkChanged()
                 // A failed rejoin must not fall through to the initial password/WPA fallback,
                 // which would start a fresh manifest and discard the queue.
-                if (!offload.datalinkStarted) onWifiJoinFailed()
+                if (!offload.datalinkStarted) onWifiJoinFailed(failure)
             }
 
             override fun onNetwork(network: Network, link: LinkProperties?, bindFailure: BindFailure?) {
@@ -456,40 +456,35 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                 }.start()
     }
 
-    /**
-     * WiFi join failed (WifiNetworkSpecifier `onUnavailable` — wrong password, AP down, or the user
-     * dismissed the system dialog; Android can't tell them apart). If we joined with a *saved*
-     * password, the usual cause is a stale one — the camera was factory-reset and regenerated it — so
-     * offer to re-enter it and retry, instead of silently stranding the saved camera. The AP is still
-     * up from the ConnectToWiFi we just sent, so retrying the join alone (no re-pair) works once the
-     * password is right. First-time cameras (no saved password) already prompt up front, so there's
-     * nothing stale to fix — just leave the user on the selector.
-     */
-    private fun onWifiJoinFailed() {
+    private fun onWifiJoinFailed(failure: ApJoiner.Failure) {
         if (!host.isUiAlive) return
+        if (failure == ApJoiner.Failure.CANCELLED) {
+            setConnectProgress(null)
+            events.selectorRequested()
+            return
+        }
         // A WPA3 AP (the 360) that won't SAE-join on this phone: retry the same join as WPA2 once,
         // silently, before falling through to the password dialog. If the 360 is actually WPA2 this
         // also self-corrects the model table's guess.
-        if (offload.model.wpa3 && !offload.wpa3FallbackDone) {
+        if (failure != ApJoiner.Failure.NOT_FOUND && offload.model.wpa3 && !offload.wpa3FallbackDone) {
             offload.wpa3FallbackDone = true
-            logLine("WiFi: WPA3 join failed — retrying \"${offload.offloadSsid}\" as WPA2")
+            logLine("WiFi: WPA3 join failed — retrying as WPA2")
             startWifiFlow(offload.offloadSsid, offload.offloadPass)
             return
         }
         setConnectProgress(null)
         val owner = offload.network
         val addr = offload.address ?: return
-        if (dialogs.savedPassFor(addr).isEmpty()) return
-        // If we already tried BOTH securities (WPA3 then the WPA2 fallback) and still failed, the
-        // password is almost certainly fine — it's the phone not joining this AP's Wi-Fi security.
-        // Don't send the user chasing a password that isn't the problem (as the 360 did before).
-        val bothSecuritiesTried = offload.model.wpa3 && offload.wpa3FallbackDone
-        val message = if (bothSecuritiesTried) host.activity.getString(R.string.wifi_join_failed_wpa_message, offload.offloadSsid)
-        else host.activity.getString(R.string.wifi_join_failed_message)
-        AlertDialog.Builder(host.activity)
+        val message = when (failure) {
+            ApJoiner.Failure.NOT_FOUND -> R.string.wifi_join_not_found
+            ApJoiner.Failure.AUTHENTICATION -> R.string.wifi_join_authentication
+            else -> R.string.wifi_join_failed_message
+        }
+        val dialog = AlertDialog.Builder(host.activity)
             .setTitle(host.activity.getString(R.string.couldnt_join_wifi, offload.offloadSsid))
             .setMessage(message)
-            .setPositiveButton(R.string.reenter_password) { _, _ ->
+        if (failure != ApJoiner.Failure.NOT_FOUND && dialogs.savedPassFor(addr).isNotEmpty()) {
+            dialog.setPositiveButton(R.string.reenter_password) { _, _ ->
                 if (owner !== offload.network) return@setPositiveButton
                 dialogs.promptPasswordFor(addr) {
                     if (owner !== offload.network) return@promptPasswordFor
@@ -498,7 +493,8 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                     startWifiFlow(offload.offloadSsid, offload.offloadPass)
                 }
             }
-            .setNegativeButton(R.string.back_to_cameras) { _, _ ->
+        }
+        dialog.setNegativeButton(R.string.back_to_cameras) { _, _ ->
                 if (owner === offload.network) events.selectorRequested()
             }
             .setCancelable(false)

@@ -6,7 +6,9 @@ import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.longday.openaction.core.describeFailure
@@ -43,13 +45,54 @@ data class BindFailure(
  * Android-native replacement for osmo-download's macOS `networksetup` juggling.
  */
 class ApJoiner(context: Context, private val listener: Listener) {
+    enum class Failure {
+        NOT_FOUND, AUTHENTICATION, CANCELLED, UNKNOWN;
+
+        companion object {
+            fun fromAndroid(code: Int) = when (code) {
+                WifiManager.STATUS_LOCAL_ONLY_CONNECTION_FAILURE_NOT_FOUND -> NOT_FOUND
+                WifiManager.STATUS_LOCAL_ONLY_CONNECTION_FAILURE_AUTHENTICATION -> AUTHENTICATION
+                WifiManager.STATUS_LOCAL_ONLY_CONNECTION_FAILURE_USER_REJECT -> CANCELLED
+                else -> UNKNOWN
+            }
+        }
+    }
+
     interface Listener {
         fun onLog(s: String)
         /** @param bindFailure null when the process is bound to [network]; otherwise why it is not. */
         fun onNetwork(network: Network, link: LinkProperties?, bindFailure: BindFailure?)
-        fun onFailed(reason: String)
+        fun onFailed(reason: String, failure: Failure)
         /** The bound AP went away. Retry policy lives with the caller. */
         fun onLost()
+    }
+
+    private val app = context.applicationContext
+    private var stopListening: (() -> Unit)? = null
+    private var failure = Failure.UNKNOWN
+    private val reportUnavailable = Runnable {
+        stopDiagnostics()
+        listener.onFailed("WiFi: onUnavailable ($failure)", failure)
+    }
+
+    private fun stopDiagnostics() {
+        main.removeCallbacks(reportUnavailable)
+        stopListening?.invoke()
+        stopListening = null
+    }
+
+    @androidx.annotation.RequiresApi(34)
+    private fun listenForFailure(spec: WifiNetworkSpecifier) {
+        val wifi = app.getSystemService(WifiManager::class.java) ?: return
+        val diagnostic = WifiManager.LocalOnlyConnectionFailureListener { failed, code ->
+            if (failed == spec) failure = Failure.fromAndroid(code)
+        }
+        try {
+            wifi.addLocalOnlyConnectionFailureListener(app.mainExecutor, diagnostic)
+            stopListening = { wifi.removeLocalOnlyConnectionFailureListener(diagnostic) }
+        } catch (_: SecurityException) {
+            listener.onLog("WiFi: join diagnostics unavailable")
+        }
     }
 
     private val cm = context.applicationContext
@@ -61,7 +104,7 @@ class ApJoiner(context: Context, private val listener: Listener) {
     private val main = Handler(Looper.getMainLooper())
     private val attempt = JoinAttempt<Network> {
         unregister()
-        listener.onFailed("WiFi: request timed out")
+        listener.onFailed("WiFi: request timed out", Failure.UNKNOWN)
     }
 
     fun join(ssid: String, passphrase: String, wpa3: Boolean, rejoining: Boolean) {
@@ -70,15 +113,17 @@ class ApJoiner(context: Context, private val listener: Listener) {
             // The Osmo 360 AP is WPA3-SAE; the rest are WPA2-PSK.
             if (wpa3) specBuilder.setWpa3Passphrase(passphrase) else specBuilder.setWpa2Passphrase(passphrase)
         }
+        val spec = specBuilder.build()
         val request = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .setNetworkSpecifier(specBuilder.build())
+            .setNetworkSpecifier(spec)
             .build()
 
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 if (!attempt.available(network)) return
+                stopDiagnostics()
                 main.removeCallbacks(attempt.deadline)
                 val bound = try {
                     cm.bindProcessToNetwork(network)
@@ -101,7 +146,9 @@ class ApJoiner(context: Context, private val listener: Listener) {
                 if (!attempt.unavailable()) return
                 main.removeCallbacks(attempt.deadline)
                 cb = null
-                listener.onFailed("WiFi: onUnavailable (wrong password, AP down, or user cancelled)")
+                // WifiManager and ConnectivityManager deliver their callbacks independently.
+                if (stopListening != null && failure == Failure.UNKNOWN) main.postDelayed(reportUnavailable, 250L)
+                else reportUnavailable.run()
             }
 
             override fun onLost(network: Network) {
@@ -113,7 +160,14 @@ class ApJoiner(context: Context, private val listener: Listener) {
         }
         cb = callback
         listener.onLog("WiFi: requesting camera network (${if (wpa3) "WPA3" else "WPA2"})")
-        cm.requestNetwork(request, callback, main)
+        if (!rejoining && Build.VERSION.SDK_INT >= 34) listenForFailure(spec)
+        try {
+            cm.requestNetwork(request, callback, main)
+        } catch (e: RuntimeException) {
+            cb = null
+            stopDiagnostics()
+            throw e
+        }
         // Initial Android approval is user-paced. Only a lost binding needs a retry deadline.
         if (rejoining) main.postDelayed(attempt.deadline, 30_000L)
     }
@@ -136,6 +190,7 @@ class ApJoiner(context: Context, private val listener: Listener) {
     }
 
     private fun unregister() {
+        stopDiagnostics()
         val callback = cb ?: return
         cb = null
         attempt.close()

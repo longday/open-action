@@ -52,8 +52,9 @@
 
     <!-- Wi-Fi join failed dialog -->
     <string name="couldnt_join_wifi">No se pudo conectar a %1$s</string>
-    <string name="wifi_join_failed_message">No se pudo conectar al Wi-Fi de la cámara. Suele deberse a que la contraseña guardada está desactualizada, p. ej. tras restablecer la cámara de fábrica. ¿Volver a introducirla e intentarlo de nuevo?</string>
-    <string name="wifi_join_failed_wpa_message">Este teléfono no pudo conectarse a %1$s ni por WPA3 ni por WPA2: probablemente sea una limitación de compatibilidad Wi-Fi del teléfono, no de la contraseña. Aun así puedes volver a introducir la contraseña para descartarlo.</string>
+    <string name="wifi_join_failed_message">Comprueba que la cámara esté cerca y activa. Si su red Wi-Fi no aparece, reinicia la cámara cuando no esté grabando y vuelve a intentarlo.</string>
+    <string name="wifi_join_not_found">El teléfono no encontró la red Wi-Fi de la cámara. Acércate y activa la cámara. Si la red sigue sin aparecer, reinicia la cámara cuando no esté grabando.</string>
+    <string name="wifi_join_authentication">Falló la autenticación Wi-Fi. Comprueba la contraseña que aparece en la cámara y vuelve a intentarlo.</string>
     <string name="reenter_password">Volver a introducir la contraseña</string>
     <string name="back_to_cameras">Volver a las cámaras</string>
 
