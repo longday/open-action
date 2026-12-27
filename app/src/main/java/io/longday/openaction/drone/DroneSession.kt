@@ -449,18 +449,12 @@ class DroneSession(
     internal fun observeTunnel(pl: ByteArray) {
         val len = DroneSerial.tunnelLength(pl) ?: return
         val inner = pl[10].toInt() and 0xFF
-        val known = droneSerial
-        if (inner == 0x08 || (inner == 0x13 && known == null)) {
-            val identity = DroneSerial.inPayload(pl.copyOfRange(11, len - 2))
-            // A cached BLE identity cannot turn an empty or unrelated challenge into an answer.
-            if (inner == 0x08 && (identity == null || (known != null && !known.contentEquals(identity.first)))) return
-            if (known == null && identity != null) {
-                droneSerial = identity.first
-                serialTag = identity.second
-                log("datalink: drone serial received from 0x51/0x%02x".format(inner))
-            }
-        }
         seen51[inner] = (seen51[inner] ?: 0) + 1
+        if (droneSerial != null || (inner != 0x08 && inner != 0x13)) return
+        val (serial, tag) = DroneSerial.inPayload(pl.copyOfRange(11, len - 2)) ?: return
+        droneSerial = serial
+        serialTag = tag
+        log("datalink: drone serial received from 0x51/0x%02x".format(inner))
     }
 
     /** What the drone was actually saying when we failed to find a serial — the difference between
@@ -545,7 +539,6 @@ class DroneSession(
         // reply to it is the step-2 challenge, which *names the serial*. Bailing here was circular:
         // no serial meant no open, and no open meant no challenge to learn the serial from. Every
         // airframe whose beacon we can't parse died on that loop without us ever asking it anything.
-        val challengesAtStart = seen51[0x08] ?: 0
         for ((n, body) in openRequests.withIndex()) {
             // Count challenges that arrive *after* this open, not in total: an aircraft that already
             // challenged for some other reason would otherwise satisfy the first variant for free.
@@ -574,7 +567,7 @@ class DroneSession(
             while (droneSerial == null && System.currentTimeMillis() < deadline) dronePump(150, sink)
         } else dronePump(400, sink)
 
-        val serial = serialForOpen(challengesAtStart) ?: return false
+        val serial = serialForOpen() ?: return false
         for (frame in droneOpenResponses(serial)) {
             sendDumlRaw(0xE93B, 0x51, 0x01, frame)
             // DJI Fly paces these ~230 ms, ~2 ms, ~100 ms apart; a uniform gap is close enough.
@@ -594,12 +587,10 @@ class DroneSession(
         return true
     }
 
-    /** A beacon alone is not an answer to this session's open request. */
-    internal fun serialForOpen(challengesAtStart: Int): ByteArray? {
-        val serial = droneSerial
-        if (serial != null && (seen51[0x08] ?: 0) > challengesAtStart) return serial
-        log(if (serial == null) "datalink: session open failed — no aircraft serial"
-            else "datalink: session open failed — no 0x51/0x08 challenge")
+    /** A challenge can supply a missing identity, but isn't required to echo an already known one. */
+    internal fun serialForOpen(): ByteArray? {
+        droneSerial?.let { return it }
+        log("datalink: session open failed — no aircraft serial")
         logBeaconDiagnostics()
         return null
     }

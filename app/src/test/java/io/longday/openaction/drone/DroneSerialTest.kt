@@ -40,18 +40,17 @@ class DroneSerialTest {
             valid.clone().apply { this[1] = 7 }, valid.clone().apply { this[9] = 3 },
         )) {
             assertNull(DroneSerial.inTunnelFrame(invalid))
-            val session = DroneSession({}, knownSerial = identity to 0x11)
+            val session = DroneSession({})
             session.observeTunnel(invalid)
-            assertNull(session.serialForOpen(0))
+            assertNull(session.serialForOpen())
         }
     }
 
-    @Test fun `Neo 2 beacon without a challenge does not authorize the Mavic session`() {
+    @Test fun `Neo 2 beacon supplies a serial for the response without another challenge`() {
         val logs = mutableListOf<String>()
         val session = DroneSession({ logs.add(it) })
         session.observeTunnel(tunnel(0x13, body(0x24)))
-        assertNull(session.serialForOpen(0))
-        assertTrue(logs.any { "challenge" in it })
+        assertArrayEquals(identity, session.serialForOpen())
         assertFalse(logs.any { String(identity) in it })
     }
 
@@ -60,25 +59,24 @@ class DroneSerialTest {
         val session = DroneSession({ logs.add(it) })
         session.observeTunnel(tunnel(0x13, byteArrayOf(0x11) + "private".toByteArray()))
         session.observeTunnel(tunnel(0x08, ByteArray(24)))
-        assertNull(session.serialForOpen(0))
+        assertNull(session.serialForOpen())
         assertTrue(logs.any { "no aircraft serial" in it })
+        assertTrue(logs.any { "0x13×1" in it && "0x08×1" in it })
         assertFalse(logs.any { "private" in it || "70726976617465" in it })
     }
 
-    @Test fun `cached BLE identity cannot authorize a missing or mismatched challenge`() {
+    @Test fun `Mavic BLE identity needs no new challenge and is not overwritten by later pushes`() {
         val session = DroneSession({}, knownSerial = identity to 0x11)
+        assertArrayEquals(identity, session.serialForOpen())
         session.observeTunnel(tunnel(0x08, ByteArray(0)))
         session.observeTunnel(tunnel(0x08, body(0x11).apply { this[4] = 0x41 }))
-        assertNull(session.serialForOpen(0))
-        session.observeTunnel(tunnel(0x08, body(0x11)))
-        assertArrayEquals(identity, session.serialForOpen(0))
+        assertArrayEquals(identity, session.serialForOpen())
     }
 
-    @Test fun `challenge can supply missing beacon identity but cannot be reused`() {
+    @Test fun `challenge can supply a missing beacon identity`() {
         val session = DroneSession({})
         session.observeTunnel(tunnel(0x08, body(0x11)))
-        assertArrayEquals(identity, session.serialForOpen(0))
-        assertNull(session.serialForOpen(1))
+        assertArrayEquals(identity, session.serialForOpen())
     }
 
     @Test fun `previous BLE approval is distinct from pending missing and rejected responses`() {
