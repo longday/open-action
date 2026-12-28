@@ -1,6 +1,5 @@
 package io.longday.openaction.nas
 
-
 import io.longday.openaction.duml.DjiMessage
 import java.security.MessageDigest
 import kotlinx.coroutines.awaitCancellation
@@ -71,6 +70,17 @@ class NasSubmissionTest {
         assertArrayEquals(byteArrayOf(0, 1), commands[7].payload)
         assertThrows(IllegalStateException::class.java) { submit() }
         assertEquals(8, commands.size)
+    }
+
+    @Test fun setupAloneCannotStartAnUpload() {
+        NasClock().run { submission.configure(profile) }
+        assertEquals(4, commands.size)
+        assertEquals("rclone.conf", String(commands.first().payload, 6, 11))
+        assertEquals(0x2B0040, commands.last().type)
+        assertArrayEquals(byteArrayOf(3, 0), commands.last().payload)
+        assertTrue(profile.all { it == 0.toByte() })
+        assertThrows(IllegalStateException::class.java) { submit() }
+        assertEquals(4, commands.size)
     }
 
     @Test fun refusedBackupDisableNeverSendsJob() {

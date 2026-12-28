@@ -11,21 +11,34 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal class NasSubmission(private val radio: NasRadio) {
     private var sequence = 0x9020
 
+    /** Provision only. Never create a job or start a transfer from the settings screen. */
+    suspend fun configure(profile: ByteArray) {
+        try {
+            check(sequence == 0x9020)
+            require(profile.size in 1..MAX_BODY)
+            file("rclone.conf", profile)
+            control(3, 0) // Auto Backup off, before any selected-file request.
+        } finally {
+            profile.fill(0)
+        }
+    }
+
     /** Consume the encoded configuration and job. No replay after an ambiguous response. */
     suspend fun submit(profile: ByteArray, job: ByteArray) {
         try {
-            check(sequence == 0x9020)
-            // Only one-block transfers were observed. A GATT attribute holds at most 512 bytes,
-            // including the 13-byte DUML envelope and 5-byte indexed block prefix.
-            require(profile.size in 1..494 && job.size in 1..494)
-            file("rclone.conf", profile)
-            control(3, 0) // Auto Backup off, before any selected-file request.
+            require(job.size in 1..MAX_BODY)
+            configure(profile)
             file("send_file.json", job)
             control(0, 1)
         } finally {
             profile.fill(0)
             job.fill(0)
         }
+    }
+
+    private companion object {
+        // Single block only: a 512-byte GATT attribute minus DUML and block headers.
+        const val MAX_BODY = 512 - 13 - 5
     }
 
     private suspend fun file(name: String, data: ByteArray) {
