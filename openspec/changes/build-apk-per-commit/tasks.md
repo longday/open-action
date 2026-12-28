@@ -8,5 +8,5 @@
 
 ## 2. Branch acceptance
 
-- [ ] 2.1 Verify a single-commit push and a two-commit push on the feature branch. Download all three artifacts and compare COMMIT, SHA256SUMS, signature and package against the requested revisions.
-- [ ] 2.2 Verify installation on an isolated Android emulator, record results in GitHub #26 and leave main unchanged. Defer Samsung installation.
+- [x] 2.1 Verify a single-commit push and a two-commit push on the feature branch. Download all three artifacts and compare COMMIT, SHA256SUMS, signature and package against the requested revisions.
+- [x] 2.2 Verify installation on an isolated Android emulator, record results in GitHub #26 and leave main unchanged. Defer Samsung installation.
