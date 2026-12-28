@@ -1,0 +1,40 @@
+# Design
+
+## Context
+
+Verified on Action 6: the camera joins a shared LAN, accepts the phone as an authenticated SMB destination over BLE and sends a selected MP4 with its LRF. While joined, it serves originals over HTTP. Automatic backup has only ever been turned off.
+
+Not verified: the command value that turns automatic backup on, what starts a transfer (Mimo mentions charging), whether existing recordings are sent as well as new ones, whether the camera retries or resends, and whether listing and deletion work over the LAN.
+
+`NasBatch` accepts only preselected files. `VideoSplit` makes one cut at an owner-chosen position. `PreparedMedia` already writes GPS and saves to a chosen folder. `MediaOps.deleteFiles` addresses files by handle, and cameras reuse handles.
+
+## Goals / Non-Goals
+
+**Goals:** Unattended reception with bounded storage, no loss of the only copy, and results that appear in the output folder only when complete.
+
+**Non-Goals:** Cloud upload, reception outside the shared LAN and restarting automatically after a phone reboot.
+
+## Decisions
+
+1. **Establish camera behavior first.** Run a supervised test with a hard storage cap and camera deletion absent. If the camera sends the whole card, the setup screen must state this before enabling. If automatic backup cannot be enabled over BLE, stop and report it in #15.
+2. **Persistent destination, one address at a time.** Receive mode keeps its own random credentials in app-private storage excluded from backup. When the phone's LAN address changes, rewrite the camera profile over BLE before reporting ready. Turning the mode off disables automatic backup, erases the profile and closes the listener. If the camera is unreachable, close the listener, invalidate the credentials and say that the camera settings remain.
+3. **Limit total phone storage use.** The limit is the used percentage of the volume that holds the inbox. Reserve room for the staged file, its published copy and the processing output. The camera preallocates files, so check the declared length when a file appears. At the limit, close the listener, drop unfinished files and notify; reopen it automatically when enough space is free. If the camera does not resend an interrupted file by itself, request it over BLE with the verified selected-file command.
+4. **Visible inbox.** Stage in private storage, then publish complete originals to `Movies/Open Action/Inbox` (photos to `Pictures/Open Action/Inbox`). Private storage alone would disappear with the app and could hold the only copy. LRF previews are discarded. Record the camera, path and size of received files so a resend does not create a duplicate.
+5. **Processing is a persistent queue of one.** Reuse `PreparedMedia` for GPS and folder output. Extend `VideoSplit` to cut at the last keyframe that keeps a part within the limit; sizes use 1 GB = 10^9 bytes. Non-video files are copied unchanged. A recording without reliable GPS is still delivered and reported. Verify each part's length and that it opens as a video before deleting the inbox original. After a restart, remove unfinished output and process the original again.
+6. **Camera deletion is a separate, verified step.** It runs after the original is published, flushed and matches the size reported by the camera. It does not wait for processing. List the camera again immediately before deletion and require one entry with the same path and size and an unshared handle. Never resend an unanswered delete. Any mismatch keeps the camera file.
+
+## Risks / Trade-offs
+
+- **Whole-card transfer** → storage limit and disclosure before enabling.
+- **Automatic deletion on both sides leaves only processed parts** → camera deletion is off by default and its confirmation says so. Processing failure always keeps the inbox original.
+- **Camera files are readable without a password on the joined LAN** → disclose it; use only a trusted network.
+- **A constantly running receiver uses battery** → visible notification with **Stop**; no listener without the LAN.
+- **BLE is shared with Remote** → receive mode holds BLE only while changing camera settings.
+
+## Migration Plan
+
+Off by default. Remove the per-transfer send confirmation once the new mode replaces it. Rollback turns the mode off and leaves inbox and output files in place.
+
+## Open Questions
+
+The supervised test answers what starts a transfer, what it includes and whether deletion works on the LAN. If deletion works only on the camera's own Wi-Fi, defer it to the next Files connection.
