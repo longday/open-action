@@ -139,15 +139,11 @@ class MediaDownloader(
         val completedKey = "dl_complete_$source"
         val expectedKey = "dl_expected_$source"
         fun acknowledge(uri: Uri, bytes: Long) {
-            val name = publishedName(uri)
             prefs.edit {
                 remove(key)
                 remove(completedKey)
                 remove(expectedKey)
-                putString("saved_uri_$source", uri.toString())
-                putString("saved_name_$source", name)
-                putLong("saved_bytes_$source", bytes)
-                putString("source_$uri", source)
+                rememberOriginal(context, source, uri, bytes, log)
             }
         }
         var changedPublication = false
@@ -215,7 +211,7 @@ class MediaDownloader(
                 }
             }
             val uri = pending ?: run {
-                val created = createPending(f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
+                val created = createPending(context, f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
                 if (!prefs.edit().putString(key, created.toString()).putString("source_$created", source)
                         .remove(completedKey).remove(expectedKey).commit()) {
                     runCatching { context.contentResolver.delete(created, null, null) }
@@ -266,7 +262,7 @@ class MediaDownloader(
             }
 
             checkInterrupted()
-            if (item.publishIfComplete { markComplete(uri) }) {
+            if (item.publishIfComplete { markComplete(context, uri) }) {
                 acknowledge(uri, item.after)
                 if (onOriginal != null) {
                     // Use the exact published row, including provider-renamed photos.
@@ -378,7 +374,7 @@ class MediaDownloader(
                     throw IOException("Cannot checkpoint trimmed item")
                 }
                 checkInterrupted()
-                markComplete(uri)
+                markComplete(context, uri)
             } catch (e: Exception) {
                 return failed(FailureStage.GALLERY, e)
             }
@@ -398,8 +394,8 @@ class MediaDownloader(
 
     companion object {
         // Both transfer directions use the provider's final name and verified length, not manifest estimates.
-        private fun android.content.SharedPreferences.Editor.rememberVideo(
-            context: Context, file: CameraFile, uri: Uri, bytes: Long, log: ((String) -> Unit)? = null,
+        private fun android.content.SharedPreferences.Editor.rememberOriginal(
+            context: Context, source: String, uri: Uri, bytes: Long, log: ((String) -> Unit)? = null,
         ) {
             val column = MediaStore.MediaColumns.DISPLAY_NAME
             val name = try {
@@ -409,9 +405,10 @@ class MediaDownloader(
                 log?.invoke("Cannot read published name for $uri: $e")
                 null
             }
-            putString("saved_uri_${file.path}", uri.toString())
-            putString("saved_name_${file.path}", name)
-            putLong("saved_bytes_${file.path}", bytes)
+            putString("saved_uri_$source", uri.toString())
+            putString("saved_name_$source", name)
+            putLong("saved_bytes_$source", bytes)
+            putString("source_$uri", source)
         }
 
         private fun createPending(context: Context, f: CameraFile, displayName: String): Uri? {
@@ -433,7 +430,7 @@ class MediaDownloader(
         }
 
         internal fun publishReceived(
-            context: Context, file: CameraFile, source: InputStream, expected: Long, checkpoint: () -> Unit,
+            context: Context, camera: String, file: CameraFile, source: InputStream, expected: Long, checkpoint: () -> Unit,
         ): Uri {
             require(expected > 0 && file.isVideo)
             val resolver = context.contentResolver
@@ -457,7 +454,7 @@ class MediaDownloader(
                 checkpoint()
                 markComplete(context, uri)
                 published = true
-                context.downloadPrefs.edit { rememberVideo(context, file, uri, expected) }
+                context.downloadPrefs.edit { rememberOriginal(context, file.downloadSource(camera), uri, expected) }
                 return uri
             } finally {
                 if (!published) resolver.delete(uri, null, null)

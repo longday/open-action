@@ -181,7 +181,7 @@ internal class NasTransferService : Service() {
                 val now = SystemClock.elapsedRealtime()
                 try {
                     batch.collect(receiver.inbox.toPath(), now) { original, source ->
-                        val uri = MediaDownloader.publishReceived(this, original.file, source, original.bytes) {
+                        val uri = MediaDownloader.publishReceived(this, transfer.camera.address, original.file, source, original.bytes) {
                             context.ensureActive()
                         }
                         transfer.published(original, uri)

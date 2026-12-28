@@ -66,6 +66,10 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="false" />
         <service
+            android:name=".nas.NasTransferService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+        <service
             android:name=".ui.main.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />

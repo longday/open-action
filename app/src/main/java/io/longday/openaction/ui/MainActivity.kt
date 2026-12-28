@@ -207,10 +207,12 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         remoteView.onCloseApp = {
             // Unlike Home or Back, explicit exit also ends the foreground remote session.
             scan.onDestroy()
-            stream.shutdown {
-                closingApp = true
-                stopService(Intent(this, GpsService::class.java))
-                download.closeApp { finishAndRemoveTask() }
+            NasTransferService.shutdown {
+                stream.shutdown {
+                    closingApp = true
+                    stopService(Intent(this, GpsService::class.java))
+                    download.closeApp { finishAndRemoveTask() }
+                }
             }
         }
         remoteView.onLocalVideo = {
