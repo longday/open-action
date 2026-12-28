@@ -12,6 +12,7 @@ internal class NasDelivery(val camera: String, val file: CameraFile) {
     var stage = Stage.SELECTED
         private set
     private var previous: NasJob? = null
+    var onReceiving: (() -> Unit)? = null
 
     suspend fun start(head: suspend (String) -> Long, begin: (NasBatch) -> Unit) {
         check(stage == Stage.SELECTED || stage == Stage.INTERRUPTED)
@@ -35,6 +36,7 @@ internal class NasDelivery(val camera: String, val file: CameraFile) {
     fun receiving() {
         check(stage == Stage.CONNECTING)
         stage = Stage.RECEIVING
+        onReceiving?.invoke()
     }
 
     fun finished(published: Boolean) {

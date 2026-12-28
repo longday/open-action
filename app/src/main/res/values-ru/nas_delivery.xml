@@ -1,0 +1,12 @@
+<resources>
+    <string name="nas_title">Принять с камеры</string>
+    <string name="nas_notice">Используйте только доверенную локальную сеть Wi-Fi. Телефон временно откроет доступ по SMB с паролем. Камера отправит ролик и превью. Сохранится только оригинал.</string>
+    <string name="nas_accept">Принять</string>
+    <string name="nas_measuring">Проверка размеров файлов…</string>
+    <string name="nas_connecting">Подключение к локальной сети…</string>
+    <string name="nas_choose">Выберите сеть Wi-Fi, к которой подключён телефон</string>
+    <string name="nas_password">Пароль Wi-Fi</string>
+    <string name="nas_interrupted">Передача прервана. В разделе «Файлы» снова подключитесь к той же камере и выберите запись.</string>
+    <string name="nas_cleanup">Оригинал сохранён. Не удалось подтвердить сброс настроек камеры.</string>
+    <string name="nas_saved">Оригинал сохранён</string>
+</resources>

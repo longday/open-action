@@ -1,0 +1,12 @@
+<resources>
+    <string name="nas_title">Recibir de la cámara</string>
+    <string name="nas_notice">Usa solo una red Wi-Fi local de confianza. El teléfono compartirá temporalmente una carpeta SMB con contraseña. La cámara enviará el vídeo y la vista previa. Solo se guardará el original.</string>
+    <string name="nas_accept">Recibir</string>
+    <string name="nas_measuring">Comprobando tamaños de archivo…</string>
+    <string name="nas_connecting">Conectando a la red local…</string>
+    <string name="nas_choose">Elige la misma red Wi-Fi que usa el teléfono</string>
+    <string name="nas_password">Contraseña de Wi-Fi</string>
+    <string name="nas_interrupted">Transferencia interrumpida. En Archivos, vuelve a conectar la misma cámara y selecciona la grabación.</string>
+    <string name="nas_cleanup">Original guardado. No se pudo confirmar la eliminación del perfil de la cámara.</string>
+    <string name="nas_saved">Original guardado</string>
+</resources>

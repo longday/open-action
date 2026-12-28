@@ -1,0 +1,12 @@
+<resources>
+    <string name="nas_title">Von Kamera empfangen</string>
+    <string name="nas_notice">Nur in einem vertrauenswürdigen WLAN verwenden. Das Telefon stellt vorübergehend eine passwortgeschützte SMB-Freigabe bereit. Die Kamera sendet das Video und die Vorschau. Nur das Original wird gespeichert.</string>
+    <string name="nas_accept">Empfangen</string>
+    <string name="nas_measuring">Dateigrößen werden geprüft…</string>
+    <string name="nas_connecting">Verbindung mit dem lokalen Netzwerk wird hergestellt…</string>
+    <string name="nas_choose">Dasselbe WLAN wie auf diesem Telefon wählen</string>
+    <string name="nas_password">WLAN-Passwort</string>
+    <string name="nas_interrupted">Übertragung unterbrochen. Unter „Dateien“ erneut mit derselben Kamera verbinden und die Aufnahme auswählen.</string>
+    <string name="nas_cleanup">Original gespeichert. Das Entfernen des Kameraprofils konnte nicht bestätigt werden.</string>
+    <string name="nas_saved">Original gespeichert</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="nas_title">Receive from camera</string>
+    <string name="nas_notice">Use only a trusted local Wi-Fi network. The phone temporarily opens an authenticated SMB share. The camera sends this clip and its preview. Only the original is saved.</string>
+    <string name="nas_accept">Receive</string>
+    <string name="nas_measuring">Checking file sizes…</string>
+    <string name="nas_connecting">Connecting to the local network…</string>
+    <string name="nas_choose">Choose the same Wi-Fi network as this phone</string>
+    <string name="nas_password">Wi-Fi password</string>
+    <string name="nas_interrupted">Transfer interrupted. Reconnect to the same camera in Files and select the recording again.</string>
+    <string name="nas_cleanup">Original saved. Camera cleanup could not be confirmed.</string>
+    <string name="nas_saved">Original saved</string>
+</resources>
