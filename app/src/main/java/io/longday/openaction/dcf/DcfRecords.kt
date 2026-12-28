@@ -85,13 +85,41 @@ object DcfRecords {
         return (body / count).takeIf { it in 16..1024 }
     }
 
-    /**
-     * Osmo Action 1 record stride — its list is `[u32 count][u32 totalBytes]` then fixed 65-byte records
-     * carrying **unix** seconds at `+0` (not FAT) and the packed index at `+8`. Decoder lands with the
-     * `support-osmo-action-1` branch, which has the fixture to test it against. Layout:
-     * MEDIA_PROTOCOL.md §1 ("Parsed — index-based").
-     */
     const val ACTION1_STRIDE = 65
+
+    /**
+     * Action 1 only, after transport reassembly. The header counts every burst frame,
+     * but the list contains just the representative photo. Never invent the omitted indices.
+     * Null means incomplete or unsupported, not an empty card.
+     */
+    internal fun decodeAction1(blob: ByteArray): List<DcfRecord>? {
+        if (blob.size < LIST_HEADER || (blob.size - LIST_HEADER) % ACTION1_STRIDE != 0) return null
+        val declared = u32(blob, 0)
+        if (u32(blob, 4) != LIST_HEADER + declared * ACTION1_STRIDE) return null
+        val count = (blob.size - LIST_HEADER) / ACTION1_STRIDE
+        if (count > declared) return null
+        val records = ArrayList<DcfRecord>(count)
+        var remaining = declared
+        for (at in LIST_HEADER until blob.size step ACTION1_STRIDE) {
+            val index = u32(blob, at + 8)
+            if (!DcfIndex.isPlausible(index) || u8(blob, at + 17) != ACTION1_STRIDE - 18) return null
+            val seconds = when (u8(blob, at + 16)) {
+                0 -> {
+                    remaining -= u8(blob, at + 26).coerceAtLeast(1)
+                    0
+                }
+                3 -> {
+                    remaining--
+                    // A subsecond MP4 has zero whole seconds; zero identifies a still in DcfRecord.
+                    u16(blob, at + 12).coerceAtLeast(1)
+                }
+                else -> return null
+            }
+            if (remaining < 0) return null
+            records += DcfRecord(index, u32(blob, at + 4), seconds, u32(blob, at))
+        }
+        return records.takeIf { remaining == 0L }
+    }
 
     /**
      * Decode a drone's reassembled record bytes.
