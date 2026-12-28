@@ -131,6 +131,30 @@ internal object VideoSplit {
         }
     }
 
+    /** Consecutive intervals whose written parts stay within [maxBytes], cut only at keyframes. */
+    fun plan(input: FileDescriptor, maxBytes: Long, checkpoint: () -> Unit): List<VideoCut.Trim> {
+        val probe = MediaExtractor()
+        try {
+            probe.setDataSource(input)
+            var video = -1
+            for (index in 0 until probe.trackCount) {
+                val mime = probe.getTrackFormat(index).getString(MediaFormat.KEY_MIME) ?: continue
+                if (mime.startsWith("video/")) video = index else if (!mime.startsWith("audio/")) continue
+                probe.selectTrack(index)
+            }
+            val planner = PartPlanner(maxBytes - PartPlanner.PART_BYTES)
+            while (probe.sampleTrackIndex >= 0) {
+                checkpoint()
+                planner.add(probe.sampleTime, probe.sampleTrackIndex == video,
+                    probe.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0, probe.sampleSize)
+                probe.advance()
+            }
+            return planner.finish()
+        } finally {
+            probe.release()
+        }
+    }
+
     // Seek only the video probe. The actual copy starts from the untouched extractor so even
     // audio preceding the first video sync frame is retained, without seeking at the cut.
     private fun nextKeyframe(input: FileDescriptor, video: Int, targetUs: Long, checkpoint: () -> Unit): Long? {
@@ -180,6 +204,50 @@ internal object VideoSplit {
         // Bound allocations using actual sample sizes, not an untrusted format-wide maximum.
         if (bytes !in 1L..32L * 1024 * 1024) throw IOException("Invalid sample size")
         return bytes.toInt()
+    }
+}
+
+/** Greedy cuts at the last keyframe that keeps each part within [limit] bytes. */
+internal class PartPlanner(private val limit: Long) {
+    private val parts = ArrayList<VideoCut.Trim>()
+    private var startUs = 0L
+    private var partBytes = 0L
+    private var gopUs = -1L
+    private var gopBytes = 0L
+
+    fun add(pts: Long, video: Boolean, sync: Boolean, size: Long) {
+        if (video) {
+            if (sync) {
+                if (gopUs >= 0) closeGop()
+                gopUs = pts
+            } else if (pts < gopUs) throw IOException("Unsupported video boundary")
+        }
+        gopBytes += size + SAMPLE_BYTES
+    }
+
+    fun finish(): List<VideoCut.Trim> {
+        if (gopUs < 0) throw IOException("No video frames")
+        closeGop()
+        parts.add(VideoCut.Trim(startUs, null))
+        return parts
+    }
+
+    private fun closeGop() {
+        if (gopBytes > limit) throw IOException("Keyframe interval exceeds the part size")
+        if (partBytes + gopBytes > limit) {
+            parts.add(VideoCut.Trim(startUs, gopUs))
+            startUs = gopUs
+            partBytes = 0
+        }
+        partBytes += gopBytes
+        gopBytes = 0
+    }
+
+    companion object {
+        // Upper bounds for the index: one entry in each sample table, and headers with audio that
+        // is stored slightly ahead of its keyframe.
+        const val SAMPLE_BYTES = 32L
+        const val PART_BYTES = 4L * 1024 * 1024
     }
 }
 
