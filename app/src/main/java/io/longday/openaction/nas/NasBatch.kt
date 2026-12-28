@@ -19,13 +19,13 @@ internal class NasOriginal(val file: CameraFile, val bytes: Long) {
 }
 
 /** One owner, retained across retries. An acknowledged camera job is not a receipt. */
-internal class NasBatch(selection: List<NasOriginal>) {
-    private val pending = selection.associateByTo(linkedMapOf()) { it.file.name.lowercase() }
+internal class NasBatch(selection: List<NasJob>) {
+    private val pending = selection.associateByTo(linkedMapOf()) { it.original.file.name.lowercase() }
     init {
         require(selection.isNotEmpty() && pending.size == selection.size) { "Ambiguous NAS selection" }
     }
 
-    val remaining: Collection<NasOriginal> get() = pending.values
+    val remaining: Collection<NasJob> get() = pending.values
     val complete get() = pending.isEmpty()
 
     // The largest staged video and its pending MediaStore copy coexist during publication.
@@ -33,9 +33,11 @@ internal class NasBatch(selection: List<NasOriginal>) {
         var free = available
         var largest = 0L
         for (item in remaining) {
-            if (item.bytes > free) return false
-            free -= item.bytes
-            largest = maxOf(largest, item.bytes)
+            if (item.proxyBytes > free) return false
+            free -= item.proxyBytes
+            if (item.original.bytes > free) return false
+            free -= item.original.bytes
+            largest = maxOf(largest, item.original.bytes)
         }
         return free >= largest
     }
@@ -43,12 +45,18 @@ internal class NasBatch(selection: List<NasOriginal>) {
     private val writes = mutableMapOf<String, Long>()
     private var lastActivity: Long? = null
 
+    fun beginAttempt() {
+        writes.clear()
+        lastActivity = null
+    }
+
     fun stalled(nowMs: Long): Boolean = lastActivity?.let { nowMs - it >= 120_000L } ?: false
 
     fun collect(inbox: Path, nowMs: Long, publish: (NasOriginal, InputStream) -> Unit) {
         if (complete) return
         if (lastActivity == null) lastActivity = nowMs
         val ready = mutableMapOf<String, Path>()
+        val companions = mutableSetOf<String>()
         Files.walkFileTree(inbox, object : SimpleFileVisitor<Path>() {
             override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
                 // A camera rename may race directory enumeration.
@@ -59,22 +67,28 @@ internal class NasBatch(selection: List<NasOriginal>) {
             override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                 if (!attrs.isRegularFile) return FileVisitResult.CONTINUE
                 val name = file.fileName.toString().lowercase()
-                if (name.endsWith(".partial")) {
-                    // Partial files are preallocated. Only writes to this selection extend the lease.
-                    val base = name.removeSuffix(".partial")
-                    val key = if (base.endsWith(".lrf")) base.removeSuffix(".lrf") + ".mp4" else base
+                val base = name.removeSuffix(".partial")
+                val proxy = base.endsWith(".lrf")
+                val key = if (proxy) base.removeSuffix(".lrf") + ".mp4" else base
+                val job = pending[key] ?: return FileVisitResult.CONTINUE
+                if (file.parent != inbox.resolve(job.folder)) throw IOException("Unexpected NAS folder")
+                if (name != base) {
+                    // Preallocated length does not prove progress.
                     val modified = attrs.lastModifiedTime().toMillis()
-                    if (key in pending && writes.put(name, modified) != modified) lastActivity = nowMs
+                    if (writes.put(name, modified) != modified) lastActivity = nowMs
                 } else {
-                    val original = pending[name] ?: return FileVisitResult.CONTINUE
-                    if (ready.put(name, file) != null) throw IOException("Duplicate incoming recording")
-                    if (attrs.size() != original.bytes) throw IOException("Incomplete incoming recording")
+                    val expected = if (proxy) job.proxyBytes else job.original.bytes
+                    if (attrs.size() != expected) throw IOException("Incomplete incoming recording")
+                    val unique = if (proxy) companions.add(key) else ready.put(key, file) == null
+                    if (!unique) throw IOException("Duplicate incoming recording")
+                    if (writes.put(name, expected) == null) lastActivity = nowMs
                 }
                 return FileVisitResult.CONTINUE
             }
         })
         for ((name, path) in ready) {
-            val original = pending.getValue(name)
+            if (name !in companions) continue
+            val original = pending.getValue(name).original
             Files.newInputStream(path, NOFOLLOW_LINKS).use { publish(original, it) }
             pending.remove(name)
             lastActivity = null

@@ -51,7 +51,7 @@ internal class NasTransferService : Service() {
         val batch: NasBatch
         val camera: BluetoothDevice
         suspend fun selectNetwork(lan: Network, entries: List<NasWifiScan.Network>): NasSelection?
-        val selection: NasJob
+
         fun published(original: NasOriginal, uri: Uri)
         fun finished(failure: Failure?)
     }
@@ -153,8 +153,7 @@ internal class NasTransferService : Service() {
 
         val context = currentCoroutineContext()
         val batch = transfer.batch
-        val selection = transfer.selection
-        if (batch.remaining.singleOrNull() !== selection.original) return Failure.CAMERA
+        val selection = batch.remaining.singleOrNull() ?: return Failure.CAMERA
         if (!current()) return Failure.NETWORK
         try {
             NasReceiver.clearAbandoned(this)
@@ -162,6 +161,7 @@ internal class NasTransferService : Service() {
             return Failure.STORAGE
         }
         if (!batch.fits(noBackupFilesDir.usableSpace)) return Failure.STORAGE
+        batch.beginAttempt()
         return withNasReceiver(
             start = { NasReceiver.start(this, address) },
             submit = { receiver ->
