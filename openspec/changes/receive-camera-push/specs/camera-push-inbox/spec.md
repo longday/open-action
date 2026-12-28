@@ -68,7 +68,7 @@ With automatic processing on, the app SHALL write available GPS location, cut vi
 - **THEN** the inbox original remains, unfinished output is removed and the app offers a retry
 
 ### Requirement: Delete from the camera after receipt
-The app SHALL offer a setting, off by default, that deletes a camera file after its original is complete on the phone. It MUST match the camera file by path and size in a fresh listing immediately before deletion and MUST keep it when anything is uncertain.
+The app SHALL offer a setting, off by default, that deletes a camera file after its original is complete on the phone. It MUST match the camera file by path, size and content digest immediately before deletion and MUST keep it when anything is uncertain.
 
 #### Scenario: Setting off
 - **WHEN** a file is received with the setting off
@@ -79,5 +79,5 @@ The app SHALL offer a setting, off by default, that deletes a camera file after 
 - **THEN** the app deletes that camera file and no other
 
 #### Scenario: Uncertain match
-- **WHEN** the listing fails, the size differs or the file handle is shared
+- **WHEN** the listing fails, the size or content differs, the content cannot be read or the file handle is shared
 - **THEN** the camera file remains and the app reports that it was not deleted

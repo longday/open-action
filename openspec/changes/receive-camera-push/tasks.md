@@ -20,7 +20,7 @@
 
 ## 4. Camera deletion
 
-- [ ] 4.1 Delete only after the inbox copy is verified and a fresh listing matches. Test a changed size, reused handle, shared handle, missing entry, no reply and the setting turned off.
+- [ ] 4.1 Delete only after the inbox copy is verified and a fresh listing matches. Test a changed size, the same path and size with different content, unreadable content, reused handle, shared handle, missing entry, no reply and the setting turned off.
 
 ## 5. Interface
 
