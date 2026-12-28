@@ -15,6 +15,7 @@ import android.os.Binder
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import io.longday.openaction.R
+import io.longday.openaction.core.FileLog
 import io.longday.openaction.net.MediaDownloader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -136,6 +137,8 @@ internal class NasTransferService : Service() {
                 failure = Failure.CANCELLED
             } catch (e: NasWifiFailure) {
                 failure = e.failure
+                // Fixed step names only: no network name, address or credentials.
+                FileLog.warning("Camera delivery stopped: ${e.step}${e.code?.let { " (code $it)" }.orEmpty()}")
             } catch (_: IOException) {
                 // Preserve the active stage; raw errors can include private paths.
             } catch (_: SecurityException) {

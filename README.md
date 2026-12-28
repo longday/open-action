@@ -32,6 +32,8 @@ To prepare up to 200 selected files, tap **Prepare full originals** in the galle
 
 When you choose a folder, each MP4 gets the first verified GPS position in its own interval, even if GPS only starts later. Missing fixes, unsupported metadata and existing geotags leave the file without a new tag. The summary lists these files separately from unreadable inputs skipped in a batch. Other apps with access to the folder can read or back up locations. Original files are not removed.
 
+**App settings** → **Log** shows what the app has done since it started, updated live. The most recent 5,000 lines are kept in memory, so it works even with **Save logs** off.
+
 Use **Video tools** in **My cameras** to select a local MP4. Trim one interval, split it at the next video keyframe into two audio/video files, or save a copy with a visible location from a synchronized Action 6 GPS track. Trim expands to surrounding keyframes; leave the end blank to keep the rest. Trimmed and split files omit camera telemetry. Copies go to `Movies/Open Action`; originals are unchanged. Other apps with access to that folder can read or back up the location.
 
 ## Build and test

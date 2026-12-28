@@ -26,7 +26,11 @@ import java.util.Locale
 object FileLog {
     private const val KEY_ENABLED = "save_logs"
     private const val KEEP = 5
+    private const val RECENT = 5000
 
+    // Kept for the in-app log even when file logging is off.
+    private val recent = ArrayDeque<String>()
+    private var written = 0L
     private val lock = Any()
     private var writer: Writer? = null
     private var file: File? = null
@@ -90,12 +94,21 @@ object FileLog {
         write(line)
     }
 
-    /** Append a timestamped line; no-op when logging is off. Safe from any thread. */
+    /** Append a timestamped line to the in-app log, and to the file when it is on. Safe from any thread. */
     fun write(s: String) = synchronized(lock) { writeLocked(s) }
 
+    /** Lines after the first [seen], as far as they are still kept, and the total to pass next time. */
+    fun since(seen: Long): Pair<List<String>, Long> = synchronized(lock) {
+        val fresh = (written - seen).coerceIn(0L, recent.size.toLong()).toInt()
+        recent.subList(recent.size - fresh, recent.size).toList() to written
+    }
+
     private fun writeLocked(s: String) {
+        val line = "[${SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())}] $s"
+        if (recent.size == RECENT) recent.removeFirst()
+        recent.addLast(line)
+        written++
         val w = writer ?: return
-        val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
-        runCatching { w.write("[$ts] $s\n"); w.flush() }
+        runCatching { w.write("$line\n"); w.flush() }
     }
 }

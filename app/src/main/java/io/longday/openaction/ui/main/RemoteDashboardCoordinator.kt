@@ -161,6 +161,10 @@ internal class RemoteDashboardCoordinator(
             view.onBatteryHistory = { phone -> settings.showBatteryHistory(if (phone) null else remoteAddress) }
             view.onRetry = { remoteAddress?.let(::onCameraTapped) }
             view.onStorageHistory = settings::showStorageHistory
+            view.onLog = {
+                host.activity.startActivity(
+                    android.content.Intent(host.activity, io.longday.openaction.ui.LogActivity::class.java))
+            }
             view.onGuide = { settings.showQuickGuide(view) }
             view.onGuideSkip = { settings.dismissFirstRunGuide(view) }
             view.onPhoneLean = { settings.showPhoneLean() }

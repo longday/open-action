@@ -9,7 +9,6 @@ import androidx.activity.enableEdgeToEdge
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
@@ -40,6 +39,7 @@ import io.longday.openaction.net.Highlights
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.net.ImageLoader
 import io.longday.openaction.net.downloadSource
+import io.longday.openaction.ui.main.logLine
 
 /**
  * Full-screen media preview. Videos stream DJI's low-res .LRF proxy straight off the camera —
@@ -54,7 +54,7 @@ import io.longday.openaction.net.downloadSource
 class MediaPreviewActivity : AppCompatActivity() {
 
     private val main = Handler(Looper.getMainLooper())
-    private val http by lazy { HttpClient(ip) { Log.i("Open Action", it) } }
+    private val http by lazy { HttpClient(ip) { logLine(it) } }
 
     private lateinit var videoView: VideoView
     private lateinit var photoView: ImageView
@@ -83,7 +83,7 @@ class MediaPreviewActivity : AppCompatActivity() {
     private lateinit var btnCapture: ImageButton
     private lateinit var captureSpinner: ProgressBar
     private var capturing = false
-    private val frameCapture by lazy { FrameCapture(this, http) { Log.i("Open Action", it) } }
+    private val frameCapture by lazy { FrameCapture(this, http) { logLine(it) } }
 
     private lateinit var file: CameraFile
     private var ip = "192.168.2.1"
@@ -108,14 +108,14 @@ class MediaPreviewActivity : AppCompatActivity() {
     private var selectedFrame = 0
     private lateinit var burstRow: LinearLayout
     private lateinit var burstStrip: View
-    private val imageLoader by lazy { ImageLoader(http) { Log.i("Open Action", it) } }
+    private val imageLoader by lazy { ImageLoader(http) { logLine(it) } }
 
     // Scrub preview: the frame under the thumb, floated above the seek bar during a drag.
     private lateinit var previewRoot: View
     private lateinit var scrubPreview: View
     private lateinit var scrubImage: ImageView
     private lateinit var scrubTime: TextView
-    private val scrubFrames by lazy { ScrubFrames { Log.i("Open Action", it) } }
+    private val scrubFrames by lazy { ScrubFrames { logLine(it) } }
 
     /** Newest status-bar/cutout inset, kept so the floating scrub bubble can clamp against it. */
     private var topInsetPx = 0
@@ -840,11 +840,11 @@ class MediaPreviewActivity : AppCompatActivity() {
      */
     private fun startStream(path: String) {
         val uri = "http://$ip$path".toUri()
-        Log.i("Open Action", "preview stream $uri")
+        logLine("preview stream $uri")
         videoView.visibility = VideoView.VISIBLE
         videoView.setVideoURI(uri)
         videoView.setOnPreparedListener { mp ->
-            Log.i("Open Action", "preview PREPARED ${mp.videoWidth}x${mp.videoHeight}")
+            logLine("preview PREPARED ${mp.videoWidth}x${mp.videoHeight}")
             mp.isLooping = true
             spinner.visibility = ProgressBar.GONE
             videoView.start()
@@ -857,10 +857,10 @@ class MediaPreviewActivity : AppCompatActivity() {
             startScrubFrames(path)   // the candidate that actually opened, so previews match the stream
         }
         videoView.setOnErrorListener { _, what, extra ->
-            Log.i("Open Action", "preview ERROR what=$what extra=$extra (candidate ${streamIdx + 1}/${streamCandidates.size}: $path)")
+            logLine("preview ERROR what=$what extra=$extra (candidate ${streamIdx + 1}/${streamCandidates.size}: $path)")
             if (streamIdx < streamCandidates.size - 1) {
                 streamIdx++
-                Log.i("Open Action", "preview falling back to ${streamCandidates[streamIdx]}")
+                logLine("preview falling back to ${streamCandidates[streamIdx]}")
                 startStream(streamCandidates[streamIdx])
                 return@setOnErrorListener true
             }

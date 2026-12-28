@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/logRoot"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/logToolbar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        app:title="@string/log_title" app:navigationIcon="@drawable/ic_video_back"
+        app:navigationIconTint="?attr/colorOnSurface" app:navigationContentDescription="@string/library_back" />
+
+    <ListView android:id="@+id/logLines"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:divider="@null" android:fastScrollEnabled="true"
+        android:listSelector="@android:color/transparent"
+        android:stackFromBottom="true" android:transcriptMode="normal" />
+</LinearLayout>

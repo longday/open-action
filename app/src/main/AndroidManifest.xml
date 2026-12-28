@@ -61,6 +61,10 @@
         </activity>
         <activity android:name=".ui.VideoExportActivity" android:exported="false" />
         <activity
+            android:name=".ui.LogActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false" />
+        <activity
             android:name=".ui.MediaPreviewActivity"
             android:theme="@style/Theme.OpenAction.Preview"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"

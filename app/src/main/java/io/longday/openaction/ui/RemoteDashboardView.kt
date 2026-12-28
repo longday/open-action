@@ -260,6 +260,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     var onBatteryHistory: (phone: Boolean) -> Unit = {}
     var onStorageHistory: (String) -> Unit = {}
     var onPhoneLean: () -> Unit = {}
+    var onLog: () -> Unit = {}
     var onGuide: () -> Unit = {}
     var onGuideSkip: () -> Unit = {}
 
@@ -376,6 +377,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         preferences.addView(settingsGps, spaced())
         settingsGps.bindControl(RemoteControl.GPS_SETTINGS) { onGpsSettings() }
         preferences.addView(saveLogs, spaced())
+        preferences.addView(navigation(R.string.log_title).apply {
+            bindControl { onLog() }
+        }, spaced())
         preferences.addView(appearance, spaced())
         preferences.addView(navigation(R.string.guide_help).apply {
             bindControl { onGuide() }
