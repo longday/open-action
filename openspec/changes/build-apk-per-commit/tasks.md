@@ -2,9 +2,9 @@
 
 ## 1. Per-revision builds
 
-- [ ] 1.1 Select the new revisions for branch creation and updates, preserve PR/manual behavior and test single, multiple, deleted and rewritten refs.
-- [ ] 1.2 Build each exact SHA independently, retain all checks, publish SHA-specific reports and APKs, and link verified builds from summaries. Test failure isolation and expired, mismatched or untrusted artifact handling.
-- [ ] 1.3 Update README download instructions for revision-specific artifacts without breaking the pinned download.
+- [x] 1.1 Select the new revisions for branch creation and updates, preserve PR/manual behavior and test single, multiple, deleted and rewritten refs.
+- [x] 1.2 Build each exact SHA independently, retain all checks, publish SHA-specific reports and APKs, and link verified builds from summaries. Test failure isolation and expired, mismatched or untrusted artifact handling.
+- [x] 1.3 Update README download instructions for revision-specific artifacts without breaking the pinned download.
 
 ## 2. Branch acceptance
 

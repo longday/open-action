@@ -2,7 +2,7 @@
 
 **[Download the debug APK (f7e62ef, ZIP)](https://github.com/longday/open-action/actions/runs/52279518796/artifacts/18043966389)** · [Latest successful builds on main](https://github.com/longday/open-action/actions/workflows/test.yml?query=branch%3Amain+event%3Apush+is%3Asuccess)
 
-Sign in to GitHub to download. For a newer build, open the latest run and select **open-action-debug** under **Artifacts**.
+Sign in to GitHub to download. Open a build run and follow the APK link for your commit in the summary. New artifacts are named `open-action-debug-<full commit SHA>`; older runs use `open-action-debug`.
 
 Open-source Android controller and media browser for DJI cameras; the initial version supports Osmo Action 6 only. Open Action is inspired by [Osmosis by Konrad Iturbe and contributors](https://github.com/KonradIT/osmosis) (MIT, starting point [0de3bfc](https://github.com/KonradIT/osmosis/commit/0de3bfc763360c8d03ad202e32fc66f85f108ec5)) and Easy Action. It is not affiliated with DJI. No Easy Action APK or proprietary source is included.
 
@@ -47,7 +47,9 @@ This runs JVM tests and lint, then produces the debug-signed APK at
 `app/build/outputs/apk/debug/app-debug.apk`. The Gradle 8.14.5 wrapper verifies
 the distribution checksum. GitHub Actions runs the same command, verifies the
 APK signature and application ID and retains the APK, its SHA-256 and source commit
-as the `open-action-debug` artifact. It does not publish a release or use release credentials.
+in a separate archive for each pushed commit. Check `COMMIT` against your revision and run
+`sha256sum -c SHA256SUMS` inside the extracted archive. A failed revision does not cancel
+its siblings. Reused builds link to the original run. No release credentials are used.
 
 See [the camera remote parity plan](EASY-ACTION-PARITY.md),
 [upstream documentation](OSMOSIS-UPSTREAM.md), and [MIT license](LICENSE.txt).
