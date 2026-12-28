@@ -12,9 +12,10 @@ internal class NasSubmission(private val radio: NasRadio) {
     private var sequence = 0x9020
 
     /** Provision only. Never create a job or start a transfer from the settings screen. */
-    suspend fun configure(profile: ByteArray) {
+    suspend fun configure(destination: NasDestination) {
+        check(sequence == 0x9020)
+        val profile = destination.profile()
         try {
-            check(sequence == 0x9020)
             require(profile.size in 1..MAX_BODY)
             file("rclone.conf", profile)
             control(3, 0) // Auto Backup off, before any selected-file request.
@@ -24,14 +25,13 @@ internal class NasSubmission(private val radio: NasRadio) {
     }
 
     /** Consume the encoded configuration and job. No replay after an ambiguous response. */
-    suspend fun submit(profile: ByteArray, job: ByteArray) {
+    suspend fun submit(destination: NasDestination, job: ByteArray) {
         try {
             require(job.size in 1..MAX_BODY)
-            configure(profile)
+            configure(destination)
             file("send_file.json", job)
             control(0, 1)
         } finally {
-            profile.fill(0)
             job.fill(0)
         }
     }

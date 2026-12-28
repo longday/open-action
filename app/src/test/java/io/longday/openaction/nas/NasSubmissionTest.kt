@@ -8,7 +8,7 @@ import org.junit.Test
 
 /** Sanitized single-clip transcript from Action 6, issue #15. No account or media identifiers. */
 class NasSubmissionTest {
-    private val profile = ByteArray(146) { it.toByte() }
+    private val destination = NasDestination("192.0.2.100", "oatestuser", "a".repeat(32))
     private val job = ByteArray(448) { (it % 97).toByte() }
     private val commands = mutableListOf<DjiMessage>()
     private var refuseOff = false
@@ -49,20 +49,24 @@ class NasSubmissionTest {
         }
     }
     private val submission = NasSubmission(radio)
-    private fun submit() = NasClock().run { submission.submit(profile, job) }
+    private fun submit() = NasClock().run { submission.submit(destination, job) }
 
     @Test fun oneSelectionSendsOneVerifiedJobAfterBackupIsDisabled() {
-        val bodies = listOf(profile.copyOf(), job.copyOf())
+        val originalJob = job.copyOf()
         submit()
         assertEquals(8, commands.size)
         for ((i, name) in listOf("rclone.conf", "send_file.json").withIndex()) {
             val start = i * 4
-            val data = bodies[i]
+            val data = commands[start + 1].payload.copyOfRange(5, commands[start + 1].payload.size)
+            if (i == 0) {
+                assertEquals(143, data.size)
+                assertTrue(String(data).startsWith("[smb]\ntype = smb\nhost = 192.0.2.100\ndisk = ActionDrop\nuser = oatestuser\npass = "))
+            } else assertArrayEquals(originalJob, data)
             val header = commands[start].payload
             assertEquals(0x2A0040, commands[start].type)
             assertArrayEquals(byteArrayOf(1, data.size.toByte(), (data.size shr 8).toByte(), 0, 0,
                 (name.length + 1).toByte()) + name.toByteArray() + byteArrayOf(0, 5, 1, 1), header)
-            assertArrayEquals(byteArrayOf(4, 0, 0, 0, 0) + data, commands[start + 1].payload)
+            assertArrayEquals(byteArrayOf(4, 0, 0, 0, 0), commands[start + 1].payload.copyOf(5))
             assertArrayEquals(byteArrayOf(3) + MessageDigest.getInstance("MD5").digest(data), commands[start + 2].payload)
             assertEquals(0x2B0040, commands[start + 3].type)
         }
@@ -73,12 +77,11 @@ class NasSubmissionTest {
     }
 
     @Test fun setupAloneCannotStartAnUpload() {
-        NasClock().run { submission.configure(profile) }
+        NasClock().run { submission.configure(destination) }
         assertEquals(4, commands.size)
         assertEquals("rclone.conf", String(commands.first().payload, 6, 11))
         assertEquals(0x2B0040, commands.last().type)
         assertArrayEquals(byteArrayOf(3, 0), commands.last().payload)
-        assertTrue(profile.all { it == 0.toByte() })
         assertThrows(IllegalStateException::class.java) { submit() }
         assertEquals(4, commands.size)
     }
@@ -88,7 +91,7 @@ class NasSubmissionTest {
         val failure = assertThrows(NasWifiFailure::class.java) { submit() }
         assertEquals(224, failure.code)
         assertEquals(4, commands.size)
-        assertTrue(profile.all { it == 0.toByte() } && job.all { it == 0.toByte() })
+        assertTrue(job.all { it == 0.toByte() })
     }
 
     @Test fun duplicateBlockReceiptCannotReplaceMissingVerification() {
@@ -99,14 +102,14 @@ class NasSubmissionTest {
     }
 
     @Test fun negotiatedLimitCannotBeExceeded() {
-        blockLimit = profile.size - 1
+        blockLimit = 142
         assertThrows(NasWifiFailure::class.java) { submit() }
         assertEquals(1, commands.size)
     }
 
     @Test fun rejectUnverifiedSplitJobBeforeChangingProfile() {
         assertThrows(IllegalArgumentException::class.java) {
-            NasClock().run { submission.submit(profile, ByteArray(495)) }
+            NasClock().run { submission.submit(destination, ByteArray(495)) }
         }
         assertTrue(commands.isEmpty())
     }
