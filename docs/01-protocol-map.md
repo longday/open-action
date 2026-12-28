@@ -175,7 +175,14 @@ The camera hands out its **own AP SSID + passphrase** over BLE — no manual ent
 networks are distinct from scan results. The saved-network form of `07/47` (one zero
 byte) was not used and is not a fallback for an explicit join.
 
-### 5a-3. NAS control files (SDK only; no camera write verified)
+### 5a-3. NAS control files
+
+**Verified on one Action 6** (app codec, BLE, LAN with internet access): `rclone.conf`,
+then `00/2b 03 00` (automatic backup off), `send_file.json`, then `00/2b 00 01` (start).
+The camera wrote the LRF and then the MP4 to the phone's SMB share. The MP4 SHA-256
+matched the original. Overwriting `rclone.conf` with one space was acknowledged. An isolated LAN,
+an idle wait between backup-off and the job, and multi-file jobs are not verified.
+Exact frames: `NasSubmission.kt`, `NasJob.kt`. The remaining notes come from the SDK.
 
 `StartTransferNetdiskTokenFile` and `StartTransferNetdiskFileListFile` each take a
 local file path and a callback. `StartTransferNetdiskControlFile` passes the file to
@@ -192,7 +199,7 @@ The common transfer handler uses `00/2a`:
 | Verify | `03` followed by a 16-byte file digest |
 
 `00/2b` separately multiplexes status, task creation, start, stop and automatic backup.
-No configuration or task was sent in the scan test. Neither a filename nor a successful
+Neither a filename nor a successful
 file transfer establishes the SMB profile format, recording identifier, acceptance of
 the selection, offline prerequisites or completion of a camera upload.
 

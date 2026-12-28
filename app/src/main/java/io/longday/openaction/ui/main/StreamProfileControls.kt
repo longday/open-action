@@ -1,5 +1,6 @@
 package io.longday.openaction.ui.main
 
+import android.content.Context
 import android.content.res.ColorStateList
 import android.net.wifi.WifiManager
 import android.view.LayoutInflater
@@ -15,6 +16,13 @@ import com.google.android.material.textfield.TextInputLayout
 import io.longday.openaction.R
 import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.duml.OsmoCommands
+
+/** Null without Wi-Fi, location access or a readable name. */
+@Suppress("DEPRECATION")
+internal fun Context.currentSsid(): String? = try {
+    getSystemService(WifiManager::class.java)?.connectionInfo?.ssid
+        ?.removeSurrounding("\"")?.takeIf { it != "<unknown ssid>" }
+} catch (_: SecurityException) { null }
 
 internal class StreamProfileControls(
     settings: View,
@@ -80,12 +88,6 @@ internal class StreamProfileControls(
             }.show()
     }
 
-    @Suppress("DEPRECATION")
-    private fun currentSsid(): String = try {
-        context.getSystemService(WifiManager::class.java)?.connectionInfo?.ssid
-            ?.removeSurrounding("\"")?.takeIf { it != "<unknown ssid>" }.orEmpty()
-    } catch (_: SecurityException) { "" }
-
     private fun editor(profile: StreamProfile?) {
         val form = LayoutInflater.from(context).inflate(R.layout.stream_profile_editor, null)
         val name = form.requireViewById<TextInputLayout>(R.id.rtmpNameInput)
@@ -99,7 +101,7 @@ internal class StreamProfileControls(
         }
         name.fill(profile?.name)
         url.fill(profile?.url)
-        network.fill(profile?.ssid ?: currentSsid())
+        network.fill(profile?.ssid ?: context.currentSsid().orEmpty())
         password.setText(profile?.password)
         val dialog = MaterialAlertDialogBuilder(context)
             .setTitle(if (profile == null) R.string.stream_profile_new else R.string.stream_profile_edit)

@@ -4,6 +4,10 @@ import io.longday.openaction.duml.DjiMessage
 import io.longday.openaction.duml.OsmoCommands
 
 
+/** The phone's own network first. Matching names suggest the same LAN, they do not prove it. */
+internal fun List<NasWifiScan.Network>.phoneFirst(ssid: String?): List<NasWifiScan.Network> =
+    sortedByDescending { it.ssid.decodeToString() == ssid }
+
 /** One scan per paired station-mode connection. Discard this instance when the connection closes. */
 internal class NasWifiScan(private val id: Int) {
     class Network(val ssid: ByteArray, val security: Int, val supported: Boolean, val signal: Int, val band: Int)

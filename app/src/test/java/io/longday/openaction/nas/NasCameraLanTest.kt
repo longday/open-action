@@ -19,6 +19,7 @@ class NasCameraLanTest {
     private var reply = byteArrayOf(0, 0)
     private var scanTimeout = false
     private var loseStation = false
+    private var supported: Byte = 1
     private enum class ApFault { REFUSED, LOST_REPLY, DROPPED, UNAVAILABLE }
     private var fault: ApFault? = null
     private val restoreIds = mutableSetOf<Int>()
@@ -62,7 +63,7 @@ class NasCameraLanTest {
                     assertTrue(station)
                     assertNull(decode(result(byteArrayOf(0))))
                     if (scanTimeout) delay(20_000)
-                    DjiMessage(0x0207, 7, 0xac0740, byteArrayOf(0, 1, 0, 0, 7, 2, 1, 70, 1, 0, 42))
+                    DjiMessage(0x0207, 7, 0xac0740, byteArrayOf(0, 1, 0, 0, 7, 2, supported, 70, 1, 0, 42))
                 }
                 0x47 -> {
                     joins++
@@ -95,9 +96,9 @@ class NasCameraLanTest {
         assertEquals(connections, closed)
     }
 
-    @Test fun `owner can spend 100 seconds selecting a network before the separate join deadline`() {
+    @Test fun `owner can spend minutes selecting a network before the separate join deadline`() {
         NasClock().run {
-            lan.use({ delay(100_000); NasSelection(it.single(), password) }) { jobs++ }
+            lan.use({ delay(290_000); NasSelection(it.single(), password) }) { jobs++ }
         }
         assertEquals(1, jobs)
         assertEquals(1, joins)
@@ -107,10 +108,11 @@ class NasCameraLanTest {
     @Test fun `selection expiry restores AP without sending a password`() {
         val failure = assertThrows(NasWifiFailure::class.java) {
             NasClock().run {
-                lan.use({ delay(111_000); NasSelection(it.single(), password) }) { jobs++ }
+                lan.use({ delay(301_000); NasSelection(it.single(), password) }) { jobs++ }
             }
         }
         assertEquals("selection timeout", failure.step)
+        assertEquals(NasTransferService.Failure.EXPIRED, failure.failure)
         assertEquals(0, jobs)
         assertEquals(0, joins)
         restored()
@@ -137,6 +139,18 @@ class NasCameraLanTest {
             NasClock().run { lan.use({ NasSelection(it.single(), password) }) { jobs++ } }
         }
         assertEquals("scan timeout", failure.step)
+        assertEquals(NasTransferService.Failure.SCAN, failure.failure)
+        assertEquals(0, joins)
+        assertEquals(0, jobs)
+        restored()
+    }
+
+    @Test fun `scan without a usable network restores AP without asking the owner`() {
+        supported = 0
+        val failure = assertThrows(NasWifiFailure::class.java) {
+            NasClock().run { lan.use({ error("nothing to choose") }) { jobs++ } }
+        }
+        assertEquals(NasTransferService.Failure.SCAN, failure.failure)
         assertEquals(0, joins)
         assertEquals(0, jobs)
         restored()
@@ -144,7 +158,9 @@ class NasCameraLanTest {
 
     @Test fun `refusal never falls back to another network`() {
         reply = byteArrayOf(3)
-        assertEquals(3, assertThrows(NasWifiFailure::class.java) { runSession() }.code)
+        val failure = assertThrows(NasWifiFailure::class.java) { runSession() }
+        assertEquals(3, failure.code)
+        assertEquals(NasTransferService.Failure.JOIN, failure.failure)
         assertEquals(1, joins)
         assertEquals(0, jobs)
         restored()

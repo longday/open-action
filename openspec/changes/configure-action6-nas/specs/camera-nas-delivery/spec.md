@@ -15,6 +15,11 @@ Open Action SHALL configure a supported Action 6 from the phone alone, using the
 - **THEN** the camera joins that LAN and accepts the phone destination with automatic backup disabled
 - **AND** setup alone transfers no recordings
 
+#### Scenario: Setup finished
+- **WHEN** the camera has accepted the destination and disabled automatic backup
+- **THEN** the app states that nothing has been sent and waits for a separate confirmation before submitting the selection
+- **AND** declining or not answering erases the destination and returns the camera to its own Wi-Fi without a transfer
+
 #### Scenario: Camera cannot join the network
 - **WHEN** scanning times out or the camera rejects the selected network
 - **THEN** the app identifies the failed step and offers a fresh connection without claiming a bad password or starting a transfer

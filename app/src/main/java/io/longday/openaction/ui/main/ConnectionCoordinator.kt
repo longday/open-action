@@ -1,7 +1,6 @@
 package io.longday.openaction.ui.main
 
 import android.bluetooth.BluetoothDevice
-import android.net.Network
 import android.net.Uri
 import androidx.appcompat.app.AlertDialog
 import io.longday.openaction.R
@@ -202,7 +201,8 @@ internal class ConnectionCoordinator(
 
     suspend fun beginNas(
         control: NasTransferService.Control, delivery: NasDelivery, http: HttpClient,
-        choose: suspend (Network, List<NasWifiScan.Network>) -> NasSelection?,
+        choose: suspend (List<NasWifiScan.Network>) -> NasSelection?,
+        confirmSend: suspend () -> Boolean,
         finished: (Uri?, NasTransferService.Failure?) -> Unit,
     ) {
         val owner = network.request
@@ -215,10 +215,11 @@ internal class ConnectionCoordinator(
         checkOwner()
         delivery.start({ path -> withContext(Dispatchers.IO) { http.head(path) } }) { batch ->
             checkOwner()
-            control.begin(NasTransferService.Transfer(batch, device, delivery, choose, finished)) {
+            control.begin(NasTransferService.Transfer(batch, device, delivery, choose, confirmSend, finished)) {
                 // A queued foreground start must not release a replacement Files connection.
                 checkOwner()
-                teardown()
+                // The album cannot be browsed without the camera network.
+                if (host.isUiAlive) leaveGallery() else teardown()
             }
         }
     }
@@ -245,6 +246,10 @@ internal class ConnectionCoordinator(
     private fun safeName(d: BluetoothDevice): String? = try { d.name } catch (_: SecurityException) { null }
 
     fun choose(device: BluetoothDevice, unrecognizedConfirmed: Boolean = false) {
+        if (NasTransferService.transferring) {
+            host.toast(host.activity.getString(R.string.nas_receiving))
+            return
+        }
         if (GpsSyncState.locked) {
             host.toast(host.activity.getString(R.string.gps_stop_before_browse))
             return

@@ -26,6 +26,10 @@ On **My cameras** and **Remote**, the status timer shows how long the camera has
 
 Opening the gallery does not copy anything to your phone. Select photos or videos and tap **Download**. **Cancel** stops the queue and automatic retries. Finished files stay on the phone. Tap **Download** again to resume unfinished whole files. Trimmed clips restart from the beginning.
 
+**Action 6** can also send a full MP4 to the phone over a shared Wi-Fi network, without DJI Mimo. Networks without internet access have not been tested yet. Connect the phone to the network and allow location access so the app can recognize its name. Open **Files**, long-press the video and tap **Receive over local Wi-Fi**. Choose a network of the same router for the camera and enter its password. The camera may not list the phone’s 5 GHz network; use the router’s 2.4 GHz one. After setup the app stops at **Camera is ready**: nothing is sent until you tap **Send**, and **Cancel** ends the setup without a transfer. Each dialog waits up to five minutes.
+
+One video is sent at a time, always in full. Use only a trusted network: the phone opens a password-protected SMB folder until the transfer ends, but the traffic may not be encrypted. The network must allow its devices to reach each other. Remote and streaming are unavailable during the transfer. It continues if you leave the app; its notification stops it. An interrupted video starts from the beginning. Any NAS destination previously saved on the camera is replaced and then erased. Setup also turns off the camera’s automatic backup. Originals on the camera are unchanged.
+
 New downloads go to `Movies/Open Action`, `Pictures/Open Action` or `Download/Open Action`. Older downloads remain in their original folders and are still recognized.
 
 To prepare up to 200 selected files, tap **Prepare full originals** in the gallery. Once the originals have downloaded, choose the destination folder. Save the current file, cut a video, or save all remaining files without cuts. **Video tools** also offers a folder for a local MP4. The camera is only needed until downloads finish.

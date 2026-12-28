@@ -38,8 +38,11 @@ internal class NasJob(val original: NasOriginal, val proxyBytes: Long) {
     }
 
     companion object {
+        /** Files offers delivery only for the layout observed on Action 6. */
+        fun supports(file: CameraFile) = !file.isIndexed && ORIGINAL.matches(file.path)
+
         suspend fun measure(file: CameraFile, head: suspend (String) -> Long): NasJob {
-            if (file.isIndexed || !ORIGINAL.matches(file.path)) throw IOException("Unsupported NAS recording")
+            if (!supports(file)) throw IOException("Unsupported NAS recording")
             val proxy = file.path.removeSuffix(".MP4") + ".LRF"
             if (file.proxyPath != null && file.proxyPath != proxy) throw IOException("Unexpected NAS proxy")
             suspend fun length(path: String): Long {

@@ -27,7 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.net.Inet4Address
 
@@ -51,13 +51,15 @@ internal class NasTransferService : Service() {
         val batch: NasBatch,
         val camera: BluetoothDevice,
         val delivery: NasDelivery,
-        val selectNetwork: suspend (Network, List<NasWifiScan.Network>) -> NasSelection?,
+        val selectNetwork: suspend (List<NasWifiScan.Network>) -> NasSelection?,
+        /** The camera is set up and nothing has been sent. False ends the session without a job. */
+        val confirmSend: suspend () -> Boolean,
         val finished: (Uri?, Failure?) -> Unit,
     ) {
         var published: Uri? = null
     }
 
-    enum class Failure { NETWORK, RECEIVER, STORAGE, CAMERA, CANCELLED }
+    enum class Failure { NETWORK, RECEIVER, STORAGE, CAMERA, SCAN, JOIN, EXPIRED, CANCELLED }
 
     inner class Control : Binder() {
         fun begin(transfer: Transfer, releaseCamera: Runnable) {
@@ -120,7 +122,7 @@ internal class NasTransferService : Service() {
                 connectivity.withNasLan(cameraNetwork) { network, address ->
                     failure = Failure.CAMERA
                     val lan = NasCameraLan(connect = { lost -> NasGatt.open(this@NasTransferService, transfer.camera, lost) })
-                    failure = lan.use({ transfer.selectNetwork(network, it) }) { submission ->
+                    failure = lan.use(transfer.selectNetwork) { submission ->
                         withContext(Dispatchers.IO) { receive(transfer, network, address, submission) }
                     }
                 }
@@ -132,6 +134,8 @@ internal class NasTransferService : Service() {
                 failure = Failure.CAMERA
             } catch (_: CancellationException) {
                 failure = Failure.CANCELLED
+            } catch (e: NasWifiFailure) {
+                failure = e.failure
             } catch (_: IOException) {
                 // Preserve the active stage; raw errors can include private paths.
             } catch (_: SecurityException) {
@@ -169,7 +173,15 @@ internal class NasTransferService : Service() {
                 withContext(Dispatchers.Main) {
                     if (!current()) throw LanLost()
                     if (!receiver.running) false else {
-                        withTimeout(60_000) { submission.submit(receiver.destination, selection) }
+                        submission.submit(receiver.destination, selection) {
+                            val send = withTimeoutOrNull(OWNER_STEP_MS) { transfer.confirmSend() }
+                                ?: throw NasWifiFailure("confirmation timeout", failure = Failure.EXPIRED)
+                            if (!send) throw CancellationException("Delivery declined")
+                            if (!current()) throw LanLost()
+                            if (!receiver.running) throw NasWifiFailure("receiver stopped", failure = Failure.RECEIVER)
+                            // Setup must not transfer anything by itself.
+                            if (receiver.inbox.walk().any { it.isFile }) throw NasWifiFailure("file before confirmation")
+                        }
                         transfer.delivery.receiving()
                         true
                     }
@@ -238,6 +250,9 @@ internal class NasTransferService : Service() {
 
         // Main thread only. A bound service can outlive its Activity during a transfer.
         private var running: NasTransferService? = null
+
+        /** The transfer owns the camera's only BLE link, also when its screen is gone. */
+        val transferring get() = running != null
 
         fun shutdown(done: () -> Unit) {
             val service = running ?: return done()

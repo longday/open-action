@@ -13,17 +13,21 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import io.longday.openaction.R
 import io.longday.openaction.camera.CameraSession
 import io.longday.openaction.core.BatteryHistory
 import io.longday.openaction.core.BatterySeries
+import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.duml.DjiMessage
+import io.longday.openaction.nas.NasDelivery
 import io.longday.openaction.nas.NasTransferService
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.main.*
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     override val activity get() = this
@@ -75,6 +79,15 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         })
     }
 
+    private fun receiveOverWifi(file: CameraFile) {
+        val camera = connection.address ?: return
+        lifecycleScope.launch {
+            NasDeliveryDialog(this@MainActivity).receive(connection, NasDelivery(camera, file), http, ::openPreparation)
+            // Discovery pauses during the transfer. Rendering resumes it.
+            dashboard.render()
+        }
+    }
+
     private fun busySnapshot(recentSleepReady: Boolean = false) = BusySnapshot(
         foreground = isForeground,
         uiAlive = isUiAlive,
@@ -87,7 +100,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         connecting = connection.connecting,
         scanPending = scan.hasPendingScan,
         scanning = scan.isScanning,
-        transferring = transfer.running || DownloadService.active != null,
+        transferring = transfer.running || DownloadService.active != null || NasTransferService.transferring,
         resumeOnRejoin = connection.resumePending,
         datalinkHeld = connection.datalink() != null,
         sessionInFlight = wifi.sessionInFlight,
@@ -230,6 +243,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         }
         fun filesAllowed(): Boolean {
             val reason = when {
+                NasTransferService.transferring -> R.string.nas_receiving
                 GpsSyncState.locked || gps.permissionPending -> R.string.library_disconnect_first
                 stream.holdsLink -> R.string.remote_unavailable_camera_busy
                 DownloadService.active != null || transfer.running || connection.resumePending -> R.string.download_running
@@ -274,6 +288,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 mediaListed = connection::onMediaListed,
                 renderStatus = connection::renderGalleryStatus,
                 unreachable = wifi::reportUnreachable,
+                receive = ::receiveOverWifi,
             ), storage, creationHooks.pageAuto, views.loadMoreSpinner)
         LogExportController(this, remoteView.saveLogs)
         scan.bind({ connection.connecting }, ScanCoordinator.Events(
@@ -362,6 +377,9 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         val mac = LaunchHooks.read(IntentExtras(intent)).shortcutMac ?: return
         if (transfer.running || connection.resumePending) {
             toast(getString(R.string.download_running)); return
+        }
+        if (NasTransferService.transferring) {
+            toast(getString(R.string.nas_receiving)); return
         }
         if (GpsSyncState.locked || stream.holdsLink) {
             toast(getString(R.string.remote_unavailable_session_active)); return

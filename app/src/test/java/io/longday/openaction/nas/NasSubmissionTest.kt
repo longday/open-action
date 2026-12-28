@@ -5,6 +5,7 @@ import io.longday.openaction.duml.DjiMessage
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -56,7 +57,8 @@ class NasSubmissionTest {
         }
     }
     private val submission = NasSubmission(radio)
-    private fun submit() = NasClock().run { submission.submit(destination, job) }
+    private var confirmations = 0
+    private fun submit() = NasClock().run { submission.submit(destination, job) { confirmations++ } }
 
     @Test fun oneSelectionSendsOneVerifiedJobAfterBackupIsDisabled() {
         val originalJob = job.encode()
@@ -79,8 +81,34 @@ class NasSubmissionTest {
         }
         assertArrayEquals(byteArrayOf(3, 0), commands[3].payload)
         assertArrayEquals(byteArrayOf(0, 1), commands[7].payload)
+        assertEquals(1, confirmations)
         assertThrows(IllegalStateException::class.java) { submit() }
         assertEquals(8, commands.size)
+        assertEquals(1, confirmations)
+    }
+
+    @Test fun jobWaitsForConfirmationLongerThanCameraDeadlines() {
+        NasClock().run {
+            submission.submit(destination, job) {
+                assertEquals(4, commands.size)
+                assertArrayEquals(byteArrayOf(3, 0), commands.last().payload)
+                delay(200_000)
+                assertEquals(4, commands.size)
+            }
+        }
+        assertEquals(8, commands.size)
+    }
+
+    @Test fun declineAfterSetupErasesProfileWithoutSendingJob() {
+        assertThrows(CancellationException::class.java) {
+            NasClock().run {
+                submission.use({ error("unexpected reconnect") }) {
+                    it.submit(destination, job) { throw CancellationException() }
+                }
+            }
+        }
+        assertEquals(7, commands.size)
+        assertErase()
     }
 
     @Test fun setupAloneCannotStartAnUpload() {
@@ -97,6 +125,7 @@ class NasSubmissionTest {
         refuseOff = true
         val failure = assertThrows(NasWifiFailure::class.java) { submit() }
         assertEquals(224, failure.code)
+        assertEquals(0, confirmations)
         assertEquals(4, commands.size)
         assertArrayEquals(byteArrayOf(3, 0), commands.last().payload)
     }
@@ -120,7 +149,7 @@ class NasSubmissionTest {
         assertTrue(commands.isEmpty())
         NasClock().run {
             submission.use({ error("unexpected reconnect") }) {
-                it.submit(destination, job)
+                it.submit(destination, job) {}
                 assertEquals(8, commands.size)
             }
         }
@@ -131,7 +160,7 @@ class NasSubmissionTest {
     @Test fun refusalClearsProfileWithoutStartingJob() {
         refuseOff = true
         val failure = assertThrows(NasWifiFailure::class.java) {
-            NasClock().run { submission.use({ error("unexpected reconnect") }) { it.submit(destination, job) } }
+            NasClock().run { submission.use({ error("unexpected reconnect") }) { it.submit(destination, job) {} } }
         }
         assertEquals(224, failure.code)
         assertEquals(7, commands.size)
@@ -162,7 +191,7 @@ class NasSubmissionTest {
 
     @Test fun rejectUnverifiedSplitJobBeforeChangingProfile() {
         assertThrows(NasWifiFailure::class.java) {
-            NasClock().run { submission.submit(destination, selected("A".repeat(100))) }
+            NasClock().run { submission.submit(destination, selected("A".repeat(100))) {} }
         }
         assertTrue(commands.isEmpty())
     }

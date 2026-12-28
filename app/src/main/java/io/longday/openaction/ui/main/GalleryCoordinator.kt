@@ -40,6 +40,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         val mediaListed: () -> Unit,
         val renderStatus: () -> Unit,
         val unreachable: () -> Unit,
+        val receive: (CameraFile) -> Unit,
     )
 
     private var gridCols = 3   // current grid column count (3 portrait / 6 landscape); updated on rotation
@@ -170,7 +171,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         this.events = events
         pagination = GalleryPagination(host, grid, spinner, session, storage, pageAuto, ::checkInterruptedBatch) { adapter }
         actions = GalleryActions(host, session, this,
-            { path, starred -> adapter?.setStarredByPath(path, starred) }, ::removeFromGrid)
+            { path, starred -> adapter?.setStarredByPath(path, starred) }, ::removeFromGrid, transfer, events.receive)
         fabDelete.setOnClickListener { actions.onBulkDeleteClicked() }
         styleGallery(spinner)
         wireGalleryChips()

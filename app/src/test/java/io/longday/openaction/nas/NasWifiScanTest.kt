@@ -55,6 +55,14 @@ class NasWifiScanTest {
         assertNull(retry.feed(ack(13) + push(record)))
     }
 
+    @Test fun `phone network leads and the camera order is otherwise kept`() {
+        val networks = listOf("a", "b", "home", "c").map { NasWifiScan.Network(it.toByteArray(), 2, true, 70, 1) }
+        fun names(phone: String?) = networks.phoneFirst(phone).map { it.ssid.decodeToString() }
+        assertEquals(listOf("home", "a", "b", "c"), names("home"))
+        assertEquals(listOf("a", "b", "home", "c"), names("Home"))
+        assertEquals(listOf("a", "b", "home", "c"), names(null))
+    }
+
     @Test fun `no partial results from corrupt snapshots or deltas`() {
         val bad = push(record).also { it[14] = 1 }
         assertNull(scan.feed(ack() + bad + push(record, 2)))

@@ -7,6 +7,7 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Action 6, one confirmed job on a fresh paired radio. Acceptance is not file delivery. */
@@ -32,7 +33,7 @@ internal class NasSubmission(private val radio: NasRadio) {
     // Action 6: Mimo Exit sends one ASCII space, not an empty file or a zero byte.
     private suspend fun erase() = file("rclone.conf", byteArrayOf(0x20))
 
-    /** Provision only. Never create a job or start a transfer from the settings screen. */
+    /** Provision only. Never create a job or start a transfer here. */
     suspend fun configure(destination: NasDestination) {
         check(sequence == 0x9020)
         val profile = destination.profile()
@@ -45,14 +46,20 @@ internal class NasSubmission(private val radio: NasRadio) {
         }
     }
 
-    /** Validate the selected pair before changing the camera. Never replay an ambiguous job. */
-    suspend fun submit(destination: NasDestination, selection: NasJob) {
+    /**
+     * Validate the selected pair before changing the camera. Never replay an ambiguous job.
+     * [confirm] runs once the camera is fully set up and throws to leave without sending a job.
+     */
+    suspend fun submit(destination: NasDestination, selection: NasJob, confirm: suspend () -> Unit) {
         val job = selection.encode()
         try {
             if (job.size > MAX_BODY) throw NasWifiFailure("NAS job too large")
-            configure(destination)
-            file("send_file.json", job)
-            control(0, 1)
+            withTimeout(60_000) { configure(destination) }
+            confirm()
+            withTimeout(60_000) {
+                file("send_file.json", job)
+                control(0, 1)
+            }
         } finally {
             job.fill(0)
         }

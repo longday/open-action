@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import io.longday.openaction.R
 import io.longday.openaction.core.Availability
 import io.longday.openaction.core.LaunchReconnect
+import io.longday.openaction.nas.NasTransferService
 import io.longday.openaction.rsdk.GpsCadence
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
@@ -92,6 +93,7 @@ internal class GpsSyncCoordinator(
     }
 
     fun connectEnabled(seen: Set<String>?, remoteAddress: String?) {
+        if (NasTransferService.transferring) return
         val eligible = roster.rows.filter {
             it.saved && it.model.gpsSync && (remoteAddress == null || it.mac.equals(remoteAddress, true))
         }
@@ -116,6 +118,7 @@ internal class GpsSyncCoordinator(
     /** Connect over R-SDK (BLE only, no WiFi) via the foreground service. */
     fun onRowGps(r: CamRow) {
         if (!r.model.gpsSync) return   // the row only offers it on R-SDK models; belt and braces
+        if (guards.nasBlocked()) return
         if (GpsSyncState.locked) {
             host.toast(host.activity.getString(R.string.gps_active_select_blocked))
             return
@@ -139,6 +142,8 @@ internal class GpsSyncCoordinator(
 
     /** Start the R-SDK GPS-sync foreground service for [mac], requesting location/notification perms first. */
     private fun startGpsMode(camera: RemoteCameraTarget, promptPermissions: Boolean = true) {
+        // Retry dialogs and permission results can outlive the check in onRowGps.
+        if (guards.nasBlocked()) return
         val (mac, name) = camera
         val permissions = mutableListOf<String>()
         val cadence = settings.selectedGpsCadence()
