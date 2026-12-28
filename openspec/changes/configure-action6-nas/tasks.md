@@ -3,7 +3,7 @@
 ## 1. Camera interface and offline proof
 
 - [x] 1.1 Establish the Action 6 camera-side Wi-Fi scan, join and status interface. Record verified request and response semantics in the protocol map and test success, rejection and timeouts with sanitized fixtures.
-- [ ] 1.2 Establish the NAS destination, disabled automatic backup and selected-file request formats. Verify against known camera responses and cover the distinction between an accepted task and completed media in JVM tests.
+- [x] 1.2 Establish the NAS destination, disabled automatic backup and selected-file request formats. Verify against known camera responses and cover the distinction between an accepted task and completed media in JVM tests.
 - [ ] 1.3 On a paired Action 6 without an existing NAS profile, prove local setup and single-file submission without Mimo or WAN. Record the offline result in #15 and identify any unmet service prerequisite without reusing vendor credentials.
 
 ## 2. Android receiver (independent of camera command discovery)

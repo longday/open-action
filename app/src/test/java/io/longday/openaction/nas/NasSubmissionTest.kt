@@ -1,5 +1,6 @@
 package io.longday.openaction.nas
 
+import io.longday.openaction.core.CameraFile
 import io.longday.openaction.duml.DjiMessage
 import java.security.MessageDigest
 import kotlinx.coroutines.awaitCancellation
@@ -9,7 +10,12 @@ import org.junit.Test
 /** Sanitized single-clip transcript from Action 6, issue #15. No account or media identifiers. */
 class NasSubmissionTest {
     private val destination = NasDestination("192.0.2.100", "oatestuser", "a".repeat(32))
-    private val job = ByteArray(448) { (it % 97).toByte() }
+    private fun selected(name: String): NasJob {
+        val stem = "DCIM/DJI_001/DJI_$name"
+        val file = CameraFile("$stem.MP4", "", proxyPath = "$stem.LRF")
+        return NasJob(NasOriginal(file, 90_244_458), 4_932_816)
+    }
+    private val job = selected("20250101000000_0001_D")
     private val commands = mutableListOf<DjiMessage>()
     private var refuseOff = false
     private var lostFinal = false
@@ -52,7 +58,7 @@ class NasSubmissionTest {
     private fun submit() = NasClock().run { submission.submit(destination, job) }
 
     @Test fun oneSelectionSendsOneVerifiedJobAfterBackupIsDisabled() {
-        val originalJob = job.copyOf()
+        val originalJob = job.encode()
         submit()
         assertEquals(8, commands.size)
         for ((i, name) in listOf("rclone.conf", "send_file.json").withIndex()) {
@@ -91,7 +97,7 @@ class NasSubmissionTest {
         val failure = assertThrows(NasWifiFailure::class.java) { submit() }
         assertEquals(224, failure.code)
         assertEquals(4, commands.size)
-        assertTrue(job.all { it == 0.toByte() })
+        assertArrayEquals(byteArrayOf(3, 0), commands.last().payload)
     }
 
     @Test fun duplicateBlockReceiptCannotReplaceMissingVerification() {
@@ -109,7 +115,7 @@ class NasSubmissionTest {
 
     @Test fun rejectUnverifiedSplitJobBeforeChangingProfile() {
         assertThrows(IllegalArgumentException::class.java) {
-            NasClock().run { submission.submit(destination, ByteArray(495)) }
+            NasClock().run { submission.submit(destination, selected("A".repeat(100))) }
         }
         assertTrue(commands.isEmpty())
     }

@@ -24,10 +24,11 @@ internal class NasSubmission(private val radio: NasRadio) {
         }
     }
 
-    /** Consume the encoded configuration and job. No replay after an ambiguous response. */
-    suspend fun submit(destination: NasDestination, job: ByteArray) {
+    /** Validate the selected pair before changing the camera. Never replay an ambiguous job. */
+    suspend fun submit(destination: NasDestination, selection: NasJob) {
+        val job = selection.encode()
         try {
-            require(job.size in 1..MAX_BODY)
+            require(job.size <= MAX_BODY)
             configure(destination)
             file("send_file.json", job)
             control(0, 1)
