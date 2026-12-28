@@ -6,7 +6,7 @@ The initiator selects the transport (#15). Downloads started on the phone alread
 
 ## What Changes
 
-- Add a receive mode the owner turns on once. The camera sends recordings to the phone over a shared local Wi-Fi network until phone storage reaches a configured percentage.
+- Add a receive mode the owner turns on once. The camera sends recordings to the phone over a shared local Wi-Fi network or the phone's own hotspot until phone storage reaches a configured percentage.
 - Keep received originals in a visible inbox folder on the phone until the owner handles them.
 - Add optional automatic processing: write the recording's GPS location, cut videos into parts no larger than a configured size and save the results to a folder the owner chooses, from which another app can upload them. Delete the inbox original after every result is verified.
 - Add an optional setting, off by default, that deletes a file from the camera once it is safely on the phone.

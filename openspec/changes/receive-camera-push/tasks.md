@@ -4,13 +4,14 @@
 
 - [ ] 1.1 With a hard storage cap and no camera deletion, enable automatic backup over BLE. Record in the protocol map the accepted command, what starts a transfer, whether older recordings are included, and whether the camera resends an interrupted file after the receiver closes and reopens.
 - [ ] 1.2 On the shared LAN, check the camera listing without deleting anything. Then delete one disposable test clip the owner names and confirm by listing that only it is gone.
-- [ ] 1.3 Turn automatic backup off, erase the profile and confirm the camera returns to its own Wi-Fi. Record sanitized results in #15 and revise this plan if any assumption failed.
+- [ ] 1.3 Repeat reception with the camera joined to a local-only hotspot started by the app. Check on both networks whether the camera resolves an mDNS `.local` name for the phone.
+- [ ] 1.4 Turn automatic backup off, erase the profile and confirm the camera returns to its own Wi-Fi. Record sanitized results in #15 and revise this plan if any assumption failed.
 
 ## 2. Receiver and inbox
 
 - [ ] 2.1 Accept camera files that were not preselected and publish complete originals to the inbox. Test partial, preallocated, duplicate, unexpected-path, photo and LRF inputs.
 - [ ] 2.2 Enforce the storage percentage, including the reserve for copies and processing. Test the exact limit, a file larger than the remaining space and resuming after space is freed.
-- [ ] 2.3 Keep the destination and credentials across sessions. Test an address change, LAN loss, process restart, turning off with the camera reachable and unreachable.
+- [ ] 2.3 Keep the destination and credentials across sessions. Support a shared network and the phone hotspot, with the listener bound to one address. Test an address change, switching networks, LAN loss, process restart, turning off with the camera reachable and unreachable.
 
 ## 3. Automatic processing
 
@@ -31,3 +32,4 @@
 
 - [ ] 6.1 On Samsung and Action 6, record new clips and receive them without touching the phone. Verify SHA-256 of an inbox original, the limit stop, processed parts and GPS, and that the camera copy remains with deletion off.
 - [ ] 6.2 With owner approval, enable camera deletion for a disposable clip and verify that only that clip is removed.
+- [ ] 6.3 Repeat reception over the phone hotspot without internet, then switch to the shared network and back without entering an address.

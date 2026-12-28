@@ -14,15 +14,19 @@ Transfers started on the phone SHALL read files from the camera over the existin
 - **THEN** the phone reads the files from the camera directly and no SMB listener opens
 
 ### Requirement: Unattended reception
-While receive mode is on and the phone is on the configured local network, the app SHALL accept files from the paired camera without per-file confirmation. It MUST allow only authenticated access to its receiving folder, show an ongoing notification with a stop action and disclose what the camera will send before the mode is enabled.
+While receive mode is on and the camera can reach the phone over the configured local network or the phone's hotspot, the app SHALL accept files from the paired camera without per-file confirmation. It MUST allow only authenticated access to its receiving folder, show an ongoing notification with a stop action and disclose what the camera will send before the mode is enabled.
 
 #### Scenario: Camera sends a recording
 - **WHEN** the camera sends a recording and its preview
 - **THEN** the complete original appears once in the inbox and the preview is not kept
 
-#### Scenario: Phone address changed
-- **WHEN** the phone returns to the network with a different address
-- **THEN** the app updates the camera destination before showing that it is ready to receive
+#### Scenario: Phone hotspot
+- **WHEN** the owner chooses the phone hotspot instead of a shared network
+- **THEN** the camera joins the hotspot and sends files to the phone without a router or internet access
+
+#### Scenario: Network or address changed
+- **WHEN** the phone switches between a shared network and its hotspot, or its address changes
+- **THEN** the camera destination is updated without the owner entering an address before the app shows that it is ready to receive
 
 #### Scenario: Mode turned off
 - **WHEN** the owner turns receive mode off
