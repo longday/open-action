@@ -5,11 +5,32 @@ import io.longday.openaction.duml.OsmoCommands
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Action 6, one confirmed job on a fresh paired radio. Acceptance is not file delivery. */
 internal class NasSubmission(private val radio: NasRadio) {
     private var sequence = 0x9020
+    private var profileWritten = false
+
+    /** The receiver closes before this scope exits. Clear our profile before restoring AP mode. */
+    suspend fun <T> use(reconnect: suspend () -> NasRadio, deliver: suspend (NasSubmission) -> T): T {
+        try {
+            return deliver(this)
+        } finally {
+            if (profileWritten) withContext(NonCancellable) {
+                withTimeoutOrNull(30_000) {
+                    if (radio.disconnected) {
+                        reconnect().use { NasSubmission(it).erase() }
+                    } else erase()
+                } ?: throw NasWifiFailure("NAS cleanup timeout")
+            }
+        }
+    }
+
+    // Action 6: Mimo Exit sends one ASCII space, not an empty file or a zero byte.
+    private suspend fun erase() = file("rclone.conf", byteArrayOf(0x20))
 
     /** Provision only. Never create a job or start a transfer from the settings screen. */
     suspend fun configure(destination: NasDestination) {
@@ -52,6 +73,8 @@ internal class NasSubmission(private val radio: NasRadio) {
         val block = ByteArray(5 + data.size)
         block[0] = 4
         data.copyInto(block, 5)
+        // A lost data ACK does not imply the camera discarded the profile.
+        if (name == "rclone.conf" && data.size > 1) profileWritten = true
         send(0x2A, block, 5)
         // Protocol checksum, not authentication. Only the final one-byte reply confirms it.
         val finish = ByteArray(17)

@@ -51,7 +51,7 @@ internal class NasTransferService : Service() {
         val batch: NasBatch
         val camera: BluetoothDevice
         suspend fun selectNetwork(lan: Network, entries: List<NasWifiScan.Network>): NasSelection?
-        suspend fun submit(destination: NasDestination, radio: NasRadio)
+        val selection: NasJob
         fun published(original: NasOriginal, uri: Uri)
         fun finished(failure: Failure?)
     }
@@ -119,8 +119,8 @@ internal class NasTransferService : Service() {
                 connectivity.withNasLan(cameraNetwork) { network, address ->
                     failure = Failure.CAMERA
                     val lan = NasCameraLan(connect = { lost -> NasGatt.open(this@NasTransferService, transfer.camera, lost) })
-                    failure = lan.use({ transfer.selectNetwork(network, it) }) { radio ->
-                        withContext(Dispatchers.IO) { receive(transfer, network, address, radio) }
+                    failure = lan.use({ transfer.selectNetwork(network, it) }) { submission ->
+                        withContext(Dispatchers.IO) { receive(transfer, network, address, submission) }
                     }
                 }
             } catch (_: NasLinkLost) {
@@ -146,13 +146,15 @@ internal class NasTransferService : Service() {
     }
 
     private suspend fun receive(
-        transfer: Transfer, network: Network, address: Inet4Address, radio: NasRadio,
+        transfer: Transfer, network: Network, address: Inet4Address, submission: NasSubmission,
     ): Failure? {
         fun current() = connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true &&
             connectivity.getLinkProperties(network)?.localAddress() == address
 
         val context = currentCoroutineContext()
         val batch = transfer.batch
+        val selection = transfer.selection
+        if (batch.remaining.singleOrNull() !== selection.original) return Failure.CAMERA
         if (!current()) return Failure.NETWORK
         try {
             NasReceiver.clearAbandoned(this)
@@ -166,7 +168,7 @@ internal class NasTransferService : Service() {
                 withContext(Dispatchers.Main) {
                     if (!current()) throw LanLost()
                     if (!receiver.running) false else {
-                        withTimeout(60_000) { transfer.submit(receiver.destination, radio) }
+                        withTimeout(60_000) { submission.submit(receiver.destination, selection) }
                         true
                     }
                 }

@@ -3,6 +3,7 @@ package io.longday.openaction.nas
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.duml.DjiMessage
 import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.*
 import org.junit.Test
@@ -21,7 +22,7 @@ class NasSubmissionTest {
     private var lostFinal = false
     private var blockLimit = 980
     private val radio = object : NasRadio {
-        override val disconnected = false
+        override var disconnected = false
         override fun close() = Unit
         override suspend fun <T : Any> exchange(frame: ByteArray, decode: (DjiMessage) -> T?): T {
             val request = DjiMessage.fromBytes(frame)
@@ -105,6 +106,52 @@ class NasSubmissionTest {
         assertThrows(NasWifiFailure::class.java) { submit() }
         assertThrows(IllegalStateException::class.java) { submit() }
         assertEquals(3, commands.size)
+    }
+
+    private fun assertErase() {
+        val end = commands.takeLast(3)
+        assertEquals("rclone.conf", String(end[0].payload, 6, 11))
+        assertArrayEquals(byteArrayOf(4, 0, 0, 0, 0, 32), end[1].payload)
+        assertEquals(3, end[2].payload.first().toInt())
+    }
+
+    @Test fun clearOnlyAfterDeliveryAndNeverOnAnUnusedSession() {
+        NasClock().run { submission.use({ error("unexpected reconnect") }) { Unit } }
+        assertTrue(commands.isEmpty())
+        NasClock().run {
+            submission.use({ error("unexpected reconnect") }) {
+                it.submit(destination, job)
+                assertEquals(8, commands.size)
+            }
+        }
+        assertEquals(11, commands.size)
+        assertErase()
+    }
+
+    @Test fun refusalClearsProfileWithoutStartingJob() {
+        refuseOff = true
+        val failure = assertThrows(NasWifiFailure::class.java) {
+            NasClock().run { submission.use({ error("unexpected reconnect") }) { it.submit(destination, job) } }
+        }
+        assertEquals(224, failure.code)
+        assertEquals(7, commands.size)
+        assertErase()
+    }
+
+    @Test fun cancellationAfterLinkLossReopensOnlyToClear() {
+        var reopened = 0
+        assertThrows(CancellationException::class.java) {
+            NasClock().run {
+                submission.use({ reopened++; radio }) {
+                    it.configure(destination)
+                    radio.disconnected = true
+                    throw CancellationException()
+                }
+            }
+        }
+        assertEquals(1, reopened)
+        assertEquals(7, commands.size)
+        assertErase()
     }
 
     @Test fun negotiatedLimitCannotBeExceeded() {

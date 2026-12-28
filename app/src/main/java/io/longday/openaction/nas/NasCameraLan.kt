@@ -29,7 +29,7 @@ internal class NasCameraLan(
 ) {
     suspend fun <T> use(
         choose: suspend (List<NasWifiScan.Network>) -> NasSelection?,
-        deliver: suspend (NasRadio) -> T,
+        deliver: suspend (NasSubmission) -> T,
     ): T = coroutineScope {
         val owner = currentCoroutineContext().job
         val radio = connect { owner.cancel(NasLinkLost()) }
@@ -71,7 +71,7 @@ internal class NasCameraLan(
                 }
                 if (radio.mode(0x8439) != NasQuery.Mode.STATION) throw NasWifiFailure("station lost")
                 currentCoroutineContext().ensureActive()
-                deliver(radio)
+                NasSubmission(radio).use({ connect {} }, deliver)
             } finally {
                 withContext(NonCancellable) {
                     bounded(24_000, "AP recovery timeout") { restore(radio) }

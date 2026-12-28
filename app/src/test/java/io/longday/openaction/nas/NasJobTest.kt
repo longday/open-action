@@ -12,11 +12,11 @@ class NasJobTest {
         return NasJob(NasOriginal(file, bytes), sidecar)
     }
 
-    @Test fun sameSelectionAndRoundedSizesAsTheCapturedAction6Job() {
+    @Test fun selectedPairUsesRoundedKiBAndOneReceiverRelativeAlbum() {
         val text = String(job().encode()).replace("\\/", "/")
         assertEquals(
-            """{"files":[{"type":2,"size":88130,"status":0,"srcFs":"DCIM/DJI_001","srcRemote":"DJI_20250101000000_0001_D.MP4","dstRemote":"DJI_20250101000000_0001_D.MP4","dstFs":"smb:/OpenAction"},""" +
-                """{"type":2,"size":4818,"status":0,"srcFs":"DCIM/DJI_001","srcRemote":"DJI_20250101000000_0001_D.LRF","dstRemote":"DJI_20250101000000_0001_D.LRF","dstFs":"smb:/OpenAction"}],"extraData":{"productType":"223"}}""",
+            """{"files":[{"type":2,"size":88130,"status":0,"srcFs":"DCIM/DJI_001","srcRemote":"DJI_20250101000000_0001_D.MP4","dstRemote":"DJI_20250101000000_0001_D.MP4","dstFs":"smb:/OpenAction/Action6/DJI_001"},""" +
+                """{"type":2,"size":4818,"status":0,"srcFs":"DCIM/DJI_001","srcRemote":"DJI_20250101000000_0001_D.LRF","dstRemote":"DJI_20250101000000_0001_D.LRF","dstFs":"smb:/OpenAction/Action6/DJI_001"}],"extraData":{"productType":"223"}}""",
             text,
         )
     }

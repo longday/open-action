@@ -1,7 +1,7 @@
 package io.longday.openaction.nas
 
 /** Both lengths come from the selected camera objects, not the approximate album sizes. */
-internal class NasJob(private val original: NasOriginal, private val proxyBytes: Long) {
+internal class NasJob(val original: NasOriginal, private val proxyBytes: Long) {
     init {
         require(proxyBytes > 0)
         val path = original.file.path
@@ -24,7 +24,10 @@ internal class NasJob(private val original: NasOriginal, private val proxyBytes:
         val folder = path.substringBeforeLast('/').replace("/", "\\/")
         val kib = 1 + (bytes - 1) / 1024
         append("""{"type":2,"size":$kib,"status":0,"srcFs":"$folder","srcRemote":"$name",""")
-        append(""""dstRemote":"$name","dstFs":"smb:\/OpenAction"}""")
+        // The share is the profile's disk. Captured dstFs paths are three directories
+        // inside that share, with the same hierarchy on the receiving filesystem.
+        val album = path.substringBeforeLast('/').substringAfterLast('/')
+        append(""""dstRemote":"$name","dstFs":"smb:\/OpenAction\/Action6\/$album"}""")
     }
 
     private companion object {
