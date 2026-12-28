@@ -38,6 +38,7 @@ class MediaGridAdapter(
     private val loader: ImageLoader,
     private val meta: MetaLoader,
     private val spanCount: Int,
+    private val downloaded: (CameraFile) -> Boolean,
     private val onOpen: (CameraFile) -> Unit,
     private val onLongPress: (CameraFile) -> Unit = {},
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -182,6 +183,7 @@ class MediaGridAdapter(
         private val check: CheckBox = v.findViewById(R.id.check)
         private val name: TextView = v.findViewById(R.id.name)
         private val star: ImageView = v.findViewById(R.id.star)
+        private val original: ImageView = v.findViewById(R.id.downloadedOriginal)
         private var file: CameraFile? = null
         private val selectionBorder = GradientDrawable().apply {
             cornerRadius = 14f * v.resources.displayMetrics.density
@@ -237,6 +239,7 @@ class MediaGridAdapter(
             check.isChecked = queued
             itemView.foreground = if (queued) selectionBorder else null
             check.contentDescription = file?.name
+            original.isVisible = (selectedMember[path] ?: file)?.let(downloaded) == true
             updateCheckTarget()
             // The scissors survive async metadata updates because they're a compound drawable.
             if (selected[path] != null) {
@@ -317,6 +320,8 @@ class MediaGridAdapter(
     fun selectedCount() = selected.size
     fun totalFiles() = all.size
     fun allFilesSnapshot(): List<CameraFile> = all.toList()
+
+    internal fun refreshOriginals() = notifySelectionChanges(downloaded)
 
     /** Drop the given cells from the queue (called after they successfully download). */
     fun dequeuePaths(paths: Collection<String>) {

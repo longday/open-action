@@ -21,6 +21,22 @@ class Mini3ManifestTest {
     private val blob =
         javaClass.classLoader!!.getResourceAsStream("manifests/mini3_21.bin")!!.readBytes()
 
+    @Test
+    fun `session honors Mini 3 declaration and pages only complete captured records`() {
+        val session = DroneSession({})
+        val chunks = listOf(DroneManifest.Chunk(1, 0, false, 21, 1415, blob))
+        assertEquals(67, DroneManifest.strideOf(chunks))
+        val files = session.decodePage(chunks)
+        assertEquals(14, files.size)
+        assertEquals(155, files.first().seq)
+        assertEquals(141, files.last().seq)
+        assertTrue(files.all { it.storage == 1 })
+        session.acceptPage(files.take(8))
+        assertEquals(files.drop(8), session.acceptPage(files.drop(7)))
+        assertTrue(session.acceptPage(files.takeLast(1)).isEmpty())
+        assertTrue(!session.moreAvailable)
+    }
+
     /** `total = 8 + stride * count`, and the aircraft declares both. Mavic 3 and Mini 3 disagree. */
     @Test
     fun `the stride is derived from the declared count and total`() {

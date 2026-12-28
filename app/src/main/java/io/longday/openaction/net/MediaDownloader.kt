@@ -32,6 +32,7 @@ import java.nio.ByteBuffer
 class MediaDownloader(
     private val context: Context,
     private val http: HttpClient,
+    private val camera: String,
     private val log: (String) -> Unit,
     private val cancelled: () -> Boolean,
 ) {
@@ -42,15 +43,14 @@ class MediaDownloader(
         fun onStart(totalFiles: Int, totalBytes: Long)
         fun onFileStart(index: Int, name: String, fileBytes: Long)
         fun onTick(fileDone: Long, overallDone: Long)
-        /** One job finished. [done] is true when it's now on the device (saved OR already-present/skipped) —
-         *  i.e. safe to drop from the queue; false only when it failed/paused and should be retried. */
-        fun onFileDone(index: Int, done: Boolean, failure: DownloadFailure?)
+        fun onFileDone(index: Int, result: Result)
         fun onComplete(saved: Int, skipped: Int, failed: Int)
     }
 
-    private sealed interface Result {
-        object Saved : Result
-        object Skipped : Result
+    sealed interface Result {
+        object Original : Result
+        object Trimmed : Result
+        object Existing : Result
         class Failed(val failure: DownloadFailure) : Result
     }
 
@@ -90,12 +90,12 @@ class MediaDownloader(
                 failed(FailureStage.OTHER, e)
             }
             when (r) {
-                Result.Saved -> saved++
-                Result.Skipped -> skipped++
+                Result.Original, Result.Trimmed -> saved++
+                Result.Existing -> skipped++
                 is Result.Failed -> failed++
             }
             val failure = (r as? Result.Failed)?.failure
-            p.onFileDone(i, failure == null, failure)
+            p.onFileDone(i, r)
             if (failure?.reason == DownloadFailureReason.CANCELLED) break
             overallBase += sz
         }
@@ -133,12 +133,47 @@ class MediaDownloader(
     }
 
     private fun downloadOne(f: CameraFile, tick: (Long) -> Unit, onOriginal: ((Uri) -> Unit)?): Result {
-        val key = "dl_" + f.path
+        val source = f.downloadSource(camera)
+        val key = "dl_$source"
         // Manifest size is an estimate. Only a complete HTTP body can authorize publication.
-        val completedKey = "dl_complete_" + f.path
-        val expectedKey = "dl_expected_" + f.path
-        // Ignore malformed legacy preferences; there is no usable item to reopen.
-        var pending = prefs.getString(key, null)?.let { runCatching { it.toUri() }.getOrNull() }
+        val completedKey = "dl_complete_$source"
+        val expectedKey = "dl_expected_$source"
+        fun acknowledge(uri: Uri, bytes: Long) {
+            val name = publishedName(uri)
+            prefs.edit {
+                remove(key)
+                remove(completedKey)
+                remove(expectedKey)
+                putString("saved_uri_$source", uri.toString())
+                putString("saved_name_$source", name)
+                putLong("saved_bytes_$source", bytes)
+                putString("source_$uri", source)
+            }
+        }
+        var changedPublication = false
+        var pending = prefs.getString(key, null)?.toUri()
+        pending?.let { uri ->
+            val bytes = prefs.getLong(completedKey, -1L)
+            if (prefs.getString("source_$uri", null) != source) {
+                return failed(FailureStage.GALLERY, IOException("Unverified pending source"))
+            }
+            when (publication(context, uri, bytes)) {
+                ResumeRow.PENDING -> Unit
+                ResumeRow.MISSING -> pending = null
+                ResumeRow.CHANGED -> {
+                    // The user owns the edited row. Never append, delete it or match it by filename.
+                    prefs.edit { remove(key); remove(completedKey); remove(expectedKey) }
+                    pending = null
+                    changedPublication = true
+                }
+                ResumeRow.UNVERIFIED -> return failed(FailureStage.GALLERY, IOException("Unverified published item"))
+                ResumeRow.PUBLISHED -> {
+                    acknowledge(uri, bytes)
+                    onOriginal?.invoke(uri)
+                    return Result.Existing
+                }
+            }
+        }
 
         // Resume in a loop rather than handing the user a failure to tap through.
         //
@@ -168,19 +203,23 @@ class MediaDownloader(
         while (true) {
             checkInterrupted()
             val openingTracked = attempt == 0 && pending != null
-            if (pending == null || (openingTracked && onOriginal != null)) {
-                downloadedUri(context, f)?.let {
+            if (!changedPublication && (pending == null || (openingTracked && onOriginal != null))) {
+                // A legacy filename match can suppress an ordinary copy, but cannot authorize
+                // handing a different camera's bytes to Prepare.
+                val existing = if (onOriginal == null) downloadedUri(context, f, camera)
+                    else verifiedOriginal(context, source)
+                existing?.let {
                     log("skip ${f.name} (already saved)")
                     onOriginal?.invoke(it)
-                    return Result.Skipped
+                    return Result.Existing
                 }
             }
             val uri = pending ?: run {
-                val created = createPending(context, f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
-                prefs.edit {
-                    putString(key, created.toString())
-                    remove(completedKey)
-                    remove(expectedKey)
+                val created = createPending(f, f.name) ?: return failed(FailureStage.GALLERY, IOException("Insert failed"))
+                if (!prefs.edit().putString(key, created.toString()).putString("source_$created", source)
+                        .remove(completedKey).remove(expectedKey).commit()) {
+                    runCatching { context.contentResolver.delete(created, null, null) }
+                    return failed(FailureStage.GALLERY, IOException("Cannot checkpoint pending item"))
                 }
                 pending = created
                 created
@@ -208,7 +247,11 @@ class MediaDownloader(
                 item = PendingDownload(
                     prefs.getLong(expectedKey, -1L), prefs.getLong(completedKey, -1L),
                     { prefs.edit { putLong(expectedKey, it) } },
-                    { prefs.edit { putLong(completedKey, it) } },
+                    {
+                        if (!prefs.edit().putLong(completedKey, it).commit()) {
+                            throw IOException("Cannot checkpoint complete body")
+                        }
+                    },
                 )
                 val fos = FileOutputStream(pfd.fileDescriptor)
                 try {
@@ -223,13 +266,8 @@ class MediaDownloader(
             }
 
             checkInterrupted()
-            if (item.publishIfComplete { markComplete(context, uri) }) {
-                prefs.edit {
-                    remove(key)
-                    remove(completedKey)
-                    remove(expectedKey)
-                    if (f.isVideo) rememberVideo(context, f, uri, item.after, log)
-                }
+            if (item.publishIfComplete { markComplete(uri) }) {
+                acknowledge(uri, item.after)
                 if (onOriginal != null) {
                     // Use the exact published row, including provider-renamed photos.
                     if (item.after <= 0 || readableBytes(context, uri) != item.after) {
@@ -237,7 +275,7 @@ class MediaDownloader(
                     }
                     onOriginal(uri)
                 }
-                return Result.Saved
+                return Result.Original
             }
             if (outcome.fetch == HttpClient.Fetch.RANGE_IGNORED) {
                 log("camera ignored the resume range — restarting ${f.name} from 0")
@@ -333,13 +371,20 @@ class MediaDownloader(
             muxer.stop()
             checkInterrupted()
             try {
-                markComplete(context, uri)
+                // Commit before publication: after a crash IS_PENDING distinguishes an abandoned
+                // muxer output (restart) from a completed export (never duplicate this batch).
+                val receipt = trimKey(f.downloadSource(camera), trim)
+                if (pfd.statSize <= 0 || !prefs.edit().putString(receipt, uri.toString()).commit()) {
+                    throw IOException("Cannot checkpoint trimmed item")
+                }
+                checkInterrupted()
+                markComplete(uri)
             } catch (e: Exception) {
                 return failed(FailureStage.GALLERY, e)
             }
             saved = true
             log("trimmed ${f.name} → $name (${written / 1_000_000} MB of ${trim.durationMs} ms)")
-            return Result.Saved
+            return Result.Trimmed
         } catch (e: Exception) {
             val reason = classifyTrimFailure(e) { http.headCode(f.urlPath()) > 0 }
             return Result.Failed(DownloadFailure(reason, e.toString()))
@@ -455,17 +500,64 @@ class MediaDownloader(
             null
         }
 
+        internal fun trimKey(source: String, trim: TrimRange) = "trim_${trim.startMs}:${trim.endMs}:$source"
+
+        private fun isPending(context: Context, uri: Uri): Boolean? {
+            val cursor = context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.IS_PENDING), null, null, null)
+                ?: throw IOException("Cannot verify publication")
+            return cursor.use { if (it.moveToFirst()) it.getInt(0) != 0 else null }
+        }
+
+        private fun publication(context: Context, uri: Uri, bytes: Long): ResumeRow {
+            val pending = isPending(context, uri)
+            return resumeRow(pending, bytes, if (pending == false) readableBytes(context, uri) else null)
+        }
+
+        internal fun publishedTrim(context: Context, key: String): Boolean =
+            publishedTrim(context.downloadPrefs.getString(key, null)) { isPending(context, it.toUri()) }
+
+        // A trim is only a completion receipt, never an input to Prepare or an append. Edits to
+        // the published file must not cause a duplicate export or block the rest of the queue.
+        internal fun publishedTrim(receipt: String?, pending: (String) -> Boolean?): Boolean =
+            receipt != null && pending(receipt) == false
+
+        /** Unlike the gallery's legacy lookup, recovery requires the exact source and HTTP byte count. */
+        internal fun verifiedOriginal(context: Context, source: String): Uri? {
+            val prefs = context.downloadPrefs
+            return verifiedOriginal(source, { prefs.getString(it, null) }, { prefs.getLong(it, -1L) }) { uri, bytes ->
+                publication(context, uri.toUri(), bytes)
+            }?.toUri()
+        }
+
+        internal fun verifiedOriginal(
+            source: String,
+            string: (String) -> String?,
+            length: (String) -> Long,
+            probe: (String, Long) -> ResumeRow,
+        ): String? {
+            fun verify(uriKey: String, bytesKey: String): String? {
+                val raw = string(uriKey) ?: return null
+                if (string("source_$raw") != source) return null
+                val bytes = length(bytesKey)
+                return raw.takeIf { bytes > 0 && probe(it, bytes) == ResumeRow.PUBLISHED }
+            }
+            return verify("saved_uri_$source", "saved_bytes_$source")
+                ?: verify("dl_$source", "dl_complete_$source")
+        }
+
         /** The same readable, published copy for download suppression and Share/Edit. */
-        fun downloadedUri(context: Context, file: CameraFile): Uri? {
+        fun downloadedUri(context: Context, file: CameraFile, camera: String): Uri? {
             val (collection, folder) = destination(file)
             val resolver = context.contentResolver
             val video = file.isVideo
-            val prefs = if (video) context.downloadPrefs else null
-            val saved = prefs?.getString("saved_uri_${file.path}", null)?.toUri()
+            val prefs = context.downloadPrefs
+            val source = file.downloadSource(camera)
+            val record = if (prefs.contains("saved_uri_$source")) source else file.path
+            val saved = prefs.getString("saved_uri_$record", null)?.toUri()
             val savedId = saved?.lastPathSegment?.toLongOrNull()
             val published = if (savedId != null) {
-                PublishedVideo(savedId, prefs.getString("saved_name_${file.path}", null),
-                    prefs.getLong("saved_bytes_${file.path}", 0L))
+                PublishedVideo(savedId, prefs.getString("saved_name_$record", null),
+                    prefs.getLong("saved_bytes_$record", 0L))
             } else null
             val name = file.name
             val download = SavedDownload(name, folder, video, file.sizeBytes, published)
@@ -495,6 +587,8 @@ class MediaDownloader(
                     while (c.moveToNext()) {
                         val id = c.getLong(0)
                         val uri = if (saved != null && id == savedId) saved else ContentUris.withAppendedId(collection, id)
+                        val owner = prefs.getString("source_$uri", null)
+                        if (owner != null && owner != source) continue
                         val matches = download.matches(id, c.getString(1), c.getString(2), c.getInt(3) != 0) {
                             readableBytes(context, uri)
                         }

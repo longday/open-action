@@ -63,15 +63,13 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private lateinit var gps: GpsSyncCoordinator
     private lateinit var remoteDialog: CameraRemoteDialog
     private lateinit var download: DownloadCoordinator
-    private var pendingPreparation: ArrayList<Uri>? = null
     private var closingApp = false
 
     private fun openPreparation(originals: ArrayList<Uri>) {
         if (!isForeground) {
-            pendingPreparation = originals
+            DownloadService.deliver(this, originals)
             return
         }
-        pendingPreparation = null
         startActivity(Intent(this, VideoExportActivity::class.java).apply {
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, originals)
         })
@@ -89,7 +87,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         connecting = connection.connecting,
         scanPending = scan.hasPendingScan,
         scanning = scan.isScanning,
-        transferring = transfer.running,
+        transferring = transfer.running || DownloadService.active != null,
         resumeOnRejoin = connection.resumePending,
         datalinkHeld = connection.datalink() != null,
         sessionInFlight = wifi.sessionInFlight,
@@ -196,21 +194,23 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 selectorRequested = ::showSelector,
                 linkLost = gallery::clear,
             ), creationHooks, storage)
-        download = DownloadCoordinator(this, http, gallery, transfer, connection::network, wifi::retryNetwork,
+        download = DownloadCoordinator(this, http, gallery, transfer, creationHooks.noJoin, { connection.model.isDrone }, connection::network, wifi::retryNetwork,
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
             views.fileText, views.progressArea, views.fabDownload, ::openPreparation)
         val remoteView = dashboard.setup(views.root)
+        val usb = UsbAccessCoordinator(this, remoteView)
+        lifecycle.addObserver(usb)
+        remoteView.onUsbStatus = usb::show
         remoteView.library.supportsStream = { cameraRow(it)?.model?.livestream == true }
         remoteView.library.streamStatus = stream::statusFor
         remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }
         remoteView.onCloseApp = {
             // Unlike Home or Back, explicit exit also ends the foreground remote session.
-            NasTransferService.shutdown {
-                stream.shutdown {
-                    closingApp = true
-                    stopService(Intent(this, GpsService::class.java))
-                    finishAndRemoveTask()
-                }
+            scan.onDestroy()
+            stream.shutdown {
+                closingApp = true
+                stopService(Intent(this, GpsService::class.java))
+                download.closeApp { finishAndRemoveTask() }
             }
         }
         remoteView.onLocalVideo = {
@@ -230,7 +230,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             val reason = when {
                 GpsSyncState.locked || gps.permissionPending -> R.string.library_disconnect_first
                 stream.holdsLink -> R.string.remote_unavailable_camera_busy
-                transfer.running || connection.resumePending -> R.string.download_running
+                DownloadService.active != null || transfer.running || connection.resumePending -> R.string.download_running
                 connection.connecting || galleryVisible -> R.string.remote_unavailable_camera_busy
                 else -> return true
             }
@@ -267,6 +267,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         }
         gallery.bind(views.gallery, http, this, connection, transfer, GalleryCoordinator.Events(
                 queueChanged = download::onQueueChanged,
+                restore = download::restore,
+                prepared = ::openPreparation,
                 mediaListed = connection::onMediaListed,
                 renderStatus = connection::renderGalleryStatus,
                 unreachable = wifi::reportUnreachable,
@@ -327,7 +329,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             main.postDelayed({ if (owner === connection.network) wifi.startWifiFlow(ssid, pass) }, 500)
         }
         // Full offload (test): `--ez offload true [--es pick <name|brand>]` — auto-picks a camera.
-        if (creationHooks.offload) {
+        if (creationHooks.offload && DownloadService.active == null) {
             logLine("OFFLOAD (intent)")
             val pick = creationHooks.pick
             main.postDelayed({ scan.start(select = true, pick = pick) }, 500)
@@ -371,12 +373,14 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     override fun onResume() {
         super.onResume()
         isForeground = true
+        download.reattach()
+        gallery.checkInterruptedBatch()
         scan.onResume()
         dashboard.remote?.expireStaleReadings()
         dashboard.render()
         dashboard.renderGuide()
         settings.resume()
-        pendingPreparation?.let(::openPreparation)
+        DownloadService.takeDelivery(this)?.let(::openPreparation)
     }
 
     override fun onPause() {
@@ -392,6 +396,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         dashboard.destroy()
         settings.dismiss()
         remoteDialog.dismiss()
+        download.detach(connection)
         wifi.invalidate()
         super.onDestroy()
         // Deliberately NOT closing the log file here: GPS sync runs as a foreground service and the

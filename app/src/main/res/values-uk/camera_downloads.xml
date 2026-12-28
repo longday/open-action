@@ -1,0 +1,9 @@
+<resources>
+    <string name="transfer_channel">Завантаження з камери</string>
+    <string name="transfer_pause">Пауза</string>
+    <string name="transfer_resume">Продовжити</string>
+    <string name="transfer_paused">На паузі</string>
+    <string name="transfer_silent">Сповіщення вимкнено. Керуйте завантаженням у розділі «Файли».</string>
+    <string name="transfer_unavailable">Не вдалося почати завантаження. Відкрийте «Файли» та спробуйте ще раз.</string>
+    <string name="transfer_recover">Продовжити перерване завантаження?</string>
+</resources>

@@ -12,6 +12,7 @@ import android.location.LocationManager
 import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.core.location.LocationManagerCompat
+import io.longday.openaction.core.CameraAssociation
 import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.core.ScanAction
 import io.longday.openaction.core.ScanBlock
@@ -48,6 +49,8 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     private var btAdapter: BluetoothAdapter? = null
     private var scanner: OsmoScanner? = null
     private val requests = ScanRequests()
+    private val picker = CompanionPicker(host, { requests.current === it }, ::associationResult)
+    private var approvedOnResume: Request? = null
     private var bluetoothDialog: AlertDialog? = null
     private var permissionInFlight = false
     private val enableBtLauncher = host.activity.registerForActivityResult(
@@ -125,7 +128,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     private var continuous = false
 
     fun updateWatch(targets: Set<String>, continuous: Boolean) {
-        if (!::events.isInitialized) return
+        if (requests.closed || !::events.isInitialized) return
         if (watchTargets != targets || this.continuous != continuous) {
             if (watching) pauseWatch()
             watchTargets = targets
@@ -148,9 +151,11 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         LaunchReconnect.presence.interrupt()
     }
 
-    private fun readyForWatch() = requiredPerms().all {
+    private fun hasAccess() = requiredPerms().all {
         ContextCompat.checkSelfPermission(host.activity, it) == PackageManager.PERMISSION_GRANTED
-    } && btAdapter?.isEnabled == true && (Build.VERSION.SDK_INT >= 31 ||
+    }
+
+    private fun readyForWatch() = hasAccess() && btAdapter?.isEnabled == true && (Build.VERSION.SDK_INT >= 31 ||
         LocationManagerCompat.isLocationEnabled(host.activity.getSystemService(LocationManager::class.java)))
 
     private fun watch() {
@@ -216,9 +221,19 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         scanner = null
     }
 
+    fun forget(address: String): Boolean {
+        if (address.equals(autoPickMac, ignoreCase = true)) autoPickMac = null
+        if (requests.forget(address)) {
+            approvedOnResume = null
+            resetScan()
+        }
+        return picker.remove(address)
+    }
+
     fun onDestroy() {
+        requests.close()
+        approvedOnResume = null
         pauseWatch()
-        requests.finish()
         bluetoothDialog?.dismiss()
         stopScan()
     }
@@ -230,7 +245,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     fun updateStatus(savedRows: List<CamRow>, newRows: List<CamRow>) {
-        if (isScanning) status = ScanStatus.Scanning(if (pendingFiles == null) discovered.size else 0)
+        if (isScanning) status = ScanStatus.Scanning(if (requests.current?.target == null) discovered.size else 0)
         else if (status is ScanStatus.Scanning || status is ScanStatus.Result) {
             status = ScanDiagnosis.finish(discovered.size, savedRows.count { it.inRange }, savedRows.size, newRows.size, lastFailure)
         }
@@ -250,9 +265,40 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     }
 
     fun onResume() {
+        approvedOnResume?.let {
+            approvedOnResume = null
+            if (requests.current === it) prepare(it, returning = true)
+        }
         if (!settingsScan) return
         settingsScan = false
         start(select = true, returning = true)
+    }
+
+    fun addCamera(onSelected: (String) -> Unit) {
+        if (!picker.available()) return start(select = true)
+        AlertDialog.Builder(host.activity)
+            .setTitle(R.string.library_add)
+            .setItems(arrayOf(host.activity.getString(R.string.companion_choose),
+                host.activity.getString(R.string.companion_manual))) { _, choice ->
+                if (choice == 0) {
+                    autoPickMac = null
+                    replace(requests.begin(select = true, association = CameraAssociation(onSelected)))
+                } else start(select = true)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun associationResult(owner: Request, address: String?) {
+        if (!host.isUiAlive || requests.current !== owner || requests.resume(Gate.ASSOCIATION) !== owner) return
+        if (owner.association?.approve(address) != true) {
+            requests.finish()
+            events.onCamerasChanged()
+            host.toast(host.activity.getString(R.string.companion_fallback))
+            return
+        }
+        // Results normally arrive between onStart and onResume. Recheck access without prompting.
+        if (host.isForeground) prepare(owner, returning = true) else approvedOnResume = owner
     }
 
     fun start(select: Boolean, pick: String? = null, returning: Boolean = false) {
@@ -320,12 +366,20 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
             }
             return
         }
-        // A Files search refreshes only its own row, not the results of Add.
-        if (request.files == null) discovered.clear() else discovered.remove(request.files)
+        if (request.association != null && request.target == null) {
+            requests.await(Gate.ASSOCIATION)
+            picker.choose(request)
+            return
+        }
+        // Addressed searches refresh only their own row, not the rest of the library.
+        val target = request.target
+        request.refresh(discovered)
         lastFailure = null
         lateinit var current: OsmoScanner
         current = OsmoScanner(adapter, object : OsmoScanner.Listener {
-            override fun onLog(s: String) = logLine(s)
+            override fun onLog(s: String) {
+                if (request.association == null) logLine(s)
+            }
             override fun onFailed(code: Int) {
                 finishScan(current, code)
             }
@@ -340,7 +394,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         scanPhase = ScanPhase.RUNNING
         status = ScanStatus.Scanning(0)
         // The legacy scan reset can tear down a connection that started during permission UI.
-        if (request.files == null) events.onScanStarting()
+        if (target == null) events.onScanStarting()
         events.onCamerasChanged()
         if (scanner !== current) return
         // RTMP teardown releases BLE before the camera starts advertising again.
@@ -357,8 +411,8 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         stopScan()
         lastFailure = failureCode
         // An addressed search says nothing about the availability of other saved cameras.
-        scanPhase = if (failureCode == null && request.files == null) ScanPhase.COMPLETED else ScanPhase.NOT_STARTED
-        if (request.files != null) {
+        scanPhase = if (failureCode == null && request.target == null) ScanPhase.COMPLETED else ScanPhase.NOT_STARTED
+        if (request.target != null) {
             // Other rows may still be in range, but none are results of this search.
             status = ScanDiagnosis.finish(0, 0, 0, 0, failureCode)
             if (status == ScanStatus.Empty) missingFiles = request.files
@@ -415,7 +469,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
     fun onPermissionResult(permissions: Array<out String>, grantResults: IntArray) {
         permissionInFlight = false
         val request = requests.resume(Gate.PERMISSION) ?: return
-        if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+        if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED } && hasAccess()) {
             prepare(request)
         } else {
             logLine("Permissions denied — cannot scan.")
@@ -436,6 +490,18 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         val brand = Brand.of(addr, name, djiCid = modelId != null)
         val model = CameraModel.resolve(modelId, name, brand)
         val previous = discovered.put(addr, ScannedCamera(device, name, brand, rssi, modelId, model))
+        request.association?.let { association ->
+            stopScan()
+            status = null
+            scanPhase = ScanPhase.NOT_STARTED
+            events.onCamerasChanged()
+            if (requests.current !== request) return
+            requests.finish()
+            if (!hasAccess()) return blocked(ScanBlock.PERMISSION)
+            association.admit(addr, host.isUiAlive && host.isForeground && !connecting())
+            events.onCamerasChanged()
+            return
+        }
         if (previous != null && request.files == null) return
         logLine("found ${model.name} [$brand] (${name ?: addr}) rssi=$rssi" +
             if (!model.verified) "  🧪" else "")

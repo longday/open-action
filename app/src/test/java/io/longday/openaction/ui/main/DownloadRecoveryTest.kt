@@ -4,6 +4,8 @@ import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.TrimRange
 import io.longday.openaction.net.DownloadFailureReason.*
 import io.longday.openaction.net.MediaDownloader.Job
+import io.longday.openaction.net.MediaDownloader.Result as DownloadResult
+import io.longday.openaction.net.DownloadFailure
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -13,8 +15,32 @@ class DownloadRecoveryTest {
     private val link = CameraNetwork().apply { bound(begin()) }
     private val recovery = DownloadRecovery(link)
 
+    private fun failure(reason: io.longday.openaction.net.DownloadFailureReason) =
+        DownloadResult.Failed(DownloadFailure(reason, ""))
+
+    @Test fun onlyNewOriginalReportsTheActualBurstFrameAndLateCallbacksCannotClaimTheNextRun() {
+        val frame = Job(CameraFile("frame-2.jpg", ""))
+        val selected = mapOf("lead" to frame, "local" to clip, "cut" to clip.copy(trim = TrimRange(0, 1000)), "late" to clip)
+        val first = checkNotNull(recovery.start(selected))
+        assertNull(recovery.start(selected))
+        first.record("lead", DownloadResult.Original)
+        first.record("local", DownloadResult.Existing)
+        first.record("cut", DownloadResult.Trimmed)
+        recovery.cancel()
+        first.record("late", DownloadResult.Original)
+        assertEquals(setOf("lead", "local", "cut", "late"), recovery.finish(first))
+        val originals = first.completed.filterValues { it == DownloadResult.Original }.keys
+        assertEquals(listOf("frame-2.jpg", "video.mp4"), originals.map { first.jobs.getValue(it).file.path })
+        val next = checkNotNull(recovery.start(queue))
+        assertTrue(recovery.finish(first).isEmpty())
+        assertNull(recovery.start(queue))
+        pause(next)
+        assertNull(recovery.start(queue))
+        assertEquals(queue, recovery.resume(queue, timer = next)?.jobs)
+    }
+
     private fun pause(run: DownloadRecovery.Run) {
-        run.record("video", false, CONNECTION_LOST)
+        run.record("video", failure(CONNECTION_LOST))
         recovery.finish(run)
     }
 
@@ -25,7 +51,7 @@ class DownloadRecoveryTest {
             val run = checkNotNull(jobs.start(queue))
             val old = if (wifiFirst) checkNotNull(camera.lost(run.request)) else run.request
             if (workerFirst) {
-                run.record("video", false, CONNECTION_LOST)
+                run.record("video", failure(CONNECTION_LOST))
                 jobs.finish(run)
             }
             val next = checkNotNull(camera.bleLost())
@@ -40,7 +66,7 @@ class DownloadRecoveryTest {
             assertTrue(camera.bound(next))
             if (!workerFirst) {
                 assertNull(jobs.resume(queue))
-                run.record("video", false, CONNECTION_LOST)
+                run.record("video", failure(CONNECTION_LOST))
                 jobs.finish(run)
             }
             assertEquals(queue, jobs.resume(queue)?.jobs)
@@ -86,13 +112,13 @@ class DownloadRecoveryTest {
         val selected = mapOf("video" to segment, "photo" to Job(CameraFile("photo.jpg", "")))
         val first = checkNotNull(recovery.start(selected, prepare = true))
         assertEquals(listOf(clip, selected.getValue("photo")), first.transferJobs())
-        first.record("photo", true, null)
+        first.record("photo", DownloadResult.Original)
         pause(first)
 
         val retry = checkNotNull(recovery.resume(mapOf("video" to segment), timer = first))
         assertEquals(listOf(clip), retry.transferJobs())
         assertEquals(listOf("video", "photo"), retry.originals?.keys?.toList())
-        retry.record("video", true, null)
+        retry.record("video", DownloadResult.Original)
         recovery.finish(retry)
 
         val download = checkNotNull(recovery.start(selected))
@@ -105,7 +131,7 @@ class DownloadRecoveryTest {
     @Test fun changingTheQueuedTrimDuringPreparationDoesNotDequeueTheReplacement() {
         val run = checkNotNull(recovery.start(queue, prepare = true))
         recovery.retainSelection(mapOf("video" to clip.copy(trim = TrimRange(1000, 3000))))
-        run.record("video", true, null)
+        run.record("video", DownloadResult.Original)
         assertTrue(recovery.finish(run).isEmpty())
         assertFalse(checkNotNull(run.originals).containsKey("video"))
     }
@@ -115,12 +141,12 @@ class DownloadRecoveryTest {
             Job(CameraFile(it, ""))
         } + ("segment" to clip.copy(trim = TrimRange(1000, 3000)))
         val run = checkNotNull(recovery.start(selected))
-        run.record("storage", false, STORAGE_FULL)
-        run.record("permission", false, PERMISSION_DENIED)
-        run.record("done", true, null)
-        run.record("burst", false, CONNECTION_LOST)
-        run.record("trim", false, CONNECTION_LOST)
-        run.record("segment", false, CONNECTION_LOST)
+        run.record("storage", failure(STORAGE_FULL))
+        run.record("permission", failure(PERMISSION_DENIED))
+        run.record("done", DownloadResult.Original)
+        run.record("burst", failure(CONNECTION_LOST))
+        run.record("trim", failure(CONNECTION_LOST))
+        run.record("segment", failure(CONNECTION_LOST))
         pause(run)
         val edited = selected + mapOf("burst" to clip, "trim" to clip.copy(trim = TrimRange(0, 10)), "extra" to clip)
         val next = checkNotNull(recovery.resume(edited, timer = run))
@@ -133,9 +159,9 @@ class DownloadRecoveryTest {
     @Test fun userCancellationWinsBeforeOrAfterNetworkFailureAndKeepsCompletedItems() {
         for (cancelFirst in listOf(true, false)) {
             val run = checkNotNull(recovery.start(queue + ("saved" to clip)))
-            run.record("saved", true, null)
+            run.record("saved", DownloadResult.Original)
             if (cancelFirst) recovery.cancel()
-            run.record("video", false, CONNECTION_LOST)
+            run.record("video", failure(CONNECTION_LOST))
             if (!cancelFirst) recovery.cancel()
             assertEquals(setOf("saved"), recovery.finish(run))
             assertFalse(recovery.resumePending)
@@ -154,8 +180,8 @@ class DownloadRecoveryTest {
 
     @Test fun cancellationOrSessionEndInvalidatesQueuedRecovery() {
         val run = checkNotNull(recovery.start(queue + ("other" to clip)))
-        run.record("video", false, CONNECTION_LOST)
-        run.record("other", false, CANCELLED)
+        run.record("video", failure(CONNECTION_LOST))
+        run.record("other", failure(CANCELLED))
         recovery.finish(run)
         link.bound(checkNotNull(link.lost(run.request)))
         assertNull(recovery.resume(queue))
@@ -179,7 +205,7 @@ class DownloadRecoveryTest {
         var run = checkNotNull(recovery.start(queue))
         for (exitFirst in listOf(false, true)) {
             val request = checkNotNull(link.lost(checkNotNull(link.request)))
-            run.record("video", false, CONNECTION_LOST)
+            run.record("video", failure(CONNECTION_LOST))
             if (exitFirst) recovery.finish(run) else link.bound(request)
             assertNull(recovery.resume(queue))
             if (exitFirst) link.bound(request) else recovery.finish(run)
@@ -188,7 +214,7 @@ class DownloadRecoveryTest {
             assertNull(recovery.resume(queue))
             assertNull(recovery.start(queue))
         }
-        run.record("video", true, null)
+        run.record("video", DownloadResult.Original)
         assertEquals(setOf("video"), recovery.finish(run))
         assertNull(recovery.resume(queue))
     }

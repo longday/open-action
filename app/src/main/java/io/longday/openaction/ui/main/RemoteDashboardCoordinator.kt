@@ -164,9 +164,19 @@ internal class RemoteDashboardCoordinator(
             view.onGuide = { settings.showQuickGuide(view) }
             view.onGuideSkip = { settings.dismissFirstRunGuide(view) }
             view.onPhoneLean = { settings.showPhoneLean() }
-            view.onScan = {
+            view.onRefresh = {
                 navigation.home()
                 startScan()
+            }
+            view.onScan = {
+                navigation.home()
+                scan.addCamera { address ->
+                    if (!visible || navigation.page != Page.LIBRARY || gps.permissionPending || stream.holdsLink) {
+                        return@addCamera
+                    }
+                    val row = cameras.rows.firstOrNull { it.mac == address } ?: return@addCamera
+                    if (row.model.gpsSync) onCameraTapped(address) else view.library.onFiles(address)
+                }
             }
             view.onScanAction = { action ->
                 val missing = scan.missingFiles
@@ -304,13 +314,16 @@ internal class RemoteDashboardCoordinator(
         val groupTargets = if (target == null) emptyList() else dashboardRemote?.groupTargets().orEmpty()
         actions.bind(view, selection.takeUnless { otherPeer }, target, groupTargets)
         view.renderGpsSetting(settings.gpsCadenceLabel(dashboardRemote?.effectiveGpsCadence() ?: settings.selectedGpsCadence()))
+        // Association alone grants no watch slot. Both pairing paths share this foreground BLE watch.
         val launchTargets = LaunchReconnect.enabled(host.activity)
+        val watchTargets = mutableSetOf<String>()
         host.main.removeCallbacks(recoveryRefresh)
         var refreshAt = Long.MAX_VALUE
         val now = SystemClock.elapsedRealtime()
         view.render(cameras.rows.map {
             val address = it.mac.uppercase(java.util.Locale.ROOT)
             val enabled = it.saved && it.model.gpsSync && address in launchTargets
+            if (enabled) watchTargets.add(address)
             val action = if (enabled && navigation.page == Page.LIBRARY) {
                 recovery(it.mac)?.also { _ ->
                     CameraWake.recentSleep.nextChange(it.mac, now)?.let { at -> refreshAt = minOf(refreshAt, at) }
@@ -339,7 +352,7 @@ internal class RemoteDashboardCoordinator(
             cameras.rows.firstOrNull { it.mac.equals(address, true) }?.let { it.name ?: it.model.name }
         }
         view.renderScanStatus(if (phase == GpsSyncState.Phase.STOPPED) scan.status else null, missing)
-        scan.updateWatch(navigation.watchTargets(launchTargets), continuous = remoteAddress != null)
+        scan.updateWatch(navigation.watchTargets(watchTargets), continuous = remoteAddress != null)
     }
 
     fun releaseBinding() {

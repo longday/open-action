@@ -83,7 +83,7 @@ internal class ConnectionCoordinator(
     init {
         wifi.bind(offload, this, dialogs, storage, hooks, events,
             { gattClient }, { pairing.bleDroneSerial }, ::setConnectProgress, ::onCameraStatus,
-            { datalink = it })
+            { datalink = it }, ::retryBle)
     }
 
     fun onScanStarting() {
@@ -99,28 +99,43 @@ internal class ConnectionCoordinator(
     }
 
     private fun linkLost() {
+        if (offload.xtraEstablished) {
+            gattClient?.let {
+                host.main.removeCallbacksAndMessages(it)
+                it.close()
+            }
+            dialogs.dismissPairingApproval()
+            wifi.bleDisconnected()
+            return
+        }
         val device = requestedDevice
         val client = gattClient
         if (device != null && client != null) {
             val request = wifi.beginBleRecovery()
             if (request != null) {
-                host.main.removeCallbacksAndMessages(client)
-                offload.credsRequested = false
-                logLine("OFFLOAD: BLE lost during transfer; reconnecting to the same camera")
-                // Give the camera time to restart its radios. Teardown cancels both callbacks.
-                host.main.postDelayed({
-                    if (host.isUiAlive && network.request === request) client.connect(device)
-                }, client, 4_000L)
-                host.main.postDelayed({
-                    if (host.isUiAlive && network.request === request && request.awaitingBle) {
-                        logLine("OFFLOAD: BLE recovery timed out")
-                        leaveGallery()
-                    }
-                }, client, 30_000L)
+                retryBle(request)
                 return
             }
         }
         leaveGallery()
+    }
+
+    private fun retryBle(request: CameraNetwork.Request) {
+        val device = requestedDevice ?: return
+        val client = gattClient ?: return
+        host.main.removeCallbacksAndMessages(client)
+        offload.credsRequested = false
+        logLine("OFFLOAD: reconnecting to the same camera")
+        // Give the camera time to restart its radios. Teardown cancels both callbacks.
+        host.main.postDelayed({
+            if (host.isUiAlive && network.request === request) client.connect(device)
+        }, client, 4_000L)
+        host.main.postDelayed({
+            if (host.isUiAlive && network.request === request && request.awaitingBle) {
+                logLine("OFFLOAD: BLE recovery timed out")
+                setupFailed()
+            }
+        }, client, 30_000L)
     }
 
     private fun leaveGallery() {
@@ -128,6 +143,16 @@ internal class ConnectionCoordinator(
         wifi.release()
         events.linkLost()
         nav.showSelector()
+    }
+
+    /** Only during destruction with a running transfer. The service supplies both the
+     *  loss callback and the eventual close, on main. BLE stays with normal teardown. */
+    fun detachTransfer(onLost: () -> Unit): AutoCloseable? {
+        val link = datalink ?: return null
+        val lease = wifi.detachTransfer(link, onLost) ?: return null
+        datalink = null
+        io.longday.openaction.net.Highlights.provider = null
+        return lease
     }
 
     fun closeSession() {
@@ -155,14 +180,15 @@ internal class ConnectionCoordinator(
 
     private fun setupFailed() {
         if (network.request?.awaitingBle == true) {
-            leaveGallery()
+            if (offload.xtraEstablished) linkLost() else leaveGallery()
             return
         }
         val device = requestedDevice ?: return
         teardown()
         if (!host.isUiAlive) return
+        val owner = network
         retryDialog = host.showBleSetupFailure(host.activity.getString(R.string.ble_setup_offload_failed)) {
-            if (!GpsSyncState.locked) connectAndOffload(device)
+            if (owner === network && !GpsSyncState.locked) connectAndOffload(device)
         }
     }
 

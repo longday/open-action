@@ -23,6 +23,7 @@ import io.longday.openaction.core.MediaSession
 import io.longday.openaction.drone.DroneSession
 import io.longday.openaction.net.ApJoiner
 import io.longday.openaction.net.BindFailure
+import io.longday.openaction.ui.main.OffloadState.JoinAction
 
 internal class WifiDatalinkFlow(private val host: MainHost) {
     private var apJoiner: ApJoiner? = null
@@ -52,7 +53,9 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     private val wifiPanelLauncher = host.activity.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        if (panelOwner === offload.network) promptWifiConsent(offload.offloadSsid, offload.offloadPass)
+        val owner = panelOwner
+        panelOwner = null
+        if (owner === offload.network && offload.offloadMode) promptWifiConsent(offload.offloadSsid, offload.offloadPass)
     }
 
     private lateinit var offload: OffloadState
@@ -66,6 +69,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     private lateinit var setConnectProgress: (FileStep?) -> Unit
     private lateinit var onCameraStatus: (CameraStatus) -> Unit
     private lateinit var publish: (MediaSession) -> Unit
+    private lateinit var retryBle: (CameraNetwork.Request) -> Unit
 
     fun bind(
         offload: OffloadState,
@@ -79,6 +83,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         setConnectProgress: (FileStep?) -> Unit,
         onCameraStatus: (CameraStatus) -> Unit,
         publish: (MediaSession) -> Unit,
+        retryBle: (CameraNetwork.Request) -> Unit,
     ) {
         this.offload = offload
         this.session = session
@@ -91,12 +96,22 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         this.setConnectProgress = setConnectProgress
         this.onCameraStatus = onCameraStatus
         this.publish = publish
+        this.retryBle = retryBle
     }
 
     val joinerHeld get() = apJoiner != null
     val sessionInFlight get() = pendingSession != null
     fun generationCurrent(generation: Int) = generation == datalinkGen.get()
     fun invalidate() { datalinkGen.incrementAndGet() }
+
+    fun detachTransfer(link: MediaSession, onLost: () -> Unit): AutoCloseable? {
+        val joiner = apJoiner ?: return null
+        val lease = detachCameraTransfer(offload.network, offload.model.isDrone, link, joiner::detach, onLost)
+            ?: return null
+        invalidate()
+        apJoiner = null
+        return lease
+    }
 
     fun closePending() {
         // Supersede any datalink worker still running, and close the session it is mid-fetch on.
@@ -108,6 +123,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     }
 
     fun release() {
+        dialogs.dismissWifi()
         cancelRadioWait()
         panelOwner = null
         offload.network.close()
@@ -192,7 +208,38 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
 
     fun retryNetwork() {
         if (!host.isUiAlive) return
-        offload.network.retry()?.let { rejoin(it) }
+        val request = offload.network.retry() ?: return
+        dialogs.dismissWifi()
+        if (request.awaitingBle) {
+            events.networkChanged()
+            retryBle(request)
+        } else rejoin(request)
+    }
+
+    fun bleDisconnected() {
+        val owner = offload.network.request ?: return
+        disconnect(owner, ble = true)
+    }
+
+    private fun disconnect(owner: CameraNetwork.Request, ble: Boolean) {
+        if (!offload.network.disconnect(owner, ble)) return
+        // If interrupted before the grid, restart the listing on retry. Never replace a live queue.
+        if (session.datalink() == null) {
+            closePending()
+            offload.datalinkStarted = false
+        }
+        detachForRecovery()
+        offerRecovery()
+    }
+
+    private fun offerRecovery() {
+        if (!host.isUiAlive || !offload.xtraEstablished) return
+        val owner = offload.network.request ?: return
+        setConnectProgress(null)
+        dialogs.showLoss(owner, session.datalink() != null, ::retryNetwork) {
+            events.linkLost()
+            events.selectorRequested()
+        }
     }
 
     private fun cancelRadioWait() {
@@ -219,17 +266,17 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     }
 
     fun bleRestored(request: CameraNetwork.Request) {
-        if (offload.network.bleRestored(request)) rejoin(request)
+        if (offload.network.bleRestored(request)) rejoin(request, afterBle = true)
     }
 
-    private fun rejoin(request: CameraNetwork.Request) {
+    private fun rejoin(request: CameraNetwork.Request, afterBle: Boolean = false) {
         val camera = offload.network
         detachForRecovery()
         val wifi = host.activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         fun whenEnabled(enabled: Boolean) {
             if (!host.isUiAlive || !camera.radioReady(request, enabled)) return
             cancelRadioWait()
-            if (!action6Gallery) {
+            if (!action6Gallery && !(afterBle && offload.xtraEstablished)) {
                 join(request)
                 return
             }
@@ -255,6 +302,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                 cancelRadioWait()
                 logLine("WiFi: phone radio still off")
                 events.networkChanged()
+                offerRecovery()
             }
         }, radioToken, 30_000)
         // Also sample after registration: an enable broadcast can race onLost.
@@ -268,28 +316,27 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
             override fun onLog(s: String) = logLine(s)
 
             override fun onFailed(reason: String, failure: ApJoiner.Failure) {
-                if (!camera.failed(request)) return
+                val action = offload.joinFailed(request, failure) ?: return
                 logLine(reason)
                 events.networkChanged()
-                // A failed rejoin must not fall through to the initial password/WPA fallback,
-                // which would start a fresh manifest and discard the queue.
-                if (!offload.datalinkStarted) onWifiJoinFailed(failure)
+                onWifiJoinFailed(request, action)
             }
 
             override fun onNetwork(network: Network, link: LinkProperties?, bindFailure: BindFailure?) {
+                if (camera.request !== request || camera.status != CameraNetwork.Status.RECONNECTING) return
                 if (bindFailure != null) {
                     if (!camera.failed(request)) return
                     offload.cameraBindFailure = bindFailure
                     apJoiner?.release()
                     events.networkChanged()
-                    if (!offload.datalinkStarted) {
+                    if (!camera.established) {
                         setConnectProgress(null)
                         reportUnreachable()
-                    }
+                    } else offerRecovery()
                     return
                 }
                 val existing = session.datalink()
-                if (request.radioReady && action6Gallery && existing is CameraSession) {
+                if (request.radioReady && (action6Gallery || offload.xtraEstablished) && existing is CameraSession) {
                     Thread {
                         val ready = existing.restoreLink { camera.request === request }
                         host.main.post {
@@ -301,6 +348,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                             } else if (camera.failed(request)) {
                                 apJoiner?.release()
                                 logLine("WiFi: camera datalink unavailable after rejoin")
+                                offerRecovery()
                             }
                             events.networkChanged()
                         }
@@ -321,6 +369,10 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
 
             override fun onLost() {
                 if (camera.request !== request) return
+                if (offload.xtraEstablished) {
+                    disconnect(request, ble = false)
+                    return
+                }
                 val next = camera.lost(request)
                 if (next != null && !offload.cameraUnreachable && host.isUiAlive) {
                     logLine("WiFi: camera network lost; requesting rejoin")
@@ -336,13 +388,14 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         try {
             joiner.join(offload.offloadSsid, offload.offloadPass,
                 wpa3 = offload.model.wpa3 && !offload.wpa3FallbackDone,
-                rejoining = offload.datalinkStarted)
+                rejoining = camera.established)
         } catch (_: SecurityException) {
             if (!camera.failed(request)) return
             joiner.release()
             setConnectProgress(null)
             events.networkChanged()
             host.toast(host.activity.getString(R.string.download_reason_permission_denied, host.activity.getString(R.string.download)))
+            offerRecovery()
         }
     }
 
@@ -392,7 +445,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                         return true
                     }
 
-                    session.datalink()?.close()
+                    if (!generationCurrent(gen)) return@Thread
                     var model = offload.model
                     var (dl, files) = open(model)
                     if (superseded(dl)) return@Thread
@@ -429,9 +482,8 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                             return@Thread
                         }
                     }
-                    pendingSession = null
-                    publish(dl)
-                    io.longday.openaction.net.Highlights.provider = { h -> dl.getHighlights(h) }
+                    // Keep the session pending through storage probes. Only the current generation
+                    // may publish a gallery, on the same thread that consumes disconnect callbacks.
                     // Whenever the camera answered: it holds the AP up, polls status for the pill, and
                     // holds playback (#12). Gating on files.isNotEmpty() left an empty camera (e.g. an
                     // Action 6 with no media) with a dead pill — status is only parsed in this loop.
@@ -448,7 +500,10 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                             .joinToString(", ") { (s, list) -> "storage=$s (${list.size} files)" } +
                         (if (dl.moreAvailable) " · more on scroll" else ""))
                     host.main.post {
-                        if (gen != datalinkGen.get()) return@post
+                        if (superseded(dl)) return@post
+                        pendingSession = null
+                        publish(dl)
+                        io.longday.openaction.net.Highlights.provider = { h -> dl.getHighlights(h) }
                         // Debug-only nojoin bypasses the network request; require the camera handshake.
                         if (hooks.noJoin && reached && apJoiner == null) offload.network.bound(offload.network.begin())
                         events.mediaListed(fixed, reached)
@@ -456,50 +511,42 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                 }.start()
     }
 
-    private fun onWifiJoinFailed(failure: ApJoiner.Failure) {
-        if (!host.isUiAlive) return
-        if (failure == ApJoiner.Failure.CANCELLED) {
-            setConnectProgress(null)
-            events.selectorRequested()
-            return
-        }
-        // A WPA3 AP (the 360) that won't SAE-join on this phone: retry the same join as WPA2 once,
-        // silently, before falling through to the password dialog. If the 360 is actually WPA2 this
-        // also self-corrects the model table's guess.
-        if (failure != ApJoiner.Failure.NOT_FOUND && offload.model.wpa3 && !offload.wpa3FallbackDone) {
-            offload.wpa3FallbackDone = true
-            logLine("WiFi: WPA3 join failed — retrying as WPA2")
-            startWifiFlow(offload.offloadSsid, offload.offloadPass)
-            return
+    private fun onWifiJoinFailed(owner: CameraNetwork.Request, action: JoinAction) {
+        if (!host.isUiAlive || offload.network.request !== owner) return
+        val message = when (action) {
+            JoinAction.RECOVER -> return offerRecovery()
+            JoinAction.EXIT -> {
+                setConnectProgress(null)
+                return events.selectorRequested()
+            }
+            JoinAction.WPA2 -> {
+                logLine("WiFi: WPA3 join failed — retrying as WPA2")
+                return startWifiFlow(offload.offloadSsid, offload.offloadPass)
+            }
+            JoinAction.ABSENT -> R.string.wifi_join_not_found
+            JoinAction.SECURITY -> R.string.wifi_join_failed_wpa_message
+            JoinAction.AUTHENTICATION -> R.string.wifi_join_authentication
+            JoinAction.UNKNOWN -> R.string.wifi_join_failed_message
         }
         setConnectProgress(null)
-        val owner = offload.network
         val addr = offload.address ?: return
-        val message = when {
-            failure == ApJoiner.Failure.NOT_FOUND -> R.string.wifi_join_not_found
-            offload.model.wpa3 && offload.wpa3FallbackDone -> R.string.wifi_join_failed_wpa_message
-            failure == ApJoiner.Failure.AUTHENTICATION -> R.string.wifi_join_authentication
-            else -> R.string.wifi_join_failed_message
-        }
         val dialog = AlertDialog.Builder(host.activity)
             .setTitle(host.activity.getString(R.string.couldnt_join_wifi, offload.offloadSsid))
             .setMessage(message)
-        if (failure != ApJoiner.Failure.NOT_FOUND && dialogs.savedPassFor(addr).isNotEmpty()) {
+        if (action != JoinAction.ABSENT && dialogs.savedPassFor(addr).isNotEmpty()) {
             dialog.setPositiveButton(R.string.reenter_password) { _, _ ->
-                if (owner !== offload.network) return@setPositiveButton
+                if (owner !== offload.network.request) return@setPositiveButton
                 dialogs.promptPasswordFor(addr) {
-                    if (owner !== offload.network) return@promptPasswordFor
+                    if (owner !== offload.network.request) return@promptPasswordFor
                     offload.offloadPass = dialogs.savedPassFor(addr)
                     logLine("Retrying Wi-Fi join with the updated password…")
                     startWifiFlow(offload.offloadSsid, offload.offloadPass)
                 }
             }
         }
-        dialog.setNegativeButton(R.string.back_to_cameras) { _, _ ->
-                if (owner === offload.network) events.selectorRequested()
-            }
-            .setCancelable(false)
-            .show()
+        dialogs.showWifi(dialog.setNegativeButton(R.string.back_to_cameras) { _, _ ->
+            if (owner === offload.network.request) events.selectorRequested()
+        }.setCancelable(false))
     }
 
     /**
@@ -525,4 +572,31 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
             .show()
     }
 
+}
+
+/** Move only the bound AP and keep-alive. Neither the UI request nor its retry policy follows. */
+internal fun detachCameraTransfer(
+    network: CameraNetwork,
+    drone: Boolean,
+    link: MediaSession,
+    detach: (() -> Unit) -> AutoCloseable?,
+    onLost: () -> Unit,
+): AutoCloseable? {
+    if (drone || link is DroneSession || !network.connected || !link.handshakeOk) return null
+    val ap = detach(onLost) ?: return null
+    network.close()
+    link.onStatus = null
+    link.onFetchProgress = null
+    return object : AutoCloseable {
+        private var closed = false
+        override fun close() {
+            if (closed) return
+            closed = true
+            try {
+                link.close()
+            } finally {
+                ap.close()
+            }
+        }
+    }
 }

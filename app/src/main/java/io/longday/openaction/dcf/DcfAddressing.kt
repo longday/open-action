@@ -16,7 +16,10 @@ import io.longday.openaction.core.MediaAddressing
  */
 object DcfAddressing : MediaAddressing {
 
-    override fun original(f: CameraFile): String = DcfUrls.of(f.fileIndex, DcfUrls.ORG)
+    private fun url(f: CameraFile, subtype: Int): String =
+        DcfUrls.of(f.fileIndex, subtype, f.segSubIndex)
+
+    override fun original(f: CameraFile): String = url(f, DcfUrls.ORG)
 
     /**
      * A video's thumbnail is its [THM][DcfUrls.THM]. **A still has no rendition on the card at all** —
@@ -30,8 +33,8 @@ object DcfAddressing : MediaAddressing {
      * image — the source of a long-running stall in the grid. This is a deliberate deviation.
      */
     override fun thumbnail(f: CameraFile): String =
-        if (f.isVideo) DcfUrls.of(f.fileIndex, DcfUrls.THM)
-        else CameraFile.EXIF_THUMB + DcfUrls.of(f.fileIndex, DcfUrls.ORG)
+        if (f.isVideo) url(f, DcfUrls.THM)
+        else CameraFile.EXIF_THUMB + original(f)
 
     /**
      * Videos take the low-res [LRF][DcfUrls.LRF] proxy — measured ~7× smaller than the original and the
@@ -40,5 +43,5 @@ object DcfAddressing : MediaAddressing {
      * original.
      */
     override fun previewChain(f: CameraFile): List<String> =
-        listOf(DcfUrls.of(f.fileIndex, if (f.isVideo) DcfUrls.LRF else DcfUrls.SCR), original(f))
+        listOf(url(f, if (f.isVideo) DcfUrls.LRF else DcfUrls.SCR), original(f))
 }

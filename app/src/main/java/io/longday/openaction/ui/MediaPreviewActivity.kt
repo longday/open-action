@@ -29,6 +29,9 @@ import androidx.core.view.isVisible
 import io.longday.openaction.R
 import io.longday.openaction.camera.PathAddressing
 import io.longday.openaction.core.CameraFile
+import io.longday.openaction.core.EmbeddedJpeg
+import io.longday.openaction.core.ShootingDetails
+import io.longday.openaction.net.PreviewNav
 import io.longday.openaction.core.TrimRange
 import io.longday.openaction.core.previewCandidates
 import io.longday.openaction.core.urlPath
@@ -36,6 +39,7 @@ import io.longday.openaction.net.FrameCapture
 import io.longday.openaction.net.Highlights
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.net.ImageLoader
+import io.longday.openaction.net.downloadSource
 
 /**
  * Full-screen media preview. Videos stream DJI's low-res .LRF proxy straight off the camera —
@@ -137,7 +141,10 @@ class MediaPreviewActivity : AppCompatActivity() {
         topInfo = findViewById(R.id.topInfo)
         savedActions = findViewById(R.id.savedActions)
         controls = findViewById(R.id.controls)
-        val basePadding = listOf(topInfo, savedActions, controls).associateWith {
+        topInfo.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, _ ->
+            savedActions.translationY = bottom.toFloat()
+        }
+        val basePadding = listOf(topInfo, controls).associateWith {
             intArrayOf(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom)
         }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(previewRoot) { _, insets ->
@@ -211,6 +218,9 @@ class MediaPreviewActivity : AppCompatActivity() {
         intent.getStringExtra(EXTRA_PATH) ?: "", "", intent.getIntExtra(EXTRA_STORAGE, 0),
         intent.getStringExtra(EXTRA_RES), intent.getStringExtra(EXTRA_PROXY),
         handle = intent.getLongExtra(EXTRA_HANDLE, 0L),
+        fileIndex = intent.getLongExtra(EXTRA_FILE_INDEX, 0L),
+        segSubIndex = intent.getIntExtra(EXTRA_SEG_SUB_INDEX, 0),
+        mtimeEpoch = intent.getLongExtra(EXTRA_MTIME, 0L),
         sizeBytes = intent.getLongExtra(EXTRA_SIZE, 0L),
         resolution = intent.getStringExtra(EXTRA_RESOLUTION))
 
@@ -283,7 +293,7 @@ class MediaPreviewActivity : AppCompatActivity() {
         controls.visibility = View.VISIBLE
         topInfo.visibility = View.VISIBLE
 
-        renderTop()
+        loadShootingDetails()
         updateTrimUi()
         refreshQueueButton()
 
@@ -379,6 +389,10 @@ class MediaPreviewActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(size, size).apply { setMargins(gap, 0, gap, 0) }
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 setPadding(pad, pad, pad, pad)   // background shows through the padding as the border
+                if (PreviewNav.originalSaved?.invoke(groupMember(i)) == true) {
+                    foreground = ContextCompat.getDrawable(context, R.drawable.ic_check)
+                    contentDescription = getString(R.string.already_downloaded)
+                }
                 setOnClickListener { selectFrame(i) }
             }
             burstRow.addView(iv)
@@ -390,6 +404,7 @@ class MediaPreviewActivity : AppCompatActivity() {
     private fun selectFrame(i: Int) {
         if (i == selectedFrame || i !in groupPaths.indices) return
         selectedFrame = i
+        loadShootingDetails()
         updateBurstSelection()
         if (file.isVideo) switchChapter() else loadPhoto()   // spinner shows while it loads
         refreshQueueButton() // a different frame may already be saved (or not)
@@ -433,12 +448,11 @@ class MediaPreviewActivity : AppCompatActivity() {
         else -> getString(R.string.add_to_queue)
     }
 
-    // Name -> "already fully saved" — checked off the UI thread, cached (per burst frame / the single file).
+    // Cache against the actual source, including storage and the selected burst member.
     private val downloadedCache = HashMap<String, Boolean>()
     private val savedUriCache = HashMap<String, android.net.Uri?>()
 
-    /** The item the download button acts on: the selected group member, or the single file. A member the
-     *  group-expand did not size falls back to a name-only match. */
+    /** The item the download button acts on: the selected group member, or the single file. */
     private fun currentCheckFile(): CameraFile = shownFile()
 
     /**
@@ -447,12 +461,13 @@ class MediaPreviewActivity : AppCompatActivity() {
      */
     private fun refreshQueueButton() {
         val f = currentCheckFile()
-        val name = f.name
+        val camera = intent.getStringExtra(EXTRA_CAMERA).orEmpty()
+        val name = f.downloadSource(camera)
         if (!hasTrim() && !downloadedCache.containsKey(name)) {
             Thread {
                 // One query answers both questions — the row's existence grays out Download, and its id
                 // is the Uri that Share/Edit hand to the other app.
-                val uri = io.longday.openaction.net.MediaDownloader.downloadedUri(this, f)
+                val uri = io.longday.openaction.net.MediaDownloader.downloadedUri(this, f, camera)
                 main.post {
                     downloadedCache[name] = uri != null
                     savedUriCache[name] = uri
@@ -657,12 +672,57 @@ class MediaPreviewActivity : AppCompatActivity() {
 
     private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_SHORT).show()
 
+    private var shooting: String? = null
+    private var detailsWorker: Thread? = null
+    private val detailsRequest = Runnable {
+        val source = PreviewNav.shooting ?: return@Runnable
+        val entry = shownFile()
+        detailsWorker = Thread {
+            val result = source.detailsFor(entry) ?: return@Thread
+            val worker = Thread.currentThread()
+            main.post {
+                if (detailsWorker !== worker || source !== PreviewNav.shooting || isFinishing || isDestroyed) return@post
+                shooting = formatShootingDetails(result)
+                renderTop()
+            }
+        }.also { it.start() }
+    }
+
+    private fun loadShootingDetails() {
+        main.removeCallbacks(detailsRequest)
+        detailsWorker?.interrupt()
+        detailsWorker = null
+        shooting = null
+        renderTop()
+        if (file.isVideo) main.postDelayed(detailsRequest, 350)
+    }
+
+    private fun formatShootingDetails(value: ShootingDetails): String {
+        val locale = resources.configuration.locales[0]
+        val number = java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 3 }
+        val units = android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.NARROW)
+        return buildList {
+            value.iso?.let { add("ISO $it") }
+            value.shutterSeconds?.let { seconds ->
+                val inverse = 1.0 / seconds
+                val reciprocal = seconds < 1 && kotlin.math.abs(inverse - kotlin.math.round(inverse)) < 0.01
+                val amount = if (reciprocal) kotlin.math.round(inverse) else seconds
+                val time = units.format(android.icu.util.Measure(amount, android.icu.util.MeasureUnit.SECOND))
+                add(if (reciprocal) "1/$time" else time)
+            }
+            value.fNumber?.let { add("f/${number.format(it)}") }
+            value.exposureBiasEv?.let { add("${number.format(it)} EV") }
+            value.focalLengthMm?.let { add(units.format(android.icu.util.Measure(it, android.icu.util.MeasureUnit.MILLIMETER))) }
+        }.joinToString("  ·  ")
+    }
+
     /** id · date · <resolution>·<fps> — the 4-digit media ID (seq), not the raw filename. */
     private fun renderTop() {
         val resFps = listOfNotNull(resTag, file.resLabel).joinToString("·").ifBlank { "—" }
         val id = "%04d".format(file.seq)
         val name = if (groupPaths.isNotEmpty()) "$id  (${selectedFrame + 1}/${groupPaths.size})" else id
-        topInfo.text = getString(R.string.preview_metadata, name, file.dateTaken, resFps)
+        val title = getString(R.string.preview_metadata, name, file.dateTaken, resFps)
+        topInfo.text = shooting?.let { "$title\n$it" } ?: title
     }
 
     /** Pull this video's highlight marks off-UI (DUML 0x02/0xff via the datalink bridge) and draw them
@@ -817,17 +877,22 @@ class MediaPreviewActivity : AppCompatActivity() {
         // full ~14 MB frame just to downsample it for the display. Cameras have no such rendition — they
         // keep the single full-res URL. Burst frames address a specific path, so they bypass this.
         val urls = if (groupPaths.isEmpty() && file.isIndexed) file.previewCandidates() else listOf(currentUrl())
+        val source = PreviewNav.shooting
+        val entry = shownFile()
         spinner.visibility = ProgressBar.VISIBLE
         statusText.visibility = TextView.GONE
         Thread {
             val bytes = urls.firstNotNullOfOrNull { runCatching { http.getBytes(it) }.getOrNull() }
             var bmp: Bitmap? = null
+            var resolution: String? = null
+            var details = source?.detailsFor(entry)
             if (bytes != null) {
+                if (details == null) details = EmbeddedJpeg.details(bytes)
                 // Bounds are decoded to pick a safe downsample factor; they also backfill the resolution
                 // label for the CAM_ family (Xtra/Action), whose manifest photo dims we don't decode.
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                if (resTag == null && bounds.outWidth > 0) resTag = "${bounds.outWidth}×${bounds.outHeight}"
+                if (bounds.outWidth > 0) resolution = "${bounds.outWidth}×${bounds.outHeight}"
                 var sample = 1
                 while (bounds.outWidth / sample > dm.widthPixels || bounds.outHeight / sample > dm.heightPixels) sample *= 2
                 bmp = runCatching {
@@ -836,7 +901,9 @@ class MediaPreviewActivity : AppCompatActivity() {
                 }.getOrNull()
             }
             main.post {
-                if (isFinishing || frame != selectedFrame || navIndex != at) return@post   // superseded
+                if (isFinishing || isDestroyed || frame != selectedFrame || navIndex != at) return@post
+                if (resTag == null) resTag = resolution
+                shooting = if (source === PreviewNav.shooting) details?.let(::formatShootingDetails) else null
                 renderTop()
                 if (bmp != null) {
                     photoView.setImageBitmap(bmp)
@@ -861,6 +928,9 @@ class MediaPreviewActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        main.removeCallbacks(detailsRequest)
+        detailsWorker?.interrupt()
+        detailsWorker = null
         main.removeCallbacks(tick)
         main.removeCallbacks(highlightsRunnable)
         runCatching { videoView.stopPlayback() }
@@ -879,6 +949,10 @@ class MediaPreviewActivity : AppCompatActivity() {
 
         const val EXTRA_PATH = "path"
         private const val EXTRA_STORAGE = "storage"
+        private const val EXTRA_CAMERA = "camera_source"
+        private const val EXTRA_MTIME = "mtime"
+        private const val EXTRA_FILE_INDEX = "file_index"
+        private const val EXTRA_SEG_SUB_INDEX = "seg_sub_index"
         private const val EXTRA_SIZE = "size"    // full manifest byte size → already-downloaded check
         private const val EXTRA_HANDLE = "handle"    // video handle → highlight pull (0x02/0xff)
         private const val EXTRA_RES = "res"          // fps label ("25fps")
@@ -899,10 +973,14 @@ class MediaPreviewActivity : AppCompatActivity() {
         /** [group] = a burst/interval group's frames (from DatalinkClient.expandBurstGroup), sub-index
          *  order, [file] being the lead; empty/size-1 for a normal file → no strip. */
         fun intent(ctx: Context, ip: String, file: CameraFile, position: Int, queued: Boolean,
-                   trim: TrimRange?, group: List<CameraFile> = emptyList()) =
+                   trim: TrimRange?, group: List<CameraFile>, camera: String) =
             Intent(ctx, MediaPreviewActivity::class.java).apply {
                 putExtra(EXTRA_PATH, file.path)
                 putExtra(EXTRA_STORAGE, file.storage)
+                putExtra(EXTRA_CAMERA, camera)
+                putExtra(EXTRA_MTIME, file.mtimeEpoch)
+                putExtra(EXTRA_FILE_INDEX, file.fileIndex)
+                putExtra(EXTRA_SEG_SUB_INDEX, file.segSubIndex)
                 putExtra(EXTRA_SIZE, file.sizeBytes)
                 putExtra(EXTRA_HANDLE, file.handle)
                 putExtra(EXTRA_RES, file.resLabel)

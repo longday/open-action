@@ -1,97 +1,101 @@
 package io.longday.openaction.drone
+
+import io.longday.openaction.ble.CameraModel
+import io.longday.openaction.duml.DjiMessage
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The serial has to come out of a `0x51/0x13` beacon on **any** aircraft, because the session-open
- * echoes it back and nothing is served until that completes.
- *
- * Both payloads here are real, taken from tester logs. They are the reason this is found by shape
- * rather than by tag: the serials are the same length and the same alphabet, and only the byte in
- * front of them differs — which is exactly what a tag-anchored search keys on and gets wrong.
- */
 class DroneSerialTest {
+    // Preserve the observed 20-byte shape and model tags, never actual aircraft identities.
+    private val identity = "TESTAIRCRAFT00000001".toByteArray()
+    private fun body(tag: Int) = byteArrayOf(5, 0, 0, tag.toByte()) + identity + byteArrayOf(1, 1, 1, 0)
+    private fun tunnel(cmd: Int, payload: ByteArray) =
+        DjiMessage(0xEEE9, 1, (cmd shl 16) or 0x5140, payload).encode()
 
-    private val session = DroneSession({})
-
-    private fun bytes(hex: String) = ByteArray(hex.length / 2) {
-        ((hex[it * 2].digitToInt(16) shl 4) or hex[it * 2 + 1].digitToInt(16)).toByte()
-    }
-
-    /** Neo 2, 2026-08-04. Note the `24` ahead of the ASCII. */
-    private val neo2 = bytes(
-        "050000243135383146413651433235425330314348564a51" +
-            "0101010000000000040101010000016800000049b400000000b0e344000000"
-    )
-
-    /** Mavic 3 — same shape, `11` as the tag. */
-    private val mavic3 = bytes("050000113135383146343554383234313230304541315441" + "010101000000")
-
-    @Test
-    fun `reads a Neo 2 serial, whose tag is 0x24`() {
-        val (serial, tag) = session.parseDroneSerial(neo2)!!
-        assertEquals("1581FA6QC25BS01CHVJQ", String(serial, Charsets.US_ASCII))
-        assertEquals(0x24, tag)
-    }
-
-    @Test
-    fun `reads a Mavic 3 serial, whose tag is 0x11`() {
-        val (serial, tag) = session.parseDroneSerial(mavic3)!!
-        assertEquals("1581F45T8241200EA1TA", String(serial, Charsets.US_ASCII))
-        assertEquals(0x11, tag)
-    }
-
-    @Test
-    fun `the tag is never what identifies the serial`() {
-        // The regression this guards: keying on 0x11 silently rejected the Neo 2 and reported it as an
-        // aircraft that never beacons. Any tag byte must work.
-        for (tag in listOf(0x00, 0x11, 0x24, 0x7F, 0xFF)) {
-            val p = bytes("0500%02x".format(tag)) + "1581ABCDEFGH01234567".toByteArray(Charsets.US_ASCII)
-            val found = session.parseDroneSerial(p)
-            assertEquals("tag 0x%02x".format(tag), "1581ABCDEFGH01234567", String(found!!.first, Charsets.US_ASCII))
+    @Test fun `Neo 2 and Mavic 3 retain their own tags over BLE and datalink`() {
+        for (tag in listOf(0x24, 0x11, 0x00, 0x7f, 0xff)) {
+            val beacon = body(tag)
+            for (found in listOf(DroneSerial.inPayload(beacon), DroneSerial.inTunnelFrame(tunnel(0x13, beacon)))) {
+                assertArrayEquals(identity, found!!.first)
+                assertEquals(tag, found.second)
+            }
         }
     }
 
-    @Test
-    fun `short alphanumeric runs are not mistaken for a serial`() {
-        // Beacons are full of small ASCII-looking values; only a long run is a serial.
-        assertNull(session.parseDroneSerial(bytes("0500241234010203040506")))
-        assertNull(session.parseDroneSerial(ByteArray(40)))
-    }
-}
-
-/**
- * The identity beacon also arrives over **BLE**, as a GATT notification, ~30 s before the drone's AP
- * exists — so the serial can be known before the datalink opens, on any airframe that beacons at all.
- * The frame below is verbatim from a Mavic 3 run (2026-08-05).
- */
-class DroneSerialBleTest {
-
-    private fun bytes(hex: String) = ByteArray(hex.length / 2) {
-        ((hex[it * 2].digitToInt(16) shl 4) or hex[it * 2 + 1].digitToInt(16)).toByte()
+    @Test fun `missing tag or implausible identity does not supply a serial`() {
+        assertNull(DroneSerial.inPayload(identity))
+        assertNull(DroneSerial.inPayload(ByteArray(40)))
+        assertNull(DroneSerial.inPayload(byteArrayOf(0x24) + identity.take(11).toByteArray()))
+        assertNull(DroneSerial.inPayload(byteArrayOf(0x24) + identity + identity))
     }
 
-    /** Payload of the BLE `0x51/0x01` notify: a nested 0x55 frame whose inner cmd is 0x13. */
-    private val bleTunnel = bytes(
-        "5544041ae9eed9e000511300000011313538314634355438323431323030454131544105010400" +
-            "000000000501010101010101f0020000000000000000d8420000000000000000000000000000"
-    )
-
-    @Test fun `serial comes out of the BLE tunnel frame`() {
-        val (serial, tag) = DroneSerial.inTunnelFrame(bleTunnel)!!
-        assertEquals("1581F45T8241200EA1TA", String(serial, Charsets.US_ASCII))
-        assertEquals(0x11, tag)
+    @Test fun `unrelated pushes and malformed inner frames are not evidence of identity`() {
+        val valid = tunnel(0x08, body(0x11))
+        for (invalid in listOf(
+            tunnel(0x82, body(0x11)), valid.copyOf(1), valid.copyOf(valid.size - 1),
+            valid.clone().apply { this[1] = 7 }, valid.clone().apply { this[9] = 3 },
+        )) {
+            assertNull(DroneSerial.inTunnelFrame(invalid))
+            val session = DroneSession({})
+            session.observeTunnel(invalid)
+            assertNull(session.serialForOpen())
+        }
     }
 
-    @Test fun `a tunnel frame that is not an identity beacon yields nothing`() {
-        // Same wrapper, inner cmd 0x82 (telemetry) instead of 0x13/0x08 — must not be mined for a serial.
-        val telemetry = bleTunnel.copyOf().also { it[10] = 0x82.toByte() }
-        assertNull(DroneSerial.inTunnelFrame(telemetry))
+    @Test fun `Neo 2 beacon supplies a serial for the response without another challenge`() {
+        val logs = mutableListOf<String>()
+        val session = DroneSession({ logs.add(it) })
+        session.observeTunnel(tunnel(0x13, body(0x24)))
+        assertArrayEquals(identity, session.serialForOpen())
+        assertFalse(logs.any { String(identity) in it })
     }
 
-    @Test fun `junk is rejected rather than guessed at`() {
-        assertNull(DroneSerial.inTunnelFrame(ByteArray(40)))
-        assertNull(DroneSerial.inTunnelFrame(bytes("55")))
+    @Test fun `missing identity fails without logging beacon bytes`() {
+        val logs = mutableListOf<String>()
+        val session = DroneSession({ logs.add(it) })
+        session.observeTunnel(tunnel(0x13, byteArrayOf(0x11) + "private".toByteArray()))
+        session.observeTunnel(tunnel(0x08, ByteArray(24)))
+        assertNull(session.serialForOpen())
+        assertTrue(logs.any { "no aircraft serial" in it })
+        assertTrue(logs.any { "0x13×1" in it && "0x08×1" in it })
+        assertFalse(logs.any { "private" in it || "70726976617465" in it })
+    }
+
+    @Test fun `Mavic BLE identity needs no new challenge and is not overwritten by later pushes`() {
+        val session = DroneSession({}, knownSerial = identity to 0x11)
+        assertArrayEquals(identity, session.serialForOpen())
+        session.observeTunnel(tunnel(0x08, ByteArray(0)))
+        session.observeTunnel(tunnel(0x08, body(0x11).apply { this[4] = 0x41 }))
+        assertArrayEquals(identity, session.serialForOpen())
+    }
+
+    @Test fun `challenge can supply a missing beacon identity`() {
+        val session = DroneSession({})
+        session.observeTunnel(tunnel(0x08, body(0x11)))
+        assertArrayEquals(identity, session.serialForOpen())
+    }
+
+    @Test fun `previous BLE approval is distinct from pending missing and rejected responses`() {
+        assertEquals(DronePairing.Approval.GRANTED, DronePairing.approval(1))
+        assertEquals(DronePairing.Approval.REQUIRED, DronePairing.approval(2))
+        for (status in listOf(-1, 0, 3, 0xff)) {
+            assertEquals(DronePairing.Approval.NOT_GRANTED, DronePairing.approval(status))
+        }
+    }
+
+    @Test fun `model clues alone cannot promote Neo 2 or Mini 3 to verified QuickTransfer`() {
+        for ((id, name) in listOf(0x007e to "DJI-NEO2", 0x0075 to "Mini 3")) {
+            val model = CameraModel.resolve(id, name)
+            assertFalse(model.verified)
+            assertFalse(model.isDrone)
+        }
+        val mavic = CameraModel.resolve(0x0070, null)
+        assertTrue(mavic.verified && mavic.isDrone)
+        assertEquals(9003, mavic.datalinkPort)
+        assertFalse(mavic.tcpPoke)
     }
 }

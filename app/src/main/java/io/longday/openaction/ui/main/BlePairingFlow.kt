@@ -91,12 +91,14 @@ internal class BlePairingFlow(
         dialogs.dismissPairingApproval()
         if (!offload.offloadMode || offload.credsRequested) return
         offload.credsRequested = true
-        val request = offload.network.request
+        val network = offload.network
+        val request = network.request
         if (request != null && request.awaitingBle) {
             logLine("OFFLOAD: paired again; restoring camera network")
             postDelayed({ wifi.bleRestored(request) }, 100)
             return
         }
+        if (offload.network.established) return
         logLine("Paired — running Mimo's post-pair sequence, then reading WiFi creds…")
         // Paced writes: fff5 is write-without-response, so back-to-back frames drop, and an immediate
         // one also races the pairing-approval ACK. Order + spacing mirror the Mimo HCI snoop:
@@ -112,7 +114,7 @@ internal class BlePairingFlow(
         postDelayed({ currentGatt()?.writeCommand(c.wifiQuery(0x07, id = 0x8007)) }, 900)
         postDelayed({ currentGatt()?.writeCommand(c.wifiQuery(0x0E, id = 0x800E)) }, 1400)
         postDelayed({
-            if (offload.offloadTriggered) return@postDelayed
+            if (!offload.awaitingCredentials(network)) return@postDelayed
             val addr = offload.address
             // A camera that has never been activated keeps its WiFi off — there is no AP to join and no
             // password that would help — and it says so itself, in the 0x00/0x32 state push read below.
@@ -213,33 +215,34 @@ internal class BlePairingFlow(
             when (parsed.cmdId) {
                 0x45 -> {
                     val status = if (p.size >= 2) p[1].toInt() and 0xFF else -1
+                    val approval = DronePairing.approval(status)
                     if (status != offload.lastPairStatus) { // retries may re-ask; only log changes
                         offload.lastPairStatus = status
-                        val meaning = when (status) {
-                            0x01 -> "ALREADY PAIRED"
-                            0x02 -> "APPROVAL REQUIRED — approve on the camera / press the drone button 2s"
-                            else -> "status=0x%02x".format(status)
+                        val meaning = when (approval) {
+                            DronePairing.Approval.GRANTED -> "ALREADY PAIRED"
+                            DronePairing.Approval.REQUIRED -> "APPROVAL REQUIRED — approve on the camera / press the drone button 2s"
+                            DronePairing.Approval.NOT_GRANTED -> "status=0x%02x".format(status)
                         }
                         logLine("PAIRING <- 0x07/45 $meaning")
-                        if (status == 0x02) dialogs.showPairingApproval()
+                        if (approval == DronePairing.Approval.REQUIRED) dialogs.showPairingApproval()
                     }
                     // onPaired() is load-bearing and idempotent (guarded by credsRequested) — call it on
                     // EVERY already-paired reply, not only when the status *changes*. Gating it on the
                     // log-dedup above wedged the next camera: lastPairStatus lingered at 0x01 from the
                     // previous session (teardown's disconnect+close cancels onDisconnected, so it never
                     // reset), so the new camera's identical 0x01 was skipped and offload never started.
-                    if (status == 0x01) onPaired()
+                    if (approval == DronePairing.Approval.GRANTED) onPaired()
                 }
                 0x46 -> {
                     logLine("PAIRING <- 0x07/46 APPROVED")
                     onPaired()
                 }
                 0x47 -> logLine("WIFI <- 0x07/47 result received")
-                0x07 -> parseStatusPackString(p)?.takeIf { it.isNotEmpty() }?.let { // GetWifiSsid reply
+                0x07 -> if (!offload.network.established) parseStatusPackString(p)?.takeIf { it.isNotEmpty() }?.let {
                     offload.offloadSsid = it
                     logLine("WIFI <- 0x07/07 SSID received")
                 }
-                0x0E -> { // GetWifiPassword reply — never log the value, only its length
+                0x0E -> if (offload.awaitingCredentials(offload.network)) {
                     val pass = parseStatusPackString(p)
                     if (!pass.isNullOrEmpty()) {
                         offload.offloadPass = pass
@@ -248,7 +251,8 @@ internal class BlePairingFlow(
                                 putString("pass_$address", pass)
                             }
                         }
-                        logLine("WIFI <- 0x07/0e password retrieved over BLE (${pass.length} chars)")
+                        logLine("WIFI <- 0x07/0e password retrieved over BLE")
+                        dialogs.dismissWifi()
                         wifi.maybeStartOffload()
                     } else logLine("WIFI <- 0x07/0e no password in reply")
                 }
@@ -303,8 +307,8 @@ internal class BlePairingFlow(
         dialogs.dismissPairingApproval()
         if (!host.isUiAlive) return
         when {
-            nav.galleryVisible -> linkLost()
-            !offload.credsRequested && !offload.offloadTriggered -> setupFailed()
+            nav.galleryVisible || offload.xtraEstablished -> linkLost()
+            offload.missingHandoffCredentials || (!offload.credsRequested && !offload.offloadTriggered) -> setupFailed()
             // After approval the normal BLE → WiFi handoff must leave the fallback timer intact.
             else -> logLine("Disconnected after pairing.")
         }

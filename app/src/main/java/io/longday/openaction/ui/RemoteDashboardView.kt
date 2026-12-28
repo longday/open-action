@@ -59,6 +59,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private var shutterStart = true
     private var explanation: Toast? = null
     val library = CameraLibraryView(context)
+    val usbStatus = navigation(R.string.usb_status).apply { visibility = View.GONE }
+    var onUsbStatus: () -> Unit = {}
     private val refresh = SwipeRefreshLayout(context)
     private val preferences = column()
     private val settingsGps = navigation(R.string.dashboard_gps_settings)
@@ -239,6 +241,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private var lastSelected: String? = null
 
     var onScan: () -> Unit = {}
+    var onRefresh: () -> Unit = {}
     var onBack: () -> Unit = {}
     var onSettings: () -> Unit = {}
     var onMore: () -> Unit = {}
@@ -271,7 +274,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         scroll.addView(body)
         refresh.addView(scroll)
         refresh.setColorSchemeColors(palette.blue)
-        refresh.setOnRefreshListener { scan.performClick(); refresh.isRefreshing = false }
+        refresh.setOnRefreshListener { onRefresh(); refresh.isRefreshing = false }
         addView(refresh, LayoutParams(-1, -1))
         body.addView(header.apply {
             isBaselineAligned = false
@@ -334,6 +337,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         discovery.addView(library)
         discovery.addView(more, spaced())
         more.bindControl { onMore() }
+        discovery.addView(usbStatus, spaced())
+        usbStatus.bindControl { onUsbStatus() }
         discovery.addView(navigation(R.string.video_tools).apply {
             bindControl { onLocalVideo() }
         }, spaced())

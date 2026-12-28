@@ -1,0 +1,10 @@
+<resources>
+    <string name="transfer_channel">Camera downloads</string>
+    <string name="transfer_pause">Pause</string>
+    <string name="transfer_resume">Resume</string>
+    <string name="transfer_paused">Paused</string>
+    <string name="transfer_silent">Notifications are off. Use Files to manage this download.</string>
+    <string name="transfer_unavailable">Cannot start the download. Open Files and retry.</string>
+    <string name="transfer_recover">Resume the interrupted download?</string>
+    <string name="transfer_file" translatable="false">%1$s · %2$s</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="usb_status">文件 · USB 状态</string>
+    <string name="usb_no_host">此手机无法使用 USB 主机模式。</string>
+    <string name="usb_detached">未检测到 USB 设备。请检查数据线和 USB 模式。</string>
+    <string name="usb_multiple">请仅连接一个 USB 设备以检查其接口。</string>
+    <string name="usb_unsupported">未检测到静态图像或大容量存储接口。请检查 USB 模式或使用 Wi-Fi。</string>
+    <string name="usb_ask">检测到静态图像或大容量存储接口。是否检查 Android 访问权限？目前无法通过 USB 导入。</string>
+    <string name="usb_waiting">正在等待 Android 授权…</string>
+    <string name="usb_denied">USB 访问被拒绝。请重试或使用 Wi-Fi。</string>
+    <string name="usb_authorized">Android 已授予 USB 访问权限。尚未验证能否通过此接口导入。请使用 Wi-Fi 传输文件。</string>
+    <string name="usb_request">检查权限</string>
+    <string name="usb_classes">%1$s\n\nUSB 接口类别：%2$s</string>
+</resources>

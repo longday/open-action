@@ -1,0 +1,9 @@
+<resources>
+    <string name="transfer_channel">相机下载</string>
+    <string name="transfer_pause">暂停</string>
+    <string name="transfer_resume">继续</string>
+    <string name="transfer_paused">已暂停</string>
+    <string name="transfer_silent">通知已关闭。请在“文件”中管理下载。</string>
+    <string name="transfer_unavailable">无法开始下载。请打开“文件”重试。</string>
+    <string name="transfer_recover">继续中断的下载？</string>
+</resources>

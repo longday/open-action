@@ -1,0 +1,13 @@
+<resources>
+    <string name="usb_status">Файли · Стан USB</string>
+    <string name="usb_no_host">На цьому телефоні недоступний режим USB-хоста.</string>
+    <string name="usb_detached">USB-пристрій не виявлено. Перевірте кабель передавання даних і режим USB.</string>
+    <string name="usb_multiple">Для перевірки інтерфейсів підключіть лише один USB-пристрій.</string>
+    <string name="usb_unsupported">Не виявлено інтерфейсу передавання зображень або накопичувача. Перевірте режим USB або скористайтеся Wi-Fi.</string>
+    <string name="usb_ask">Виявлено інтерфейс передавання зображень або накопичувача. Перевірити доступ в Android? Імпорт через USB недоступний.</string>
+    <string name="usb_waiting">Очікування дозволу Android…</string>
+    <string name="usb_denied">У доступі через USB відмовлено. Повторіть спробу або скористайтеся Wi-Fi.</string>
+    <string name="usb_authorized">Android надав доступ через USB. Імпорт через цей інтерфейс не перевірено. Для передавання файлів скористайтеся Wi-Fi.</string>
+    <string name="usb_request">Перевірити доступ</string>
+    <string name="usb_classes">%1$s\n\nКласи інтерфейсів USB: %2$s</string>
+</resources>

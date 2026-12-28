@@ -1,0 +1,9 @@
+<resources>
+    <string name="transfer_channel">Kameradownloads</string>
+    <string name="transfer_pause">Pause</string>
+    <string name="transfer_resume">Fortsetzen</string>
+    <string name="transfer_paused">Pausiert</string>
+    <string name="transfer_silent">Benachrichtigungen sind aus. Den Download unter „Dateien“ steuern.</string>
+    <string name="transfer_unavailable">Download nicht gestartet. Unter „Dateien“ erneut versuchen.</string>
+    <string name="transfer_recover">Unterbrochenen Download fortsetzen?</string>
+</resources>

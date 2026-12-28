@@ -112,6 +112,8 @@ data class CameraFile(
     val handleCandidate: Long = 0L,
     /** The path survived a damaged store split, but command handles cannot be trusted. */
     val recoveredPath: Boolean = false,
+    /** DCF recording segment, independent of the burst frame [subIndex]. Zero addresses the whole file. */
+    val segSubIndex: Int = 0,
 ) {
     /** DCF-index-addressed media, fetched over `/v1` rather than by path over `/v2`. */
     val isIndexed: Boolean get() = fileIndex != 0L
@@ -195,6 +197,8 @@ data class CameraFile(
      * deletable). See ROADMAP #19 / MEDIA_PROTOCOL §19.
      */
     fun sidecarCandidate(): CameraFile? {
+        // A DCF path is a display name, not a /v2 address. Changing its extension still names the same index.
+        if (isIndexed) return null
         val kind = when (ext) {
             "JPG", "JPEG" -> "DNG"
             "MP4", "MOV" -> "WAV"

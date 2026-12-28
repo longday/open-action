@@ -38,6 +38,19 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/cd_media_badge" />
 
+    <ImageView
+        android:id="@+id/downloadedOriginal"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="6dp"
+        android:layout_marginBottom="32dp"
+        android:background="@drawable/badge_plate"
+        android:contentDescription="@string/already_downloaded"
+        android:padding="3dp"
+        android:src="@drawable/ic_check"
+        android:visibility="gone" />
+
     <androidx.appcompat.widget.AppCompatCheckBox
         android:id="@+id/check"
         android:layout_width="32dp"
