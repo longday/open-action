@@ -1,5 +1,4 @@
 <resources>
-    <string name="nas_action">Receive over local Wi-Fi</string>
     <string name="nas_title">Receive from camera</string>
     <string name="nas_notice">Use only a trusted local Wi-Fi network. The phone temporarily opens an authenticated SMB share. The camera is set up first; nothing is sent until you confirm. The camera then sends this clip and its preview. Only the original is saved.</string>
     <string name="nas_setup">Set up</string>

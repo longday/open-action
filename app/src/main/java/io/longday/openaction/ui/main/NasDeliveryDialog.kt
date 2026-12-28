@@ -31,7 +31,10 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Camera delivery to this phone: setup, a separate confirmation to send, progress and the outcome. */
+/**
+ * Camera delivery to this phone: setup, a separate confirmation to send, progress and the outcome.
+ * Not offered in Files: downloads the phone starts use the camera connection directly, without SMB.
+ */
 internal class NasDeliveryDialog(private val context: Context) {
     private suspend fun ask(title: Int, message: String, accept: Int): Boolean = suspendCancellableCoroutine { result ->
         val dialog = AlertDialog.Builder(context)

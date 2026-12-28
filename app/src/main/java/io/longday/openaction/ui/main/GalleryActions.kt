@@ -4,7 +4,6 @@ import androidx.appcompat.app.AlertDialog
 import io.longday.openaction.R
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.MediaSession
-import io.longday.openaction.nas.NasJob
 
 internal class GalleryActions(
     private val host: MainHost,
@@ -12,8 +11,6 @@ internal class GalleryActions(
     private val queue: GalleryQueue,
     private val setStarred: (String, Boolean) -> Unit,
     private val removeFromGrid: (Set<String>) -> Unit,
-    private val transfer: TransferGate,
-    private val receive: (CameraFile) -> Unit,
 ) {
     // EVERY camera write goes through this one worker. They can each fall back to tearing the keep-alive
     // down and re-handshaking, so two running at once fight over the socket. Observed on an Xtra Edge Pro:
@@ -25,28 +22,18 @@ internal class GalleryActions(
 
     /**
      * Long-press a cell → an actions dialog: **Favorite/Unfavorite** (DUML 0x02/0xbf) and, when the file
-     * has a delete handle, **Delete** (0x00/0x28). Both are camera writes run off the UI thread. An Action 6
-     * original can also be received over a shared Wi-Fi network. Keeping
+     * has a delete handle, **Delete** (0x00/0x28). Both are camera writes run off the UI thread. Keeping
      * these on the grid (not the preview) means the preview never touches the datalink.
      */
     fun onGridLongPress(f: CameraFile) {
         val dl = session.datalink() ?: run { logLine("Long-press: no live datalink session."); host.toast(host.activity.getString(R.string.not_connected)); return }
         val fav = host.activity.getString(if (f.starred) R.string.unfavorite else R.string.favorite)
         val del = host.activity.getString(R.string.delete)
-        val nas = host.activity.getString(R.string.nas_action)
-        val actions = buildList {
-            add(fav)
-            if (session.modelId == 0x0018 && NasJob.supports(f) && !transfer.running) add(nas)
-            if (f.deletable) add(del)
-        }.toTypedArray()
+        val actions = if (f.deletable) arrayOf(fav, del) else arrayOf(fav)
         AlertDialog.Builder(host.activity)
             .setTitle(f.name)
             .setItems(actions) { _, which ->
-                when (actions[which]) {
-                    del -> confirmDelete(f, dl)
-                    nas -> receive(f)
-                    else -> toggleFavorite(f, dl)
-                }
+                if (actions[which] == del) confirmDelete(f, dl) else toggleFavorite(f, dl)
             }
             .show()
     }

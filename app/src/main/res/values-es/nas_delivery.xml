@@ -1,5 +1,4 @@
 <resources>
-    <string name="nas_action">Recibir por Wi-Fi local</string>
     <string name="nas_title">Recibir de la cámara</string>
     <string name="nas_notice">Usa solo una red Wi-Fi local de confianza. El teléfono compartirá temporalmente una carpeta SMB con contraseña. Primero se configura la cámara; no se envía nada hasta que lo confirmes. Después, la cámara enviará el vídeo y la vista previa. Solo se guardará el original.</string>
     <string name="nas_setup">Configurar</string>

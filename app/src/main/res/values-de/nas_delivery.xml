@@ -1,5 +1,4 @@
 <resources>
-    <string name="nas_action">Über lokales WLAN empfangen</string>
     <string name="nas_title">Von Kamera empfangen</string>
     <string name="nas_notice">Nur in einem vertrauenswürdigen WLAN verwenden. Das Telefon stellt vorübergehend eine passwortgeschützte SMB-Freigabe bereit. Zuerst wird die Kamera eingerichtet; ohne Ihre Bestätigung wird nichts gesendet. Danach sendet die Kamera das Video und die Vorschau. Nur das Original wird gespeichert.</string>
     <string name="nas_setup">Einrichten</string>

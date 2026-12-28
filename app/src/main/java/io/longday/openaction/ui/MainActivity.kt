@@ -13,21 +13,17 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.lifecycle.lifecycleScope
 import io.longday.openaction.R
 import io.longday.openaction.camera.CameraSession
 import io.longday.openaction.core.BatteryHistory
 import io.longday.openaction.core.BatterySeries
-import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.duml.DjiMessage
-import io.longday.openaction.nas.NasDelivery
 import io.longday.openaction.nas.NasTransferService
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.main.*
-import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     override val activity get() = this
@@ -77,15 +73,6 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         startActivity(Intent(this, VideoExportActivity::class.java).apply {
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, originals)
         })
-    }
-
-    private fun receiveOverWifi(file: CameraFile) {
-        val camera = connection.address ?: return
-        lifecycleScope.launch {
-            NasDeliveryDialog(this@MainActivity).receive(connection, NasDelivery(camera, file), http, ::openPreparation)
-            // Discovery pauses during the transfer. Rendering resumes it.
-            dashboard.render()
-        }
     }
 
     private fun busySnapshot(recentSleepReady: Boolean = false) = BusySnapshot(
@@ -288,7 +275,6 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 mediaListed = connection::onMediaListed,
                 renderStatus = connection::renderGalleryStatus,
                 unreachable = wifi::reportUnreachable,
-                receive = ::receiveOverWifi,
             ), storage, creationHooks.pageAuto, views.loadMoreSpinner)
         LogExportController(this, remoteView.saveLogs)
         scan.bind({ connection.connecting }, ScanCoordinator.Events(
