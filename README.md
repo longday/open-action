@@ -1,5 +1,9 @@
 # Open Action
 
+**[Download the debug APK (f7e62ef, ZIP)](https://github.com/longday/open-action/actions/runs/52279518796/artifacts/18043966389)** · [Latest successful builds on main](https://github.com/longday/open-action/actions/workflows/test.yml?query=branch%3Amain+event%3Apush+is%3Asuccess)
+
+Sign in to GitHub to download. For a newer build, open the latest run and select **open-action-debug** under **Artifacts**.
+
 Open-source Android controller and media browser for DJI cameras; the initial version supports Osmo Action 6 only. Open Action is inspired by [Osmosis by Konrad Iturbe and contributors](https://github.com/KonradIT/osmosis) (MIT, starting point [0de3bfc](https://github.com/KonradIT/osmosis/commit/0de3bfc763360c8d03ad202e32fc66f85f108ec5)) and Easy Action. It is not affiliated with DJI. No Easy Action APK or proprietary source is included.
 
 ## Current prototype
