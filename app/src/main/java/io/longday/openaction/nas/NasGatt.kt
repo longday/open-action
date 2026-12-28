@@ -86,7 +86,12 @@ internal class NasGatt private constructor(context: Context, private val lost: (
         pending = result
         response = { msg -> if (!result.isCompleted) decode(msg)?.let { result.complete(it) } }
         try {
-            if (closed || disconnected || !gatt.writeCommand(frame)) throw NasWifiFailure("BLE write")
+            // A refused write never left the phone, usually because a heartbeat is still in flight.
+            var attempts = 0
+            while (closed || disconnected || !gatt.writeCommand(frame)) {
+                if (closed || disconnected || ++attempts == 20) throw NasWifiFailure("BLE write")
+                delay(50)
+            }
             return result.await()
         } finally {
             response = null
