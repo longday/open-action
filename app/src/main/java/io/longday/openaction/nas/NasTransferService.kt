@@ -47,13 +47,14 @@ internal inline fun withNasReceiver(
 
 /** Local binding keeps selection and credentials out of Android's intent history. */
 internal class NasTransferService : Service() {
-    interface Transfer {
-        val batch: NasBatch
-        val camera: BluetoothDevice
-        suspend fun selectNetwork(lan: Network, entries: List<NasWifiScan.Network>): NasSelection?
-
-        fun published(original: NasOriginal, uri: Uri)
-        fun finished(failure: Failure?)
+    class Transfer(
+        val batch: NasBatch,
+        val camera: BluetoothDevice,
+        val delivery: NasDelivery,
+        val selectNetwork: suspend (Network, List<NasWifiScan.Network>) -> NasSelection?,
+        val finished: (Uri?, Failure?) -> Unit,
+    ) {
+        var published: Uri? = null
     }
 
     enum class Failure { NETWORK, RECEIVER, STORAGE, CAMERA, CANCELLED }
@@ -169,6 +170,7 @@ internal class NasTransferService : Service() {
                     if (!current()) throw LanLost()
                     if (!receiver.running) false else {
                         withTimeout(60_000) { submission.submit(receiver.destination, selection) }
+                        transfer.delivery.receiving()
                         true
                     }
                 }
@@ -184,7 +186,7 @@ internal class NasTransferService : Service() {
                         val uri = MediaDownloader.publishReceived(this, transfer.camera.address, original.file, source, original.bytes) {
                             context.ensureActive()
                         }
-                        transfer.published(original, uri)
+                        transfer.published = uri
                     }
                 } catch (_: IOException) {
                     return Failure.STORAGE
@@ -217,7 +219,10 @@ internal class NasTransferService : Service() {
         running = null
         val exit = afterShutdown
         afterShutdown = null
-        transfer?.finished(failure)
+        if (transfer != null) {
+            transfer.delivery.finished(transfer.published != null)
+            transfer.finished(transfer.published, failure)
+        }
         exit?.invoke()
     }
 

@@ -75,6 +75,22 @@ class NasBatchTest {
         assertTrue(batch.complete)
     }
 
+    @Test fun growingFinalNamedPreviewKeepsOnlyAnActiveTransferAlive() {
+        val batch = NasBatch(listOf(first))
+        put("DJI_A.MP4", 4)
+        put("DJI_A.LRF", 0)
+        batch.collect(root, 0) { _, _ -> fail() }
+        put("DJI_A.LRF", 1)
+        batch.collect(root, 119_000) { _, _ -> fail() }
+        batch.collect(root, 120_000) { _, _ -> fail() }
+        assertFalse(batch.stalled(120_000))
+        batch.collect(root, 239_000) { _, _ -> fail() }
+        assertTrue(batch.stalled(239_000))
+        put("DJI_A.LRF", 2)
+        batch.collect(root, 240_000) { item, _ -> assertSame(first.original, item) }
+        assertTrue(batch.complete)
+    }
+
     @Test fun interruptedPublicationRetainsOnlyUnfinishedSelectionForRetry() {
         val batch = NasBatch(listOf(first, second))
         put("DJI_A.MP4", 4)
@@ -106,8 +122,8 @@ class NasBatchTest {
             assertThrows(IOException::class.java) { batch.collect(root, 0) { _, _ -> fail("Wrong size") } }
         }
         put("DJI_A.MP4", 4)
-        put("DJI_A.LRF", 1)
-        assertThrows(IOException::class.java) { batch.collect(root, 0) { _, _ -> fail("Short preview") } }
+        put("DJI_A.LRF", 3)
+        assertThrows(IOException::class.java) { batch.collect(root, 0) { _, _ -> fail("Oversized preview") } }
         put("DJI_A.LRF", 2)
         Files.move(path, root.resolve("DJI_A.MP4"))
         assertThrows(IOException::class.java) { batch.collect(root, 0) { _, _ -> fail("Wrong directory") } }

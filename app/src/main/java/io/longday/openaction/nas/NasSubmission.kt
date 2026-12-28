@@ -49,7 +49,7 @@ internal class NasSubmission(private val radio: NasRadio) {
     suspend fun submit(destination: NasDestination, selection: NasJob) {
         val job = selection.encode()
         try {
-            require(job.size <= MAX_BODY)
+            if (job.size > MAX_BODY) throw NasWifiFailure("NAS job too large")
             configure(destination)
             file("send_file.json", job)
             control(0, 1)

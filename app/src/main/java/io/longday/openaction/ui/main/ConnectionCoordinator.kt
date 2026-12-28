@@ -1,6 +1,8 @@
 package io.longday.openaction.ui.main
 
 import android.bluetooth.BluetoothDevice
+import android.net.Network
+import android.net.Uri
 import androidx.appcompat.app.AlertDialog
 import io.longday.openaction.R
 import io.longday.openaction.ble.Brand
@@ -10,7 +12,13 @@ import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.CameraStatus
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.core.MediaSession
+import io.longday.openaction.nas.NasDelivery
+import io.longday.openaction.nas.NasSelection
 import io.longday.openaction.nas.NasTransferService
+import io.longday.openaction.nas.NasWifiScan
+import io.longday.openaction.net.HttpClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.CameraShortcuts
 import io.longday.openaction.ui.StatusPillView
@@ -192,13 +200,26 @@ internal class ConnectionCoordinator(
         }
     }
 
-    fun beginNas(control: NasTransferService.Control, transfer: NasTransferService.Transfer) {
+    suspend fun beginNas(
+        control: NasTransferService.Control, delivery: NasDelivery, http: HttpClient,
+        choose: suspend (Network, List<NasWifiScan.Network>) -> NasSelection?,
+        finished: (Uri?, NasTransferService.Failure?) -> Unit,
+    ) {
         val owner = network.request
-        control.begin(transfer) {
-            // A queued foreground start must not release a replacement Files connection.
-            if (owner == null || owner !== network.request || !wifiUp || network.downloads.tracking ||
+        val device = requestedDevice ?: throw java.io.IOException("Missing Files camera")
+        fun checkOwner() {
+            if (modelId != 0x0018 || delivery.camera != address || device !== requestedDevice ||
+                owner == null || owner !== network.request || !wifiUp || network.downloads.tracking ||
                 offload.cameraBindFailure != null) throw java.io.IOException("Files connection changed")
-            teardown()
+        }
+        checkOwner()
+        delivery.start({ path -> withContext(Dispatchers.IO) { http.head(path) } }) { batch ->
+            checkOwner()
+            control.begin(NasTransferService.Transfer(batch, device, delivery, choose, finished)) {
+                // A queued foreground start must not release a replacement Files connection.
+                checkOwner()
+                teardown()
+            }
         }
     }
 

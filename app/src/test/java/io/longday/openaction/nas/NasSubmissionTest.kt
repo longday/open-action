@@ -161,7 +161,7 @@ class NasSubmissionTest {
     }
 
     @Test fun rejectUnverifiedSplitJobBeforeChangingProfile() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(NasWifiFailure::class.java) {
             NasClock().run { submission.submit(destination, selected("A".repeat(100))) }
         }
         assertTrue(commands.isEmpty())

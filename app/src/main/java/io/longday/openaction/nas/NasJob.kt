@@ -1,5 +1,11 @@
 package io.longday.openaction.nas
 
+import io.longday.openaction.camera.PathAddressing
+import io.longday.openaction.core.CameraFile
+import java.io.IOException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+
 /** Both lengths come from the selected camera objects, not the approximate album sizes. */
 internal class NasJob(val original: NasOriginal, val proxyBytes: Long) {
     val folder = "OpenAction/Action6/" + original.file.path.substringBeforeLast('/').substringAfterLast('/')
@@ -31,7 +37,23 @@ internal class NasJob(val original: NasOriginal, val proxyBytes: Long) {
         append(""""dstRemote":"$name","dstFs":"smb:\/$destination"}""")
     }
 
-    private companion object {
-        val ORIGINAL = Regex("""DCIM/DJI_[0-9]{3}/DJI_[A-Za-z0-9_]+[.]MP4""")
+    companion object {
+        suspend fun measure(file: CameraFile, head: suspend (String) -> Long): NasJob {
+            if (file.isIndexed || !ORIGINAL.matches(file.path)) throw IOException("Unsupported NAS recording")
+            val proxy = file.path.removeSuffix(".MP4") + ".LRF"
+            if (file.proxyPath != null && file.proxyPath != proxy) throw IOException("Unexpected NAS proxy")
+            suspend fun length(path: String): Long {
+                currentCoroutineContext().ensureActive()
+                val bytes = head(PathAddressing.byPath(file.storage, path))
+                if (bytes <= 0) throw IOException("Missing NAS object length")
+                return bytes
+            }
+            val bytes = length(file.path)
+            val proxyBytes = length(proxy)
+            // Unlisted sidecars are eligible only after a successful HEAD on this mount.
+            val measured = if (file.proxyPath == null) file.copy(proxyPath = proxy) else file
+            return NasJob(NasOriginal(measured, bytes), proxyBytes)
+        }
+        private val ORIGINAL = Regex("""DCIM/DJI_[0-9]{3}/DJI_[A-Za-z0-9_]+[.]MP4""")
     }
 }

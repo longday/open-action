@@ -78,6 +78,15 @@ internal class NasBatch(selection: List<NasJob>) {
                     if (writes.put(name, modified) != modified) lastActivity = nowMs
                 } else {
                     val expected = if (proxy) job.proxyBytes else job.original.bytes
+                    // Some peers can write a preview under its final name. A short LRF is
+                    // not a receipt; only growth extends the idle deadline.
+                    if (proxy && attrs.size() < expected) {
+                        if (attrs.size() > (writes[name] ?: -1L)) {
+                            writes[name] = attrs.size()
+                            lastActivity = nowMs
+                        }
+                        return FileVisitResult.CONTINUE
+                    }
                     if (attrs.size() != expected) throw IOException("Incomplete incoming recording")
                     val unique = if (proxy) companions.add(key) else ready.put(key, file) == null
                     if (!unique) throw IOException("Duplicate incoming recording")
