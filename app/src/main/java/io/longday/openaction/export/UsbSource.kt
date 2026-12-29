@@ -6,6 +6,7 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import androidx.core.net.toUri
+import io.longday.openaction.core.FileLog
 import java.io.IOException
 import java.nio.ByteBuffer
 
@@ -68,7 +69,21 @@ internal class UsbSource(private val resolver: ContentResolver, private val tree
         }
     }
 
-    override fun delete(clip: Clip): Boolean = mounted { DocumentsContract.deleteDocument(resolver, clip.location.toUri()) }
+    override fun delete(clip: Clip): Boolean = mounted {
+        val original = clip.location.toUri()
+        val deleted = DocumentsContract.deleteDocument(resolver, original)
+        if (deleted) preview(DocumentsContract.getDocumentId(original))?.let {
+            // The clip is gone already, so a leftover preview does not change the result.
+            try {
+                DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(original, it))
+            } catch (e: IOException) {
+                FileLog.warning("Cannot delete a preview: ${e.javaClass.simpleName}")
+            } catch (e: RuntimeException) {
+                FileLog.warning("Cannot delete a preview: ${e.javaClass.simpleName}")
+            }
+        }
+        deleted
+    }
 
     override fun close() = Unit
 
@@ -94,6 +109,10 @@ internal class UsbSource(private val resolver: ContentResolver, private val tree
         } catch (_: RuntimeException) {
             false
         }
+
+        /** The low-resolution copy that the camera keeps next to a video, and removes with it over Wi-Fi. */
+        fun preview(document: String): String? =
+            if (document.endsWith(".MP4", ignoreCase = true)) document.dropLast(3) + "LRF" else null
 
         /** The same path that the camera reports over Wi-Fi. */
         fun cameraPath(document: String): String? {
