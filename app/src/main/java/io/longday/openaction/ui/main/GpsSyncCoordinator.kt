@@ -93,7 +93,7 @@ internal class GpsSyncCoordinator(
     }
 
     fun connectEnabled(seen: Set<String>?, remoteAddress: String?) {
-        if (ReceiveService.holdsRadio) return
+        if (ReceiveService.active) return
         val eligible = roster.rows.filter {
             it.saved && it.model.gpsSync && (remoteAddress == null || it.mac.equals(remoteAddress, true))
         }

@@ -110,6 +110,12 @@ class ReceiveActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Leaving to disconnect Remote must not lose the form.
+        if (!ReceiveService.active) settings.values = entered()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(FOLDER, folder?.toString())

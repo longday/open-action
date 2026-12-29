@@ -180,9 +180,23 @@ byte) was not used and is not a fallback for an explicit join.
 **Verified on one Action 6** (app codec, BLE, LAN with internet access): `rclone.conf`,
 then `00/2b 03 00` (automatic backup off), `send_file.json`, then `00/2b 00 01` (start).
 The camera wrote the LRF and then the MP4 to the phone's SMB share. The MP4 SHA-256
-matched the original. Overwriting `rclone.conf` with one space was acknowledged. An isolated LAN,
-an idle wait between backup-off and the job, and multi-file jobs are not verified.
-Exact frames: `NasSubmission.kt`, `NasJob.kt`. The remaining notes come from the SDK.
+matched the original. Overwriting `rclone.conf` with one space was acknowledged. Multi-file jobs
+are not verified. Exact frames: `NasSubmission.kt`. The remaining notes come from the SDK.
+
+**Automatic backup, same camera**, over a shared LAN and an Android local-only hotspot:
+
+- `00/2b 03 01` turns it on, `00/2b 03 00` off. The camera stays on the LAN after BLE disconnects.
+- Turning it on sent nothing in 15 minutes without a charging event. Reviews name connecting the
+  charger as the trigger; not verified.
+- `00/2b 00 01` without a new `send_file.json` repeats the last stored selection, also with
+  automatic backup on.
+- A file grows as `NAME.EXT.<8 hex>.partial` and is renamed when complete. The camera uses 2 to 4
+  SMB connections.
+- With the receiver closed for 15 s and for 10 min, the camera reconnected by itself within seconds of
+  its return and sent the interrupted file again from the start.
+- A `.local` host in the profile produced no mDNS query and no connection.
+- Its HTTP file server and DUML file list work at its LAN address. After the list was read, the camera
+  no longer answered on the open BLE link, although it carried out the commands. A new BLE connection works.
 
 `StartTransferNetdiskTokenFile` and `StartTransferNetdiskFileListFile` each take a
 local file path and a callback. `StartTransferNetdiskControlFile` passes the file to

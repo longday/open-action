@@ -31,7 +31,7 @@ While receive mode is on and the camera can reach the phone over the configured 
 #### Scenario: Mode turned off
 - **WHEN** the owner turns receive mode off
 - **THEN** the listener closes, camera automatic backup is disabled and the stored destination is erased
-- **AND** if the camera cannot be reached, the app says that its settings were not changed
+- **AND** if the camera cannot be reached, the app says that its settings could not be restored
 
 ### Requirement: Storage limit
 The owner SHALL be able to set the percentage of phone storage at which reception stops. The app MUST count space needed for copies and processing and MUST NOT publish incomplete files.
@@ -68,7 +68,7 @@ With automatic processing on, the app SHALL write available GPS location, cut vi
 - **THEN** the inbox original remains, unfinished output is removed and the app offers a retry
 
 ### Requirement: Delete from the camera after receipt
-The app SHALL offer a setting, off by default, that deletes a camera file after its original is complete on the phone. It MUST match the camera file by path, size and content digest immediately before deletion and MUST keep it when anything is uncertain.
+The app SHALL offer a setting, off by default, that deletes a camera file after its original is complete on the phone. It MUST match the camera file by path, size and content samples immediately before deletion and MUST keep it when anything is uncertain.
 
 #### Scenario: Setting off
 - **WHEN** a file is received with the setting off

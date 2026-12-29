@@ -1,5 +1,7 @@
 # Proposal
 
+Superseded by `receive-camera-push`: downloads started on the phone read the camera directly, and SMB is used only when the camera starts the transfer.
+
 ## Why
 
 Action 6 can send originals to a phone over a local network, but the verified workflow in #7 required DJI Mimo and a temporary receiver. Owners need to configure and run this transfer in Open Action alone (#15).

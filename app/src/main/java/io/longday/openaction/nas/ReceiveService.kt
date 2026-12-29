@@ -61,6 +61,7 @@ internal class ReceiveService : Service() {
     data class State(
         val phase: Phase = Phase.OFF,
         val failure: NasFailure? = null,
+        val waitsForRemote: Boolean = false,
         val incoming: String? = null,
         val received: Int = 0,
         val processing: String? = null,
@@ -227,18 +228,11 @@ internal class ReceiveService : Service() {
 
     private fun partsDir() = File(noBackupFilesDir, "receive-parts").apply { mkdirs() }
 
-    /** The hotspot is not an Android network: its address exists only on a network interface. */
+    /** Android does not name the hotspot's interface, so its address is the one that appears. */
     @SuppressLint("MissingPermission") // Checked before the mode starts. A later refusal is reported by run().
     private suspend fun withHotspot(use: suspend (String, ByteArray, Inet4Address) -> Unit) = coroutineScope {
-        fun candidates(): List<Inet4Address> {
-            @Suppress("DEPRECATION") // No replacement lists networks that already exist.
-            val networks = connectivity.allNetworks.flatMap { network ->
-                connectivity.getLinkProperties(network)?.linkAddresses.orEmpty().map { it.address }
-            }
-            return NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp }
-                .flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>()
-                .filter { it.isSiteLocalAddress && it !in networks }
-        }
+        fun candidates() = NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp }
+            .flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>().filter { it.isSiteLocalAddress }
         val before = candidates()
         val ready = CompletableDeferred<WifiManager.LocalOnlyHotspotReservation>()
         var held: WifiManager.LocalOnlyHotspotReservation? = null
@@ -281,7 +275,11 @@ internal class ReceiveService : Service() {
         values: ReceiveSettings.Values, ssid: String, password: ByteArray, address: Inet4Address, network: Network?,
     ) {
         // The camera has one Bluetooth link. Remote was there first.
-        while (GpsSyncState.locked) delay(1000)
+        while (GpsSyncState.locked) {
+            current.update { it.copy(waitsForRemote = true) }
+            delay(1000)
+        }
+        current.update { it.copy(waitsForRemote = false) }
         holdsRadio = true
         val device = getSystemService(BluetoothManager::class.java).adapter.getRemoteDevice(values.camera)
         var radio: HeldRadio? = null
@@ -487,6 +485,8 @@ internal class ReceiveService : Service() {
         fun start(context: Context) {
             ReceiveSettings(context).enabled = true
             context.startForegroundService(Intent(context, ReceiveService::class.java))
+            // Before the service runs, so that Remote does not reconnect automatically first.
+            if (!active) current.value = State(Phase.CONNECTING)
         }
 
         /** Android may have stopped the app while the mode was on. */
@@ -509,6 +509,7 @@ internal class ReceiveService : Service() {
                 Phase.LIMIT -> R.string.receive_limit_reached
                 Phase.STOPPING -> R.string.receive_stopping
             }))
+            if (state.waitsForRemote) add(context.getString(R.string.receive_remote_first))
             state.failure?.let {
                 add(context.getString(when (it) {
                     NasFailure.NETWORK -> R.string.nas_fail_network
