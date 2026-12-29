@@ -7,7 +7,7 @@
     <string name="library_refresh">下拉刷新</string>
     <string name="library_connections">更多连接选项</string>
     <string name="library_empty">添加第一台相机</string>
-    <string name="library_disconnect_first">请先断开遥控连接，再浏览文件。</string>
+    <string name="library_disconnect_offer">断开遥控连接并打开文件？</string>
     <string name="library_connecting">正在连接 %1$s…</string>
     <string name="library_not_found">未找到相机：%1$s</string>
 </resources>

@@ -140,6 +140,32 @@ internal class GpsSyncCoordinator(
         startGpsMode(r.remoteTarget())
     }
 
+    /** Remote and Files share the camera's only Bluetooth connection, so ask before giving it to Files. */
+    fun offerRelease(openFiles: () -> Unit) {
+        AlertDialog.Builder(host.activity)
+            .setMessage(R.string.library_disconnect_offer)
+            .setPositiveButton(R.string.remote_disconnect) { _, _ -> release(openFiles) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /** Disconnects Remote, then runs [then]. Returns false, with the reason on screen, while the camera records. */
+    fun release(then: () -> Unit): Boolean {
+        if (GpsSyncState.remoteStatus.recording == true) {
+            host.toast(host.activity.getString(R.string.remote_unavailable_recording))
+            return false
+        }
+        GpsSyncState.addListener(object : GpsSyncState.Listener {
+            override fun onGpsSyncState(phase: GpsSyncState.Phase, cameraName: String?) {
+                if (phase != GpsSyncState.Phase.STOPPED) return
+                GpsSyncState.removeListener(this)
+                host.main.post { if (host.isUiAlive) then() }
+            }
+        })
+        GpsService.stop(host.activity)
+        return true
+    }
+
     /** Start the R-SDK GPS-sync foreground service for [mac], requesting location/notification perms first. */
     private fun startGpsMode(camera: RemoteCameraTarget, promptPermissions: Boolean = true) {
         // Retry dialogs and permission results can outlive the check in onRowGps.

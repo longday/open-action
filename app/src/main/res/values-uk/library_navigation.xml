@@ -7,7 +7,7 @@
     <string name="library_refresh">Потягніть униз, щоб оновити</string>
     <string name="library_connections">Інші способи підключення</string>
     <string name="library_empty">Додайте першу камеру</string>
-    <string name="library_disconnect_first">Щоб відкрити файли, від’єднайте пульт.</string>
+    <string name="library_disconnect_offer">Від’єднати пульт і відкрити файли?</string>
     <string name="library_connecting">Підключення до %1$s…</string>
     <string name="library_not_found">Камеру не знайдено: %1$s</string>
 </resources>

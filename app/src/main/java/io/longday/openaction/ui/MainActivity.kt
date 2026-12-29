@@ -8,7 +8,6 @@ import android.os.Looper
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -201,7 +200,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
             views.fileText, views.progressArea, views.fabDownload, ::openPreparation)
         val remoteView = dashboard.setup(views.root)
-        export = ExportCoordinator(this, this, cameras, connection, storage)
+        export = ExportCoordinator(this, this, cameras, connection, storage, gps)
         remoteView.onExport = { ExportActivity.open(this, null) }
         remoteView.library.supportsStream = { cameraRow(it)?.model?.livestream == true }
         remoteView.library.streamStatus = stream::statusFor
@@ -228,21 +227,18 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             showConnections()
             if (!GpsSyncState.locked && !stream.holdsLink && !scan.isScanning) scan.start(select = true)
         }
+        fun filesBlocker(): Int? = when {
+            ExportService.holdsCamera -> R.string.export_active
+            gps.permissionPending || stream.holdsLink -> R.string.remote_unavailable_camera_busy
+            DownloadService.active != null || transfer.running || connection.resumePending -> R.string.download_running
+            connection.connecting || galleryVisible -> R.string.remote_unavailable_camera_busy
+            else -> null
+        }
         fun filesAllowed(): Boolean {
-            val reason = when {
-                ExportService.holdsCamera -> R.string.export_active
-                GpsSyncState.locked || gps.permissionPending -> R.string.library_disconnect_first
-                stream.holdsLink -> R.string.remote_unavailable_camera_busy
-                DownloadService.active != null || transfer.running || connection.resumePending -> R.string.download_running
-                connection.connecting || galleryVisible -> R.string.remote_unavailable_camera_busy
-                else -> return true
-            }
-            if (reason == R.string.library_disconnect_first) {
-                AlertDialog.Builder(this)
-                    .setMessage(reason)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
-            } else toast(getString(reason))
+            val reason = filesBlocker()
+                ?: R.string.remote_unavailable_session_active.takeIf { GpsSyncState.locked }
+                ?: return true
+            toast(getString(reason))
             return false
         }
         fun browse(address: String) {
@@ -268,7 +264,9 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             }
             return true
         }
-        remoteView.library.onFiles = { address -> openFiles(address) }
+        remoteView.library.onFiles = { address ->
+            if (GpsSyncState.locked && filesBlocker() == null) gps.offerRelease { openFiles(address, justReleased = true) } else openFiles(address)
+        }
         export.openFiles = ::openFiles
         gallery.bind(views.gallery, http, this, connection, transfer, GalleryCoordinator.Events(
                 queueChanged = download::onQueueChanged,
