@@ -197,9 +197,10 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         CameraShortcuts.reportUsed(host.activity, mac)
     }
 
-    fun openFiles(address: String) {
+    /** A camera that was [justReleased] needs the same time to advertise again as after a stream. */
+    fun openFiles(address: String, justReleased: Boolean = false) {
         autoPickMac = null
-        replace(requests.begin(select = true, files = address))
+        replace(requests.begin(select = true, files = address, afterStream = address.takeIf { justReleased }))
     }
 
     fun cancelFiles(): Boolean {

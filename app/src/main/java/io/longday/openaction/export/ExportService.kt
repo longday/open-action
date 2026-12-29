@@ -59,6 +59,8 @@ internal class ExportService : Service() {
         val count: Int = 0,
         val doneBytes: Long = 0,
         val totalBytes: Long = 0,
+        /** Zero until the speed is known. */
+        val leftMs: Long = 0,
         val moved: Int = 0,
         /** The copy did not match the camera's file. */
         val damaged: Int = 0,
@@ -192,21 +194,26 @@ internal class ExportService : Service() {
         store.transferring = true
         var largest = 0L
         var before = 0L
-        val started = SystemClock.elapsedRealtime()
+        /** Bytes that earlier runs had already copied. */
+        var skipped = 0L
+        var started = SystemClock.elapsedRealtime()
         fun fits(bytes: Long) = room() >= bytes + ExportPlan.processing(largest, scenario.part)
         val mover = ClipMove(source, checkpoint, { delay(it) }, awaitRoom = { bytes ->
             wake.acquire(WAKE_MS)
             if (!fits(bytes)) {
+                val paused = SystemClock.elapsedRealtime()
                 current.update { it.copy(phase = Phase.LIMIT) }
                 while (!fits(bytes)) {
                     wake.acquire(WAKE_MS)
                     delay(LIMIT_MS)
                 }
+                started += SystemClock.elapsedRealtime() - paused
                 current.update { it.copy(phase = Phase.TRANSFER) }
             }
         }, ::fits)
         for ((index, clip) in chosen.withIndex()) {
             largest = maxOf(largest, clip.bytes)
+            skipped += partial[clip.location] ?: 0
             current.update { it.copy(file = clip.name, index = index + 1, doneBytes = before) }
             try {
                 val deleted = PhoneFile.open(contentResolver, clip, store.partial(clip), scenario.process,
@@ -219,7 +226,12 @@ internal class ExportService : Service() {
                         if (now - shown >= PROGRESS_MS) {
                             shown = now
                             wake.acquire(WAKE_MS)
-                            current.update { it.copy(doneBytes = before + bytes) }
+                            val done = before + bytes
+                            val spent = now - started
+                            current.update {
+                                it.copy(doneBytes = done, leftMs = if (spent < SPEED_MS || done <= skipped) 0
+                                    else (spent.toDouble() * (it.totalBytes - done) / (done - skipped)).toLong())
+                            }
                         }
                     }
                 }
@@ -290,6 +302,7 @@ internal class ExportService : Service() {
         private const val WAKE_MS = 10 * 60_000L
         private const val LIMIT_MS = 3000L
         private const val PROGRESS_MS = 500L
+        private const val SPEED_MS = 10_000L
         private const val NOTIFY_MS = 1000L
 
         private val current = MutableStateFlow(State())

@@ -4,6 +4,9 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -127,7 +130,8 @@ class ExportActivity : AppCompatActivity() {
         }
         text(R.id.exportBytes).apply {
             isVisible = state.phase == Phase.TRANSFER || state.phase == Phase.LIMIT
-            text = getString(R.string.export_bytes, size(state.doneBytes), size(state.totalBytes))
+            text = getString(R.string.export_bytes, size(state.doneBytes), size(state.totalBytes)) +
+                if (state.leftMs > 0) "\n" + getString(R.string.export_time_left, duration(state.leftMs)) else ""
         }
         findViewById<View>(R.id.exportStop).apply {
             isVisible = !idle
@@ -173,6 +177,13 @@ class ExportActivity : AppCompatActivity() {
             text = getString(R.string.export_confirm, clips.size)
             isEnabled = clips.isNotEmpty() && fits
         }
+    }
+
+    private fun duration(ms: Long): String {
+        val minutes = maxOf(1, ms / 60_000)
+        val parts = listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
+        return MeasureFormat.getInstance(resources.configuration.locales[0], MeasureFormat.FormatWidth.SHORT)
+            .formatMeasures(*parts.filter { it.number != 0L }.toTypedArray())
     }
 
     private fun showScenarios() {

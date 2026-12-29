@@ -254,14 +254,14 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             }
             cameras.onTap(row)
         }
-        fun openFiles(address: String): Boolean {
+        fun openFiles(address: String, justReleased: Boolean = false): Boolean {
             val row = cameras.rows.firstOrNull { it.mac.equals(address, true) }
             if (row == null || !filesAllowed()) return false
             dashboard.home()
             if (row.saved) {
                 showConnections(row.name ?: row.model.name)
                 connection.steps.begin(address, FileStep.SEARCH)
-                scan.openFiles(address)
+                scan.openFiles(address, justReleased)
             } else {
                 scan.cancelFiles()
                 browse(address)

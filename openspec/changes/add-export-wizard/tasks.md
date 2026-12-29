@@ -3,7 +3,7 @@
 ## 1. Hardware facts (owner needed)
 
 - [ ] 1.1 Connect the camera in USB mode to the phone. Record the volumes, folder access, file dates, sizes and read speed.
-- [ ] 1.2 Measure download speed over the camera's Wi-Fi with the screen on and off.
+- [ ] 1.2 Measure download speed over the camera's Wi-Fi with the screen on and off. Done with the screen on: about 14 MB/s.
 - [ ] 1.3 Delete one disposable clip named by the owner over Wi-Fi and one over USB. Confirm that only they are gone and the camera still lists the rest.
 
 ## 2. Export core
@@ -25,5 +25,5 @@
 
 ## 5. Acceptance on the phone and camera
 
-- [ ] 5.1 Run a scenario over each connection with GPS and cutting, a set that does not fully fit, an interrupted transfer and an app restart.
+- [ ] 5.1 Run a scenario over each connection with GPS and cutting, a set that does not fully fit, an interrupted transfer and an app restart. Done over Wi-Fi: planning 78 files, stopping, lost Wi-Fi, continuing, GPS and cutting. Left: a set that does not fully fit, an app restart on the camera, and USB.
 - [ ] 5.2 With the owner's approval, run with removal on for a disposable clip over each connection.

@@ -14,7 +14,7 @@ DJI documents USB mode for Action 6 with Android phones: both the card and inter
 
 ## Decisions
 
-1. **The owner starts every run.** Android may ask to approve joining the camera's Wi-Fi, so background runs would not be reliable.
+1. **The owner starts every run.** Remote usually holds the camera's only Bluetooth connection, so a Wi-Fi run disconnects it first, except while recording, and lets it reconnect afterwards. Android may ask to approve joining the camera's Wi-Fi, so background runs would not be reliable.
 2. **One source interface, two implementations:** list, read from an offset, remove. Wi-Fi uses the existing media session and downloader. USB uses a document tree granted by the owner for the camera's `DCIM` folder. Android mounts the drive, so the app needs no USB protocol of its own. Rejected: claiming the USB interface directly.
 3. **Transfer first, then processing.** The camera is free sooner. Peak space is all selected originals plus, for the largest one, its results and one temporary part. The reserve is therefore `largest + min(largest, part limit)`, or zero without processing. Processing removes each original before the next, so later files need no more.
 4. **Selection takes the oldest first and stops at the first that does not fit.** Skipping a large old file would postpone it forever. If the first one does not fit, say how much to free.
@@ -31,7 +31,7 @@ DJI documents USB mode for Action 6 with Android phones: both the card and inter
 - [USB mode behaves differently from DJI's description, or the phone cannot mount the drive] → test it before writing the USB source; Wi-Fi does not depend on it.
 - [Deleting over USB leaves the camera's index or preview files stale] → check on a disposable clip before enabling removal over USB.
 - [The cable is pulled during a write] → the app writes to camera storage only to delete one verified file.
-- [Wi-Fi speed is unknown for large batches] → measure it on hardware (1.2) and show the moved and total size.
+- [Wi-Fi speed is unknown for large batches] → about 14 MB/s on the test phone; show the remaining time.
 
 ## Migration Plan
 

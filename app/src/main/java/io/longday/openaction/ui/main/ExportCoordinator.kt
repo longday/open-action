@@ -4,12 +4,16 @@ import android.content.Intent
 import androidx.appcompat.app.AlertDialog
 import io.longday.openaction.R
 import io.longday.openaction.core.CameraFile
+import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.export.CameraHttp
 import io.longday.openaction.export.ExportService
 import io.longday.openaction.export.ExportStore
 import io.longday.openaction.export.Scenario
 import io.longday.openaction.export.WifiSource
+import io.longday.openaction.rsdk.GpsService
+import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.ExportActivity
+import java.util.Locale
 
 /** Opens the camera the same way as Files, then hands the connection to the export. */
 internal class ExportCoordinator(
@@ -19,9 +23,12 @@ internal class ExportCoordinator(
     private val connection: ConnectionCoordinator,
     private val storage: MediaStorageResolver,
 ) {
-    /** False when the camera cannot be opened now. The reason is already on screen. */
-    lateinit var openFiles: (String) -> Boolean
+    /** Takes the address and whether Remote has just released the camera. False when it cannot be opened now, with the reason on screen. */
+    lateinit var openFiles: (String, Boolean) -> Boolean
     private var pending: Scenario? = null
+
+    /** The camera whose Remote was disconnected for the export. */
+    private var released: String? = null
 
     /** Returns whether [intent] asked for a scenario. */
     fun request(intent: Intent): Boolean {
@@ -40,9 +47,26 @@ internal class ExportCoordinator(
         return true
     }
 
-    private fun open(scenario: Scenario, address: String) {
+    private fun open(scenario: Scenario, address: String, justReleased: Boolean = false) {
         pending = null
-        if (openFiles(address)) pending = scenario
+        if (!GpsSyncState.locked) {
+            if (openFiles(address, justReleased)) pending = scenario
+            return
+        }
+        if (GpsSyncState.remoteStatus.recording == true) {
+            host.toast(host.activity.getString(R.string.remote_unavailable_recording))
+            return
+        }
+        // Remote and Files share the camera's only Bluetooth connection, and Remote may connect by itself.
+        released = address
+        GpsSyncState.addListener(object : GpsSyncState.Listener {
+            override fun onGpsSyncState(phase: GpsSyncState.Phase, cameraName: String?) {
+                if (phase != GpsSyncState.Phase.STOPPED) return
+                GpsSyncState.removeListener(this)
+                host.main.post { if (host.isUiAlive) open(scenario, address, justReleased = true) }
+            }
+        })
+        GpsService.stop(host.activity)
     }
 
     fun cancel() {
@@ -60,6 +84,9 @@ internal class ExportCoordinator(
         val opened = WifiSource(session, files, CameraHttp(CAMERA), storage::applyStorageAndSort, lease::close)
         source = opened
         ExportService.start(host.activity, scenario, opened)
+        // Remote may connect by itself again once the export releases the camera.
+        released?.let { LaunchReconnect.presence.clear(it.uppercase(Locale.ROOT)) }
+        released = null
         // Bluetooth is released here. The session keeps the camera's Wi-Fi awake.
         nav.showSelector()
         ExportActivity.open(host.activity, null)
