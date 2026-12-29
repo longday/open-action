@@ -1,0 +1,18 @@
+<resources>
+    <string name="update_title">更新</string>
+    <string name="update_auto_check">自动检查更新</string>
+    <string name="update_auto_download">在不限流量的网络中自动下载新版本</string>
+    <string name="update_check">检查更新</string>
+    <string name="update_installed">已安装版本：%1$s</string>
+    <string name="update_latest">已是最新版本 %1$s</string>
+    <string name="update_checking">正在检查更新…</string>
+    <string name="update_downloading">正在下载版本 %1$s：%2$d%%</string>
+    <string name="update_available">有新版本 %1$s</string>
+    <string name="update_download">下载</string>
+    <string name="update_ready">版本 %1$s 可以安装</string>
+    <string name="update_install">安装</string>
+    <string name="update_later">稍后</string>
+    <string name="update_busy">请先结束录制、文件传输和直播</string>
+    <string name="update_failed">无法获取更新，请检查网络连接。</string>
+    <string name="update_foreign">此应用的签名不同，无法更新。请从 GitHub 重新安装。</string>
+</resources>

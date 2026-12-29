@@ -94,6 +94,12 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val keepAwakeSwitch = option(R.string.dashboard_keep_awake)
     private val gestureSwitch = option(R.string.dashboard_enable_gestures)
     val saveLogs = option(R.string.save_logs)
+    /** Hidden unless the app updates itself. */
+    val updates = column().apply { isVisible = false }
+    val updateCheck = option(R.string.update_auto_check)
+    val updateDownload = option(R.string.update_auto_download)
+    val updateNow = navigation(R.string.update_check)
+    val updateStatus = text(13f, muted, false).apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val appearance = navigation(R.string.appearance_title)
     private val recordingHaptics = navigation(R.string.recording_vibration)
     val controlsLocked get() = inputs.touchLocked
@@ -384,6 +390,12 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         preferences.addView(navigation(R.string.guide_help).apply {
             bindControl { onGuide() }
         }, spaced())
+        preferences.addView(updates)
+        updates.addView(text(17f, ink, true).apply { setText(R.string.update_title) }, spaced().apply { topMargin = dp(14) })
+        updates.addView(updateCheck, spaced())
+        updates.addView(updateDownload, spaced())
+        updates.addView(updateNow, spaced())
+        updates.addView(updateStatus, spaced())
         body.addView(sleep, spaced().apply { topMargin = dp(24) })
         sleep.bindControl(RemoteControl.SLEEP) { onSleep() }
         body.addView(quickSwitch, spaced())

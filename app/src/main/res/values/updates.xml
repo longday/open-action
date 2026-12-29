@@ -1,0 +1,18 @@
+<resources>
+    <string name="update_title">Updates</string>
+    <string name="update_auto_check">Check for updates automatically</string>
+    <string name="update_auto_download">Download new versions automatically on networks without a data limit</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_installed">Installed version: %1$s</string>
+    <string name="update_latest">You have the latest version, %1$s</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_downloading">Downloading version %1$s: %2$d%%</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_download">Download</string>
+    <string name="update_ready">Version %1$s is ready to install</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_busy">Finish recording, transfers and streaming first</string>
+    <string name="update_failed">Could not get the update. Check the internet connection.</string>
+    <string name="update_foreign">This copy has a different signature and cannot be updated. Install the app from GitHub again.</string>
+</resources>

@@ -2,4 +2,6 @@
 <paths>
     <!-- gzipped "Save logs" files staged for the share sheet -->
     <external-cache-path name="shared_logs" path="shared_logs/" />
+    <!-- A downloaded update for Android's installer -->
+    <cache-path name="update" path="update/" />
 </paths>

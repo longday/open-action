@@ -39,6 +39,8 @@ To move recordings from an Action 6 in one run, open **Export from camera** in *
 
 Files are saved to `Open Action` inside `Movies`, `Pictures` or `Download`, or to a folder you choose. **Add GPS location** and **Split long videos** are separate settings. The part size is exact, for example 3.95 GB, and no part is larger. A file that needs a location, splitting or your folder first waits in `Open Action/Inbox`. Its original is deleted from the phone after the finished files are checked. If this fails, the original stays there. **Delete from camera** is off by default. Burst photos and files saved with a DNG or WAV are never deleted over Wi-Fi.
 
+**App settings** → **Updates** checks this repository's releases for a newer version when the app starts, and can download it by itself on networks without a data limit. Both can be turned off. The app offers to install a downloaded version at the next start; Android asks you to confirm. Copies installed from a store do not show these settings and make no such requests.
+
 **App settings** → **Log** shows what the app has done since it started, updated live. The most recent 5,000 lines are kept in memory, so it works even with **Save logs** off.
 
 Use **Video tools** in **My cameras** to select a local MP4. Trim one interval, split it at the next video keyframe into two audio/video files, or save a copy with a visible location from a synchronized Action 6 GPS track. Trim expands to surrounding keyframes; leave the end blank to keep the rest. Trimmed and split files omit camera telemetry. Copies go to `Movies/Open Action`; originals are unchanged. Other apps with access to that folder can read or back up the location.
@@ -59,6 +61,8 @@ APK signature and application ID and retains the APK, its SHA-256 and source com
 in a separate archive for each pushed commit. Check `COMMIT` against your revision and run
 `sha256sum -c SHA256SUMS` inside the extracted archive. A failed revision does not cancel
 its siblings. Reused builds link to the original run. No release credentials are used.
+
+To publish a version that installed copies can find, raise `versionCode` and `versionName` in `app/build.gradle`, then push an annotated tag such as `v0.3.0`. The first line of its message is a title, the rest becomes the release notes shown in the app. The release workflow needs the repository secrets `RELEASE_KEYSTORE_BASE64` (a PKCS12 key store with the `open-action` key) and `RELEASE_KEYSTORE_PASSWORD`. Keep a copy of the key: without it, no copy signed with it can be updated. Tags with a suffix, such as `v0.3.0-rc.1`, are published as previews and are not offered in the app.
 
 See [the camera remote parity plan](EASY-ACTION-PARITY.md),
 [upstream documentation](OSMOSIS-UPSTREAM.md), and [MIT license](LICENSE.txt).

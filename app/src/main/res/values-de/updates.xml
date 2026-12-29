@@ -1,0 +1,18 @@
+<resources>
+    <string name="update_title">Updates</string>
+    <string name="update_auto_check">Automatisch nach Updates suchen</string>
+    <string name="update_auto_download">Neue Versionen in Netzen ohne Datenlimit automatisch herunterladen</string>
+    <string name="update_check">Nach Updates suchen</string>
+    <string name="update_installed">Installierte Version: %1$s</string>
+    <string name="update_latest">Sie haben die neueste Version, %1$s</string>
+    <string name="update_checking">Suche nach Updates…</string>
+    <string name="update_downloading">Version %1$s wird heruntergeladen: %2$d %%</string>
+    <string name="update_available">Version %1$s ist verfügbar</string>
+    <string name="update_download">Herunterladen</string>
+    <string name="update_ready">Version %1$s kann installiert werden</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_later">Später</string>
+    <string name="update_busy">Beenden Sie zuerst Aufnahme, Übertragungen und Livestream</string>
+    <string name="update_failed">Das Update konnte nicht geladen werden. Prüfen Sie die Internetverbindung.</string>
+    <string name="update_foreign">Diese App-Kopie hat eine andere Signatur und kann nicht aktualisiert werden. Installieren Sie die App erneut von GitHub.</string>
+</resources>

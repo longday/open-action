@@ -1,0 +1,18 @@
+<resources>
+    <string name="update_title">Actualizaciones</string>
+    <string name="update_auto_check">Buscar actualizaciones automáticamente</string>
+    <string name="update_auto_download">Descargar versiones nuevas automáticamente en redes sin límite de datos</string>
+    <string name="update_check">Buscar actualizaciones</string>
+    <string name="update_installed">Versión instalada: %1$s</string>
+    <string name="update_latest">Tienes la última versión, %1$s</string>
+    <string name="update_checking">Buscando actualizaciones…</string>
+    <string name="update_downloading">Descargando la versión %1$s: %2$d %%</string>
+    <string name="update_available">La versión %1$s está disponible</string>
+    <string name="update_download">Descargar</string>
+    <string name="update_ready">La versión %1$s está lista para instalar</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_busy">Termina antes la grabación, las transferencias y la transmisión</string>
+    <string name="update_failed">No se pudo obtener la actualización. Comprueba la conexión a internet.</string>
+    <string name="update_foreign">Esta copia tiene una firma diferente y no se puede actualizar. Instala de nuevo la app desde GitHub.</string>
+</resources>

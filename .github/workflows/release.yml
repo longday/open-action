@@ -1,0 +1,77 @@
+name: Publish a release
+
+# Push an annotated tag such as v0.3.0. Its message becomes the release notes that the app shows.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Checkout repository and submodules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: Ensure pinned SDK packages are installed
+        run: '"${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"'
+
+      - name: Restore the release key
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE" && test -n "$PASSWORD"
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.p12"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=open-action\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/release.p12" "$PASSWORD" "$PASSWORD" > keystore.properties
+
+      - name: Test and build the signed APK
+        run: bash ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+
+      - name: Remove the release key
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP/release.p12"
+
+      - name: Verify the APK
+        run: |
+          set -euo pipefail
+          sdk_bin="${ANDROID_HOME}/build-tools/35.0.0"
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$sdk_bin/apksigner" verify --print-certs "$apk"
+          # The app compares its own version with the tag.
+          "$sdk_bin/aapt" dump badging "$apk" | grep -F "package: name='io.longday.openaction'" | grep -F "versionName='${TAG#v}'"
+          mkdir dist
+          cp "$apk" "dist/Open-Action-${TAG#v}.apk"
+          (cd dist && sha256sum ./*.apk > SHA256SUMS)
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git tag -l --format='%(contents:body)' "$TAG" > notes.md
+          preview=()
+          if [[ "$TAG" == *-* ]]; then preview=(--prerelease); fi
+          gh release create "$TAG" dist/* --verify-tag --title "Open Action ${TAG#v}" --notes-file notes.md "${preview[@]}"

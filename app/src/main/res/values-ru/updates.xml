@@ -1,0 +1,18 @@
+<resources>
+    <string name="update_title">Обновления</string>
+    <string name="update_auto_check">Проверять обновления автоматически</string>
+    <string name="update_auto_download">Скачивать новые версии автоматически в сетях без лимита трафика</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_installed">Установлена версия %1$s</string>
+    <string name="update_latest">У вас последняя версия, %1$s</string>
+    <string name="update_checking">Проверка обновлений…</string>
+    <string name="update_downloading">Скачивание версии %1$s: %2$d %%</string>
+    <string name="update_available">Доступна версия %1$s</string>
+    <string name="update_download">Скачать</string>
+    <string name="update_ready">Версия %1$s готова к установке</string>
+    <string name="update_install">Установить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_busy">Сначала завершите запись, перенос файлов и трансляцию</string>
+    <string name="update_failed">Не удалось получить обновление. Проверьте интернет.</string>
+    <string name="update_foreign">У этой копии приложения другая подпись, обновить её нельзя. Установите приложение с GitHub заново.</string>
+</resources>

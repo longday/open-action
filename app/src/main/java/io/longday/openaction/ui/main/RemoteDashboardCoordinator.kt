@@ -140,6 +140,9 @@ internal class RemoteDashboardCoordinator(
     private val actions = RemoteDashboardActions(host) { dashboardRemote }
     val remote get() = dashboardRemote
     val visible get() = dashboard?.visibility == View.VISIBLE
+
+    /** Neither Remote nor Files is open or about to open. */
+    val resting get() = visible && navigation.page != Page.REMOTE && navigation.requested == null
     val remoteAddress get() = navigation.remoteAddress
     val controlsUnlocked get() = dashboard?.controlsLocked == false
     val surfaceColor get() = dashboard?.surfaceColor

@@ -1,0 +1,18 @@
+<resources>
+    <string name="update_title">Оновлення</string>
+    <string name="update_auto_check">Перевіряти оновлення автоматично</string>
+    <string name="update_auto_download">Завантажувати нові версії автоматично в мережах без ліміту трафіку</string>
+    <string name="update_check">Перевірити оновлення</string>
+    <string name="update_installed">Установлено версію %1$s</string>
+    <string name="update_latest">У вас остання версія, %1$s</string>
+    <string name="update_checking">Перевірка оновлень…</string>
+    <string name="update_downloading">Завантаження версії %1$s: %2$d %%</string>
+    <string name="update_available">Доступна версія %1$s</string>
+    <string name="update_download">Завантажити</string>
+    <string name="update_ready">Версія %1$s готова до встановлення</string>
+    <string name="update_install">Установити</string>
+    <string name="update_later">Пізніше</string>
+    <string name="update_busy">Спершу завершіть запис, перенесення файлів і трансляцію</string>
+    <string name="update_failed">Не вдалося отримати оновлення. Перевірте інтернет.</string>
+    <string name="update_foreign">Ця копія застосунку має інший підпис, оновити її не можна. Установіть застосунок із GitHub знову.</string>
+</resources>

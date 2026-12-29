@@ -23,6 +23,7 @@ import io.longday.openaction.net.HttpClient
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.main.*
+import io.longday.openaction.update.Updates
 
 class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     override val activity get() = this
@@ -63,6 +64,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private lateinit var remoteDialog: CameraRemoteDialog
     private lateinit var download: DownloadCoordinator
     private lateinit var export: ExportCoordinator
+    private var updates: UpdateController? = null
     private var closingApp = false
 
     private fun openPreparation(originals: ArrayList<Uri>) {
@@ -280,6 +282,10 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 unreachable = wifi::reportUnreachable,
             ), storage, creationHooks.pageAuto, views.loadMoreSpinner)
         LogExportController(this, remoteView.saveLogs)
+        if (Updates.available(this)) updates = UpdateController(this, remoteView) {
+            dashboard.resting && streamPage == null && !stream.holdsLink && !transfer.running &&
+                DownloadService.active == null && !ExportService.active && GpsSyncState.remoteStatus.recording != true
+        }
         scan.bind({ connection.connecting }, ScanCoordinator.Events(
             onScanStarting = connection::onScanStarting,
             onCamerasChanged = {
@@ -354,7 +360,10 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             !creationHooks.hookDriving -> dashboard.render()
         }
         // The radios' state is ready only after the screen has resumed.
-        if (savedInstanceState == null) main.postDelayed({ export.request(intent) }, 300)
+        if (savedInstanceState == null) main.postDelayed({
+            // A camera shortcut or an export has its own screen.
+            if (!export.request(intent) && shortcutMac == null && !creationHooks.hookDriving) updates?.onLaunch()
+        }, 300)
     }
 
     /**
@@ -409,6 +418,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         dashboard.destroy()
         settings.dismiss()
         remoteDialog.dismiss()
+        updates?.dismiss()
         download.detach(connection)
         wifi.invalidate()
         super.onDestroy()
