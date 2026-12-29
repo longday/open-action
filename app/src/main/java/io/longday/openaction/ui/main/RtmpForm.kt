@@ -53,8 +53,8 @@ internal class RtmpForm(
         setPadding(dp(16), dp(14), dp(16), dp(14))
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
-    /** Remote was disconnected for the stream, and the camera has to advertise again first. */
-    private var startWhenFound = false
+    /** Starts by itself once the camera advertises again after Remote, but only to the destination that was confirmed. */
+    private var startWhenFound: StreamProfile? = null
     private val stopExisting = MaterialButton(context).apply {
         setText(R.string.stream_send_stop)
         isAllCaps = false
@@ -189,10 +189,14 @@ internal class RtmpForm(
             active -> colors.warning
             else -> colors.onBlue
         })
-        if (startWhenFound && !scanning()) {
-            startWhenFound = false
+        val confirmed = startWhenFound ?: return
+        if (profile != confirmed) startWhenFound = null
+        else if (!scanning()) {
+            startWhenFound = null
             // The search is still publishing its result.
-            if (mode == StreamAction.START) host.main.post { if (isAttachedToWindow) start() }
+            if (mode == StreamAction.START) host.main.post {
+                if (isAttachedToWindow && profiles.selected == confirmed) start()
+            }
         }
     }
 
@@ -203,10 +207,13 @@ internal class RtmpForm(
             StreamAction.CANCEL, StreamAction.STOP -> stream.stop()
             StreamAction.SEARCH -> scan()
             StreamAction.START -> start()
-            StreamAction.DISCONNECT_GPS -> offerRelease {
-                if (!isAttachedToWindow) return@offerRelease
-                rediscover()
-                startWhenFound = scanning()
+            StreamAction.DISCONNECT_GPS -> {
+                val confirmed = profiles.selected
+                offerRelease {
+                    if (!isAttachedToWindow) return@offerRelease
+                    rediscover()
+                    if (scanning() && profiles.selected == confirmed) startWhenFound = confirmed
+                }
             }
             else -> render()
         }
