@@ -1,5 +1,7 @@
 package io.longday.openaction.export
 
+import io.longday.openaction.export.Scenario.Companion.GB
+import io.longday.openaction.ui.ExportActivity
 import java.io.IOException
 import org.junit.Assert.*
 import org.junit.Test
@@ -9,7 +11,7 @@ class ExportPlanTest {
         Clip("DCIM/$folder/DJI_202601010000${time}_0001_D.MP4", bytes, "$folder/$time")
 
     private fun plan(room: Long, part: Long?, vararg bytes: Long, partial: Map<String, Long> = emptyMap()) =
-        ExportPlan(bytes.mapIndexed { index, size -> clip(10 + index, size) }, partial, room, part)
+        ExportPlan(bytes.mapIndexed { index, size -> clip(10 + index, size) }, partial, room, Scenario("", "", gps = part != null, partBytes = part)::reserve)
 
     @Test fun limitLeavesTheRestOfThePhoneFree() {
         val limit = StorageLimit(1000, 90)
@@ -24,11 +26,31 @@ class ExportPlanTest {
     }
 
     @Test fun processingNeedsRoomForTheLargestResultAndOnePart() {
-        // 10 + 40 moved, 40 for the result, 15 for a cut part.
-        assertEquals(2, plan(105, 15, 10, 40).proposal().size)
-        assertEquals(1, plan(104, 15, 10, 40).proposal().size)
+        // 1 + 4 GB moved, 4 GB for the result, 1.5 GB for a cut part.
+        assertEquals(2, plan(10 * GB + GB / 2, GB * 3 / 2, GB, 4 * GB).proposal().size)
+        assertEquals(1, plan(10 * GB + GB / 2 - 1, GB * 3 / 2, GB, 4 * GB).proposal().size)
         // Nothing is cut when the largest file is within the limit.
-        assertEquals(2, plan(90, 40, 10, 40).proposal().size)
+        assertEquals(2, plan(9 * GB, 5 * GB, GB, 4 * GB).proposal().size)
+    }
+
+    @Test fun eachSettingProcessesOnlyTheFilesItConcerns() {
+        val video = clip(10, 4 * GB)
+        val photo = Clip("DCIM/DJI_001/DJI_20260101000010_0001_D.JPG", 4 * GB, "photo")
+        fun reserves(scenario: Scenario) = listOf(video, photo).map { if (scenario.processes(it)) scenario.reserve(it) else null }
+        assertEquals(listOf(null, null), reserves(Scenario("", "")))
+        assertEquals(listOf(4 * GB, null), reserves(Scenario("", "", gps = true)))
+        assertEquals(listOf(7 * GB, null), reserves(Scenario("", "", partBytes = 3 * GB)))
+        assertEquals(listOf(null, null), reserves(Scenario("", "", partBytes = 5 * GB)))
+        assertEquals(listOf(4 * GB, 4 * GB), reserves(Scenario("", "", folder = "tree")))
+        assertEquals(listOf(7 * GB, 4 * GB), reserves(Scenario("", "", folder = "tree", partBytes = 3 * GB)))
+    }
+
+    @Test fun partSizeIsExactWithAPointOrAComma() {
+        assertEquals(3_950_000_000L, ExportActivity.bytes("3.95"))
+        assertEquals(1_234_567_890L, ExportActivity.bytes("1,23456789"))
+        assertEquals("1.23456789", ExportActivity.gigabytes(1_234_567_890))
+        assertEquals(100_000_000L, ExportActivity.bytes("0,1"))
+        for (bad in listOf("", "0", "0.0999", "1.2.3", ",", "99999999999")) assertNull(bad, ExportActivity.bytes(bad))
     }
 
     @Test fun selectionStopsAtTheFirstFileThatDoesNotFit() {

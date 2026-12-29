@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import io.longday.openaction.net.SizedDelivery
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -13,14 +14,24 @@ internal data class Scenario(
     val name: String,
     val usb: Boolean = false,
     val limitPercent: Int = 90,
-    val process: Boolean = false,
-    val partBytes: Long = 4 * GB,
+    /** Null means Open Action in the phone's Movies and Pictures. */
     val folder: String? = null,
+    val gps: Boolean = false,
+    /** Largest part of a video, or null to keep videos whole. */
+    val partBytes: Long? = null,
     val delete: Boolean = false,
 ) {
-    val part get() = partBytes.takeIf { process }
+    private fun cuts(clip: Clip) = clip.video && partBytes != null && SizedDelivery.splits(clip.bytes, partBytes)
+
+    /** Whether the phone original is only a source for the result. Otherwise it is the result. */
+    fun processes(clip: Clip) = folder != null || clip.video && gps || cuts(clip)
+
+    /** Space for the results of [clip] and one cut part, besides its original. */
+    fun reserve(clip: Clip): Long =
+        if (!processes(clip)) 0 else clip.bytes + if (cuts(clip)) partBytes ?: 0 else 0
 
     companion object {
+        const val DEFAULT_PART = 4_000_000_000L
         const val GB = 1_000_000_000L
         const val MIN_PART = GB / 10
     }
@@ -35,15 +46,18 @@ internal class ExportStore(context: Context) {
             val saved = JSONArray(prefs.getString("scenarios", "[]"))
             return List(saved.length()) { index ->
                 saved.getJSONObject(index).run {
-                    Scenario(getString("id"), getString("name"), getBoolean("usb"), getInt("limit"), getBoolean("process"),
-                        getLong("part"), optString("folder").ifEmpty { null }, getBoolean("delete"))
+                    // Earlier one switch turned on the folder, GPS and cutting together.
+                    val process = optBoolean("process", true)
+                    Scenario(getString("id"), getString("name"), getBoolean("usb"), getInt("limit"),
+                        optString("folder").ifEmpty { null }.takeIf { process }, optBoolean("gps", process),
+                        optLong("part").takeIf { it > 0 && process }, getBoolean("delete"))
                 }
             }
         }
         private set(value) = prefs.edit(commit = true) {
             putString("scenarios", JSONArray(value.map {
                 JSONObject().put("id", it.id).put("name", it.name).put("usb", it.usb).put("limit", it.limitPercent)
-                    .put("process", it.process).put("part", it.partBytes).put("folder", it.folder.orEmpty()).put("delete", it.delete)
+                    .put("folder", it.folder.orEmpty()).put("gps", it.gps).put("part", it.partBytes ?: 0).put("delete", it.delete)
             }).toString())
         }
 

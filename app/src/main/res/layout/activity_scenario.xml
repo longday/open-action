@@ -65,28 +65,46 @@
             </LinearLayout>
 
             <LinearLayout style="@style/Widget.OpenAction.Panel">
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/scenarioProcess"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="@string/export_process" android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp" android:text="@string/export_process_hint"
-                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
-                <LinearLayout android:id="@+id/scenarioProcessFields"
+                    android:text="@string/export_save_to" android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+                <TextView android:id="@+id/scenarioTarget"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+                <Button android:id="@+id/scenarioFolder" style="@style/Widget.OpenAction.Button.Tonal"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical">
-                    <com.google.android.material.textfield.TextInputLayout
+                    android:layout_marginTop="8dp" android:text="@string/prep_folder" />
+                <Button android:id="@+id/scenarioFolderReset" style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/export_folder_reset" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Widget.OpenAction.Panel">
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/scenarioGps"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/export_gps" android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/export_gps_hint"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Widget.OpenAction.Panel">
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/scenarioSplit"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/export_split" android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/export_split_hint"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/scenarioPartField"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" android:hint="@string/export_part">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/scenarioPart"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp" android:hint="@string/export_part">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/scenarioPart"
-                            android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:inputType="numberDecimal" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                    <Button android:id="@+id/scenarioFolder" style="@style/Widget.OpenAction.Button.Tonal"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp" android:text="@string/prep_folder" />
-                </LinearLayout>
+                        android:digits="0123456789.," android:inputType="numberDecimal" android:maxLength="12" />
+                </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
             <LinearLayout style="@style/Widget.OpenAction.Panel">

@@ -7,11 +7,19 @@ Move camera recordings to the phone, process them and deliver them to a chosen f
 ## ADDED Requirements
 
 ### Requirement: Saved scenarios
-The app SHALL let the owner create, edit, delete and start named scenarios. A scenario holds the connection, processing, maximum part size, output folder, storage limit in percent and whether originals are removed from the camera. Removal MUST be off by default and MUST require confirmation when enabled.
+The app SHALL let the owner create, edit, delete and start named scenarios. A scenario holds the connection, output folder, GPS tagging, splitting with an exact part size, storage limit in percent and whether originals are removed from the camera. Folder, GPS tagging and splitting MUST be independent. Without a chosen folder, files go to `Open Action` in the phone's media folders. Removal MUST be off by default and MUST require confirmation when enabled.
 
 #### Scenario: Repeated run
 - **WHEN** the owner starts a saved scenario
 - **THEN** the app uses its settings without asking for them again
+
+#### Scenario: Only a folder is chosen
+- **WHEN** GPS tagging and splitting are off and the owner chose a folder
+- **THEN** unchanged originals are delivered to that folder
+
+#### Scenario: Exact part size
+- **WHEN** the owner sets 3.95 GB, with a point or a comma
+- **THEN** no part is larger than 3,950,000,000 bytes
 
 #### Scenario: Unavailable folder
 - **WHEN** access to the output folder is gone
@@ -62,7 +70,7 @@ The app SHALL publish and verify each complete original before it removes that r
 - **THEN** transfer pauses before crossing the limit and continues after space is freed
 
 ### Requirement: Processing without the camera
-Processing SHALL start after transfer ends and MUST NOT need the camera. Each original is tagged with its GPS position if present, cut to the part limit if needed and written to the output folder. The phone original MUST be removed only after all its results are complete and checked.
+Processing SHALL start after transfer ends and MUST NOT need the camera. Each original is tagged with its GPS position if tagging is on and a position is present, cut to the part limit if splitting is on, and written to the output folder. A file that needs none of this SHALL be published directly. The phone original MUST be removed only after all its results are complete and checked.
 
 #### Scenario: Processing fails
 - **WHEN** a result cannot be written

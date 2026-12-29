@@ -27,3 +27,8 @@
 
 - [x] 5.1 Run a scenario over each connection with GPS and cutting, a set that does not fully fit, an interrupted transfer and an app restart. Done over Wi-Fi: planning 78 files, a set that does not fully fit, stopping, lost Wi-Fi, an app restart, continuing, GPS and cutting. Done over USB: 79 files, a set that does not fully fit, a drive unmounted during a file, an app restart, continuing with an identical copy, GPS and cutting.
 - [x] 5.2 With the owner's approval, run with removal on for a disposable clip over each connection. Done over Wi-Fi: only the selected clip left the camera. Done over USB: only the selected original left the card. Its low-resolution copy and thumbnails stayed, so the app now deletes them too; checked on an emulator with a virtual drive, with and without access to thumbnails, and on the camera: only the clip, its low-resolution copy and two thumbnails left the card.
+
+## 6. Separate settings
+
+- [x] 6.1 Show the output folder always and make GPS tagging and splitting independent, with an exact part size. Keep the behavior of saved scenarios. Test the space reserve per setting and size input.
+- [x] 6.2 Run on the camera: default folder with GPS and splitting, and a chosen folder alone.

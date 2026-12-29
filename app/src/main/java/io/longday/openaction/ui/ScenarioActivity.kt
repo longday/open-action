@@ -19,7 +19,6 @@ import io.longday.openaction.R
 import io.longday.openaction.export.ExportStore
 import io.longday.openaction.export.Scenario
 import io.longday.openaction.export.StorageLimit
-import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.UUID
 
@@ -48,23 +47,24 @@ class ScenarioActivity : AppCompatActivity() {
         folder = if (savedInstanceState == null) shown.folder else savedInstanceState.getString(FOLDER)
 
         val connection = findViewById<MaterialButtonToggleGroup>(R.id.scenarioConnection)
-        val process = findViewById<MaterialSwitch>(R.id.scenarioProcess)
+        val split = findViewById<MaterialSwitch>(R.id.scenarioSplit)
         val delete = findViewById<MaterialSwitch>(R.id.scenarioDelete)
         fun showFields() {
             text(R.id.scenarioConnectionHint).setText(if (usb()) R.string.export_usb_hint else R.string.export_wifi_hint)
-            findViewById<View>(R.id.scenarioProcessFields).isVisible = process.isChecked
+            findViewById<View>(R.id.scenarioPartField).isVisible = split.isChecked
         }
         if (savedInstanceState == null) {
             text(R.id.scenarioNameInput).text = shown.name
             connection.check(if (shown.usb) R.id.scenarioUsb else R.id.scenarioWifi)
             limit().value = shown.limitPercent.toFloat()
-            text(R.id.scenarioPart).text = ExportActivity.gigabytes(shown.partBytes)
-            process.isChecked = shown.process
+            text(R.id.scenarioPart).text = ExportActivity.gigabytes(shown.partBytes ?: Scenario.DEFAULT_PART)
+            findViewById<MaterialSwitch>(R.id.scenarioGps).isChecked = shown.gps
+            split.isChecked = shown.partBytes != null
             delete.isChecked = shown.delete
         }
         connection.addOnButtonCheckedListener { _, _, _ -> showFields() }
         limit().addOnChangeListener { _, _, _ -> showLimit() }
-        process.setOnCheckedChangeListener { _, _ -> showFields() }
+        split.setOnCheckedChangeListener { _, _ -> showFields() }
         delete.setOnClickListener {
             if (delete.isChecked) {
                 delete.isChecked = false
@@ -75,6 +75,10 @@ class ScenarioActivity : AppCompatActivity() {
             }
         }
         findViewById<View>(R.id.scenarioFolder).setOnClickListener { folderPicker.launch(folder?.let(Uri::parse) ?: PHONE_FOLDER) }
+        findViewById<View>(R.id.scenarioFolderReset).setOnClickListener {
+            folder = null
+            showFolder()
+        }
         findViewById<View>(R.id.scenarioSave).setOnClickListener { save() }
         findViewById<View>(R.id.scenarioRemove).apply {
             isVisible = saved != null
@@ -116,29 +120,25 @@ class ScenarioActivity : AppCompatActivity() {
     private fun usb() = findViewById<MaterialButtonToggleGroup>(R.id.scenarioConnection).checkedButtonId == R.id.scenarioUsb
 
     private fun showFolder() {
-        text(R.id.scenarioFolder).text = if (folder == null) getString(R.string.prep_folder)
-            else getString(R.string.prep_target, ExportActivity.folderName(folder))
+        text(R.id.scenarioTarget).text = folder?.let(ExportActivity::folderName) ?: getString(R.string.export_folder_default)
+        findViewById<View>(R.id.scenarioFolderReset).isVisible = folder != null
     }
 
     private fun save() {
-        val scenario = Scenario(
+        val part = if (!findViewById<MaterialSwitch>(R.id.scenarioSplit).isChecked) null
+            else ExportActivity.bytes(text(R.id.scenarioPart).text.toString())
+                ?: return Toast.makeText(this, R.string.export_bad_part, Toast.LENGTH_LONG).show()
+        store.save(Scenario(
             id,
             text(R.id.scenarioNameInput).text.toString().trim()
                 .ifEmpty { getString(if (usb()) R.string.export_usb else R.string.export_wifi) },
             usb(),
             limit().value.toInt(),
-            findViewById<MaterialSwitch>(R.id.scenarioProcess).isChecked,
-            text(R.id.scenarioPart).text.toString().toBigDecimalOrNull()?.let { (it * BigDecimal(Scenario.GB)).toLong() } ?: 0,
             folder,
+            findViewById<MaterialSwitch>(R.id.scenarioGps).isChecked,
+            part,
             findViewById<MaterialSwitch>(R.id.scenarioDelete).isChecked,
-        )
-        val problem = when {
-            scenario.partBytes < Scenario.MIN_PART -> R.string.export_bad_part.takeIf { scenario.process }
-            scenario.process && scenario.folder == null -> R.string.export_bad_folder
-            else -> null
-        }
-        if (problem != null) return Toast.makeText(this, problem, Toast.LENGTH_LONG).show()
-        store.save(scenario)
+        ))
         finish()
     }
 

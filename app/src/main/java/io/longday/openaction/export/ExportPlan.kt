@@ -42,14 +42,15 @@ internal class StorageLimit(total: Long, percent: Int) {
 }
 
 /**
- * What fits. [clips] are new and oldest first, [partial] holds bytes already on the phone by location and
- * [partBytes] is null when originals are not processed.
+ * What fits. [clips] are new and oldest first, [partial] holds bytes already on the phone by location.
+ * [reserve] is the space to process one clip. Each original is removed before the next one starts, so
+ * only the largest reserve counts.
  */
 internal class ExportPlan(
-    val clips: List<Clip>, private val partial: Map<String, Long>, val room: Long, private val partBytes: Long?,
+    val clips: List<Clip>, private val partial: Map<String, Long>, val room: Long, private val reserve: (Clip) -> Long,
 ) {
     fun needed(selected: Collection<Clip>): Long =
-        selected.sumOf(::remaining) + processing(selected.maxOfOrNull { it.bytes } ?: 0, partBytes)
+        selected.sumOf(::remaining) + (selected.maxOfOrNull(reserve) ?: 0)
 
     /** The longest run of the oldest clips. Skipping a large one would postpone it forever. */
     fun proposal(): List<Clip> {
@@ -57,16 +58,10 @@ internal class ExportPlan(
         var largest = 0L
         return clips.takeWhile {
             bytes += remaining(it)
-            largest = maxOf(largest, it.bytes)
-            bytes + processing(largest, partBytes) <= room
+            largest = maxOf(largest, reserve(it))
+            bytes + largest <= room
         }
     }
 
     private fun remaining(clip: Clip) = maxOf(clip.bytes - (partial[clip.location] ?: 0), 0)
-
-    companion object {
-        /** Results of the largest original plus one cut part. Each original is removed before the next one starts. */
-        fun processing(largest: Long, partBytes: Long?): Long =
-            if (partBytes == null) 0 else largest + if (largest > partBytes) partBytes else 0
-    }
 }

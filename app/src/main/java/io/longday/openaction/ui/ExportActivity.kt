@@ -221,11 +221,17 @@ class ExportActivity : AppCompatActivity() {
         val connection = getString(if (scenario.usb) R.string.export_usb else R.string.export_wifi)
         if (connection != scenario.name) add(connection)
         add(getString(R.string.export_sum_limit, scenario.limitPercent))
-        if (scenario.process) add(getString(R.string.export_sum_process, NumberFormat.getInstance().format(scenario.partBytes.toDouble() / Scenario.GB), folderName(scenario.folder)))
+        add(getString(R.string.prep_target, scenario.folder?.let(::folderName) ?: getString(R.string.export_folder_default)))
+        if (scenario.gps) add(getString(R.string.export_gps))
+        scenario.partBytes?.let {
+            // The size is exact, so no digits are dropped.
+            val number = NumberFormat.getInstance().apply { maximumFractionDigits = 9 }
+            add(getString(R.string.export_sum_split, number.format(BigDecimal(it).divide(BigDecimal(Scenario.GB)))))
+        }
     }.joinToString("\n")
 
     private fun start(scenario: Scenario) {
-        if (scenario.folder != null && scenario.process && !folderReady(scenario.folder)) return showMessage(R.string.export_fail_folder)
+        if (scenario.folder != null && !folderReady(scenario.folder)) return showMessage(R.string.export_fail_folder)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED) {
             starting = scenario
@@ -253,8 +259,12 @@ class ExportActivity : AppCompatActivity() {
         internal fun gigabytes(bytes: Long): String =
             BigDecimal(bytes).divide(BigDecimal(Scenario.GB)).stripTrailingZeros().toPlainString()
 
+        /** The size the owner typed, with a point or a comma. Null when it is not a usable part size. */
+        internal fun bytes(gigabytes: String): Long? = gigabytes.replace(',', '.').toBigDecimalOrNull()
+            ?.multiply(BigDecimal(Scenario.GB))?.takeIf { it >= BigDecimal(Scenario.MIN_PART) && it < BigDecimal(Long.MAX_VALUE) }?.toLong()
+
         /** Android names a folder "volume:path". The volume means nothing to the owner. */
-        internal fun folderName(folder: String?): String =
-            folder?.let { DocumentsContract.getTreeDocumentId(it.toUri()).substringAfter(':').substringAfterLast('/') }.orEmpty()
+        internal fun folderName(folder: String): String =
+            DocumentsContract.getTreeDocumentId(folder.toUri()).substringAfter(':')
     }
 }

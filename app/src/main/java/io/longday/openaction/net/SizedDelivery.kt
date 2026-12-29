@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
@@ -11,23 +12,32 @@ import java.io.RandomAccessFile
 import java.nio.channels.FileChannel
 import kotlin.math.abs
 
-/** Writes one received original to the owner's folder, in parts no larger than the limit. */
+/** Writes one received original as one file or as parts no larger than the limit. */
 internal object SizedDelivery {
     class Result(val parts: Int, val withoutLocation: Int)
+
+    interface Output {
+        /** Creates a file that others do not take for a finished one. */
+        fun create(name: String): Uri
+
+        /** Gives the complete file its final name and returns its address. */
+        fun publish(target: Uri, name: String): Uri
+    }
 
     // Room for the location tag added after the part is measured.
     private const val TAG_BYTES = 64L * 1024
 
+    fun splits(bytes: Long, maxBytes: Long) = bytes + TAG_BYTES > maxBytes
+
     /**
-     * Results get their final names only after all of them are complete and checked, so an uploader
-     * watching the folder never sees a partial video. [created] receives every document before it is
+     * Results are published only after all of them are complete and checked, so an uploader watching the
+     * folder never sees a partial video. [maxBytes] is null to keep a video whole. [created] receives every document before it is
      * written: after a crash the caller deletes them and starts again.
      */
     fun deliver(
-        resolver: ContentResolver, original: Uri, name: String, video: Boolean, tree: Uri, cache: File,
-        maxBytes: Long, created: (Uri) -> Unit, checkpoint: () -> Unit,
+        resolver: ContentResolver, original: Uri, name: String, video: Boolean, destination: Output, cache: File,
+        gps: Boolean, maxBytes: Long?, created: (Uri) -> Unit, checkpoint: () -> Unit,
     ): Result {
-        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val outputs = ArrayList<Pair<Uri, String>>()
         var withoutLocation = 0
         var complete = false
@@ -37,14 +47,12 @@ internal object SizedDelivery {
                 val durationUs = if (video) LocalVideo.read(resolver, original).durationMs * 1000 else 0
                 fun save(fileName: String, staged: FileChannel, startUs: Long, endUs: Long) {
                     checkpoint()
-                    val target = DocumentsContract.createDocument(
-                        resolver, parent, "application/octet-stream", "$fileName.partial",
-                    ) ?: throw IOException("Cannot create destination")
+                    val target = destination.create(fileName)
                     created(target)
                     outputs.add(target to fileName)
                     val output = resolver.openFileDescriptor(target, "w") ?: throw IOException("Cannot open destination")
                     ParcelFileDescriptor.AutoCloseOutputStream(output).use { out ->
-                        if (video) {
+                        if (video && gps) {
                             if (!DjiLocationCopy.prepare(source.channel, staged, out.channel, startUs, endUs, checkpoint)) {
                                 withoutLocation++
                             }
@@ -60,7 +68,8 @@ internal object SizedDelivery {
                         out.fd.sync()
                     }
                     val written = resolver.openFileDescriptor(target, "r")?.use { it.statSize } ?: -1
-                    if (written < staged.size() || video && written > maxBytes || !video && written != staged.size()) {
+                    if (written < staged.size() || maxBytes != null && video && written > maxBytes ||
+                        !(video && gps) && written != staged.size()) {
                         throw IOException("Unexpected output size")
                     }
                     if (video) {
@@ -70,7 +79,7 @@ internal object SizedDelivery {
                         }
                     }
                 }
-                if (!video || source.channel.size() + TAG_BYTES <= maxBytes) {
+                if (!video || maxBytes == null || !splits(source.channel.size(), maxBytes)) {
                     save(name, source.channel, 0, Long.MAX_VALUE)
                 } else {
                     val stem = name.substringBeforeLast('.')
@@ -96,14 +105,12 @@ internal object SizedDelivery {
             checkpoint()
             for (index in outputs.indices) {
                 val (partial, fileName) = outputs[index]
-                val target = DocumentsContract.renameDocument(resolver, partial, fileName) ?: partial
+                val target = destination.publish(partial, fileName)
                 created(target)
                 outputs[index] = target to fileName
             }
             complete = true
             return Result(outputs.size, withoutLocation)
-        } catch (e: UnsupportedOperationException) {
-            throw IOException("Folder does not support renaming", e)
         } finally {
             if (!complete) for ((target, _) in outputs) discard(resolver, target)
         }
@@ -111,11 +118,27 @@ internal object SizedDelivery {
 
     fun discard(resolver: ContentResolver, target: Uri) {
         try {
-            DocumentsContract.deleteDocument(resolver, target)
+            if (target.authority == MediaStore.AUTHORITY) resolver.delete(target, null, null)
+            else DocumentsContract.deleteDocument(resolver, target)
         } catch (_: IOException) {
             // Already removed or its storage is gone.
         } catch (_: RuntimeException) {
             // Folder access was revoked, or the provider no longer knows the document.
         }
+    }
+}
+
+/** The owner's folder. Unfinished files there end in ".partial". */
+internal class FolderOutput(private val resolver: ContentResolver, tree: Uri) : SizedDelivery.Output {
+    private val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+
+    override fun create(name: String) =
+        DocumentsContract.createDocument(resolver, parent, "application/octet-stream", "$name.partial")
+            ?: throw IOException("Cannot create destination")
+
+    override fun publish(target: Uri, name: String) = try {
+        DocumentsContract.renameDocument(resolver, target, name) ?: target
+    } catch (e: UnsupportedOperationException) {
+        throw IOException("Folder does not support renaming", e)
     }
 }

@@ -17,6 +17,7 @@ import io.longday.openaction.R
 import io.longday.openaction.core.FileLog
 import io.longday.openaction.export.ExportState.Failure
 import io.longday.openaction.export.ExportState.Phase
+import io.longday.openaction.net.FolderOutput
 import io.longday.openaction.net.SizedDelivery
 import io.longday.openaction.ui.ExportActivity
 import java.io.File
@@ -149,7 +150,7 @@ internal class ExportService : Service() {
         val partial = fresh.mapNotNull { clip ->
             store.partial(clip)?.let { PhoneFile.size(contentResolver, it) }?.let { clip.location to it }
         }.toMap()
-        val plan = ExportPlan(fresh, partial, room(), scenario.part)
+        val plan = ExportPlan(fresh, partial, room(), scenario::reserve)
         val answer = CompletableDeferred<Set<String>>()
         choice = answer
         current.update { it.copy(phase = Phase.PLANNED, plan = plan, left = fresh.size) }
@@ -160,10 +161,10 @@ internal class ExportService : Service() {
         }
 
         store.transferring = true
-        var largest = 0L
+        var reserve = 0L
         var before = 0L
         val pace = TransferPace(SystemClock::elapsedRealtime)
-        fun fits(bytes: Long) = room() >= bytes + ExportPlan.processing(largest, scenario.part)
+        fun fits(bytes: Long) = room() >= bytes + reserve
         val mover = ClipMove(source, checkpoint, { delay(it) }, awaitRoom = { bytes ->
             wake.acquire(WAKE_MS)
             if (!fits(bytes)) {
@@ -178,13 +179,14 @@ internal class ExportService : Service() {
             }
         }, ::fits)
         for ((index, clip) in chosen.withIndex()) {
-            largest = maxOf(largest, clip.bytes)
+            reserve = maxOf(reserve, scenario.reserve(clip))
+            val process = scenario.processes(clip)
             pace.skip(partial[clip.location] ?: 0)
             current.update { it.copy(file = clip.name, index = index + 1, doneBytes = before) }
             try {
-                val deleted = PhoneFile.open(contentResolver, clip, store.partial(clip), scenario.process,
+                val deleted = PhoneFile.open(contentResolver, clip, store.partial(clip), process,
                     created = { store.begin(clip, it) },
-                    record = { uri, digest -> store.finish(clip, uri, digest, scenario.id.takeIf { scenario.process }) },
+                    record = { uri, digest -> store.finish(clip, uri, digest, scenario.id.takeIf { process }) },
                 ).use { file ->
                     var shown = 0L
                     mover.run(clip, file, scenario.delete) { bytes ->
@@ -230,14 +232,14 @@ internal class ExportService : Service() {
     private suspend fun process(uri: Uri, scenario: Scenario?, parts: File) {
         val context = coroutineContext
         val name = PhoneFile.name(contentResolver, uri)
-        val folder = scenario?.folder
-        // The owner removed the original, or no longer wants it processed.
-        if (name == null || folder == null || !scenario.process) return store.processed(uri)
+        // The owner removed the original or the scenario.
+        if (name == null || scenario == null) return store.processed(uri)
+        val output = scenario.folder?.let { FolderOutput(contentResolver, it.toUri()) } ?: GalleryOutput(contentResolver)
         wake.acquire(WAKE_MS)
         current.update { it.copy(file = name) }
         try {
-            val result = SizedDelivery.deliver(contentResolver, uri, name, name.endsWith(".mp4", ignoreCase = true), folder.toUri(), parts,
-                scenario.partBytes, { store.unfinished += it.toString() }) {
+            val result = SizedDelivery.deliver(contentResolver, uri, name, name.endsWith(".mp4", ignoreCase = true), output, parts,
+                scenario.gps, scenario.partBytes, { store.unfinished += it.toString() }) {
                 context.ensureActive()
                 wake.acquire(WAKE_MS)
             }

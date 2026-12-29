@@ -7,11 +7,22 @@ import android.database.sqlite.SQLiteConstraintException
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.MediaStore.MediaColumns
+import io.longday.openaction.net.SizedDelivery
 import java.io.Closeable
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
+
+/** Results in Open Action in the phone's shared storage. */
+internal class GalleryOutput(private val resolver: ContentResolver) : SizedDelivery.Output {
+    override fun create(name: String) = PhoneFile.createResult(resolver, name)
+
+    override fun publish(target: Uri, name: String): Uri {
+        PhoneFile.publishResult(resolver, target, name)
+        return target
+    }
+}
 
 /** An original in the phone's shared storage. It stays there when the app is removed. */
 internal class PhoneFile private constructor(
@@ -47,18 +58,7 @@ internal class PhoneFile private constructor(
     override fun publish(digest: String) = storing {
         // The camera's copy may be deleted next: do not leave this one in memory only.
         file.fileDescriptor.sync()
-        val done = ContentValues().apply {
-            put(MediaColumns.IS_PENDING, 0)
-            put(MediaColumns.RELATIVE_PATH, folder)
-        }
-        val published = try {
-            resolver.update(uri, done, null, null)
-        } catch (_: SQLiteConstraintException) {
-            // MediaStore still lists another file under this name, even if that file is gone.
-            done.put(MediaColumns.DISPLAY_NAME, "${name.substringBeforeLast('.')} (${id(uri)}).${name.substringAfterLast('.')}")
-            resolver.update(uri, done, null, null)
-        }
-        if (published == 0) throw IOException("Cannot publish the original")
+        publish(resolver, uri, folder, name)
         record(digest)
     }
 
@@ -84,6 +84,36 @@ internal class PhoneFile private constructor(
             else -> Kind(MediaStore.Downloads.EXTERNAL_CONTENT_URI, "Download", "application/octet-stream")
         }
 
+        private const val FOLDER = "/Open Action/"
+
+        private fun create(resolver: ContentResolver, kind: Kind, name: String, folder: String): Uri =
+            resolver.insert(kind.collection, ContentValues().apply {
+                put(MediaColumns.DISPLAY_NAME, name)
+                put(MediaColumns.MIME_TYPE, kind.mime)
+                put(MediaColumns.RELATIVE_PATH, folder)
+                put(MediaColumns.IS_PENDING, 1)
+            }) ?: throw IOException("Cannot create a file")
+
+        /** Creates a hidden result where unprocessed originals are published. */
+        fun createResult(resolver: ContentResolver, name: String): Uri = kind(name).let { create(resolver, it, name, it.folder + FOLDER) }
+
+        fun publishResult(resolver: ContentResolver, uri: Uri, name: String) = publish(resolver, uri, kind(name).folder + FOLDER, name)
+
+        private fun publish(resolver: ContentResolver, uri: Uri, folder: String, name: String) {
+            val done = ContentValues().apply {
+                put(MediaColumns.IS_PENDING, 0)
+                put(MediaColumns.RELATIVE_PATH, folder)
+            }
+            val published = try {
+                resolver.update(uri, done, null, null)
+            } catch (_: SQLiteConstraintException) {
+                // MediaStore still lists another file under this name, even if that file is gone.
+                done.put(MediaColumns.DISPLAY_NAME, "${name.substringBeforeLast('.')} (${id(uri)}).${name.substringAfterLast('.')}")
+                resolver.update(uri, done, null, null)
+            }
+            if (published == 0) throw IOException("Cannot publish the file")
+        }
+
         /**
          * Continues [partial] or creates a hidden file. An original that waits for processing goes to a
          * separate folder. [created] stores the address before the first byte arrives.
@@ -93,13 +123,8 @@ internal class PhoneFile private constructor(
             created: (Uri) -> Unit, record: (Uri, String) -> Unit,
         ): PhoneFile = try {
             val kind = kind(clip.name)
-            val folder = kind.folder + "/Open Action/" + if (process) "Inbox/" else ""
-            val uri = partial?.takeIf { size(resolver, it) != null } ?: resolver.insert(kind.collection, ContentValues().apply {
-                put(MediaColumns.DISPLAY_NAME, clip.name)
-                put(MediaColumns.MIME_TYPE, kind.mime)
-                put(MediaColumns.RELATIVE_PATH, folder)
-                put(MediaColumns.IS_PENDING, 1)
-            })?.also(created) ?: throw IOException("Cannot create the original")
+            val folder = kind.folder + FOLDER + if (process) "Inbox/" else ""
+            val uri = partial?.takeIf { size(resolver, it) != null } ?: create(resolver, kind, clip.name, folder).also(created)
             PhoneFile(resolver, uri, folder, clip.name) { record(uri, it) }
         } catch (e: IOException) {
             throw StorageFailure(e)
