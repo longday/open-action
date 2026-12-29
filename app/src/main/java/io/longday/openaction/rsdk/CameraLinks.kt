@@ -76,5 +76,7 @@ internal class CameraLinks<T> {
         return latest
     }
 
+    fun recording(nowMs: Long) = current.values.any { it.connected && it.freshNumeric(nowMs)?.recording == true }
+
     fun close(key: Key?): T? = get(key)?.let { current.remove(it.key.address)?.transport }
 }

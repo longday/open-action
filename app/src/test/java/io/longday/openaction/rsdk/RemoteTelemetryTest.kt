@@ -42,6 +42,22 @@ class RemoteTelemetryTest {
         assertEquals(72, link.telemetry(4600).cameraBattery)
     }
 
+    @Test fun recordingOnAnyConnectedCameraCountsWhileItsReportIsFresh() {
+        val links = CameraLinks<String>()
+        val idle = CameraLinks.Key("A", 1)
+        val busy = CameraLinks.Key("B", 1)
+        links.open(idle, "A")
+        links.open(busy, "B")
+        links.get(idle)!!.apply { markConnected(); observeNumeric(status(phase = 0), 100) }
+        links.get(busy)!!.apply { markConnected(); observeNumeric(status(), 100) }
+        assertTrue(links.recording(4100))
+        assertFalse(links.recording(4101))
+        links.get(busy)!!.observeNumeric(status(), 5000)
+        assertTrue(links.recording(5000))
+        links.close(busy)
+        assertFalse(links.recording(5000))
+    }
+
     @Test fun identicalReportsExtendOnlyTheirOwnCurrentLink() {
         val links = CameraLinks<Unit>()
         val a = CameraLinks.Key("A", 1)

@@ -32,6 +32,7 @@ internal class GpsSyncCoordinator(
         val stateChanged: () -> Unit,
         val teardown: () -> Unit,
         val remoteStarted: (String) -> Unit,
+        val anyRecording: () -> Boolean,
     )
 
     private var pendingGpsTarget: RemoteCameraTarget? = null
@@ -149,9 +150,10 @@ internal class GpsSyncCoordinator(
             .show()
     }
 
-    /** Disconnects Remote, then runs [then]. Returns false, with the reason on screen, while the camera records. */
+    /** Disconnects Remote, then runs [then]. Returns false, with the reason on screen, while any camera records. */
     fun release(then: () -> Unit): Boolean {
-        if (GpsSyncState.remoteStatus.recording == true) {
+        // Stopping disconnects every camera, not only the selected one.
+        if (events.anyRecording()) {
             host.toast(host.activity.getString(R.string.remote_unavailable_recording))
             return false
         }

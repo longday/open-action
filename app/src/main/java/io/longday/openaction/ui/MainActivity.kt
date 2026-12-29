@@ -175,6 +175,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                     if (views.selectorGroup.isVisible) showSelector()
                     dashboard.showRemote(address)
                 },
+                anyRecording = { dashboard.remote?.recording() ?: (GpsSyncState.remoteStatus.recording == true) },
             ))
         wake.bind(cameras, ::busySnapshot)
         dashboard = RemoteDashboardCoordinator(this, cameras, scan, settings, gps,

@@ -551,6 +551,9 @@ class GpsService : Service() {
     inner class RemoteBinder : android.os.Binder() {
         internal fun effectiveGpsCadence(): GpsCadence = gpsCadence
 
+        /** Whether any connected camera records, not only the selected one. */
+        internal fun recording() = links.recording(android.os.SystemClock.elapsedRealtime())
+
         // Handler delays pause in deep sleep; elapsed report age does not.
         internal fun expireStaleReadings() {
             val now = android.os.SystemClock.elapsedRealtime()
