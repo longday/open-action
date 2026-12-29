@@ -8,7 +8,7 @@
 
 ## 2. Export core
 
-- [ ] 2.1 Add the export record. Test same name without a record, changed size and a record from the other connection.
+- [ ] 2.1 Add the export record. Test same name without a record, changed size, same path and size with different content, unreadable samples and a record from the other connection.
 - [ ] 2.2 Add planning: space under the limit, reserve, oldest first. Test an exact fit, one byte over, a first file that does not fit and no processing.
 - [ ] 2.3 Add the run: transfer, verification, optional removal, processing, saved progress. Test connection loss, limit reached, restart in each stage and removal turned off.
 

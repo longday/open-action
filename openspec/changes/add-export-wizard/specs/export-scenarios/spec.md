@@ -36,11 +36,15 @@ Before copying, the app SHALL show the number and size of new recordings, the sp
 - **THEN** the app shows how much space must be freed
 
 ### Requirement: Verified exports only
-A recording SHALL count as exported only through a record written after its complete original was verified on the phone. A file with the same name MUST NOT count. The record SHALL survive removal of the phone original and apply to both connections.
+A recording SHALL count as exported only through a record written after its complete original was verified on the phone. A file with the same name MUST NOT count. A record MUST match the camera's file by path, exact size and sampled content; otherwise the recording SHALL be offered as new. The record SHALL survive removal of the phone original and apply to both connections.
 
 #### Scenario: Unrelated file with the same name
 - **WHEN** the phone holds a file with a recording's name but no export record
 - **THEN** the recording is offered as new
+
+#### Scenario: Different recording with the same path and size
+- **WHEN** a recording on the other storage has an exported recording's path and size but different content
+- **THEN** it is offered as new
 
 #### Scenario: Processed earlier
 - **WHEN** a recording was exported over Wi-Fi and its phone original was removed after processing
