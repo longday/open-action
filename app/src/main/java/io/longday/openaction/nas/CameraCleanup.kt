@@ -87,8 +87,14 @@ internal class CameraHttp(private val host: String, private val open: () -> Sock
         }
     }
 
-    /** Null when the camera has no such file. */
-    fun length(path: String): Long? = request("HEAD", path).use { if (it.status == 200 && it.length > 0) it.length else null }
+    /** Null only when the camera says there is no such file. Any other answer proves nothing. */
+    fun length(path: String): Long? = request("HEAD", path).use {
+        when {
+            it.status == 404 -> null
+            it.status == 200 && it.length > 0 -> it.length
+            else -> throw IOException("Camera did not report the file length")
+        }
+    }
 
     fun read(path: String, offset: Long, size: Int): ByteArray =
         request("GET", path, "Range: bytes=$offset-${offset + size - 1}\r\n").use {

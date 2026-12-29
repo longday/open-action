@@ -378,10 +378,14 @@ internal class ReceiveService : Service() {
     private fun cameraHttp(host: String, network: Network?) =
         CameraHttp(host) { network?.socketFactory?.createSocket() ?: Socket() }
 
-    private fun cameraLength(peer: String?, network: Network?, remote: String): Long? = try {
-        peer?.let { host -> (0..1).firstNotNullOfOrNull { cameraHttp(host, network).length(PathAddressing.byPath(it, remote)) } }
-    } catch (_: IOException) {
-        null
+    private fun cameraLength(peer: String?, network: Network?, remote: String): Long? = peer?.let { host ->
+        (0..1).firstNotNullOfOrNull { store ->
+            try {
+                cameraHttp(host, network).length(PathAddressing.byPath(store, remote))
+            } catch (_: IOException) {
+                null
+            }
+        }
     }
 
     /** Publishes one complete file and removes it from staging. Returns what may be deleted from the camera. */

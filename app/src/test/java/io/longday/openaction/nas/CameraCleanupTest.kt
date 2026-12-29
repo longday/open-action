@@ -21,6 +21,7 @@ class CameraCleanupTest {
     /** What each camera store serves, by index. */
     private val stores = mutableMapOf(0 to original)
     private var ranges = true
+    private var broken: Int? = null
     private val server = ServerSocket(0).also { server ->
         thread(isDaemon = true) {
             while (true) {
@@ -35,10 +36,12 @@ class CameraCleanupTest {
     private fun serve(socket: Socket) {
         val lines = generateSequence { socket.getInputStream().readLineBytes().ifEmpty { null } }.toList()
         val (method, url) = lines.first().split(' ')
-        val data = stores[Regex("storage=(\\d)").find(url)!!.groupValues[1].toInt()].takeIf { url.endsWith("path=$path") }
+        val store = Regex("storage=(\\d)").find(url)!!.groupValues[1].toInt()
+        val data = stores[store].takeIf { url.endsWith("path=$path") }
         val out = socket.getOutputStream()
         val range = lines.firstNotNullOfOrNull { Regex("Range: bytes=(\\d+)-(\\d+)").find(it) }?.groupValues?.drop(1)?.map { it.toInt() }
         when {
+            store == broken -> out.write("HTTP/1.1 500 Error\r\nContent-Length: 0\r\n\r\n".toByteArray())
             data == null -> out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".toByteArray())
             range != null && ranges -> {
                 val part = data.copyOfRange(range[0], range[1] + 1)
@@ -129,6 +132,13 @@ class CameraCleanupTest {
         kept(entry())
         stores.clear()
         kept(entry())
+    }
+
+    @Test fun storeThatFailsToAnswerIsNotAnEmptyStore() {
+        broken = 1
+        kept(entry())
+        broken = null
+        assertTrue(delete(Session(listOf(listOf(entry())))))
     }
 
     @Test fun unansweredDeleteIsNotRepeatedOrReported() {
