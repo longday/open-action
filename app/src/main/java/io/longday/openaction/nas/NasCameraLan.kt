@@ -1,7 +1,6 @@
 package io.longday.openaction.nas
 
 import io.longday.openaction.duml.DjiMessage
-import io.longday.openaction.nas.NasTransferService.Failure
 import java.io.Closeable
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -19,14 +18,13 @@ internal interface NasRadio : Closeable {
     suspend fun <T : Any> exchange(frame: ByteArray, decode: (DjiMessage) -> T?): T
 }
 
+internal enum class NasFailure { NETWORK, RECEIVER, STORAGE, CAMERA, SCAN, JOIN, CLEANUP }
+
 internal class NasLinkLost : CancellationException()
 internal class NasSelection(val entry: NasWifiScan.Network, val password: ByteArray)
 internal class NasWifiFailure(
-    val step: String, val code: Int? = null, val failure: Failure = Failure.CAMERA,
+    val step: String, val code: Int? = null, val failure: NasFailure = NasFailure.CAMERA,
 ) : IOException(step)
-
-/** Finding the password or checking the setup is the owner's time, not a camera deadline. */
-internal const val OWNER_STEP_MS = 300_000L
 
 /** A fresh paired connection owns one scan and stays alive until the receiver closes. */
 internal class NasCameraLan(
@@ -34,13 +32,18 @@ internal class NasCameraLan(
     private val settle: suspend (Long) -> Unit = { delay(it) },
 ) {
     suspend fun <T> use(
-        choose: suspend (List<NasWifiScan.Network>) -> NasSelection?,
+        choose: (List<NasWifiScan.Network>) -> NasSelection,
         deliver: suspend (NasSubmission) -> T,
     ): T = coroutineScope {
         val owner = currentCoroutineContext().job
         val radio = connect { owner.cancel(NasLinkLost()) }
         try {
-            if (radio.mode(0x8039) != NasQuery.Mode.AP) throw NasWifiFailure("initial mode")
+            if (radio.mode(0x7039) != NasQuery.Mode.AP) {
+                // An interrupted session could not restore the camera.
+                radio.switch(NasQuery.Mode.AP, 0x7048)
+                settle(2150)
+                if (radio.mode(0x7139) != NasQuery.Mode.AP) throw NasWifiFailure("initial mode")
+            }
             // The command can take effect even if the reply is lost.
             try {
                 radio.switch(NasQuery.Mode.STATION, 0x8048)
@@ -48,18 +51,16 @@ internal class NasCameraLan(
                 if (radio.mode(0x8139) != NasQuery.Mode.STATION) throw NasWifiFailure("station mode")
                 settle(460)
                 val scan = NasWifiScan(0x80ab)
-                val snapshot = when (val result = bounded(18_500, "scan timeout", Failure.SCAN) {
+                val snapshot = when (val result = bounded(18_500, "scan timeout", NasFailure.SCAN) {
                     radio.exchange(scan.request(), scan::accept)
                 }) {
                     is NasWifiScan.Snapshot -> result
-                    is NasWifiScan.Rejected -> throw NasWifiFailure("scan rejected", result.code, Failure.SCAN)
-                    NasWifiScan.Timeout -> throw NasWifiFailure("scan timeout", failure = Failure.SCAN)
+                    is NasWifiScan.Rejected -> throw NasWifiFailure("scan rejected", result.code, NasFailure.SCAN)
+                    NasWifiScan.Timeout -> throw NasWifiFailure("scan timeout", failure = NasFailure.SCAN)
                 }
                 val usable = snapshot.networks.filter { it.supported && it.ssid.isNotEmpty() }
-                if (usable.isEmpty()) throw NasWifiFailure("no usable networks", failure = Failure.SCAN)
-                val selected = bounded(OWNER_STEP_MS, "selection timeout", Failure.EXPIRED) {
-                    choose(usable) ?: throw CancellationException("Network selection cancelled")
-                }
+                if (usable.isEmpty()) throw NasWifiFailure("no usable networks", failure = NasFailure.SCAN)
+                val selected = choose(usable)
                 val join = NasWifiJoin(snapshot, 0x8047)
                 val frame = try {
                     currentCoroutineContext().ensureActive()
@@ -70,18 +71,18 @@ internal class NasCameraLan(
                 } finally {
                     selected.password.fill(0)
                 }
-                when (val result = bounded(21_500, "join timeout", Failure.JOIN) { radio.exchange(frame, join::reply) }) {
+                when (val result = bounded(21_500, "join timeout", NasFailure.JOIN) { radio.exchange(frame, join::reply) }) {
                     NasWifiJoin.Accepted -> Unit
-                    is NasWifiJoin.Rejected -> throw NasWifiFailure("join rejected", result.code, Failure.JOIN)
-                    is NasWifiJoin.Unexpected -> throw NasWifiFailure("unexpected join reply", result.status, Failure.JOIN)
-                    NasWifiJoin.Timeout -> throw NasWifiFailure("join timeout", failure = Failure.JOIN)
+                    is NasWifiJoin.Rejected -> throw NasWifiFailure("join rejected", result.code, NasFailure.JOIN)
+                    is NasWifiJoin.Unexpected -> throw NasWifiFailure("unexpected join reply", result.status, NasFailure.JOIN)
+                    NasWifiJoin.Timeout -> throw NasWifiFailure("join timeout", failure = NasFailure.JOIN)
                 }
-                if (radio.mode(0x8439) != NasQuery.Mode.STATION) throw NasWifiFailure("station lost", failure = Failure.JOIN)
+                if (radio.mode(0x8439) != NasQuery.Mode.STATION) throw NasWifiFailure("station lost", failure = NasFailure.JOIN)
                 currentCoroutineContext().ensureActive()
                 NasSubmission(radio).use({ connect {} }, deliver)
             } finally {
                 withContext(NonCancellable) {
-                    bounded(24_000, "AP recovery timeout") { restore(radio) }
+                    bounded(24_000, "AP recovery timeout", NasFailure.CLEANUP) { restore(radio) }
                 }
             }
         } finally {
@@ -131,6 +132,6 @@ internal class NasCameraLan(
     }
 
     private suspend fun <T : Any> bounded(
-        ms: Long, step: String, failure: Failure = Failure.CAMERA, action: suspend () -> T,
+        ms: Long, step: String, failure: NasFailure = NasFailure.CAMERA, action: suspend () -> T,
     ): T = withTimeoutOrNull(ms) { action() } ?: throw NasWifiFailure(step, failure = failure)
 }

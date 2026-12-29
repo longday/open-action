@@ -146,7 +146,6 @@
     <string name="delete_camera_message">Пароль Wi-Fi тоже удалится. Чтобы снова пользоваться камерой, подключите её заново.</string>
     <string name="back_to_cameras">К списку камер</string>
     <string name="notif_channel_gps">Передача GPS</string>
-    <string name="nas_receiving">Приём записей с камеры</string>
     <string name="save">Сохранить</string>
     <string name="rename_camera">Переименовать камеру</string>
     <string name="reset_camera_name">Сбросить имя</string>

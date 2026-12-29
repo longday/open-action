@@ -83,8 +83,8 @@ class NasCameraLanTest {
     }
 
     private val lan = NasCameraLan(connect = { connections++; Link(it) }, settle = {})
-    private fun runSession(cancel: Boolean = false) = runBlocking {
-        lan.use({ if (cancel) null else NasSelection(it.single(), password) }) {
+    private fun runSession() = runBlocking {
+        lan.use({ NasSelection(it.single(), password) }) {
             assertTrue(station)
             jobs++
         }
@@ -96,28 +96,6 @@ class NasCameraLanTest {
         assertEquals(connections, closed)
     }
 
-    @Test fun `owner can spend minutes selecting a network before the separate join deadline`() {
-        NasClock().run {
-            lan.use({ delay(290_000); NasSelection(it.single(), password) }) { jobs++ }
-        }
-        assertEquals(1, jobs)
-        assertEquals(1, joins)
-        restored()
-    }
-
-    @Test fun `selection expiry restores AP without sending a password`() {
-        val failure = assertThrows(NasWifiFailure::class.java) {
-            NasClock().run {
-                lan.use({ delay(301_000); NasSelection(it.single(), password) }) { jobs++ }
-            }
-        }
-        assertEquals("selection timeout", failure.step)
-        assertEquals(NasTransferService.Failure.EXPIRED, failure.failure)
-        assertEquals(0, jobs)
-        assertEquals(0, joins)
-        restored()
-    }
-
     @Test fun `receiver runs only in confirmed station mode and AP returns after delivery`() {
         runSession()
         assertEquals(1, joins)
@@ -126,11 +104,25 @@ class NasCameraLanTest {
         restored()
     }
 
-    @Test fun `cancel before selection restores AP without submitting credentials`() {
-        assertThrows(CancellationException::class.java) { runSession(cancel = true) }
+    @Test fun `network the camera cannot see restores AP without submitting credentials`() {
+        val failure = assertThrows(NasWifiFailure::class.java) {
+            runBlocking {
+                lan.use({ throw NasWifiFailure("network not found", failure = NasFailure.SCAN) }) { jobs++ }
+            }
+        }
+        assertEquals(NasFailure.SCAN, failure.failure)
         assertEquals(0, joins)
         assertEquals(0, jobs)
         restored()
+    }
+
+    @Test fun `camera left in station mode returns to AP before a new session`() {
+        station = true
+        runSession()
+        assertEquals(listOf(0, 1, 0), switches)
+        assertFalse(station)
+        assertEquals(1, jobs)
+        assertEquals(connections, closed)
     }
 
     @Test fun `accepted scan without list restores AP without any job`() {
@@ -139,7 +131,7 @@ class NasCameraLanTest {
             NasClock().run { lan.use({ NasSelection(it.single(), password) }) { jobs++ } }
         }
         assertEquals("scan timeout", failure.step)
-        assertEquals(NasTransferService.Failure.SCAN, failure.failure)
+        assertEquals(NasFailure.SCAN, failure.failure)
         assertEquals(0, joins)
         assertEquals(0, jobs)
         restored()
@@ -150,7 +142,7 @@ class NasCameraLanTest {
         val failure = assertThrows(NasWifiFailure::class.java) {
             NasClock().run { lan.use({ error("nothing to choose") }) { jobs++ } }
         }
-        assertEquals(NasTransferService.Failure.SCAN, failure.failure)
+        assertEquals(NasFailure.SCAN, failure.failure)
         assertEquals(0, joins)
         assertEquals(0, jobs)
         restored()
@@ -160,7 +152,7 @@ class NasCameraLanTest {
         reply = byteArrayOf(3)
         val failure = assertThrows(NasWifiFailure::class.java) { runSession() }
         assertEquals(3, failure.code)
-        assertEquals(NasTransferService.Failure.JOIN, failure.failure)
+        assertEquals(NasFailure.JOIN, failure.failure)
         assertEquals(1, joins)
         assertEquals(0, jobs)
         restored()
@@ -216,24 +208,17 @@ class NasCameraLanTest {
             NasClock().run { lan.use({ NasSelection(it.single(), password) }) { jobs++ } }
         }
         assertEquals("AP recovery timeout", failure.step)
+        assertEquals(NasFailure.CLEANUP, failure.failure)
         assertTrue(restoreIds.size > 1)
         assertEquals(connections, closed)
         assertEquals(1, joins)
         assertEquals(1, jobs)
     }
 
-    @Test fun `receiver bind failure closes station without sending a camera job`() {
-        val error = runBlocking {
-            lan.use({ NasSelection(it.single(), password) }) {
-                withNasReceiver(
-                    start = { throw IOException("bind failed") },
-                    submit = { jobs++; true },
-                    collect = { error("cannot collect without receiver") },
-                )
-            }
+    @Test fun `receiver bind failure restores AP`() {
+        assertThrows(IOException::class.java) {
+            runBlocking { lan.use({ NasSelection(it.single(), password) }) { throw IOException("bind failed") } }
         }
-        assertEquals(NasTransferService.Failure.RECEIVER, error)
-        assertEquals(0, jobs)
         restored()
     }
 }

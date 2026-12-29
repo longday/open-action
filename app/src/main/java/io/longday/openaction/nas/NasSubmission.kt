@@ -7,61 +7,51 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Action 6, one confirmed job on a fresh paired radio. Acceptance is not file delivery. */
+/** Points Action 6 automatic backup at this phone, and takes it back. */
 internal class NasSubmission(private val radio: NasRadio) {
     private var sequence = 0x9020
     private var profileWritten = false
 
-    /** The receiver closes before this scope exits. Clear our profile before restoring AP mode. */
+    /** The receiver closes before this scope exits. Backup stops and our profile goes before AP mode returns. */
     suspend fun <T> use(reconnect: suspend () -> NasRadio, deliver: suspend (NasSubmission) -> T): T {
         try {
             return deliver(this)
         } finally {
             if (profileWritten) withContext(NonCancellable) {
-                withTimeoutOrNull(30_000) {
-                    if (radio.disconnected) {
-                        reconnect().use { NasSubmission(it).erase() }
-                    } else erase()
-                } ?: throw NasWifiFailure("NAS cleanup timeout")
+                try {
+                    withTimeoutOrNull(30_000) {
+                        if (radio.disconnected) {
+                            reconnect().use { NasSubmission(it).clear() }
+                        } else clear()
+                    } ?: throw NasWifiFailure("NAS cleanup timeout", failure = NasFailure.CLEANUP)
+                } catch (e: NasWifiFailure) {
+                    throw NasWifiFailure("NAS cleanup: ${e.step}", e.code, NasFailure.CLEANUP)
+                }
             }
         }
     }
 
-    // Action 6: Mimo Exit sends one ASCII space, not an empty file or a zero byte.
-    private suspend fun erase() = file("rclone.conf", byteArrayOf(0x20))
+    private suspend fun clear() {
+        try {
+            control(3, 0)
+        } finally {
+            // Action 6: Mimo Exit sends one ASCII space, not an empty file or a zero byte.
+            file("rclone.conf", byteArrayOf(0x20))
+        }
+    }
 
-    /** Provision only. Never create a job or start a transfer here. */
+    /** Automatic backup turns on only after the camera confirmed the complete destination. */
     suspend fun configure(destination: NasDestination) {
         check(sequence == 0x9020)
         val profile = destination.profile()
         try {
             require(profile.size in 1..MAX_BODY)
             file("rclone.conf", profile)
-            control(3, 0) // Auto Backup off, before any selected-file request.
+            control(3, 1)
         } finally {
             profile.fill(0)
-        }
-    }
-
-    /**
-     * Validate the selected pair before changing the camera. Never replay an ambiguous job.
-     * [confirm] runs once the camera is fully set up and throws to leave without sending a job.
-     */
-    suspend fun submit(destination: NasDestination, selection: NasJob, confirm: suspend () -> Unit) {
-        val job = selection.encode()
-        try {
-            if (job.size > MAX_BODY) throw NasWifiFailure("NAS job too large")
-            withTimeout(60_000) { configure(destination) }
-            confirm()
-            withTimeout(60_000) {
-                file("send_file.json", job)
-                control(0, 1)
-            }
-        } finally {
-            job.fill(0)
         }
     }
 

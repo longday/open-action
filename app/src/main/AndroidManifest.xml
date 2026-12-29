@@ -21,6 +21,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Receive mode works with the screen off. Held only while a file arrives or is processed. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- WiFi: join the camera's AP (no internet) via WifiNetworkSpecifier. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -64,13 +66,14 @@
             android:name=".ui.LogActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
+        <activity android:name=".ui.ReceiveActivity" android:launchMode="singleTop" android:exported="false" />
         <activity
             android:name=".ui.MediaPreviewActivity"
             android:theme="@style/Theme.OpenAction.Preview"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="false" />
         <service
-            android:name=".nas.NasTransferService"
+            android:name=".nas.ReceiveService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
         <service

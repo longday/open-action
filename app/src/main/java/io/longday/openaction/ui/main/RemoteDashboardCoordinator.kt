@@ -27,7 +27,7 @@ internal class RemoteDashboardCoordinator(
     private val stream: RtmpCoordinator,
     private val startScan: () -> Unit,
 ) {
-    private val menu = DashboardCameraMenu(host, cameras, wake)
+    private val menu = DashboardCameraMenu(host, cameras, wake) { stream.holdsLink }
     private val recoveryRefresh = Runnable { refreshLibrary() }
     private var dashboard: RemoteDashboardView? = null
     private val navigation = LibraryNavigation()

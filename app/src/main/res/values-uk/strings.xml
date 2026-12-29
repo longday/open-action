@@ -69,7 +69,6 @@
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">Синхронізація GPS</string>
-    <string name="nas_receiving">Отримання записів із камери</string>
     <string name="gps_notif_text">Режим - %1$s - Запис - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">підключення…</string>
     <string name="gps_notif_rec_yes">так</string>

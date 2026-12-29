@@ -1,7 +1,6 @@
 package io.longday.openaction.ui.main
 
 import android.bluetooth.BluetoothDevice
-import android.net.Uri
 import androidx.appcompat.app.AlertDialog
 import io.longday.openaction.R
 import io.longday.openaction.ble.Brand
@@ -11,13 +10,7 @@ import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.CameraStatus
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.core.MediaSession
-import io.longday.openaction.nas.NasDelivery
-import io.longday.openaction.nas.NasSelection
-import io.longday.openaction.nas.NasTransferService
-import io.longday.openaction.nas.NasWifiScan
-import io.longday.openaction.net.HttpClient
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.longday.openaction.nas.ReceiveService
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.CameraShortcuts
 import io.longday.openaction.ui.StatusPillView
@@ -199,31 +192,6 @@ internal class ConnectionCoordinator(
         }
     }
 
-    suspend fun beginNas(
-        control: NasTransferService.Control, delivery: NasDelivery, http: HttpClient,
-        choose: suspend (List<NasWifiScan.Network>) -> NasSelection?,
-        confirmSend: suspend () -> Boolean,
-        finished: (Uri?, NasTransferService.Failure?) -> Unit,
-    ) {
-        val owner = network.request
-        val device = requestedDevice ?: throw java.io.IOException("Missing Files camera")
-        fun checkOwner() {
-            if (modelId != 0x0018 || delivery.camera != address || device !== requestedDevice ||
-                owner == null || owner !== network.request || !wifiUp || network.downloads.tracking ||
-                offload.cameraBindFailure != null) throw java.io.IOException("Files connection changed")
-        }
-        checkOwner()
-        delivery.start({ path -> withContext(Dispatchers.IO) { http.head(path) } }) { batch ->
-            checkOwner()
-            control.begin(NasTransferService.Transfer(batch, device, delivery, choose, confirmSend, finished)) {
-                // A queued foreground start must not release a replacement Files connection.
-                checkOwner()
-                // The album cannot be browsed without the camera network.
-                if (host.isUiAlive) leaveGallery() else teardown()
-            }
-        }
-    }
-
     /** Drop any live WiFi-offload session (BLE GATT + datalink + WiFi request) so the R-SDK GPS flow
      *  can take the camera's single BLE link without contention. Safe to call when nothing is active. */
     fun teardown() {
@@ -246,8 +214,8 @@ internal class ConnectionCoordinator(
     private fun safeName(d: BluetoothDevice): String? = try { d.name } catch (_: SecurityException) { null }
 
     fun choose(device: BluetoothDevice, unrecognizedConfirmed: Boolean = false) {
-        if (NasTransferService.transferring) {
-            host.toast(host.activity.getString(R.string.nas_receiving))
+        if (ReceiveService.active) {
+            host.toast(host.activity.getString(R.string.receive_active))
             return
         }
         if (GpsSyncState.locked) {

@@ -16,44 +16,100 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/** Credentials live only as long as the transfer. Never include them in log messages or intents. */
+/** One account per session. Never include credentials in log messages or intents. */
 internal class NasDestination(val address: String, val user: String, val password: String) {
     val share = "ActionDrop"
 }
 
-/** Blocking operations: create and close on the transfer worker, not the UI thread. */
+/** Blocking operations: use a worker, not the UI thread. */
 internal class NasReceiver private constructor(
     val destination: NasDestination,
     val inbox: File,
-    private val server: Process,
+    private val binary: File,
+    private val hash: String,
 ) : Closeable {
-    val running get() = server.isAlive
+    private var server: Process? = null
+    val running get() = server?.isAlive == true
+
+    /** The last host that connected, which is normally the camera. A connection alone proves nothing. */
+    @Volatile var peer: String? = null
+        private set
+
+    /** Stops listening but keeps the account and files, so the camera can continue after [resume]. */
+    fun pause() {
+        server?.let(::stop)
+        server = null
+    }
+
+    fun resume() {
+        if (running) return
+        val child = ProcessBuilder(binary.path, "-c", "/dev/stdin").redirectErrorStream(true).start()
+        server = child
+        try {
+            // Never put the username, password or NT hash on the command line or disk.
+            child.outputStream.bufferedWriter().use { out ->
+                out.write("""
+                    [server]
+                    listen = "${destination.address}:445"
+                    signing = "required"
+                    encryption = "preferred"
+                    mdns = false
+                    [log]
+                    level = "info"
+                    format = "json"
+                    [[share]]
+                    name = "${destination.share}"
+                    path = "${inbox.path}"
+                    guest_ok = false
+                    read_only = false
+                    [[user]]
+                    name = "${destination.user}"
+                    nt_hash = "$hash"
+                    allow_shares = ["${destination.share}"]
+                """.trimIndent())
+            }
+            val ready = CountDownLatch(1)
+            thread(name = "nas-status", isDaemon = true) {
+                try {
+                    child.inputStream.bufferedReader().useLines { lines ->
+                        for (line in lines) {
+                            // Only the post-bind event means this child owns the port.
+                            if (line.contains("\"msg\":\"listening\"")) ready.countDown()
+                            PEER.find(line)?.let { peer = it.groupValues[1] }
+                        }
+                    }
+                } catch (_: IOException) {
+                    // Destroying a child closes its pipes. Never forward server diagnostics.
+                } finally {
+                    if (!child.isAlive) ready.countDown()
+                }
+            }
+            if (!ready.await(START_SECONDS, TimeUnit.SECONDS) || !child.isAlive) {
+                throw IOException("SMB receiver failed to start")
+            }
+        } catch (failure: Exception) {
+            pause()
+            throw failure
+        }
+    }
 
     override fun close() {
-        stop(server)
+        pause()
         removeInbox(inbox)
     }
 
     companion object {
         private const val START_SECONDS = 5L
-        private var stagingChecked = false
+        private val PEER = Regex("\"remote\":\"(\\d+\\.\\d+\\.\\d+\\.\\d+):\\d+\"")
 
-        // A killed process cannot run close(). Only sweep before this process creates its first inbox.
-        @Synchronized
-        fun clearAbandoned(context: Context) {
-            if (stagingChecked) return
+        /** A killed process cannot run [close]. Call only while no receiver exists. */
+        fun abandoned(context: Context): List<File> =
             Files.newDirectoryStream(context.noBackupFilesDir.toPath(), "nas-*").use { paths ->
-                for (path in paths) {
-                    if (path.fileName.toString().removePrefix("nas-").toULongOrNull() != null) {
-                        removeInbox(path.toFile())
-                    }
-                }
+                paths.filter { it.fileName.toString().removePrefix("nas-").toULongOrNull() != null }.map { it.toFile() }
             }
-            stagingChecked = true
-        }
 
         // Do not follow links in a directory a network peer could write to.
-        private fun removeInbox(inbox: File) {
+        fun removeInbox(inbox: File) {
             if (!inbox.exists()) return
             Files.walkFileTree(inbox.toPath(), object : SimpleFileVisitor<Path>() {
                 override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
@@ -81,58 +137,15 @@ internal class NasReceiver private constructor(
             fun token(bytes: Int) = Base64.encodeToString(
                 ByteArray(bytes).also(random::nextBytes), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
             )
-            val dest = NasDestination(requireNotNull(address.hostAddress), "oa${token(9)}", token(24))
-            val hash = passwordHash(binary, dest.password)
-            clearAbandoned(context)
+            val destination = NasDestination(requireNotNull(address.hostAddress), "oa${token(9)}", token(24))
+            val hash = passwordHash(binary, destination.password)
             val inbox = Files.createTempDirectory(context.noBackupFilesDir.toPath(), "nas-").toFile()
-            var process: Process? = null
+            val receiver = NasReceiver(destination, inbox, binary, hash)
             try {
-                val child = ProcessBuilder(binary.path, "-c", "/dev/stdin").redirectErrorStream(true).start()
-                process = child
-                // Never put the username, password or NT hash on the command line or disk.
-                child.outputStream.bufferedWriter().use { out ->
-                    out.write("""
-                        [server]
-                        listen = "${dest.address}:445"
-                        signing = "required"
-                        encryption = "preferred"
-                        mdns = false
-                        [log]
-                        level = "info"
-                        format = "json"
-                        [[share]]
-                        name = "${dest.share}"
-                        path = "${inbox.path}"
-                        guest_ok = false
-                        read_only = false
-                        [[user]]
-                        name = "${dest.user}"
-                        nt_hash = "$hash"
-                        allow_shares = ["${dest.share}"]
-                    """.trimIndent())
-                }
-                val ready = CountDownLatch(1)
-                thread(name = "nas-status", isDaemon = true) {
-                    try {
-                        child.inputStream.bufferedReader().useLines { lines ->
-                            for (line in lines) {
-                                // Only the post-bind event means this child owns the port.
-                                if (line.contains("\"msg\":\"listening\"")) ready.countDown()
-                            }
-                        }
-                    } catch (_: IOException) {
-                        // Destroying a child closes its pipes. Never forward server diagnostics.
-                    } finally {
-                        if (!child.isAlive) ready.countDown()
-                    }
-                }
-                if (!ready.await(START_SECONDS, TimeUnit.SECONDS) || !child.isAlive) {
-                    throw IOException("SMB receiver failed to start")
-                }
-                return NasReceiver(dest, inbox, child)
+                receiver.resume()
+                return receiver
             } catch (failure: Exception) {
-                process?.let(::stop)
-                removeInbox(inbox)
+                receiver.close()
                 throw failure
             }
         }

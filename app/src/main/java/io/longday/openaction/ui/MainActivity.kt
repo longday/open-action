@@ -19,7 +19,7 @@ import io.longday.openaction.core.BatteryHistory
 import io.longday.openaction.core.BatterySeries
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.duml.DjiMessage
-import io.longday.openaction.nas.NasTransferService
+import io.longday.openaction.nas.ReceiveService
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
@@ -87,7 +87,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         connecting = connection.connecting,
         scanPending = scan.hasPendingScan,
         scanning = scan.isScanning,
-        transferring = transfer.running || DownloadService.active != null || NasTransferService.transferring,
+        transferring = transfer.running || DownloadService.active != null || ReceiveService.holdsRadio,
         resumeOnRejoin = connection.resumePending,
         datalinkHeld = connection.datalink() != null,
         sessionInFlight = wifi.sessionInFlight,
@@ -207,12 +207,11 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         remoteView.onCloseApp = {
             // Unlike Home or Back, explicit exit also ends the foreground remote session.
             scan.onDestroy()
-            NasTransferService.shutdown {
-                stream.shutdown {
-                    closingApp = true
-                    stopService(Intent(this, GpsService::class.java))
-                    download.closeApp { finishAndRemoveTask() }
-                }
+            // Receive mode has its own switch and is meant to outlive this screen.
+            stream.shutdown {
+                closingApp = true
+                stopService(Intent(this, GpsService::class.java))
+                download.closeApp { finishAndRemoveTask() }
             }
         }
         remoteView.onLocalVideo = {
@@ -230,7 +229,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         }
         fun filesAllowed(): Boolean {
             val reason = when {
-                NasTransferService.transferring -> R.string.nas_receiving
+                ReceiveService.active -> R.string.receive_active
                 GpsSyncState.locked || gps.permissionPending -> R.string.library_disconnect_first
                 stream.holdsLink -> R.string.remote_unavailable_camera_busy
                 DownloadService.active != null || transfer.running || connection.resumePending -> R.string.download_running
@@ -364,8 +363,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         if (transfer.running || connection.resumePending) {
             toast(getString(R.string.download_running)); return
         }
-        if (NasTransferService.transferring) {
-            toast(getString(R.string.nas_receiving)); return
+        if (ReceiveService.active) {
+            toast(getString(R.string.receive_active)); return
         }
         if (GpsSyncState.locked || stream.holdsLink) {
             toast(getString(R.string.remote_unavailable_session_active)); return
@@ -378,6 +377,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
 
     override fun onResume() {
         super.onResume()
+        ReceiveService.resume(this)
         isForeground = true
         download.reattach()
         gallery.checkInterruptedBatch()
