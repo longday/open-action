@@ -9,14 +9,48 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      revisions: ${{ steps.plan.outputs.revisions }}
+    steps:
+      - name: Read pushed history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select revisions without a verified APK
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/apk_revisions.py
+
   build:
+    needs: plan
+    if: needs.plan.outputs.revisions != '[]'
+    name: Build ${{ matrix.revision }}
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: ${{ fromJSON(needs.plan.outputs.revisions) }}
+    env:
+      REVISION: ${{ matrix.revision }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Checkout repository and submodules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ matrix.revision }}
           submodules: recursive
+          persist-credentials: false
+
+      - name: Verify checked-out revision
+        run: test "$(git rev-parse HEAD)" = "$REVISION"
 
       - name: Validate Gradle Wrapper
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
@@ -51,13 +85,14 @@ jobs:
           (
             cd dist
             sha256sum Open-Action-debug.apk > SHA256SUMS
-            printf '%s\n' "$GITHUB_SHA" > COMMIT
+            printf '%s\n' "$REVISION" > COMMIT
           )
 
       - name: Upload debug APK
+        id: apk
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: open-action-debug
+          name: open-action-debug-${{ matrix.revision }}
           path: dist/
           if-no-files-found: error
 
@@ -65,6 +100,17 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-report
+          name: test-report-${{ matrix.revision }}
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
+
+      - name: Report revision result
+        if: always()
+        env:
+          APK_URL: ${{ steps.apk.outputs.artifact-url }}
+        run: |
+          if [[ -n "$APK_URL" ]]; then
+            printf '[Download APK for %s](%s)\n' "$REVISION" "$APK_URL" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'No APK produced for `%s`. See the failed step.\n' "$REVISION" >> "$GITHUB_STEP_SUMMARY"
+          fi
