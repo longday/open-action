@@ -9,14 +9,13 @@ import io.longday.openaction.R
 import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.CameraShortcuts
-import io.longday.openaction.ui.ReceiveActivity
+import io.longday.openaction.ui.ExportActivity
 import java.util.Locale
 
 internal class DashboardCameraMenu(
     private val host: MainHost,
     private val cameras: CameraListCoordinator,
     private val wake: CameraWakeController,
-    private val streaming: () -> Boolean,
 ) {
     fun manage(id: String): Boolean {
         val row = cameras.rows.firstOrNull { it.mac == id && it.saved } ?: return false
@@ -41,10 +40,7 @@ internal class DashboardCameraMenu(
                         R.string.dashboard_reconnect_enable_done else R.string.dashboard_reconnect_disable_done))
             }
         }
-        if (row.model.receive) actions += R.string.receive_title to {
-            if (streaming()) host.toast(host.activity.getString(R.string.rtmp_stop_first))
-            else ReceiveActivity.open(host.activity, id)
-        }
+        if (row.model.export) actions += R.string.export_title to { ExportActivity.open(host.activity, id) }
         if (wake.wakeAvailable(id)) actions += R.string.wake_try to { wake.tryWakeCamera(id) }
         if (id.uppercase(Locale.ROOT) !in GpsSyncState.peers) {
             actions += R.string.dashboard_forget_camera to { cameras.onDelete(row) }

@@ -21,7 +21,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Receive mode works with the screen off. Held only while a file arrives or is processed. -->
+    <!-- Export works with the screen off. Held only while files are read, moved or processed. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- WiFi: join the camera's AP (no internet) via WifiNetworkSpecifier. -->
@@ -35,7 +35,6 @@
         tools:targetApi="tiramisu" />
 
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
-    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
 
     <application
@@ -66,14 +65,15 @@
             android:name=".ui.LogActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
-        <activity android:name=".ui.ReceiveActivity" android:launchMode="singleTop" android:exported="false" />
+        <activity android:name=".ui.ExportActivity" android:launchMode="singleTop" android:exported="false" />
+        <activity android:name=".ui.ScenarioActivity" android:exported="false" />
         <activity
             android:name=".ui.MediaPreviewActivity"
             android:theme="@style/Theme.OpenAction.Preview"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="false" />
         <service
-            android:name=".nas.ReceiveService"
+            android:name=".export.ExportService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
         <service

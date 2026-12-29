@@ -38,8 +38,8 @@ data class CameraModel(
     // Action 1 through 6, the Pocket 3, 4 and 4 Pro, and their Xtra rebadges, which inherit it from the
     // DJI twin in resolve(). Not the Nano (so not the Atto either), the 360 or the drones.
     val livestream: Boolean = false,
-    /** Automatic backup can send recordings to this phone (see ReceiveService). */
-    val receive: Boolean = false,
+    /** Export scenarios are offered only where this list and file protocol was checked. */
+    val export: Boolean = false,
     // False only on the generic fallback: neither the advert id nor the name matched a known model.
     val recognized: Boolean = true,
 ) {
@@ -91,7 +91,7 @@ data class CameraModel(
             // 360 stays unverified: only ever scanned, never a successful offload — and its files are
             // 360-format (need Mimo to view), so it's parked regardless of transport.
             0x0017 to CameraModel("Osmo 360", wpa3 = true, rsdkDeviceId = 0xFF66),
-            0x0018 to CameraModel("Osmo Action 6", verified = true, rsdkDeviceId = 0xFF55, livestream = true, receive = true),
+            0x0018 to CameraModel("Osmo Action 6", verified = true, rsdkDeviceId = 0xFF55, livestream = true, export = true),
             ID_OSMO_NANO to CameraModel("Osmo Nano", verified = true),
             // It DOES broadcast mfr data. This said otherwise, copied from the reverse-engineered
             // Pocket 3 BLE library in reference/, which states it in four places. Our own captures say

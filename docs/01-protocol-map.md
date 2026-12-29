@@ -139,6 +139,8 @@ The camera hands out its **own AP SSID + passphrase** over BLE — no manual ent
 
 ### 5a-2. Action 6 as a LAN client (NAS investigation)
 
+The app does not use this. Sections 5a-2 and 5a-3 keep what was learned from the camera.
+
 **Paired Action 6, BLE, Samsung, Mimo stopped.** These are not the phone's AP credentials.
 
 - Read mode: App → `07`, `07/39 00`, matching `c0` response `00 00` (success, AP).
@@ -181,7 +183,7 @@ byte) was not used and is not a fallback for an explicit join.
 then `00/2b 03 00` (automatic backup off), `send_file.json`, then `00/2b 00 01` (start).
 The camera wrote the LRF and then the MP4 to the phone's SMB share. The MP4 SHA-256
 matched the original. Overwriting `rclone.conf` with one space was acknowledged. Multi-file jobs
-are not verified. Exact frames: `NasSubmission.kt`. The remaining notes come from the SDK.
+are not verified. Exact frames: `NasSubmission.kt` at commit `6e5d4cb`. The remaining notes come from the SDK.
 
 **Automatic backup, same camera**, over a shared LAN and an Android local-only hotspot:
 

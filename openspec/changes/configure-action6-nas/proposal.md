@@ -1,6 +1,6 @@
 # Proposal
 
-Superseded by `receive-camera-push`: downloads started on the phone read the camera directly, and SMB is used only when the camera starts the transfer.
+Superseded by `add-export-wizard`: the phone reads the camera directly, and SMB is not used.
 
 ## Why
 

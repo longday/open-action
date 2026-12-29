@@ -77,14 +77,6 @@ android {
         includeInBundle = false
     }
 
-    packaging {
-        jniLibs {
-            // Run only the read-only, installer-extracted executable, never a writable copy.
-            useLegacyPackaging = true
-            keepDebugSymbols += '**/libgosamba.so'
-        }
-    }
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
@@ -96,8 +88,6 @@ kotlin {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
     }
 }
-
-apply from: 'nas-receiver.gradle'
 
 dependencies {
     // Core 1.19+ requires compileSdk 37 and AGP 9.1.

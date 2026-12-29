@@ -32,9 +32,12 @@ To prepare up to 200 selected files, tap **Prepare full originals** in the galle
 
 When you choose a folder, each MP4 gets the first verified GPS position in its own interval, even if GPS only starts later. Missing fixes, unsupported metadata and existing geotags leave the file without a new tag. The summary lists these files separately from unreadable inputs skipped in a batch. Other apps with access to the folder can read or back up locations. Original files are not removed.
 
-To let an Action 6 send recordings by itself, open **Receive from camera** in its menu on **My cameras**. The camera joins your Wi-Fi network or the phone's own hotspot and keeps sending until phone storage reaches the percentage you set. Receiving continues when space is freed. Reviews say transfers start when the camera is put on charge; this is not confirmed here. The camera may send everything on its storage. **Files** and **Stream** are unavailable while the mode is on. Turn it off here or in the notification to restore the camera's own Wi-Fi. Use only a network you trust: others on it can read the camera's files.
+To move recordings from an Action 6 in one run, open **Export from camera** in **My cameras** and create a scenario. It holds the connection, how full the phone may get, processing, the output folder and whether to delete files from the camera. Before copying, the app lists new recordings and picks the oldest ones that fit. You can change the selection. An interrupted run continues when you start the scenario again.
 
-Originals arrive in `Open Action/Inbox` inside `Movies`, `Pictures` or `Download`. **Process automatically** adds the GPS location, splits videos by the size you set, saves them to your folder and then deletes the received original. If processing fails, the original stays. **Delete from camera** is off by default and has not been tested on a camera yet.
+- **Camera Wi-Fi**: the phone joins the camera's own network.
+- **USB cable**: use a USB-C cable that carries data and select USB mode on the camera. Allow access to its `DCIM` folder once. This has not been tested on a camera yet.
+
+With processing on, videos get their GPS location, are split by the size you set and go to your folder. The phone's original is then deleted. If processing fails, it stays in `Open Action/Inbox` inside `Movies`, `Pictures` or `Download`. Without processing, originals stay in `Open Action` there. **Delete from camera** is off by default and has not been tested on a camera yet. Burst photos and files saved with a DNG or WAV are never deleted over Wi-Fi.
 
 **App settings** → **Log** shows what the app has done since it started, updated live. The most recent 5,000 lines are kept in memory, so it works even with **Save logs** off.
 

@@ -19,7 +19,7 @@ import io.longday.openaction.core.BatteryHistory
 import io.longday.openaction.core.BatterySeries
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.duml.DjiMessage
-import io.longday.openaction.nas.ReceiveService
+import io.longday.openaction.export.ExportService
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private lateinit var gps: GpsSyncCoordinator
     private lateinit var remoteDialog: CameraRemoteDialog
     private lateinit var download: DownloadCoordinator
+    private lateinit var export: ExportCoordinator
     private var closingApp = false
 
     private fun openPreparation(originals: ArrayList<Uri>) {
@@ -87,7 +88,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         connecting = connection.connecting,
         scanPending = scan.hasPendingScan,
         scanning = scan.isScanning,
-        transferring = transfer.running || DownloadService.active != null || ReceiveService.holdsRadio,
+        transferring = transfer.running || DownloadService.active != null || ExportService.holdsCamera,
         resumeOnRejoin = connection.resumePending,
         datalinkHeld = connection.datalink() != null,
         sessionInFlight = wifi.sessionInFlight,
@@ -183,8 +184,10 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         connection = ConnectionCoordinator(this, this, scan, cameras, wifi, views.statusPill,
             ConnectionCoordinator.Events(
                 mediaListed = { files, reached ->
-                    connection.steps.finish(reached)
-                    gallery.show(files, reached = reached)
+                    if (!reached || !isForeground || !export.take(files)) {
+                        connection.steps.finish(reached)
+                        gallery.show(files, reached = reached)
+                    }
                 },
                 opening = { showConnections(it) },
                 networkChanged = {
@@ -198,16 +201,14 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
             views.fileText, views.progressArea, views.fabDownload, ::openPreparation)
         val remoteView = dashboard.setup(views.root)
-        val usb = UsbAccessCoordinator(this, remoteView)
-        lifecycle.addObserver(usb)
-        remoteView.onUsbStatus = usb::show
+        export = ExportCoordinator(this, this, cameras, connection, storage)
+        remoteView.onExport = { ExportActivity.open(this, null) }
         remoteView.library.supportsStream = { cameraRow(it)?.model?.livestream == true }
         remoteView.library.streamStatus = stream::statusFor
         remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }
         remoteView.onCloseApp = {
             // Unlike Home or Back, explicit exit also ends the foreground remote session.
             scan.onDestroy()
-            // Receive mode has its own switch and is meant to outlive this screen.
             stream.shutdown {
                 closingApp = true
                 stopService(Intent(this, GpsService::class.java))
@@ -229,7 +230,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         }
         fun filesAllowed(): Boolean {
             val reason = when {
-                ReceiveService.active -> R.string.receive_active
+                ExportService.holdsCamera -> R.string.export_active
                 GpsSyncState.locked || gps.permissionPending -> R.string.library_disconnect_first
                 stream.holdsLink -> R.string.remote_unavailable_camera_busy
                 DownloadService.active != null || transfer.running || connection.resumePending -> R.string.download_running
@@ -253,20 +254,22 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             }
             cameras.onTap(row)
         }
-        remoteView.library.onFiles = { address ->
+        fun openFiles(address: String): Boolean {
             val row = cameras.rows.firstOrNull { it.mac.equals(address, true) }
-            if (row != null && filesAllowed()) {
-                dashboard.home()
-                if (row.saved) {
-                    showConnections(row.name ?: row.model.name)
-                    connection.steps.begin(address, FileStep.SEARCH)
-                    scan.openFiles(address)
-                } else {
-                    scan.cancelFiles()
-                    browse(address)
-                }
+            if (row == null || !filesAllowed()) return false
+            dashboard.home()
+            if (row.saved) {
+                showConnections(row.name ?: row.model.name)
+                connection.steps.begin(address, FileStep.SEARCH)
+                scan.openFiles(address)
+            } else {
+                scan.cancelFiles()
+                browse(address)
             }
+            return true
         }
+        remoteView.library.onFiles = { address -> openFiles(address) }
+        export.openFiles = ::openFiles
         gallery.bind(views.gallery, http, this, connection, transfer, GalleryCoordinator.Events(
                 queueChanged = download::onQueueChanged,
                 restore = download::restore,
@@ -349,6 +352,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             shortcutMac != null -> main.postDelayed({ scan.start(select = true) }, 300)
             !creationHooks.hookDriving -> dashboard.render()
         }
+        // The radios' state is ready only after the screen has resumed.
+        if (savedInstanceState == null) main.postDelayed({ export.request(intent) }, 300)
     }
 
     /**
@@ -359,12 +364,13 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         super.onNewIntent(intent)
         setIntent(intent)
         dashboard.renderGuide()
+        if (export.request(intent)) return
         val mac = LaunchHooks.read(IntentExtras(intent)).shortcutMac ?: return
         if (transfer.running || connection.resumePending) {
             toast(getString(R.string.download_running)); return
         }
-        if (ReceiveService.active) {
-            toast(getString(R.string.receive_active)); return
+        if (ExportService.holdsCamera) {
+            toast(getString(R.string.export_active)); return
         }
         if (GpsSyncState.locked || stream.holdsLink) {
             toast(getString(R.string.remote_unavailable_session_active)); return
@@ -377,7 +383,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
 
     override fun onResume() {
         super.onResume()
-        ReceiveService.resume(this)
+        if (ExportService.resume(this)) startActivity(Intent(this, ExportActivity::class.java))
         isForeground = true
         download.reattach()
         gallery.checkInterruptedBatch()
@@ -511,6 +517,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     }
 
     override fun showSelector() {
+        export.cancel()
         connection.steps.finish(false)
         scan.cancelFiles()
         streamPage?.let {

@@ -8,20 +8,20 @@
 
 ## 2. Export core
 
-- [ ] 2.1 Add the export record. Test same name without a record, changed size, same path and size with different content, unreadable samples and a record from the other connection.
-- [ ] 2.2 Add planning: space under the limit, reserve, oldest first. Test an exact fit, one byte over, a first file that does not fit and no processing.
-- [ ] 2.3 Add the run: transfer, verification, optional removal, processing, saved progress. Test connection loss, limit reached, restart in each stage and removal turned off.
+- [x] 2.1 Add the export record. Test same name without a record, changed size, same path and size with different content, unreadable samples and a record from the other connection.
+- [x] 2.2 Add planning: space under the limit, reserve, oldest first. Test an exact fit, one byte over, a first file that does not fit and no processing.
+- [x] 2.3 Add the run: transfer, verification, optional removal, processing, saved progress. Test connection loss, limit reached, restart in each stage and removal turned off.
 
 ## 3. Connections
 
-- [ ] 3.1 Add the Wi-Fi source on the existing session and resumable download.
-- [ ] 3.2 Add the USB source on a granted document tree. Test unplugging during a file, a revoked grant and two volumes.
+- [x] 3.1 Add the Wi-Fi source on the existing session and resumable download.
+- [ ] 3.2 Add the USB source on a granted document tree. Test unplugging during a file, a revoked grant and two volumes. Done on an emulator with a virtual drive: listing, copying, unplugging during a file, app killed by Android, continuing, removal. Left: a revoked grant and two volumes.
 
 ## 4. Interface
 
-- [ ] 4.1 Add the scenario list and editor, the plan screen and the progress screen with a notification, in six locales.
-- [ ] 4.2 Remove SMB receiving, the hotspot, the NAS profile, the USB status action and their strings, dependency and permissions. Mark `receive-camera-push` as superseded.
-- [ ] 4.3 Update the README and protocol map. Run the affected JVM tests, lint and the debug build.
+- [x] 4.1 Add the scenario list and editor, the plan screen and the progress screen with a notification, in six locales.
+- [x] 4.2 Remove SMB receiving, the hotspot, the NAS profile, the USB status action and their strings, dependency and permissions. Mark `receive-camera-push` as superseded.
+- [x] 4.3 Update the README and protocol map. Run the affected JVM tests, lint and the debug build.
 
 ## 5. Acceptance on the phone and camera
 

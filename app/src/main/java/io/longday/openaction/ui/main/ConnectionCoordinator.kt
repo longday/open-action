@@ -10,7 +10,7 @@ import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.CameraStatus
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.core.MediaSession
-import io.longday.openaction.nas.ReceiveService
+import io.longday.openaction.export.ExportService
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.CameraShortcuts
 import io.longday.openaction.ui.StatusPillView
@@ -145,7 +145,7 @@ internal class ConnectionCoordinator(
         nav.showSelector()
     }
 
-    /** Only during destruction with a running transfer. The service supplies both the
+    /** For work that outlives this screen: a running download or an export. The service supplies both the
      *  loss callback and the eventual close, on main. BLE stays with normal teardown. */
     fun detachTransfer(onLost: () -> Unit): AutoCloseable? {
         val link = datalink ?: return null
@@ -214,8 +214,8 @@ internal class ConnectionCoordinator(
     private fun safeName(d: BluetoothDevice): String? = try { d.name } catch (_: SecurityException) { null }
 
     fun choose(device: BluetoothDevice, unrecognizedConfirmed: Boolean = false) {
-        if (ReceiveService.active) {
-            host.toast(host.activity.getString(R.string.receive_active))
+        if (ExportService.holdsCamera) {
+            host.toast(host.activity.getString(R.string.export_active))
             return
         }
         if (GpsSyncState.locked) {

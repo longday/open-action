@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/exportRoot"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/exportToolbar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        app:title="@string/export_title" app:navigationIcon="@drawable/ic_video_back"
+        app:navigationIconTint="?attr/colorOnSurface" app:navigationContentDescription="@string/library_back" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingHorizontal="20dp">
+        <TextView android:id="@+id/exportStatus"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite"
+            android:textAppearance="?attr/textAppearanceBodyLarge" />
+        <ProgressBar android:id="@+id/exportProgress" style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:max="1000" android:visibility="gone" />
+        <TextView android:id="@+id/exportBytes"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodyMedium" android:visibility="gone" />
+        <Button android:id="@+id/exportStop" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="@string/export_stop" android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/exportPlan"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingBottom="12dp"
+        android:visibility="gone">
+        <TextView android:id="@+id/exportSummary"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginVertical="8dp" android:accessibilityLiveRegion="polite"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+        <ListView android:id="@+id/exportClips"
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:choiceMode="multipleChoice" />
+        <Button android:id="@+id/exportConfirm"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+    </LinearLayout>
+
+    <ScrollView android:id="@+id/exportScenarios"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="20dp">
+            <Button android:id="@+id/exportProcess"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp" android:visibility="gone" />
+            <TextView android:id="@+id/exportEmpty"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp" android:text="@string/export_empty"
+                android:textAppearance="?attr/textAppearanceBodyLarge" />
+            <LinearLayout android:id="@+id/exportRows"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" />
+            <Button android:id="@+id/exportNew" style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/export_new" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

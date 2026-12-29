@@ -1,5 +1,7 @@
 # Proposal
 
+Superseded by `add-export-wizard`: the owner starts every transfer on the phone, and SMB receiving is removed.
+
 ## Why
 
 The initiator selects the transport (#15). Downloads started on the phone already read originals over the camera connection. When the camera starts the transfer, the phone needs a receiver that keeps running and handles files nobody selected in advance.
