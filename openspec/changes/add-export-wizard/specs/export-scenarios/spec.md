@@ -1,0 +1,69 @@
+# Spec Delta
+
+## Purpose
+
+Move camera recordings to the phone, process them and deliver them to a chosen folder in one owner-started run.
+
+## ADDED Requirements
+
+### Requirement: Saved scenarios
+The app SHALL let the owner create, edit, delete and start named scenarios. A scenario holds the connection, processing, maximum part size, output folder, storage limit in percent and whether originals are removed from the camera. Removal MUST be off by default and MUST require confirmation when enabled.
+
+#### Scenario: Repeated run
+- **WHEN** the owner starts a saved scenario
+- **THEN** the app uses its settings without asking for them again
+
+#### Scenario: Unavailable folder
+- **WHEN** access to the output folder is gone
+- **THEN** the run does not start and the app asks for the folder
+
+### Requirement: Two connections
+The app SHALL read recordings through the camera's own Wi-Fi or through storage that Android mounts when the camera is in USB mode. A USB run MUST NOT need Bluetooth or Wi-Fi.
+
+#### Scenario: Camera is not in USB mode
+- **WHEN** a USB scenario starts and no camera storage is mounted
+- **THEN** the app explains how to enable USB mode and starts nothing
+
+### Requirement: Plan before transfer
+Before copying, the app SHALL show the number and size of new recordings, the space left under the limit and the processing reserve. If not everything fits, it MUST propose the oldest recordings that fit together and state what remains. The owner SHALL be able to change the selection, but MUST NOT be able to start one that does not fit.
+
+#### Scenario: Everything does not fit
+- **WHEN** new recordings need more space than the limit allows
+- **THEN** the app proposes a set that fits, including the processing reserve, and shows the remainder
+
+#### Scenario: One recording is too large
+- **WHEN** no recording fits
+- **THEN** the app shows how much space must be freed
+
+### Requirement: Verified exports only
+A recording SHALL count as exported only through a record written after its complete original was verified on the phone. A file with the same name MUST NOT count. The record SHALL survive removal of the phone original and apply to both connections.
+
+#### Scenario: Unrelated file with the same name
+- **WHEN** the phone holds a file with a recording's name but no export record
+- **THEN** the recording is offered as new
+
+#### Scenario: Processed earlier
+- **WHEN** a recording was exported over Wi-Fi and its phone original was removed after processing
+- **THEN** a USB run does not offer it as new
+
+### Requirement: Move one recording at a time
+The app SHALL publish and verify each complete original before it removes that recording from the camera. Any doubt about the copy or the camera entry MUST keep the camera's file. An interrupted transfer SHALL continue without copying completed recordings again.
+
+#### Scenario: Connection lost
+- **WHEN** the connection drops during the ninth file
+- **THEN** eight originals are kept, the ninth is not removed from the camera and the run can continue
+
+#### Scenario: Storage limit reached
+- **WHEN** other apps use the space planned for the run
+- **THEN** transfer pauses before crossing the limit and continues after space is freed
+
+### Requirement: Processing without the camera
+Processing SHALL start after transfer ends and MUST NOT need the camera. Each original is tagged with its GPS position if present, cut to the part limit if needed and written to the output folder. The phone original MUST be removed only after all its results are complete and checked.
+
+#### Scenario: Processing fails
+- **WHEN** a result cannot be written
+- **THEN** the original stays on the phone, partial results are removed and the owner can retry
+
+#### Scenario: App restarts
+- **WHEN** the app is killed during processing
+- **THEN** the run resumes from the unfinished original without duplicate results
