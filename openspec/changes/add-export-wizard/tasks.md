@@ -15,7 +15,7 @@
 ## 3. Connections
 
 - [x] 3.1 Add the Wi-Fi source on the existing session and resumable download.
-- [ ] 3.2 Add the USB source on a granted document tree. Test unplugging during a file, a revoked grant and two volumes. Done on an emulator with a virtual drive: listing, copying, unplugging during a file, app killed by Android, continuing, removal. Two volumes work on the camera. Left: a revoked grant.
+- [x] 3.2 Add the USB source on a granted document tree. Test unplugging during a file, a revoked grant and two volumes. Done on an emulator with a virtual drive: listing, copying, unplugging during a file, app killed by Android, continuing, removal. Access withdrawn in Android settings while the plan was shown: the run stops with an explanation, the next start asks again and copies the files. Two volumes work on the camera.
 
 ## 4. Interface
 
