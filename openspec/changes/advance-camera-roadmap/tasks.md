@@ -30,11 +30,11 @@ Record software results and remaining physical checks in each linked issue. Run 
 
 ## 5. Direct USB-C import (#22)
 
-Delivered by `add-export-wizard`: Android mounts the camera in USB mode as drives, so the app reads a folder the owner allows and needs no USB interface of its own. Cable access is in **Export from camera**, not in Files. One message covers a phone without USB host, a charge-only cable and an unsupported mode, because Android shows no drive in any of them.
+`add-export-wizard` copies originals over a cable from Export from camera. Remaining differences from the requirements: access always includes writing, a phone without USB host is not told apart from a missing drive, empty storage is not told apart from nothing new, refusing access shows no explanation, and Files has no cable access.
 
-- [x] 5.1 Implement host availability, explicit permission and detach handling. Test denied, unsupported, empty and stale-device cases. Record actual camera modes and interface classes on hardware before selecting a reader.
-- [x] 5.2 Implement read-only listing and copy for proven interfaces using existing delivery rules. Test cancel, short reads, name collisions and unplug during file two with no partial publication.
-- [x] 5.3 Verify Files and Prepare over cable without Wi-Fi, compare original bytes and confirm the source is unchanged. Record device-specific results in #22.
+- [ ] 5.1 Implement host availability, explicit permission and detach handling. Test denied, unsupported, empty and stale-device cases. Record actual camera modes and interface classes on hardware before selecting a reader.
+- [ ] 5.2 Implement read-only listing and copy for proven interfaces using existing delivery rules. Test cancel, short reads, name collisions and unplug during file two with no partial publication.
+- [ ] 5.3 Verify Files and Prepare over cable without Wi-Fi, compare original bytes and confirm the source is unchanged. Record device-specific results in #22.
 
 ## 6. Older Action models (#23)
 
