@@ -36,6 +36,8 @@
     <string name="export_stopping">Зупинення…</string>
     <string name="export_bytes">%1$s з %2$s</string>
     <string name="export_time_left">Залишилося приблизно %1$s</string>
+    <string name="export_clear">Зняти вибір</string>
+    <string name="export_suggested">Вибрати запропоновані файли</string>
     <string name="export_clip">%1$s\n%2$s</string>
     <string name="export_found">Нових на камері: %1$d, %2$s</string>
     <string name="export_selected">Вибрано: %1$d. Потрібно %2$s, доступно %3$s.</string>

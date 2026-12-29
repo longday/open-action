@@ -89,6 +89,13 @@ class ExportActivity : AppCompatActivity() {
         findViewById<View>(R.id.exportProcess).setOnClickListener { ExportService.process(this) }
         val list = findViewById<ListView>(R.id.exportClips)
         list.setOnItemClickListener { _, _, _, _ -> plan?.let(::showSelection) }
+        findViewById<View>(R.id.exportToggle).setOnClickListener {
+            plan?.let {
+                val suggested = if (list.checkedItemCount == 0) it.proposal().size else 0
+                for (index in it.clips.indices) list.setItemChecked(index, index < suggested)
+                showSelection(it)
+            }
+        }
         findViewById<View>(R.id.exportConfirm).setOnClickListener {
             plan?.let { ExportService.confirm(picked(it).mapTo(HashSet()) { clip -> clip.location }) }
         }
@@ -173,6 +180,7 @@ class ExportActivity : AppCompatActivity() {
                 add(getString(R.string.export_over, size(plan.needed(plan.clips.take(1)) - plan.room)))
             } else if (plan.proposal().size < plan.clips.size) add(getString(R.string.export_partial))
         }.joinToString("\n")
+        text(R.id.exportToggle).setText(if (clips.isEmpty()) R.string.export_suggested else R.string.export_clear)
         text(R.id.exportConfirm).apply {
             text = getString(R.string.export_confirm, clips.size)
             isEnabled = clips.isNotEmpty() && fits

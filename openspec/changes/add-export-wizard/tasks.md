@@ -3,7 +3,7 @@
 ## 1. Hardware facts (owner needed)
 
 - [ ] 1.1 Connect the camera in USB mode to the phone. Record the volumes, folder access, file dates, sizes and read speed.
-- [ ] 1.2 Measure download speed over the camera's Wi-Fi with the screen on and off. Done with the screen on: about 14 MB/s.
+- [x] 1.2 Measure download speed over the camera's Wi-Fi with the screen on and off. 14–17 MB/s with the screen on, 14–16 MB/s with it off.
 - [ ] 1.3 Delete one disposable clip named by the owner over Wi-Fi and one over USB. Confirm that only they are gone and the camera still lists the rest.
 
 ## 2. Export core

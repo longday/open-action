@@ -36,6 +36,8 @@
     <string name="export_stopping">Stopping…</string>
     <string name="export_bytes">%1$s of %2$s</string>
     <string name="export_time_left">About %1$s left</string>
+    <string name="export_clear">Clear selection</string>
+    <string name="export_suggested">Select suggested files</string>
     <string name="export_clip">%1$s\n%2$s</string>
     <string name="export_found">New on the camera: %1$d, %2$s</string>
     <string name="export_selected">Selected: %1$d. Needs %2$s, available %3$s.</string>
