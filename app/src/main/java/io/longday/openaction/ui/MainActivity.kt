@@ -266,7 +266,9 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             return true
         }
         remoteView.library.onFiles = { address ->
-            if (GpsSyncState.locked && filesBlocker() == null) gps.offerRelease { openFiles(address, justReleased = true) } else openFiles(address)
+            if (GpsSyncState.locked && filesBlocker() == null) {
+                gps.offerRelease(R.string.library_disconnect_offer) { openFiles(address, justReleased = true) }
+            } else openFiles(address)
         }
         export.openFiles = ::openFiles
         gallery.bind(views.gallery, http, this, connection, transfer, GalleryCoordinator.Events(
@@ -487,8 +489,9 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         views.selectorGroup.isVisible = false
         appearance.updateMainSystemBars(views.root, dashboard.surfaceColor)
         val page = RtmpForm(this, row, stream, ::cameraRow,
-            { GpsSyncState.locked || gps.permissionPending }, { scan.isScanning },
-            { scan.start(select = true) }, ::showSelector)
+            { GpsSyncState.locked || gps.permissionPending },
+            { released -> gps.offerRelease(R.string.stream_disconnect_offer, released) },
+            { scan.isScanning }, { scan.start(select = true) }, { scan.rediscoverAfterStream(row.mac) }, ::showSelector)
         streamPage = page
         views.root.addView(page, -1, -1)
         if (!stream.holdsLink && !GpsSyncState.locked && !row.inRange && !scan.isScanning) {

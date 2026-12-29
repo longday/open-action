@@ -32,8 +32,10 @@ internal class RtmpForm(
     private val stream: RtmpCoordinator,
     private val lookup: (String) -> CamRow?,
     private val gpsBusy: () -> Boolean,
+    private val offerRelease: (() -> Unit) -> Unit,
     private val scanning: () -> Boolean,
     private val scan: () -> Unit,
+    private val rediscover: () -> Unit,
     back: () -> Unit,
 ) : LinearLayout(host.activity) {
     private val colors = DashboardPalette.forMode(AppearanceSettings.dark(resources.configuration))
@@ -51,6 +53,8 @@ internal class RtmpForm(
         setPadding(dp(16), dp(14), dp(16), dp(14))
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
+    /** Remote was disconnected for the stream, and the camera has to advertise again first. */
+    private var startWhenFound = false
     private val stopExisting = MaterialButton(context).apply {
         setText(R.string.stream_send_stop)
         isAllCaps = false
@@ -146,11 +150,10 @@ internal class RtmpForm(
         stopExisting.isVisible = mode == StreamAction.START
         val message = when (mode) {
             StreamAction.STOP, StreamAction.CANCEL -> stream.statusFor(camera.mac)
-            StreamAction.DISCONNECT_GPS -> context.getString(R.string.stream_gps_busy)
             StreamAction.BUSY -> context.getString(R.string.rtmp_stop_first)
             StreamAction.SCANNING -> context.getString(R.string.scanning)
             StreamAction.SEARCH -> context.getString(R.string.stream_offline)
-            StreamAction.START -> null
+            StreamAction.START, StreamAction.DISCONNECT_GPS -> null
         }
         val reason = stream.lastResult(camera.mac)
         val profile = profiles.selected
@@ -174,8 +177,8 @@ internal class RtmpForm(
             else -> R.string.rtmp_start_button
         })
         action.isEnabled = !stream.stopping && mode != StreamAction.BUSY &&
-            mode != StreamAction.DISCONNECT_GPS && mode != StreamAction.SCANNING &&
-            (mode != StreamAction.START || profile?.ready == true)
+            mode != StreamAction.SCANNING &&
+            (mode != StreamAction.START && mode != StreamAction.DISCONNECT_GPS || profile?.ready == true)
         action.backgroundTintList = ColorStateList.valueOf(when {
             !action.isEnabled -> colors.panel
             active -> colors.recording
@@ -186,26 +189,39 @@ internal class RtmpForm(
             active -> colors.warning
             else -> colors.onBlue
         })
+        if (startWhenFound && !scanning()) {
+            startWhenFound = false
+            // The search is still publishing its result.
+            if (mode == StreamAction.START) host.main.post { if (isAttachedToWindow) start() }
+        }
     }
 
     fun hideKeyboard() = WindowInsetsControllerCompat(host.activity.window, this).hide(WindowInsetsCompat.Type.ime())
 
     private fun performAction() {
-        val row = lookup(camera.mac)
-        when (state(row)) {
+        when (state(lookup(camera.mac))) {
             StreamAction.CANCEL, StreamAction.STOP -> stream.stop()
             StreamAction.SEARCH -> scan()
-            StreamAction.START -> {
-                val profile = profiles.selected?.takeIf { it.ready } ?: return
-                prefs.edit {
-                    putString("rtmp_res", resolution.selectedItem.toString())
-                    putString("rtmp_quality", quality.selectedItem.toString())
-                    putString("rtmp_eis", eis.selectedItem.toString())
-                }
-                stream.start(checkNotNull(row), profile)
+            StreamAction.START -> start()
+            StreamAction.DISCONNECT_GPS -> offerRelease {
+                if (!isAttachedToWindow) return@offerRelease
+                rediscover()
+                startWhenFound = scanning()
             }
             else -> render()
         }
+    }
+
+    private fun start() {
+        val row = lookup(camera.mac)
+        if (state(row) != StreamAction.START) return
+        val profile = profiles.selected?.takeIf { it.ready } ?: return
+        prefs.edit {
+            putString("rtmp_res", resolution.selectedItem.toString())
+            putString("rtmp_quality", quality.selectedItem.toString())
+            putString("rtmp_eis", eis.selectedItem.toString())
+        }
+        stream.start(checkNotNull(row), profile)
     }
 
     companion object {

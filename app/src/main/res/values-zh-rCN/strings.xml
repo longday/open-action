@@ -104,7 +104,7 @@
     <string name="stream_receiver_warning">推流中断，请检查接收端 · %1$s</string>
     <string name="stream_destination">直播地址和 Wi-Fi</string>
     <string name="stream_video">视频</string>
-    <string name="stream_gps_busy">请先断开遥控器再开始直播。</string>
+    <string name="stream_disconnect_offer">断开遥控器并开始直播？</string>
     <string name="stream_offline">未找到相机。请开启相机并重新扫描。</string>
     <string name="stream_join">正在连接 Wi-Fi…</string>
     <string name="stream_join_failed">相机无法连接 Wi-Fi。请检查密码，或尝试使用 2.4 GHz WPA2 网络。</string>

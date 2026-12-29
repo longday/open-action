@@ -141,11 +141,11 @@ internal class GpsSyncCoordinator(
         startGpsMode(r.remoteTarget())
     }
 
-    /** Remote and Files share the camera's only Bluetooth connection, so ask before giving it to Files. */
-    fun offerRelease(openFiles: () -> Unit) {
+    /** Remote holds the camera's only Bluetooth connection, so ask before giving it to Files or a stream. */
+    fun offerRelease(question: Int, then: () -> Unit) {
         AlertDialog.Builder(host.activity)
-            .setMessage(R.string.library_disconnect_offer)
-            .setPositiveButton(R.string.remote_disconnect) { _, _ -> release(openFiles) }
+            .setMessage(question)
+            .setPositiveButton(R.string.remote_disconnect) { _, _ -> release(then) }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }

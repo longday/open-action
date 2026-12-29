@@ -106,7 +106,7 @@
     <string name="stream_url_label" translatable="false">RTMP URL</string>
     <string name="stream_destination">Destination and Wi-Fi</string>
     <string name="stream_video">Video</string>
-    <string name="stream_gps_busy">Disconnect the remote before starting a stream.</string>
+    <string name="stream_disconnect_offer">Disconnect the remote and start the stream?</string>
     <string name="stream_offline">Camera not found. Turn it on and scan again.</string>
     <string name="stream_join">Joining Wi-Fi…</string>
     <string name="stream_join_failed">The camera could not join Wi-Fi. Check the password or try a 2.4 GHz WPA2 network.</string>

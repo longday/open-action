@@ -104,7 +104,7 @@
     <string name="stream_receiver_warning">Передачу перервано. Перевірте приймач · %1$s</string>
     <string name="stream_destination">Адреса трансляції та Wi-Fi</string>
     <string name="stream_video">Відео</string>
-    <string name="stream_gps_busy">Перед запуском ефіру від’єднайте пульт.</string>
+    <string name="stream_disconnect_offer">Від’єднати пульт і запустити ефір?</string>
     <string name="stream_offline">Камеру не знайдено. Увімкніть її та повторіть пошук.</string>
     <string name="stream_join">Підключення до Wi-Fi…</string>
     <string name="stream_join_failed">Камера не підключилася до Wi-Fi. Перевірте пароль або спробуйте мережу 2,4 ГГц із WPA2.</string>

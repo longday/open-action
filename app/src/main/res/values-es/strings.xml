@@ -104,7 +104,7 @@
     <string name="stream_receiver_warning">Emisión interrumpida. Comprueba el receptor · %1$s</string>
     <string name="stream_destination">Destino y Wi-Fi</string>
     <string name="stream_video">Vídeo</string>
-    <string name="stream_gps_busy">Desconecta el mando antes de emitir.</string>
+    <string name="stream_disconnect_offer">¿Desconectar el mando e iniciar la emisión?</string>
     <string name="stream_offline">Cámara no encontrada. Enciéndela y vuelve a buscar.</string>
     <string name="stream_join">Conectando al Wi-Fi…</string>
     <string name="stream_join_failed">La cámara no se conectó al Wi-Fi. Comprueba la contraseña o prueba una red de 2,4 GHz con WPA2.</string>

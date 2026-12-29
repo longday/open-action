@@ -104,7 +104,7 @@
     <string name="stream_receiver_warning">Stream unterbrochen. Empfänger prüfen · %1$s</string>
     <string name="stream_destination">Streamziel und WLAN</string>
     <string name="stream_video">Video</string>
-    <string name="stream_gps_busy">Trenne vor dem Stream die Fernsteuerung.</string>
+    <string name="stream_disconnect_offer">Fernsteuerung trennen und Stream starten?</string>
     <string name="stream_offline">Kamera nicht gefunden. Schalte sie ein und suche erneut.</string>
     <string name="stream_join">WLAN-Verbindung wird hergestellt…</string>
     <string name="stream_join_failed">Keine WLAN-Verbindung. Prüfe das Passwort oder versuche ein 2,4-GHz-Netz mit WPA2.</string>

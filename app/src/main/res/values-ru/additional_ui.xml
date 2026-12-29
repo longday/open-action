@@ -52,7 +52,7 @@
     <string name="stream_receiver_warning">Передача прервалась. Проверьте приёмник · %1$s</string>
     <string name="stream_destination">Адрес трансляции и Wi-Fi</string>
     <string name="stream_video">Видео</string>
-    <string name="stream_gps_busy">Перед запуском эфира отключите пульт.</string>
+    <string name="stream_disconnect_offer">Отключить пульт и запустить эфир?</string>
     <string name="stream_offline">Камера не найдена. Включите её и повторите поиск.</string>
     <string name="stream_join">Подключение к Wi-Fi…</string>
     <string name="stream_join_failed">Камера не подключилась к Wi-Fi. Проверьте пароль или попробуйте сеть 2,4 ГГц с WPA2.</string>
