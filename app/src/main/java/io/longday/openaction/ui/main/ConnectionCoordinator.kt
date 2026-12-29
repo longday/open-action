@@ -187,7 +187,8 @@ internal class ConnectionCoordinator(
         teardown()
         if (!host.isUiAlive) return
         val owner = network
-        retryDialog = host.showBleSetupFailure(host.activity.getString(R.string.ble_setup_offload_failed)) {
+        retryDialog = host.showBleSetupFailure(host.activity.getString(R.string.ble_setup_offload_failed),
+            cancelled = { if (owner === network) nav.showSelector() }) {
             if (owner === network && !GpsSyncState.locked) connectAndOffload(device)
         }
     }

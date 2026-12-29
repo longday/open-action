@@ -71,6 +71,13 @@ internal class ExportCoordinator(
 
     fun cancel() {
         pending = null
+        allowRemote()
+    }
+
+    /** Remote may connect by itself again. */
+    private fun allowRemote() {
+        released?.let { LaunchReconnect.presence.clear(it.uppercase(Locale.ROOT)) }
+        released = null
     }
 
     /** The camera listed its first [files]. Returns whether the export took the connection. */
@@ -84,9 +91,7 @@ internal class ExportCoordinator(
         val opened = WifiSource(session, files, CameraHttp(CAMERA), storage::applyStorageAndSort, lease::close)
         source = opened
         ExportService.start(host.activity, scenario, opened)
-        // Remote may connect by itself again once the export releases the camera.
-        released?.let { LaunchReconnect.presence.clear(it.uppercase(Locale.ROOT)) }
-        released = null
+        allowRemote()
         // Bluetooth is released here. The session keeps the camera's Wi-Fi awake.
         nav.showSelector()
         ExportActivity.open(host.activity, null)
