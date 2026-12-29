@@ -25,5 +25,5 @@
 
 ## 5. Acceptance on the phone and camera
 
-- [ ] 5.1 Run a scenario over each connection with GPS and cutting, a set that does not fully fit, an interrupted transfer and an app restart. Done over Wi-Fi: planning 78 files, stopping, lost Wi-Fi, continuing, GPS and cutting. Left: a set that does not fully fit, an app restart on the camera, and USB.
+- [ ] 5.1 Run a scenario over each connection with GPS and cutting, a set that does not fully fit, an interrupted transfer and an app restart. Done over Wi-Fi: planning 78 files, stopping, lost Wi-Fi, an app restart, continuing, GPS and cutting. Left: a set that does not fully fit, and USB.
 - [ ] 5.2 With the owner's approval, run with removal on for a disposable clip over each connection.
