@@ -6,6 +6,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import androidx.core.content.FileProvider
@@ -69,11 +70,11 @@ internal class Updates(private val context: Context) {
         }
     }
 
-    /** Leaves a checked package for [ready]. [progress] gets percents and may throw to cancel. */
-    fun download(release: Release, progress: (Int) -> Unit) {
+    /** Leaves a checked package for [ready]. Uses only [network] if it is given. [progress] gets percents and may throw to cancel. */
+    fun download(release: Release, network: Network?, progress: (Int) -> Unit) {
         folder.mkdirs()
         val part = File(folder, "update.part")
-        val connection = open(release.url)
+        val connection = open(release.url, network)
         try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${connection.responseCode}")
             connection.inputStream.use { input ->
@@ -117,10 +118,12 @@ internal class Updates(private val context: Context) {
         .setDataAndType(FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apk), "application/vnd.android.package-archive")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-    /** A connection without a data limit. */
-    fun unmetered(): Boolean {
+    /** The current network if it has no data limit. */
+    fun unmetered(): Network? {
         val manager = context.getSystemService(ConnectivityManager::class.java)
-        return manager.getNetworkCapabilities(manager.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+        return manager.activeNetwork?.takeIf {
+            manager.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+        }
     }
 
     private fun archive(file: File) = packages.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNING_CERTIFICATES)
@@ -134,8 +137,8 @@ internal class Updates(private val context: Context) {
     private fun signers(info: PackageInfo) = info.signingInfo?.apkContentsSigners.orEmpty().toSet()
 
     /** The app's own traffic may be bound to the camera's Wi-Fi, which has no internet. */
-    private fun open(address: String): HttpURLConnection {
-        val network = context.getSystemService(ConnectivityManager::class.java).activeNetwork ?: throw IOException("No network")
+    private fun open(address: String, chosen: Network? = null): HttpURLConnection {
+        val network = chosen ?: context.getSystemService(ConnectivityManager::class.java).activeNetwork ?: throw IOException("No network")
         return (network.openConnection(URL(address)) as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 20_000

@@ -2,6 +2,7 @@ package io.longday.openaction.ui.main
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Network
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.core.net.toUri
@@ -76,10 +77,11 @@ internal class UpdateController(
             if (ready != null) return offerInstall(asked, ready.first, ready.second)
             throw e
         }
+        val automatic = if (!asked && updates.downloads) updates.unmetered() else null
         when {
             release == null -> status(R.string.update_latest, updates.version)
             ready?.first == release.version -> offerInstall(asked, ready.first, ready.second)
-            !asked && updates.downloads && updates.unmetered() -> download(release, asked = false)
+            automatic != null -> download(release, asked = false, automatic)
             else -> {
                 status(R.string.update_available, release.version)
                 offer(asked, R.string.update_available, release.version, release.notes, R.string.update_download) {
@@ -89,10 +91,11 @@ internal class UpdateController(
         }
     }
 
-    private suspend fun download(release: Release, asked: Boolean) {
+    /** [network] is set when the owner did not ask, so a lost Wi-Fi never continues over mobile data. */
+    private suspend fun download(release: Release, asked: Boolean, network: Network? = null) {
         withContext(Dispatchers.IO) {
             var shown = -1
-            updates.download(release) { percent ->
+            updates.download(release, network) { percent ->
                 ensureActive()
                 if (percent != shown) {
                     shown = percent
