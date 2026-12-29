@@ -63,6 +63,8 @@
     <string name="export_usb_missing">The camera is not visible as a drive. Check that the cable carries data and USB mode is selected on the camera.</string>
     <string name="export_usb_choose">Which drives belong to the camera?</string>
     <string name="export_usb_access">Allow access to “%1$s”. The next window shows its DCIM folder. Tap “Use this folder” there.</string>
+    <string name="export_usb_thumbnails">To delete thumbnails too, allow access to “%1$s” once more. The next window shows its THM folder. Tap “Use this folder” there.</string>
+    <string name="export_usb_skip">Keep thumbnails</string>
     <string name="export_usb_allow">Continue</string>
     <string name="export_usb_other">This folder has no recordings from the selected drive. Choose the drive itself or its DCIM folder.</string>
 </resources>

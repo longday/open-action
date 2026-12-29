@@ -35,7 +35,7 @@ When you choose a folder, each MP4 gets the first verified GPS position in its o
 To move recordings from an Action 6 in one run, open **Export from camera** in **My cameras** and create a scenario. It holds the connection, how full the phone may get, processing, the output folder and whether to delete files from the camera. Before copying, the app lists new recordings and picks the oldest ones that fit. You can change the selection. An interrupted run continues when you start the scenario again.
 
 - **Camera Wi-Fi**: the phone joins the camera's own network.
-- **USB cable**: use a USB-C cable that carries data and select USB mode on the camera. Allow access to its `DCIM` folder once. In our test this was about twice as fast as Wi-Fi.
+- **USB cable**: use a USB-C cable that carries data and select USB mode on the camera. Allow access to its `DCIM` folder once, and to `MISC/THM` if the scenario deletes files from the camera. In our test this was about twice as fast as Wi-Fi.
 
 With processing on, videos get their GPS location, are split by the size you set and go to your folder. The phone's original is then deleted. If processing fails, it stays in `Open Action/Inbox` inside `Movies`, `Pictures` or `Download`. Without processing, originals stay in `Open Action` there. **Delete from camera** is off by default and has not been tested on a camera yet. Burst photos and files saved with a DNG or WAV are never deleted over Wi-Fi.
 

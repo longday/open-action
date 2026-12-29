@@ -63,6 +63,8 @@
     <string name="export_usb_missing">相机未显示为存储设备。请确认数据线可传输数据，并已在相机上选择 USB 模式。</string>
     <string name="export_usb_choose">哪些存储设备属于相机？</string>
     <string name="export_usb_access">请允许访问“%1$s”。下一个窗口会显示其 DCIM 文件夹，请在那里点按“使用此文件夹”。</string>
+    <string name="export_usb_thumbnails">如需同时删除缩略图，请再次允许访问“%1$s”。下一个窗口会显示其 THM 文件夹，请在其中点按“使用此文件夹”。</string>
+    <string name="export_usb_skip">保留缩略图</string>
     <string name="export_usb_allow">继续</string>
     <string name="export_usb_other">此文件夹中没有所选设备的录像。请选择该设备本身或其 DCIM 文件夹。</string>
 </resources>

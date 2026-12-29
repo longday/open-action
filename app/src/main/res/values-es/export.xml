@@ -63,6 +63,8 @@
     <string name="export_usb_missing">La cámara no aparece como unidad. Comprueba que el cable transmite datos y que el modo USB está elegido en la cámara.</string>
     <string name="export_usb_choose">¿Qué unidades son de la cámara?</string>
     <string name="export_usb_access">Permite el acceso a «%1$s». La ventana siguiente muestra su carpeta DCIM. Toca allí «Usar esta carpeta».</string>
+    <string name="export_usb_thumbnails">Para eliminar también las miniaturas, permite otra vez el acceso a «%1$s». La siguiente ventana muestra su carpeta THM. Toca «Usar esta carpeta».</string>
+    <string name="export_usb_skip">Conservar miniaturas</string>
     <string name="export_usb_allow">Continuar</string>
     <string name="export_usb_other">Esta carpeta no tiene grabaciones de la unidad elegida. Elige la propia unidad o su carpeta DCIM.</string>
 </resources>

@@ -63,6 +63,8 @@
     <string name="export_usb_missing">Камера не видна как накопитель. Проверьте, что кабель передаёт данные, а на камере выбран режим USB.</string>
     <string name="export_usb_choose">Какие накопители относятся к камере?</string>
     <string name="export_usb_access">Разрешите доступ к «%1$s». В следующем окне откроется его папка DCIM. Нажмите там «Использовать эту папку».</string>
+    <string name="export_usb_thumbnails">Чтобы удалять и миниатюры, ещё раз разрешите доступ к «%1$s». Следующее окно покажет папку THM. Нажмите в нём «Использовать эту папку».</string>
+    <string name="export_usb_skip">Оставить миниатюры</string>
     <string name="export_usb_allow">Продолжить</string>
     <string name="export_usb_other">В этой папке нет записей с выбранного накопителя. Выберите сам накопитель или его папку DCIM.</string>
 </resources>

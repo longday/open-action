@@ -95,5 +95,6 @@ class ExportPlanTest {
         assertNull(UsbSource.cameraPath("1A-2B:Other/a.MP4"))
         assertEquals("1A-2B:DCIM/DJI_001/a.LRF", UsbSource.preview("1A-2B:DCIM/DJI_001/a.MP4"))
         assertNull(UsbSource.preview("1A-2B:DCIM/DJI_001/a.JPG"))
+        assertEquals(listOf("1A-2B:MISC/THM/DJI_001/a.THM", "1A-2B:MISC/THM/DJI_001/a.SCR"), UsbSource.thumbnails("1A-2B:DCIM/DJI_001/a.MP4"))
     }
 }

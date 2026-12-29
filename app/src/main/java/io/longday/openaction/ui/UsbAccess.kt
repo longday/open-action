@@ -24,24 +24,41 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
 
     private val resolver get() = activity.contentResolver
 
+    /** The drive whose thumbnail folder the dialog shows, instead of its recordings. */
+    private var thumbnails: String? = null
+    /** Drives whose thumbnails stay in this run. */
+    private var declined: List<String> = emptyList()
+
     private val access = activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val tree = result.data?.data
         val scenario = ExportStore(activity).scenario(waiting)
+        val drive = thumbnails
         waiting = null
-        if (tree != null && scenario != null) {
-            resolver.takePersistableUriPermission(
-                tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
+        thumbnails = null
+        if (drive != null) {
+            if (tree != null && DocumentsContract.getTreeDocumentId(tree) == UsbSource.thumbnailFolder(drive)) keep(tree)
+            else declined += drive
+            scenario?.let(::open)
+        } else if (tree != null && scenario != null) {
+            keep(tree)
             if (volume(tree) in selected) open(scenario) else activity.showMessage(R.string.export_usb_other)
         }
     }
 
+    private fun keep(tree: Uri) = resolver.takePersistableUriPermission(
+        tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+    )
+
     fun save(state: Bundle) {
+        state.putString(THUMBNAILS, thumbnails)
+        state.putStringArrayList(DECLINED, ArrayList(declined))
         state.putString(WAITING, waiting)
         state.putStringArrayList(SELECTED, ArrayList(selected))
     }
 
     fun restore(state: Bundle?) {
+        thumbnails = state?.getString(THUMBNAILS)
+        declined = state?.getStringArrayList(DECLINED).orEmpty()
         waiting = state?.getString(WAITING)
         selected = state?.getStringArrayList(SELECTED).orEmpty()
     }
@@ -49,6 +66,7 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
     /** The phone's own card is removable too, so only the owner can tell the camera apart. */
     fun start(scenario: Scenario) {
         val drives = drives()
+        declined = emptyList()
         if (drives.size < 2) {
             selected = drives.mapNotNull(StorageVolume::getUuid)
             return if (drives.isEmpty()) activity.showMessage(R.string.export_usb_missing) else open(scenario)
@@ -77,20 +95,42 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
             trees.firstOrNull { volume(it) == drive && UsbSource.hasMedia(resolver, it) }
         }
         val missing = selected.zip(granted).firstOrNull { it.second == null }?.first
-        if (missing == null) return ExportService.start(activity, scenario, UsbSource(resolver, granted.filterNotNull()))
-        val drive = drives().firstOrNull { it.uuid == missing } ?: return activity.showMessage(R.string.export_usb_missing)
-        AlertDialog.Builder(activity).setMessage(activity.getString(R.string.export_usb_access, drive.getDescription(activity)))
+        if (missing != null) {
+            // Android refuses the root of some drives, and the recordings are in this folder.
+            return ask(scenario, missing, UsbSource.mediaFolder("$missing:"), R.string.export_usb_access, {}, R.string.cancel) {}
+        }
+        val media = granted.filterNotNull()
+        val folders = if (scenario.delete) trees.filter { it.isThumbnails() } else emptyList()
+        val locked = media.takeIf { scenario.delete }?.firstOrNull { tree ->
+            volume(tree) !in declined && folders.none { volume(it) == volume(tree) } && UsbSource.hasFolders(resolver, tree)
+        }?.let(::volume) ?: return ExportService.start(activity, scenario, UsbSource(resolver, media, folders))
+        ask(scenario, locked, UsbSource.thumbnailFolder(locked), R.string.export_usb_thumbnails, { thumbnails = locked },
+            R.string.export_usb_skip) {
+            declined += locked
+            open(scenario)
+        }
+    }
+
+    private fun Uri.isThumbnails() = DocumentsContract.getTreeDocumentId(this) == UsbSource.thumbnailFolder(volume(this))
+
+    private fun ask(
+        scenario: Scenario, uuid: String, folder: String, text: Int, launching: () -> Unit, refusal: Int, refused: () -> Unit,
+    ) {
+        val drive = drives().firstOrNull { it.uuid == uuid } ?: return activity.showMessage(R.string.export_usb_missing)
+        AlertDialog.Builder(activity).setMessage(activity.getString(text, drive.getDescription(activity)))
             .setPositiveButton(R.string.export_usb_allow) { _, _ ->
                 waiting = scenario.id
-                // Android refuses the root of some drives, and the recordings are in this folder.
-                val media = DocumentsContract.buildDocumentUri(DRIVES, UsbSource.mediaFolder("$missing:"))
-                access.launch(drive.createOpenDocumentTreeIntent().putExtra(DocumentsContract.EXTRA_INITIAL_URI, media))
-            }.setNegativeButton(R.string.cancel, null).show()
+                launching()
+                access.launch(drive.createOpenDocumentTreeIntent()
+                    .putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(DRIVES, folder)))
+            }.setNegativeButton(refusal) { _, _ -> refused() }.show()
     }
 
     private companion object {
         const val WAITING = "waiting"
         const val SELECTED = "selected"
+        const val THUMBNAILS = "thumbnails"
+        const val DECLINED = "declined"
     }
 }
 

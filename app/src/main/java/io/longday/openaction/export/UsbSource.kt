@@ -10,8 +10,18 @@ import io.longday.openaction.core.FileLog
 import java.io.IOException
 import java.nio.ByteBuffer
 
-/** Camera storage that Android mounted as a drive, read through folders the owner allowed. */
-internal class UsbSource(private val resolver: ContentResolver, private val trees: List<Uri>) : ExportSource {
+/**
+ * Camera storage that Android mounted as a drive, read through folders the owner allowed.
+ * [thumbnails] are the drives' [thumbnailFolder]s, needed only to delete a clip completely.
+ */
+internal class UsbSource(
+    private val resolver: ContentResolver,
+    private val trees: List<Uri>,
+    private val thumbnails: List<Uri>,
+) : ExportSource {
+    /** How many files, such as a photo and its DNG, have the same name and so the same thumbnail. */
+    private val sharing = HashMap<String, Int>()
+
     private fun <T> mounted(block: () -> T): T = try {
         block()
     } catch (e: RuntimeException) {
@@ -33,7 +43,10 @@ internal class UsbSource(private val resolver: ContentResolver, private val tree
                     val name = it.getString(1)
                     if (it.getString(2) == Document.MIME_TYPE_DIR) {
                         if (depth > 0 && !name.startsWith('.')) walk(tree, id, depth - 1)
-                    } else if (ExportSource.original(name)) {
+                        continue
+                    }
+                    if (!name.endsWith(".LRF", ignoreCase = true)) sharing.merge(id.substringBeforeLast('.'), 1, Int::plus)
+                    if (ExportSource.original(name)) {
                         val path = cameraPath(id)
                         if (path == null || it.getLong(3) <= 0) unreadable++
                         else clips += Clip(path, it.getLong(3), DocumentsContract.buildDocumentUriUsingTree(tree, id).toString())
@@ -71,18 +84,26 @@ internal class UsbSource(private val resolver: ContentResolver, private val tree
 
     override fun delete(clip: Clip): Boolean = mounted {
         val original = clip.location.toUri()
+        val document = DocumentsContract.getDocumentId(original)
         val deleted = DocumentsContract.deleteDocument(resolver, original)
-        if (deleted) preview(DocumentsContract.getDocumentId(original))?.let {
-            // The clip is gone already, so a leftover preview does not change the result.
-            try {
-                DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(original, it))
-            } catch (e: IOException) {
-                FileLog.warning("Cannot delete a preview: ${e.javaClass.simpleName}")
-            } catch (e: RuntimeException) {
-                FileLog.warning("Cannot delete a preview: ${e.javaClass.simpleName}")
-            }
+        if (deleted) {
+            preview(document)?.let { deleteExtra(original, it) }
+            val others = sharing.merge(document.substringBeforeLast('.'), -1, Int::plus) ?: 0
+            val folder = thumbnails.firstOrNull { DocumentsContract.getTreeDocumentId(it).substringBefore(':') == document.substringBefore(':') }
+            if (others <= 0 && folder != null) thumbnails(document).forEach { deleteExtra(folder, it) }
         }
         deleted
+    }
+
+    /** The clip is gone already, so a leftover does not change the result. */
+    private fun deleteExtra(tree: Uri, document: String) {
+        try {
+            DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, document))
+        } catch (e: IOException) {
+            FileLog.warning("Cannot delete a preview: ${e.javaClass.simpleName}")
+        } catch (e: RuntimeException) {
+            FileLog.warning("Cannot delete a preview: ${e.javaClass.simpleName}")
+        }
     }
 
     override fun close() = Unit
@@ -113,6 +134,23 @@ internal class UsbSource(private val resolver: ContentResolver, private val tree
         /** The low-resolution copy that the camera keeps next to a video, and removes with it over Wi-Fi. */
         fun preview(document: String): String? =
             if (document.endsWith(".MP4", ignoreCase = true)) document.dropLast(3) + "LRF" else null
+
+        fun thumbnailFolder(drive: String) = "$drive:MISC/THM"
+
+        /** The camera keeps two thumbnails per clip in the same subfolder as the clip. */
+        fun thumbnails(document: String): List<String> {
+            val path = cameraPath(document) ?: return emptyList()
+            val stem = thumbnailFolder(document.substringBefore(':')) + path.removePrefix(ROOT).substringBeforeLast('.')
+            return listOf("$stem.THM", "$stem.SCR")
+        }
+
+        /** Whether the camera made anything here. Its unused storage has an empty media folder. */
+        fun hasFolders(resolver: ContentResolver, tree: Uri): Boolean = try {
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, mediaFolder(DocumentsContract.getTreeDocumentId(tree)))
+            resolver.query(children, arrayOf(Document.COLUMN_DOCUMENT_ID), null, null, null)?.use { it.moveToFirst() } == true
+        } catch (_: RuntimeException) {
+            false
+        }
 
         /** The same path that the camera reports over Wi-Fi. */
         fun cameraPath(document: String): String? {
