@@ -3,89 +3,109 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/scenarioRoot"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:background="?android:attr/colorBackground" android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/scenarioToolbar"
+        android:id="@+id/scenarioToolbar" style="@style/Widget.OpenAction.Toolbar"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        app:title="@string/export_scenario" app:navigationIcon="@drawable/ic_video_back"
-        app:navigationIconTint="?attr/colorOnSurface" app:navigationContentDescription="@string/library_back" />
+        app:title="@string/export_scenario" />
 
-    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:padding="20dp">
+            android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="4dp">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:hint="@string/export_name">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/scenarioNameInput"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:inputType="textCapSentences" android:maxLength="48" />
-            </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/scenarioConnection" android:layout_marginTop="16dp"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                app:singleSelection="true" app:selectionRequired="true">
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/scenarioWifi" style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
-                    android:text="@string/export_wifi" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/scenarioUsb" style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
-                    android:text="@string/export_usb" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-            <TextView android:id="@+id/scenarioConnectionHint"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:text="@string/export_wifi_hint"
-                android:textAppearance="?attr/textAppearanceBodySmall" />
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:hint="@string/export_limit">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/scenarioLimit"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:inputType="number" />
-            </com.google.android.material.textfield.TextInputLayout>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:text="@string/export_limit_hint"
-                android:textAppearance="?attr/textAppearanceBodySmall" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/scenarioProcess"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="16dp" android:text="@string/export_process" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:text="@string/export_process_hint"
-                android:textAppearance="?attr/textAppearanceBodySmall" />
-            <LinearLayout android:id="@+id/scenarioProcessFields"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical">
+            <LinearLayout style="@style/Widget.OpenAction.Panel">
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp" android:hint="@string/export_part">
+                    android:hint="@string/export_name">
                     <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/scenarioPart"
+                        android:id="@+id/scenarioNameInput"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:inputType="numberDecimal" />
+                        android:inputType="textCapSentences" android:maxLength="48" />
                 </com.google.android.material.textfield.TextInputLayout>
-                <Button android:id="@+id/scenarioFolder" style="@style/Widget.Material3.Button.OutlinedButton"
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/scenarioConnection" android:layout_marginTop="12dp"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp" android:text="@string/prep_folder" />
+                    app:singleSelection="true" app:selectionRequired="true">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/scenarioWifi" style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+                        android:text="@string/export_wifi" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/scenarioUsb" style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+                        android:text="@string/export_usb" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+                <TextView android:id="@+id/scenarioConnectionHint" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/export_wifi_hint"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
             </LinearLayout>
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/scenarioDelete"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="16dp" android:text="@string/export_delete" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:text="@string/export_delete_hint"
-                android:textAppearance="?attr/textAppearanceBodySmall" />
-            <Button android:id="@+id/scenarioSave"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="16dp" android:text="@string/save" />
+
+            <LinearLayout style="@style/Widget.OpenAction.Panel">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:text="@string/export_limit" android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+                    <TextView android:id="@+id/scenarioLimitValue"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.OpenAction.Heading"
+                        android:textColor="?attr/colorPrimary" />
+                </LinearLayout>
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/scenarioLimit"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:contentDescription="@string/export_limit"
+                    android:stepSize="1" android:valueFrom="1" android:valueTo="99"
+                    app:labelBehavior="gone" app:tickVisibilityMode="hidden" />
+                <TextView android:id="@+id/scenarioRoom"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:text="@string/export_limit_hint"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Widget.OpenAction.Panel">
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/scenarioProcess"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/export_process" android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/export_process_hint"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                <LinearLayout android:id="@+id/scenarioProcessFields"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:hint="@string/export_part">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/scenarioPart"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:inputType="numberDecimal" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <Button android:id="@+id/scenarioFolder" style="@style/Widget.OpenAction.Button.Tonal"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp" android:text="@string/prep_folder" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Widget.OpenAction.Panel">
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/scenarioDelete"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/export_delete" android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/export_delete_hint"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+            </LinearLayout>
+
             <Button android:id="@+id/scenarioRemove" style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/export_remove" />
+                android:text="@string/export_remove" android:textColor="@color/panel_warning" />
         </LinearLayout>
     </ScrollView>
+
+    <Button android:id="@+id/scenarioSave" style="@style/Widget.OpenAction.Button"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp" android:layout_marginVertical="8dp" android:text="@string/save" />
 </LinearLayout>

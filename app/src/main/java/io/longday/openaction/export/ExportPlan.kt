@@ -1,5 +1,10 @@
 package io.longday.openaction.export
 
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Locale
+
 /**
  * One original on the camera. [path] starts at DCIM on both connections; [location] is where the
  * source reads it. A clip without [handle] must stay on the camera.
@@ -11,7 +16,15 @@ internal class Clip(val path: String, val bytes: Long, val location: String, val
     /** Names carry the recording time, but owners can change the text before it. */
     private val recorded get() = TIME.find(name)?.value.orEmpty()
 
+    /** When the camera started recording, in its own time zone. */
+    val time: LocalDateTime? get() = try {
+        LocalDateTime.parse(recorded, FORMAT)
+    } catch (_: DateTimeParseException) {
+        null
+    }
+
     companion object {
+        private val FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss", Locale.ROOT)
         private val TIME = Regex("""\d{14}""")
         val oldestFirst = compareBy<Clip>({ it.recorded }, { it.path })
     }

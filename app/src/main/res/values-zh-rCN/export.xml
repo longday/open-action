@@ -11,7 +11,7 @@
     <string name="export_usb">USB 数据线</string>
     <string name="export_wifi_hint">手机将连接到相机自身的网络，无需路由器或互联网。</string>
     <string name="export_usb_hint">用 USB-C 数据线连接相机，并在相机屏幕上选择 USB 模式。</string>
-    <string name="export_limit">手机存储上限（%）</string>
+    <string name="export_limit">手机存储上限</string>
     <string name="export_limit_hint">转移不会使手机占用超过此比例。按手机的全部存储计算，而不仅是录像。</string>
     <string name="export_process">处理录像</string>
     <string name="export_process_hint">添加 GPS 位置，分割长视频并保存到您的文件夹，然后从手机删除原始文件。关闭时，原始文件保留在 Movies/Open Action。</string>
@@ -20,7 +20,6 @@
     <string name="export_delete_hint">每个文件在手机上的副本通过检查之后。</string>
     <string name="export_delete_confirm">唯一的副本将保存在手机上。启用处理时，仅保留处理后的文件。</string>
     <string name="export_delete_accept">转移后删除</string>
-    <string name="export_bad_limit">请输入 1 到 99 的上限。</string>
     <string name="export_bad_folder">请选择文件夹。</string>
     <string name="export_bad_part">请输入至少 0.1 GB 的大小。</string>
     <string name="export_remove">删除方案</string>
@@ -38,9 +37,10 @@
     <string name="export_time_left">大约还需 %1$s</string>
     <string name="export_clear">取消选择</string>
     <string name="export_suggested">选择建议的文件</string>
-    <string name="export_clip">%1$s\n%2$s</string>
     <string name="export_found">相机中的新文件：%1$d，%2$s</string>
-    <string name="export_selected">已选择：%1$d。需要 %2$s，可用 %3$s。</string>
+    <string name="export_needed">%2$d 个中的 %1$d 个所需空间</string>
+    <string name="export_available">可用</string>
+    <string name="export_available_now">当前可用于录制文件：%1$s</string>
     <string name="export_over">空间不足。请释放 %1$s。</string>
     <string name="export_partial">无法全部容纳。已选择最早的文件，其余请稍后再次开始。</string>
     <string name="export_confirm">转移文件：%1$d</string>

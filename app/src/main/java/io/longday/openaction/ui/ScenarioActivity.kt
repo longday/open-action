@@ -4,22 +4,23 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.format.Formatter
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.slider.Slider
 import io.longday.openaction.R
 import io.longday.openaction.export.ExportStore
 import io.longday.openaction.export.Scenario
+import io.longday.openaction.export.StorageLimit
 import java.math.BigDecimal
+import java.text.NumberFormat
 import java.util.UUID
 
 /** Creates or changes one scenario. */
@@ -40,14 +41,7 @@ class ScenarioActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_scenario)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.scenarioRoot)) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
-                WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
-        }
-        findViewById<MaterialToolbar>(R.id.scenarioToolbar).setNavigationOnClickListener { finish() }
+        setPanelContent(R.layout.activity_scenario, R.id.scenarioRoot, R.id.scenarioToolbar)
         val saved = store.scenario(intent.getStringExtra(ID))
         val shown = saved ?: Scenario("", "")
         id = saved?.id ?: savedInstanceState?.getString(ID) ?: UUID.randomUUID().toString()
@@ -63,12 +57,13 @@ class ScenarioActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             text(R.id.scenarioNameInput).text = shown.name
             connection.check(if (shown.usb) R.id.scenarioUsb else R.id.scenarioWifi)
-            text(R.id.scenarioLimit).text = shown.limitPercent.toString()
+            limit().value = shown.limitPercent.toFloat()
             text(R.id.scenarioPart).text = ExportActivity.gigabytes(shown.partBytes)
             process.isChecked = shown.process
             delete.isChecked = shown.delete
         }
         connection.addOnButtonCheckedListener { _, _, _ -> showFields() }
+        limit().addOnChangeListener { _, _, _ -> showLimit() }
         process.setOnCheckedChangeListener { _, _ -> showFields() }
         delete.setOnClickListener {
             if (delete.isChecked) {
@@ -95,6 +90,12 @@ class ScenarioActivity : AppCompatActivity() {
         showFolder()
     }
 
+    /** The slider and the switches restore their own state after onCreate. */
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        showLimit()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(ID, id)
@@ -102,6 +103,15 @@ class ScenarioActivity : AppCompatActivity() {
     }
 
     private fun text(id: Int) = findViewById<TextView>(id)
+
+    private fun limit() = findViewById<Slider>(R.id.scenarioLimit)
+
+    private fun showLimit() {
+        val percent = limit().value.toInt()
+        val room = StorageLimit(noBackupFilesDir.totalSpace, percent).room(noBackupFilesDir.usableSpace)
+        text(R.id.scenarioLimitValue).text = NumberFormat.getPercentInstance().format(percent / 100.0)
+        text(R.id.scenarioRoom).text = getString(R.string.export_available_now, Formatter.formatShortFileSize(this, maxOf(room, 0)))
+    }
 
     private fun usb() = findViewById<MaterialButtonToggleGroup>(R.id.scenarioConnection).checkedButtonId == R.id.scenarioUsb
 
@@ -116,14 +126,13 @@ class ScenarioActivity : AppCompatActivity() {
             text(R.id.scenarioNameInput).text.toString().trim()
                 .ifEmpty { getString(if (usb()) R.string.export_usb else R.string.export_wifi) },
             usb(),
-            text(R.id.scenarioLimit).text.toString().toIntOrNull() ?: 0,
+            limit().value.toInt(),
             findViewById<MaterialSwitch>(R.id.scenarioProcess).isChecked,
             text(R.id.scenarioPart).text.toString().toBigDecimalOrNull()?.let { (it * BigDecimal(Scenario.GB)).toLong() } ?: 0,
             folder,
             findViewById<MaterialSwitch>(R.id.scenarioDelete).isChecked,
         )
         val problem = when {
-            scenario.limitPercent !in 1..99 -> R.string.export_bad_limit
             scenario.partBytes < Scenario.MIN_PART -> R.string.export_bad_part.takeIf { scenario.process }
             scenario.process && scenario.folder == null -> R.string.export_bad_folder
             else -> null

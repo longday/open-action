@@ -11,7 +11,7 @@
     <string name="export_usb">Кабель USB</string>
     <string name="export_wifi_hint">Телефон подключится к собственной сети камеры. Роутер и интернет не нужны.</string>
     <string name="export_usb_hint">Подключите камеру кабелем USB-C с передачей данных и выберите на её экране режим USB.</string>
-    <string name="export_limit">Предел заполнения телефона, %</string>
+    <string name="export_limit">Предел заполнения телефона</string>
     <string name="export_limit_hint">Перенос не заполнит телефон больше этого. Считается вся память, а не только записи.</string>
     <string name="export_process">Обрабатывать записи</string>
     <string name="export_process_hint">Добавить координаты GPS, разрезать длинные видео и сохранить в вашу папку, затем удалить оригинал с телефона. Без обработки оригиналы остаются в Movies/Open Action.</string>
@@ -20,7 +20,6 @@
     <string name="export_delete_hint">Каждый файл, после проверки его копии на телефоне.</string>
     <string name="export_delete_confirm">Единственная копия останется на телефоне. С обработкой останутся только обработанные файлы.</string>
     <string name="export_delete_accept">Удалять после переноса</string>
-    <string name="export_bad_limit">Укажите предел от 1 до 99.</string>
     <string name="export_bad_folder">Выберите папку.</string>
     <string name="export_bad_part">Укажите размер не меньше 0,1 ГБ.</string>
     <string name="export_remove">Удалить сценарий</string>
@@ -38,9 +37,10 @@
     <string name="export_time_left">Осталось примерно %1$s</string>
     <string name="export_clear">Снять выбор</string>
     <string name="export_suggested">Выбрать предложенные файлы</string>
-    <string name="export_clip">%1$s\n%2$s</string>
     <string name="export_found">Новых на камере: %1$d, %2$s</string>
-    <string name="export_selected">Выбрано: %1$d. Нужно %2$s, доступно %3$s.</string>
+    <string name="export_needed">Нужно для %1$d из %2$d</string>
+    <string name="export_available">Доступно</string>
+    <string name="export_available_now">Сейчас доступно для записей: %1$s</string>
     <string name="export_over">Не хватает места. Освободите %1$s.</string>
     <string name="export_partial">Всё не поместится. Выбраны самые старые файлы. Остальные перенесите следующим запуском.</string>
     <string name="export_confirm">Перенести файлов: %1$d</string>

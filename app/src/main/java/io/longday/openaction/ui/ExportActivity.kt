@@ -4,68 +4,53 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.os.storage.StorageManager
-import android.os.storage.StorageVolume
 import android.provider.DocumentsContract
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.format.Formatter
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.ListView
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.longday.openaction.R
 import io.longday.openaction.export.Clip
 import io.longday.openaction.export.ExportPlan
 import io.longday.openaction.export.ExportService
-import io.longday.openaction.export.ExportService.Phase
+import io.longday.openaction.export.ExportState
+import io.longday.openaction.export.ExportState.Phase
 import io.longday.openaction.export.ExportStore
 import io.longday.openaction.export.Scenario
-import io.longday.openaction.export.UsbSource
 import java.math.BigDecimal
 import java.text.NumberFormat
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.launch
 
 /** Scenarios, the plan of a started one and its progress. */
 class ExportActivity : AppCompatActivity() {
     private val store by lazy { ExportStore(this) }
+    private val usb = UsbAccess(this)
     private var plan: ExportPlan? = null
 
-    /** The USB start that waits for Android's folder dialog. */
-    private var waiting: String? = null
-    private var selected: List<String> = emptyList()
-
-    private val access = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val tree = result.data?.data
-        val scenario = store.scenario(waiting)
-        waiting = null
-        if (tree != null && scenario != null) {
-            contentResolver.takePersistableUriPermission(
-                tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-            val drive = volume(tree)
-            if (drive in selected) startUsb(scenario) else message(R.string.export_usb_other)
-        }
-    }
     // Progress is also shown here, so a refusal does not block the run.
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         starting?.let(::connect)
@@ -75,26 +60,16 @@ class ExportActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        waiting = savedInstanceState?.getString(WAITING)
-        selected = savedInstanceState?.getStringArrayList(SELECTED).orEmpty()
-        setContentView(R.layout.activity_export)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.exportRoot)) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
-        }
-        findViewById<MaterialToolbar>(R.id.exportToolbar).setNavigationOnClickListener { finish() }
+        usb.restore(savedInstanceState)
+        setPanelContent(R.layout.activity_export, R.id.exportRoot, R.id.exportToolbar)
         findViewById<View>(R.id.exportNew).setOnClickListener { ScenarioActivity.open(this, null) }
         findViewById<View>(R.id.exportStop).setOnClickListener { ExportService.stop(this) }
+        findViewById<View>(R.id.exportCancel).setOnClickListener { ExportService.stop(this) }
         findViewById<View>(R.id.exportProcess).setOnClickListener { ExportService.process(this) }
         val list = findViewById<ListView>(R.id.exportClips)
         list.setOnItemClickListener { _, _, _, _ -> plan?.let(::showSelection) }
         findViewById<View>(R.id.exportToggle).setOnClickListener {
-            plan?.let {
-                val suggested = if (list.checkedItemCount == 0) it.proposal().size else 0
-                for (index in it.clips.indices) list.setItemChecked(index, index < suggested)
-                showSelection(it)
-            }
+            plan?.let { select(it, if (list.checkedItemCount == 0) it.proposal().size else 0) }
         }
         findViewById<View>(R.id.exportConfirm).setOnClickListener {
             plan?.let { ExportService.confirm(picked(it).mapTo(HashSet()) { clip -> clip.location }) }
@@ -111,41 +86,25 @@ class ExportActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(WAITING, waiting)
-        outState.putStringArrayList(SELECTED, ArrayList(selected))
+        usb.save(outState)
     }
 
     private fun text(id: Int) = findViewById<TextView>(id)
 
     private fun size(bytes: Long) = Formatter.formatShortFileSize(this, bytes)
 
-    private fun message(text: Int) {
-        AlertDialog.Builder(this).setMessage(text).setPositiveButton(android.R.string.ok, null).show()
-    }
-
-    private fun render(state: ExportService.State) {
+    private fun render(state: ExportState) {
         val idle = state.phase == Phase.OFF
-        val status = ExportService.describe(this, state)
-        text(R.id.exportStatus).apply {
-            text = status
-            isVisible = status.isNotEmpty()
-        }
-        findViewById<ProgressBar>(R.id.exportProgress).apply {
-            isVisible = !idle && state.phase != Phase.PLANNED
-            isIndeterminate = state.phase != Phase.TRANSFER || state.totalBytes == 0L
-            if (!isIndeterminate) progress = (state.doneBytes * max / state.totalBytes).toInt()
-        }
-        text(R.id.exportBytes).apply {
-            isVisible = state.phase == Phase.TRANSFER || state.phase == Phase.LIMIT
-            text = getString(R.string.export_bytes, size(state.doneBytes), size(state.totalBytes)) +
-                if (state.leftMs > 0) "\n" + getString(R.string.export_time_left, duration(state.leftMs)) else ""
-        }
+        val planned = state.plan != null
+        text(R.id.exportStatus).text = state.describe(this)
+        findViewById<View>(R.id.exportCard).isVisible = !planned && text(R.id.exportStatus).text.isNotEmpty()
+        showProgress(state)
         findViewById<View>(R.id.exportStop).apply {
             isVisible = !idle
             isEnabled = state.phase != Phase.STOPPING
         }
         findViewById<View>(R.id.exportScenarios).isVisible = idle
-        findViewById<View>(R.id.exportPlan).isVisible = state.plan != null
+        findViewById<View>(R.id.exportPlan).isVisible = planned
         if (idle) showScenarios()
         if (state.plan !== plan) {
             plan = state.plan
@@ -153,12 +112,48 @@ class ExportActivity : AppCompatActivity() {
         }
     }
 
+    private fun showProgress(state: ExportState) {
+        val transferring = state.phase == Phase.TRANSFER || state.phase == Phase.LIMIT
+        findViewById<LinearProgressIndicator>(R.id.exportProgress).apply {
+            val unknown = !transferring || state.totalBytes == 0L
+            if (isIndeterminate != unknown) {
+                // The indicator refuses to change its mode while it is visible.
+                isVisible = false
+                isIndeterminate = unknown
+            }
+            isVisible = state.phase != Phase.OFF
+            if (!unknown) setProgressCompat((state.doneBytes * max / state.totalBytes).toInt(), false)
+        }
+        findViewById<View>(R.id.exportAmounts).isVisible = transferring
+        text(R.id.exportBytes).text = getString(R.string.export_bytes, size(state.doneBytes), size(state.totalBytes))
+        text(R.id.exportLeft).text = if (state.leftMs > 0) getString(R.string.export_time_left, duration(state.leftMs)) else ""
+    }
+
     private fun showPlan(plan: ExportPlan) {
+        text(R.id.exportFound).text = getString(R.string.export_found, plan.clips.size, size(plan.clips.sumOf { it.bytes }))
+        text(R.id.exportRoom).text = size(maxOf(plan.room, 0))
+        findViewById<ListView>(R.id.exportClips).adapter = ArrayAdapter(this, R.layout.item_clip, plan.clips.map(::label))
+        select(plan, plan.proposal().size)
+    }
+
+    /** Files are known by the time of recording. The name helps to find the file later. */
+    private fun label(clip: Clip): CharSequence {
+        val time = clip.time?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(resources.configuration.locales[0]))
+        val details = if (time == null) size(clip.bytes) else "${size(clip.bytes)} · ${clip.name}"
+        return SpannableStringBuilder(time ?: clip.name).apply {
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val start = append('\n').length
+            append(details)
+            setSpan(RelativeSizeSpan(.8f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(getColor(R.color.panel_muted)), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+
+    /** Checks the [count] oldest clips. */
+    private fun select(plan: ExportPlan, count: Int) {
         val list = findViewById<ListView>(R.id.exportClips)
-        val proposal = plan.proposal().size
-        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_multiple_choice,
-            plan.clips.map { getString(R.string.export_clip, it.name, size(it.bytes)) })
-        for (index in 0 until proposal) list.setItemChecked(index, true)
+        for (index in plan.clips.indices) list.setItemChecked(index, index < count)
         showSelection(plan)
     }
 
@@ -171,15 +166,22 @@ class ExportActivity : AppCompatActivity() {
         val clips = picked(plan)
         val needed = plan.needed(clips)
         val fits = needed <= plan.room
-        val room = maxOf(plan.room, 0)
-        text(R.id.exportSummary).text = buildList {
-            add(getString(R.string.export_found, plan.clips.size, size(plan.clips.sumOf { it.bytes })))
-            add(getString(R.string.export_selected, clips.size, size(needed), size(room)))
-            if (!fits) add(getString(R.string.export_over, size(needed - plan.room)))
-            else if (plan.proposal().isEmpty()) {
-                add(getString(R.string.export_over, size(plan.needed(plan.clips.take(1)) - plan.room)))
-            } else if (plan.proposal().size < plan.clips.size) add(getString(R.string.export_partial))
-        }.joinToString("\n")
+        val proposal = plan.proposal()
+        text(R.id.exportNeededLabel).text = getString(R.string.export_needed, clips.size, plan.clips.size)
+        text(R.id.exportNeeded).apply {
+            text = size(needed)
+            setTextColor(getColor(if (fits) R.color.panel_ink else R.color.panel_warning))
+        }
+        val missing = if (fits && proposal.isEmpty()) plan.needed(plan.clips.take(1)) - plan.room else needed - plan.room
+        text(R.id.exportNotice).apply {
+            text = when {
+                missing > 0 -> getString(R.string.export_over, size(missing))
+                proposal.size < plan.clips.size -> getString(R.string.export_partial)
+                else -> null
+            }
+            setTextColor(getColor(if (missing > 0) R.color.panel_warning else R.color.panel_muted))
+            isVisible = text.isNotEmpty()
+        }
         text(R.id.exportToggle).setText(if (clips.isEmpty()) R.string.export_suggested else R.string.export_clear)
         text(R.id.exportConfirm).apply {
             text = getString(R.string.export_confirm, clips.size)
@@ -208,6 +210,7 @@ class ExportActivity : AppCompatActivity() {
             val row = layoutInflater.inflate(R.layout.item_scenario, rows, false)
             row.findViewById<TextView>(R.id.scenarioName).text = scenario.name
             row.findViewById<TextView>(R.id.scenarioSummary).text = summary(scenario)
+            row.findViewById<View>(R.id.scenarioDeletes).isVisible = scenario.delete
             row.findViewById<View>(R.id.scenarioStart).setOnClickListener { start(scenario) }
             row.findViewById<View>(R.id.scenarioEdit).setOnClickListener { ScenarioActivity.open(this, scenario.id) }
             rows.addView(row)
@@ -219,11 +222,10 @@ class ExportActivity : AppCompatActivity() {
         if (connection != scenario.name) add(connection)
         add(getString(R.string.export_sum_limit, scenario.limitPercent))
         if (scenario.process) add(getString(R.string.export_sum_process, NumberFormat.getInstance().format(scenario.partBytes.toDouble() / Scenario.GB), folderName(scenario.folder)))
-        if (scenario.delete) add(getString(R.string.export_sum_delete))
     }.joinToString("\n")
 
     private fun start(scenario: Scenario) {
-        if (scenario.folder != null && scenario.process && !folderReady(scenario.folder)) return message(R.string.export_fail_folder)
+        if (scenario.folder != null && scenario.process && !folderReady(scenario.folder)) return showMessage(R.string.export_fail_folder)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED) {
             starting = scenario
@@ -232,7 +234,7 @@ class ExportActivity : AppCompatActivity() {
     }
 
     private fun connect(scenario: Scenario) {
-        if (scenario.usb) chooseDrives(scenario)
+        if (scenario.usb) usb.start(scenario)
         else startActivity(Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(SCENARIO, scenario.id).putExtra(CAMERA, intent.getStringExtra(CAMERA)))
@@ -241,54 +243,9 @@ class ExportActivity : AppCompatActivity() {
     private fun folderReady(folder: String) =
         contentResolver.persistedUriPermissions.any { it.uri.toString() == folder && it.isWritePermission }
 
-    private fun drives() = getSystemService(StorageManager::class.java).storageVolumes.filter {
-        it.isRemovable && it.uuid != null && it.state == Environment.MEDIA_MOUNTED
-    }
-
-    private fun volume(tree: Uri) = DocumentsContract.getTreeDocumentId(tree).substringBefore(':')
-
-    /** The phone's own card is removable too, so only the owner can tell the camera apart. */
-    private fun chooseDrives(scenario: Scenario) {
-        val drives = drives()
-        if (drives.size < 2) {
-            selected = drives.mapNotNull(StorageVolume::getUuid)
-            return if (drives.isEmpty()) message(R.string.export_usb_missing) else startUsb(scenario)
-        }
-        val checked = BooleanArray(drives.size) { true }
-        AlertDialog.Builder(this).setTitle(R.string.export_usb_choose)
-            .setMultiChoiceItems(drives.map { it.getDescription(this) }.toTypedArray(), checked) { _, index, on -> checked[index] = on }
-            .setPositiveButton(R.string.export_start) { _, _ ->
-                selected = drives.filterIndexed { index, _ -> checked[index] }.mapNotNull(StorageVolume::getUuid)
-                if (selected.isNotEmpty()) startUsb(scenario)
-            }.setNegativeButton(R.string.cancel, null).show()
-    }
-
-    private fun startUsb(scenario: Scenario) {
-        if (ExportService.active) return
-        val trees = contentResolver.persistedUriPermissions
-            .filter { it.isReadPermission && it.isWritePermission && DocumentsContract.isTreeUri(it.uri) }.map { it.uri }
-        val granted = selected.map { drive ->
-            // The output folder can be on the same drive, so only a folder with recordings counts.
-            trees.firstOrNull { volume(it) == drive && UsbSource.hasMedia(contentResolver, it) }
-        }
-        val missing = selected.zip(granted).firstOrNull { it.second == null }?.first
-        if (missing == null) return ExportService.start(this, scenario, UsbSource(contentResolver, granted.filterNotNull()))
-        val drive = drives().firstOrNull { it.uuid == missing } ?: return message(R.string.export_usb_missing)
-        AlertDialog.Builder(this).setMessage(getString(R.string.export_usb_access, drive.getDescription(this)))
-            .setPositiveButton(R.string.export_usb_allow) { _, _ ->
-                waiting = scenario.id
-                // Android refuses the root of some drives, and the recordings are in this folder.
-                val media = DocumentsContract.buildDocumentUri(DRIVES, UsbSource.mediaFolder("$missing:"))
-                access.launch(drive.createOpenDocumentTreeIntent().putExtra(DocumentsContract.EXTRA_INITIAL_URI, media))
-            }.setNegativeButton(R.string.cancel, null).show()
-    }
-
     companion object {
         const val SCENARIO = "export_scenario"
         const val CAMERA = "export_camera"
-        private const val DRIVES = "com.android.externalstorage.documents"
-        private const val WAITING = "waiting"
-        private const val SELECTED = "selected"
 
         fun open(context: Context, camera: String?) =
             context.startActivity(Intent(context, ExportActivity::class.java).putExtra(CAMERA, camera))

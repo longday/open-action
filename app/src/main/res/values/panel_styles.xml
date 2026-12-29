@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dashboard look for screens built from layouts. Applied over the system's dynamic colors. -->
+    <style name="ThemeOverlay.OpenAction.Panel" parent="">
+        <item name="android:colorBackground">@color/panel_background</item>
+        <item name="colorBackgroundFloating">@color/panel_surface</item>
+        <item name="colorSurface">@color/panel_background</item>
+        <item name="colorSurfaceContainerHighest">@color/panel_selected</item>
+        <item name="colorOnBackground">@color/panel_ink</item>
+        <item name="colorOnSurface">@color/panel_ink</item>
+        <item name="colorOnSurfaceVariant">@color/panel_muted</item>
+        <item name="colorPrimary">@color/panel_accent</item>
+        <item name="colorOnPrimary">@color/panel_on_accent</item>
+        <item name="colorPrimaryContainer">@color/panel_accent</item>
+        <item name="colorOnPrimaryContainer">@color/panel_on_accent</item>
+        <item name="colorSecondaryContainer">@color/panel_selected</item>
+        <item name="colorOnSecondaryContainer">@color/panel_accent</item>
+        <item name="colorOutline">@color/panel_outline</item>
+        <item name="colorOutlineVariant">@color/panel_selected</item>
+        <item name="android:textColorPrimary">@color/panel_ink</item>
+        <item name="android:textColorSecondary">@color/panel_muted</item>
+        <item name="colorControlActivated">@color/panel_accent</item>
+        <item name="colorAccent">@color/panel_accent</item>
+    </style>
+
+    <style name="ShapeAppearance.OpenAction.Panel" parent="">
+        <item name="cornerSize">14dp</item>
+    </style>
+    <style name="Widget.OpenAction.Button" parent="Widget.Material3.Button">
+        <item name="shapeAppearance">@style/ShapeAppearance.OpenAction.Panel</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Widget.OpenAction.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="shapeAppearance">@style/ShapeAppearance.OpenAction.Panel</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Widget.OpenAction.Panel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:background">@drawable/panel_bg</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">16dp</item>
+    </style>
+    <style name="Widget.OpenAction.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="navigationIcon">@drawable/ic_video_back</item>
+        <item name="navigationIconTint">?attr/colorOnSurface</item>
+        <item name="navigationContentDescription">@string/library_back</item>
+        <item name="titleTextAppearance">@style/TextAppearance.OpenAction.Title</item>
+    </style>
+    <style name="TextAppearance.OpenAction.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="TextAppearance.OpenAction.Heading" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="TextAppearance.OpenAction.Hint" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+</resources>

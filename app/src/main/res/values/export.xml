@@ -11,7 +11,7 @@
     <string name="export_usb">USB cable</string>
     <string name="export_wifi_hint">The phone connects to the camera’s own network. No router or internet is needed.</string>
     <string name="export_usb_hint">Connect the camera with a USB-C data cable and choose USB mode on its screen.</string>
-    <string name="export_limit">Phone storage limit, %</string>
+    <string name="export_limit">Phone storage limit</string>
     <string name="export_limit_hint">The transfer never fills the phone beyond this. Everything on the phone counts, not only recordings.</string>
     <string name="export_process">Process recordings</string>
     <string name="export_process_hint">Adds GPS location, splits long videos and saves them to your folder, then deletes the original from the phone. When off, originals stay in Movies/Open Action.</string>
@@ -20,7 +20,6 @@
     <string name="export_delete_hint">Each file, after its copy on the phone is checked.</string>
     <string name="export_delete_confirm">The phone will hold the only copy. With processing, only the processed files remain.</string>
     <string name="export_delete_accept">Delete after moving</string>
-    <string name="export_bad_limit">Enter a limit from 1 to 99.</string>
     <string name="export_bad_folder">Choose a folder.</string>
     <string name="export_bad_part">Enter a size of at least 0.1 GB.</string>
     <string name="export_remove">Delete scenario</string>
@@ -38,9 +37,10 @@
     <string name="export_time_left">About %1$s left</string>
     <string name="export_clear">Clear selection</string>
     <string name="export_suggested">Select suggested files</string>
-    <string name="export_clip">%1$s\n%2$s</string>
     <string name="export_found">New on the camera: %1$d, %2$s</string>
-    <string name="export_selected">Selected: %1$d. Needs %2$s, available %3$s.</string>
+    <string name="export_needed">Needed for %1$d of %2$d</string>
+    <string name="export_available">Available</string>
+    <string name="export_available_now">Free for recordings now: %1$s</string>
     <string name="export_over">Not enough space. Free %1$s.</string>
     <string name="export_partial">Not everything fits. The oldest files are selected. Start again later for the rest.</string>
     <string name="export_confirm">Move files: %1$d</string>

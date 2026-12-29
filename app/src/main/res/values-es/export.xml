@@ -11,7 +11,7 @@
     <string name="export_usb">Cable USB</string>
     <string name="export_wifi_hint">El teléfono se conecta a la red de la propia cámara. No hace falta router ni internet.</string>
     <string name="export_usb_hint">Conecta la cámara con un cable de datos USB-C y elige el modo USB en su pantalla.</string>
-    <string name="export_limit">Límite de almacenamiento del teléfono, %</string>
+    <string name="export_limit">Límite de almacenamiento del teléfono</string>
     <string name="export_limit_hint">La transferencia nunca llena el teléfono por encima de este valor. Cuenta todo el almacenamiento, no solo las grabaciones.</string>
     <string name="export_process">Procesar las grabaciones</string>
     <string name="export_process_hint">Añade la ubicación GPS, divide los vídeos largos y los guarda en tu carpeta; después elimina el original del teléfono. Si está desactivado, los originales quedan en Movies/Open Action.</string>
@@ -20,7 +20,6 @@
     <string name="export_delete_hint">Cada archivo, después de comprobar su copia en el teléfono.</string>
     <string name="export_delete_confirm">La única copia quedará en el teléfono. Con el procesamiento, solo quedarán los archivos procesados.</string>
     <string name="export_delete_accept">Eliminar tras pasar</string>
-    <string name="export_bad_limit">Introduce un límite del 1 al 99.</string>
     <string name="export_bad_folder">Elige una carpeta.</string>
     <string name="export_bad_part">Introduce un tamaño de al menos 0,1 GB.</string>
     <string name="export_remove">Eliminar el escenario</string>
@@ -38,9 +37,10 @@
     <string name="export_time_left">Quedan unos %1$s</string>
     <string name="export_clear">Quitar la selección</string>
     <string name="export_suggested">Seleccionar los archivos sugeridos</string>
-    <string name="export_clip">%1$s\n%2$s</string>
     <string name="export_found">Nuevos en la cámara: %1$d, %2$s</string>
-    <string name="export_selected">Seleccionados: %1$d. Necesita %2$s, disponible %3$s.</string>
+    <string name="export_needed">Necesario para %1$d de %2$d</string>
+    <string name="export_available">Disponible</string>
+    <string name="export_available_now">Libre ahora para grabaciones: %1$s</string>
     <string name="export_over">No hay espacio suficiente. Libera %1$s.</string>
     <string name="export_partial">No cabe todo. Están seleccionados los archivos más antiguos. Inicia de nuevo más tarde para el resto.</string>
     <string name="export_confirm">Pasar archivos: %1$d</string>

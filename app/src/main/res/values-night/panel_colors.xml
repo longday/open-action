@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same colors as DashboardPalette, for screens built from layouts. -->
+<resources>
+    <color name="panel_background">#0F1218</color>
+    <color name="panel_surface">#1A1E27</color>
+    <color name="panel_selected">#273753</color>
+    <color name="panel_ink">#F2F5FC</color>
+    <color name="panel_muted">#BBC4D5</color>
+    <color name="panel_warning">#FFAA91</color>
+    <color name="panel_accent">#9EC0FF</color>
+    <color name="panel_on_accent">#10141C</color>
+    <color name="panel_outline">#4C5669</color>
+</resources>

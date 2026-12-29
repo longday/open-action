@@ -15,6 +15,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import io.longday.openaction.R
 import io.longday.openaction.core.FileLog
+import io.longday.openaction.export.ExportState.Failure
+import io.longday.openaction.export.ExportState.Phase
 import io.longday.openaction.net.SizedDelivery
 import io.longday.openaction.ui.ExportActivity
 import java.io.File
@@ -38,40 +40,6 @@ import kotlinx.coroutines.withContext
 
 /** Runs one scenario: list, the owner's choice, transfer, then processing without the camera. */
 internal class ExportService : Service() {
-    enum class Phase { OFF, READING, PLANNED, TRANSFER, LIMIT, PROCESSING, STOPPING }
-
-    enum class Failure(val message: Int) {
-        CONNECTION(R.string.export_fail_connection),
-        STORAGE(R.string.export_fail_storage),
-    }
-
-    data class State(
-        val phase: Phase = Phase.OFF,
-        val scenario: String? = null,
-        val plan: ExportPlan? = null,
-        /** The camera has nothing that was not exported before. */
-        val nothingNew: Boolean = false,
-        /** Listed by the camera, but without a usable size. */
-        val unreadable: Int = 0,
-        val failure: Failure? = null,
-        val file: String? = null,
-        val index: Int = 0,
-        val count: Int = 0,
-        val doneBytes: Long = 0,
-        val totalBytes: Long = 0,
-        /** Zero until the speed is known. */
-        val leftMs: Long = 0,
-        val moved: Int = 0,
-        /** The copy did not match the camera's file. */
-        val damaged: Int = 0,
-        /** Moved, but the camera did not confirm the deletion. */
-        val kept: Int = 0,
-        val left: Int = 0,
-        val processed: Int = 0,
-        val withoutLocation: Int = 0,
-        val unprocessed: Int = 0,
-    )
-
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
     private val store by lazy { ExportStore(this) }
     private val wake by lazy {
@@ -87,14 +55,14 @@ internal class ExportService : Service() {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.export_title), NotificationManager.IMPORTANCE_LOW),
         )
-        startForeground(ID, notification(describe(this, state.value)), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        startForeground(ID, notification(state.value.describe(this)), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         if (intent?.action == STOP) stopWork()
         else if (work == null) {
             val request = handoff
             handoff = null
             work = scope.launch {
                 val updates = launch {
-                    state.map { describe(this@ExportService, it) }.distinctUntilChanged().collect {
+                    state.map { it.describe(this@ExportService) }.distinctUntilChanged().collect {
                         manager.notify(ID, notification(it))
                         // A name changes at once, a percentage does not need more.
                         delay(NOTIFY_MS)
@@ -194,26 +162,24 @@ internal class ExportService : Service() {
         store.transferring = true
         var largest = 0L
         var before = 0L
-        /** Bytes that earlier runs had already copied. */
-        var skipped = 0L
-        var started = SystemClock.elapsedRealtime()
+        val pace = TransferPace(SystemClock::elapsedRealtime)
         fun fits(bytes: Long) = room() >= bytes + ExportPlan.processing(largest, scenario.part)
         val mover = ClipMove(source, checkpoint, { delay(it) }, awaitRoom = { bytes ->
             wake.acquire(WAKE_MS)
             if (!fits(bytes)) {
-                val paused = SystemClock.elapsedRealtime()
                 current.update { it.copy(phase = Phase.LIMIT) }
-                while (!fits(bytes)) {
-                    wake.acquire(WAKE_MS)
-                    delay(LIMIT_MS)
+                pace.pause {
+                    while (!fits(bytes)) {
+                        wake.acquire(WAKE_MS)
+                        delay(LIMIT_MS)
+                    }
                 }
-                started += SystemClock.elapsedRealtime() - paused
                 current.update { it.copy(phase = Phase.TRANSFER) }
             }
         }, ::fits)
         for ((index, clip) in chosen.withIndex()) {
             largest = maxOf(largest, clip.bytes)
-            skipped += partial[clip.location] ?: 0
+            pace.skip(partial[clip.location] ?: 0)
             current.update { it.copy(file = clip.name, index = index + 1, doneBytes = before) }
             try {
                 val deleted = PhoneFile.open(contentResolver, clip, store.partial(clip), scenario.process,
@@ -227,11 +193,7 @@ internal class ExportService : Service() {
                             shown = now
                             wake.acquire(WAKE_MS)
                             val done = before + bytes
-                            val spent = now - started
-                            current.update {
-                                it.copy(doneBytes = done, leftMs = if (spent < SPEED_MS || done <= skipped) 0
-                                    else (spent.toDouble() * (it.totalBytes - done) / (done - skipped)).toLong())
-                            }
+                            current.update { it.copy(doneBytes = done, leftMs = pace.leftMs(done, it.totalBytes)) }
                         }
                     }
                 }
@@ -245,7 +207,7 @@ internal class ExportService : Service() {
             }
             before += clip.bytes
         }
-        FileLog.warning("Export: moved ${state.value.moved} of ${chosen.size}, ${before / 1_000_000} MB in ${(SystemClock.elapsedRealtime() - started) / 1000} s")
+        FileLog.warning("Export: moved ${state.value.moved} of ${chosen.size}, ${before / 1_000_000} MB in ${pace.spentMs / 1000} s")
     }
 
     private suspend fun process() = withContext(Dispatchers.IO) {
@@ -302,11 +264,10 @@ internal class ExportService : Service() {
         private const val WAKE_MS = 10 * 60_000L
         private const val LIMIT_MS = 3000L
         private const val PROGRESS_MS = 500L
-        private const val SPEED_MS = 10_000L
         private const val NOTIFY_MS = 1000L
 
-        private val current = MutableStateFlow(State())
-        val state: StateFlow<State> = current
+        private val current = MutableStateFlow(ExportState())
+        val state: StateFlow<ExportState> = current
         private var handoff: Pair<Scenario, ExportSource>? = null
         @Volatile private var choice: CompletableDeferred<Set<String>>? = null
 
@@ -319,12 +280,12 @@ internal class ExportService : Service() {
         fun start(context: Context, scenario: Scenario, source: ExportSource) {
             check(!active)
             handoff = scenario to source
-            begin(context, State(Phase.READING, scenario.name))
+            begin(context, ExportState(Phase.READING))
         }
 
         /** Processes originals that an earlier run left in the inbox. */
         fun process(context: Context) {
-            if (!active) begin(context, State(Phase.PROCESSING))
+            if (!active) begin(context, ExportState(Phase.PROCESSING))
         }
 
         /** Continues after Android stopped the app. True when a transfer was cut and the owner has to know. */
@@ -336,11 +297,11 @@ internal class ExportService : Service() {
                 return false
             }
             store.transferring = false
-            begin(context, State(Phase.PROCESSING, failure = Failure.CONNECTION))
+            begin(context, ExportState(Phase.PROCESSING, failure = Failure.CONNECTION))
             return true
         }
 
-        private fun begin(context: Context, state: State) {
+        private fun begin(context: Context, state: ExportState) {
             current.value = state
             context.startForegroundService(Intent(context, ExportService::class.java))
         }
@@ -353,30 +314,5 @@ internal class ExportService : Service() {
         fun stop(context: Context) {
             if (active) context.startForegroundService(Intent(context, ExportService::class.java).setAction(STOP))
         }
-
-        fun describe(context: Context, state: State): String = buildList {
-            fun count(message: Int, value: Int) {
-                if (value > 0) add(context.getString(message, value))
-            }
-            when (state.phase) {
-                Phase.OFF -> state.failure?.let { add(context.getString(it.message)) }
-                Phase.READING -> add(context.getString(R.string.export_reading))
-                Phase.PLANNED -> add(context.getString(R.string.export_choose))
-                Phase.TRANSFER -> add(context.getString(R.string.export_moving, state.file.orEmpty(), state.index, state.count))
-                Phase.LIMIT -> add(context.getString(R.string.export_limit_reached))
-                Phase.PROCESSING -> add(context.getString(R.string.export_processing, state.file.orEmpty(), state.index, state.count))
-                Phase.STOPPING -> add(context.getString(R.string.export_stopping))
-            }
-            if (state.phase != Phase.OFF) return@buildList
-            if (state.nothingNew) add(context.getString(R.string.export_nothing))
-            count(R.string.export_moved, state.moved)
-            count(R.string.export_kept, state.kept)
-            count(R.string.export_damaged, state.damaged)
-            count(R.string.export_left, state.left)
-            count(R.string.export_unreadable, state.unreadable)
-            count(R.string.export_processed, state.processed)
-            count(R.string.export_without_location, state.withoutLocation)
-            count(R.string.export_unprocessed, state.unprocessed)
-        }.joinToString("\n")
     }
 }

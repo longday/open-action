@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_marginBottom="20dp" android:orientation="vertical">
-    <TextView android:id="@+id/scenarioName"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textAppearance="?attr/textAppearanceTitleMedium" />
+    style="@style/Widget.OpenAction.Panel">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <TextView android:id="@+id/scenarioName"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+        <Button android:id="@+id/scenarioEdit" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginEnd="-12dp" android:text="@string/export_edit" />
+    </LinearLayout>
     <TextView android:id="@+id/scenarioSummary"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="4dp" android:textAppearance="?attr/textAppearanceBodyMedium" />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" android:orientation="horizontal">
-        <Button android:id="@+id/scenarioStart"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:layout_marginEnd="8dp" android:text="@string/export_start" />
-        <Button android:id="@+id/scenarioEdit" style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:text="@string/export_edit" />
-    </LinearLayout>
+        android:lineSpacingMultiplier="1.15" android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+    <TextView android:id="@+id/scenarioDeletes"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:text="@string/export_sum_delete"
+        android:textAppearance="@style/TextAppearance.OpenAction.Hint" android:textColor="@color/panel_warning" />
+    <Button android:id="@+id/scenarioStart" style="@style/Widget.OpenAction.Button"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:text="@string/export_start" />
 </LinearLayout>

@@ -3,64 +3,107 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/exportRoot"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:background="?android:attr/colorBackground" android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/exportToolbar"
+        android:id="@+id/exportToolbar" style="@style/Widget.OpenAction.Toolbar"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        app:title="@string/export_title" app:navigationIcon="@drawable/ic_video_back"
-        app:navigationIconTint="?attr/colorOnSurface" app:navigationContentDescription="@string/library_back" />
+        app:title="@string/export_title" />
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:paddingHorizontal="20dp">
+    <LinearLayout android:id="@+id/exportCard" style="@style/Widget.OpenAction.Panel"
+        android:layout_marginHorizontal="16dp" android:layout_marginTop="4dp">
         <TextView android:id="@+id/exportStatus"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
-        <ProgressBar android:id="@+id/exportProgress" style="?android:attr/progressBarStyleHorizontal"
+            android:accessibilityLiveRegion="polite" android:lineSpacingMultiplier="1.15"
+            android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/exportProgress"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:max="1000" android:visibility="gone" />
-        <TextView android:id="@+id/exportBytes"
+            android:layout_marginTop="16dp" android:max="1000" android:visibility="gone"
+            app:trackColor="?attr/colorSecondaryContainer" app:trackCornerRadius="4dp" app:trackThickness="8dp" />
+        <LinearLayout android:id="@+id/exportAmounts"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceBodyMedium" android:visibility="gone" />
-        <Button android:id="@+id/exportStop" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_marginTop="10dp" android:visibility="gone">
+            <TextView android:id="@+id/exportBytes"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+            <TextView android:id="@+id/exportLeft"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+        </LinearLayout>
+        <Button android:id="@+id/exportStop" style="@style/Widget.OpenAction.Button.Tonal"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:text="@string/export_stop" android:visibility="gone" />
+            android:layout_marginTop="12dp" android:text="@string/export_stop" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/exportPlan"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingBottom="12dp"
+        android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="12dp"
         android:visibility="gone">
-        <TextView android:id="@+id/exportSummary"
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:baselineAligned="false">
+            <LinearLayout style="@style/Widget.OpenAction.Panel"
+                android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:layout_marginBottom="0dp" android:layout_marginEnd="8dp" android:paddingVertical="12dp">
+                <TextView android:id="@+id/exportNeededLabel"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                <TextView android:id="@+id/exportNeeded"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Title" />
+            </LinearLayout>
+            <LinearLayout style="@style/Widget.OpenAction.Panel"
+                android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:layout_marginBottom="0dp" android:paddingVertical="12dp">
+                <TextView android:text="@string/export_available"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                <TextView android:id="@+id/exportRoom"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Title" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView android:id="@+id/exportNotice"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginVertical="8dp" android:accessibilityLiveRegion="polite"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
-        <Button android:id="@+id/exportToggle" style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:layout_marginTop="4dp">
+            <TextView android:id="@+id/exportFound"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+            <Button android:id="@+id/exportToggle" style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        </LinearLayout>
         <ListView android:id="@+id/exportClips"
             android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-            android:choiceMode="multipleChoice" />
-        <Button android:id="@+id/exportConfirm"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" />
+            android:background="@drawable/panel_bg" android:clipToOutline="true" android:choiceMode="multipleChoice"
+            android:divider="?android:attr/colorBackground" android:dividerHeight="1dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp">
+            <Button android:id="@+id/exportCancel" style="@style/Widget.OpenAction.Button.Tonal"
+                android:layout_width="wrap_content" android:layout_height="match_parent"
+                android:layout_marginEnd="8dp" android:text="@string/cancel" />
+            <Button android:id="@+id/exportConfirm" style="@style/Widget.OpenAction.Button"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+        </LinearLayout>
     </LinearLayout>
 
     <ScrollView android:id="@+id/exportScenarios"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:padding="20dp">
-            <Button android:id="@+id/exportProcess"
+            android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="4dp"
+            android:paddingBottom="16dp">
+            <Button android:id="@+id/exportProcess" style="@style/Widget.OpenAction.Button.Tonal"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp" android:visibility="gone" />
-            <TextView android:id="@+id/exportEmpty"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp" android:text="@string/export_empty"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+            <TextView android:id="@+id/exportEmpty" style="@style/Widget.OpenAction.Panel"
+                android:text="@string/export_empty" android:lineSpacingMultiplier="1.15"
+                android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
             <LinearLayout android:id="@+id/exportRows"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" />
-            <Button android:id="@+id/exportNew" style="@style/Widget.Material3.Button.OutlinedButton"
+            <Button android:id="@+id/exportNew" style="@style/Widget.OpenAction.Button.Tonal"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:text="@string/export_new" />
         </LinearLayout>
