@@ -4,7 +4,7 @@
 
 Files already joins the camera's Wi-Fi and resumes downloads by byte range. The unmerged receive mode already has an inbox, a storage limit, size-based cutting with GPS and guarded removal from the camera. Its connection does not fit: the camera pushes over SMB, decides when to start and cannot resume a file.
 
-DJI documents USB mode for Action 6 with Android phones: both the card and internal memory appear as a USB drive with a `DCIM` folder. This has not been tested with this camera and phone.
+DJI documents USB mode for Action 6 with Android phones: both the card and internal memory appear as a USB drive with a `DCIM` folder. Confirmed on the test camera and phone.
 
 ## Goals / Non-Goals
 
@@ -23,15 +23,15 @@ DJI documents USB mode for Action 6 with Android phones: both the card and inter
 7. **Originals wait in `Open Action/Inbox`** inside `Movies`, `Pictures` or `Download`, visible to the owner if processing never completes. Without processing they are published in `Open Action` itself.
 8. **Replace SMB instead of keeping both.** Two similar modes would have separate settings and records. The code remains in the branch history.
 9. **The service is not restarted by Android.** A restart from the background can be refused, and a transfer needs the camera. Unfinished processing continues when the app opens. Android kills an app that has a file open on an unplugged drive, so a cut transfer is remembered and explained at the next start.
-10. **The app opens the folder dialog at `DCIM`,** because Android refuses access to the root of some drives.
+10. **The app opens the folder dialog at `DCIM`,** because Android refuses access to the root of some drives. The dialog for results opens in the phone's `Movies`: Android would otherwise return to the last place, which can be the camera.
 
 ## Risks / Trade-offs
 
 - [After removal and before processing ends, the phone holds the only copy] → verify before removal, keep the original on any error, keep removal optional.
 - [USB mode behaves differently from DJI's description, or the phone cannot mount the drive] → test it before writing the USB source; Wi-Fi does not depend on it.
-- [Deleting over USB leaves the camera's index or preview files stale] → check on a disposable clip before enabling removal over USB.
+- [Deleting over USB leaves the camera's preview files] → confirmed: the low-resolution copy and thumbnails stay on the card, while the camera removes them itself over Wi-Fi. Whether the camera still lists the clip is not checked yet.
 - [The cable is pulled during a write] → the app writes to camera storage only to delete one verified file.
-- [Wi-Fi speed is unknown for large batches] → about 14 MB/s on the test phone; show the remaining time.
+- [Wi-Fi speed is unknown for large batches] → about 14 MB/s on the test phone, 32 MB/s over USB; show the remaining time.
 
 ## Migration Plan
 

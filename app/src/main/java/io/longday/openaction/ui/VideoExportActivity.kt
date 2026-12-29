@@ -76,7 +76,7 @@ class VideoExportActivity : AppCompatActivity() {
         val folder = findViewById<TextView>(R.id.exportFolder)
         val whole = findViewById<TextView>(R.id.exportLocation)
         val all = findViewById<View>(R.id.exportAll)
-        folder.setOnClickListener { folderPicker.launch(model.folder) }
+        folder.setOnClickListener { folderPicker.launch(model.folder ?: PHONE_FOLDER) }
         all.setOnClickListener { model.export(resolver, cacheDir, null, all = true) }
         whole.setOnClickListener {
             input.error = null

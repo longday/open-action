@@ -2,7 +2,7 @@
 
 ## 1. Hardware facts (owner needed)
 
-- [ ] 1.1 Connect the camera in USB mode to the phone. Record the volumes, folder access, file dates, sizes and read speed.
+- [x] 1.1 Connect the camera in USB mode to the phone. Record the volumes, folder access, file dates, sizes and read speed. Two volumes, card and internal memory, each with `DCIM`; access granted through the folder dialog; the same 79 files as over Wi-Fi; about 32 MB/s including verification.
 - [x] 1.2 Measure download speed over the camera's Wi-Fi with the screen on and off. 14–17 MB/s with the screen on, 14–16 MB/s with it off.
 - [ ] 1.3 Delete one disposable clip named by the owner over Wi-Fi and one over USB. Confirm that only they are gone and the camera still lists the rest.
 
@@ -15,7 +15,7 @@
 ## 3. Connections
 
 - [x] 3.1 Add the Wi-Fi source on the existing session and resumable download.
-- [ ] 3.2 Add the USB source on a granted document tree. Test unplugging during a file, a revoked grant and two volumes. Done on an emulator with a virtual drive: listing, copying, unplugging during a file, app killed by Android, continuing, removal. Left: a revoked grant and two volumes.
+- [ ] 3.2 Add the USB source on a granted document tree. Test unplugging during a file, a revoked grant and two volumes. Done on an emulator with a virtual drive: listing, copying, unplugging during a file, app killed by Android, continuing, removal. Two volumes work on the camera. Left: a revoked grant.
 
 ## 4. Interface
 
@@ -25,5 +25,5 @@
 
 ## 5. Acceptance on the phone and camera
 
-- [ ] 5.1 Run a scenario over each connection with GPS and cutting, a set that does not fully fit, an interrupted transfer and an app restart. Done over Wi-Fi: planning 78 files, a set that does not fully fit, stopping, lost Wi-Fi, an app restart, continuing, GPS and cutting. Left: USB.
-- [ ] 5.2 With the owner's approval, run with removal on for a disposable clip over each connection. Done over Wi-Fi: only the selected clip left the camera. Left: USB.
+- [x] 5.1 Run a scenario over each connection with GPS and cutting, a set that does not fully fit, an interrupted transfer and an app restart. Done over Wi-Fi: planning 78 files, a set that does not fully fit, stopping, lost Wi-Fi, an app restart, continuing, GPS and cutting. Done over USB: 79 files, a set that does not fully fit, a drive unmounted during a file, an app restart, continuing with an identical copy, GPS and cutting.
+- [x] 5.2 With the owner's approval, run with removal on for a disposable clip over each connection. Done over Wi-Fi: only the selected clip left the camera. Done over USB: only the selected original left the card; its preview files stayed.

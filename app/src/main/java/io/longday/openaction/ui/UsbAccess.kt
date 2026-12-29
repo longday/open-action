@@ -89,11 +89,15 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
     }
 
     private companion object {
-        const val DRIVES = "com.android.externalstorage.documents"
         const val WAITING = "waiting"
         const val SELECTED = "selected"
     }
 }
+
+private const val DRIVES = "com.android.externalstorage.documents"
+
+/** Android opens its folder dialog at the last used place, which can be the camera. Results belong on the phone. */
+internal val PHONE_FOLDER: Uri = DocumentsContract.buildDocumentUri(DRIVES, "primary:Movies")
 
 internal fun AppCompatActivity.showMessage(text: Int) {
     AlertDialog.Builder(this).setMessage(text).setPositiveButton(android.R.string.ok, null).show()

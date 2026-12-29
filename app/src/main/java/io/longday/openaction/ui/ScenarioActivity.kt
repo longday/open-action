@@ -74,7 +74,7 @@ class ScenarioActivity : AppCompatActivity() {
                     .setNegativeButton(R.string.cancel, null).show()
             }
         }
-        findViewById<View>(R.id.scenarioFolder).setOnClickListener { folderPicker.launch(folder?.let(Uri::parse)) }
+        findViewById<View>(R.id.scenarioFolder).setOnClickListener { folderPicker.launch(folder?.let(Uri::parse) ?: PHONE_FOLDER) }
         findViewById<View>(R.id.scenarioSave).setOnClickListener { save() }
         findViewById<View>(R.id.scenarioRemove).apply {
             isVisible = saved != null
