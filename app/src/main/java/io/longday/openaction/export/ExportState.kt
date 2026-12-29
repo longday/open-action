@@ -7,6 +7,8 @@ import io.longday.openaction.R
 internal data class ExportState(
     val phase: Phase = Phase.OFF,
     val plan: ExportPlan? = null,
+    /** The camera has no recordings at all. */
+    val empty: Boolean = false,
     /** The camera has nothing that was not exported before. */
     val nothingNew: Boolean = false,
     /** Listed by the camera, but without a usable size. */
@@ -48,6 +50,7 @@ internal data class ExportState(
 
     private fun result(context: Context) = buildList {
         failure?.let { add(context.getString(it.message)) }
+        if (empty) add(context.getString(R.string.export_empty_camera))
         if (nothingNew) add(context.getString(R.string.export_nothing))
         for ((message, value) in listOf(
             R.string.export_moved to moved,

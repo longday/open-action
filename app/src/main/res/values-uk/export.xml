@@ -48,6 +48,7 @@
     <string name="export_over">Бракує місця. Звільніть %1$s.</string>
     <string name="export_partial">Усе не вміститься. Вибрано найстаріші файли. Решту перенесіть наступним запуском.</string>
     <string name="export_confirm">Перенести файлів: %1$d</string>
+    <string name="export_empty_camera">На камері немає записів</string>
     <string name="export_nothing">Нових записів на камері немає</string>
     <string name="export_moved">Перенесено на телефон: %1$d</string>
     <string name="export_kept">Не видалено з камери: %1$d</string>
@@ -64,6 +65,7 @@
     <string name="export_active">Спершу зупиніть експорт із камери</string>
     <string name="export_no_camera">Спершу додайте Osmo Action 6 у «Мої камери».</string>
     <string name="export_choose_camera">Виберіть камеру</string>
+    <string name="export_usb_host">Цей телефон не вміє читати USB-накопичувачі. Скористайтеся сценарієм через Wi-Fi камери.</string>
     <string name="export_usb_missing">Камеру не видно як накопичувач. Перевірте, що кабель передає дані, а на камері вибрано режим USB.</string>
     <string name="export_usb_choose">Які накопичувачі належать камері?</string>
     <string name="export_usb_access">Дозвольте доступ до «%1$s». У наступному вікні відкриється його папка DCIM. Натисніть там «Використати цю папку».</string>
@@ -71,4 +73,5 @@
     <string name="export_usb_skip">Залишити мініатюри</string>
     <string name="export_usb_allow">Продовжити</string>
     <string name="export_usb_other">У цій папці немає записів із вибраного накопичувача. Виберіть сам накопичувач або його папку DCIM.</string>
+    <string name="export_usb_refused">Нічого не скопійовано: застосунок не має доступу до папки камери. Щоб дозволити його, запустіть сценарій ще раз.</string>
 </resources>

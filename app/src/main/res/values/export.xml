@@ -48,6 +48,7 @@
     <string name="export_over">Not enough space. Free %1$s.</string>
     <string name="export_partial">Not everything fits. The oldest files are selected. Start again later for the rest.</string>
     <string name="export_confirm">Move files: %1$d</string>
+    <string name="export_empty_camera">There are no recordings on the camera</string>
     <string name="export_nothing">No new recordings on the camera</string>
     <string name="export_moved">Moved to the phone: %1$d</string>
     <string name="export_kept">Not deleted from the camera: %1$d</string>
@@ -64,6 +65,7 @@
     <string name="export_active">Stop the export from the camera first</string>
     <string name="export_no_camera">First add an Osmo Action 6 in My cameras.</string>
     <string name="export_choose_camera">Choose a camera</string>
+    <string name="export_usb_host">This phone cannot read USB drives. Use a scenario over the camera’s Wi-Fi.</string>
     <string name="export_usb_missing">The camera is not visible as a drive. Check that the cable carries data and USB mode is selected on the camera.</string>
     <string name="export_usb_choose">Which drives belong to the camera?</string>
     <string name="export_usb_access">Allow access to “%1$s”. The next window shows its DCIM folder. Tap “Use this folder” there.</string>
@@ -71,4 +73,5 @@
     <string name="export_usb_skip">Keep thumbnails</string>
     <string name="export_usb_allow">Continue</string>
     <string name="export_usb_other">This folder has no recordings from the selected drive. Choose the drive itself or its DCIM folder.</string>
+    <string name="export_usb_refused">Nothing was copied: the app has no access to the camera’s folder. Start the scenario again to allow it.</string>
 </resources>

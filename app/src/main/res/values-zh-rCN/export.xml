@@ -48,6 +48,7 @@
     <string name="export_over">空间不足。请释放 %1$s。</string>
     <string name="export_partial">无法全部容纳。已选择最早的文件，其余请稍后再次开始。</string>
     <string name="export_confirm">转移文件：%1$d</string>
+    <string name="export_empty_camera">相机中没有录像</string>
     <string name="export_nothing">相机中没有新录像</string>
     <string name="export_moved">已转移到手机：%1$d</string>
     <string name="export_kept">未从相机删除：%1$d</string>
@@ -64,6 +65,7 @@
     <string name="export_active">请先停止从相机导出</string>
     <string name="export_no_camera">请先在“我的相机”中添加 Osmo Action 6。</string>
     <string name="export_choose_camera">选择相机</string>
+    <string name="export_usb_host">此手机无法读取 USB 存储设备。请使用通过相机 Wi-Fi 的方案。</string>
     <string name="export_usb_missing">相机未显示为存储设备。请确认数据线可传输数据，并已在相机上选择 USB 模式。</string>
     <string name="export_usb_choose">哪些存储设备属于相机？</string>
     <string name="export_usb_access">请允许访问“%1$s”。下一个窗口会显示其 DCIM 文件夹，请在那里点按“使用此文件夹”。</string>
@@ -71,4 +73,5 @@
     <string name="export_usb_skip">保留缩略图</string>
     <string name="export_usb_allow">继续</string>
     <string name="export_usb_other">此文件夹中没有所选设备的录像。请选择该设备本身或其 DCIM 文件夹。</string>
+    <string name="export_usb_refused">未复制任何内容：应用无权访问相机的文件夹。请重新启动方案以允许访问。</string>
 </resources>

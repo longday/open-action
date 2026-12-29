@@ -48,6 +48,7 @@
     <string name="export_over">Zu wenig Speicherplatz. Geben Sie %1$s frei.</string>
     <string name="export_partial">Nicht alles passt. Die ältesten Dateien sind ausgewählt. Starten Sie für den Rest später erneut.</string>
     <string name="export_confirm">Dateien übertragen: %1$d</string>
+    <string name="export_empty_camera">Auf der Kamera sind keine Aufnahmen</string>
     <string name="export_nothing">Keine neuen Aufnahmen auf der Kamera</string>
     <string name="export_moved">Auf das Telefon übertragen: %1$d</string>
     <string name="export_kept">Nicht von der Kamera gelöscht: %1$d</string>
@@ -64,6 +65,7 @@
     <string name="export_active">Zuerst den Export von der Kamera stoppen</string>
     <string name="export_no_camera">Fügen Sie zuerst eine Osmo Action 6 unter „Meine Kameras“ hinzu.</string>
     <string name="export_choose_camera">Kamera wählen</string>
+    <string name="export_usb_host">Dieses Telefon kann keine USB-Laufwerke lesen. Verwenden Sie ein Szenario über das WLAN der Kamera.</string>
     <string name="export_usb_missing">Die Kamera ist nicht als Laufwerk sichtbar. Prüfen Sie, ob das Kabel Daten überträgt und der USB-Modus auf der Kamera gewählt ist.</string>
     <string name="export_usb_choose">Welche Laufwerke gehören zur Kamera?</string>
     <string name="export_usb_access">Erlauben Sie den Zugriff auf „%1$s“. Das nächste Fenster zeigt dessen Ordner DCIM. Tippen Sie dort auf „Diesen Ordner verwenden“.</string>
@@ -71,4 +73,5 @@
     <string name="export_usb_skip">Vorschaubilder behalten</string>
     <string name="export_usb_allow">Weiter</string>
     <string name="export_usb_other">Dieser Ordner enthält keine Aufnahmen vom gewählten Laufwerk. Wählen Sie das Laufwerk selbst oder dessen Ordner DCIM.</string>
+    <string name="export_usb_refused">Es wurde nichts kopiert: Die App hat keinen Zugriff auf den Ordner der Kamera. Starten Sie das Szenario erneut, um ihn zu erlauben.</string>
 </resources>

@@ -1,6 +1,7 @@
 package io.longday.openaction.ui
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -36,17 +37,22 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
         waiting = null
         thumbnails = null
         if (drive != null) {
-            if (tree != null && DocumentsContract.getTreeDocumentId(tree) == UsbSource.thumbnailFolder(drive)) keep(tree)
+            if (tree != null && DocumentsContract.getTreeDocumentId(tree) == UsbSource.thumbnailFolder(drive)) keep(tree, write = true)
             else declined += drive
             scenario?.let(::open)
-        } else if (tree != null && scenario != null) {
-            keep(tree)
-            if (volume(tree) in selected) open(scenario) else activity.showMessage(R.string.export_usb_other)
+        } else if (tree == null) {
+            activity.showMessage(R.string.export_usb_refused)
+        } else if (volume(tree) !in selected || !UsbSource.hasMedia(resolver, tree)) {
+            activity.showMessage(R.string.export_usb_other)
+        } else if (scenario != null) {
+            keep(tree, write = scenario.delete)
+            open(scenario)
         }
     }
 
-    private fun keep(tree: Uri) = resolver.takePersistableUriPermission(
-        tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+    /** Android's dialog offers both, but only a scenario that deletes needs to change the camera's storage. */
+    private fun keep(tree: Uri, write: Boolean) = resolver.takePersistableUriPermission(
+        tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or if (write) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0,
     )
 
     fun save(state: Bundle) {
@@ -65,6 +71,8 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
 
     /** The phone's own card is removable too, so only the owner can tell the camera apart. */
     fun start(scenario: Scenario) {
+        if (!activity.packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST))
+            return activity.showMessage(R.string.export_usb_host)
         val drives = drives()
         declined = emptyList()
         if (drives.size < 2) {
@@ -89,7 +97,7 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
     private fun open(scenario: Scenario) {
         if (ExportService.active) return
         val trees = resolver.persistedUriPermissions
-            .filter { it.isReadPermission && it.isWritePermission && DocumentsContract.isTreeUri(it.uri) }.map { it.uri }
+            .filter { it.isReadPermission && (it.isWritePermission || !scenario.delete) && DocumentsContract.isTreeUri(it.uri) }.map { it.uri }
         val granted = selected.map { drive ->
             // The output folder can be on the same drive, so only a folder with recordings counts.
             trees.firstOrNull { volume(it) == drive && UsbSource.hasMedia(resolver, it) }
