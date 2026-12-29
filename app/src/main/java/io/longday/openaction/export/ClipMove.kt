@@ -29,7 +29,9 @@ internal class ClipMove(
 
     /** Returns whether the camera confirmed the deletion of its copy, if [delete] asked for it. */
     suspend fun run(clip: Clip, landing: Landing, delete: Boolean, progress: (Long) -> Unit): Boolean {
-        if (landing.length > clip.bytes) landing.clear()
+        val partial = landing.length
+        // Another clip can have the same path and size. Its beginning must not get this clip's end.
+        if (partial > clip.bytes || partial > 0 && !matches(clip, landing, partial)) landing.clear()
         var failures = 0
         while (landing.length < clip.bytes) {
             checkpoint()
@@ -70,6 +72,9 @@ internal class ClipMove(
             false
         }
     }
+
+    private suspend fun matches(clip: Clip, landing: Landing, length: Long) =
+        retrying { Samples.digest(length) { offset, size -> source.read(clip, offset, size) } } == Samples.digest(length, landing::read)
 
     /** The camera answers with an error while it is busy. */
     private suspend fun <T> retrying(block: () -> T): T {

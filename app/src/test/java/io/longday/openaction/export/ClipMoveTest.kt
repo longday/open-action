@@ -15,9 +15,11 @@ class ClipMoveTest {
     private inner class Phone(start: ByteArray = ByteArray(0)) : Landing {
         val data = ByteArrayOutputStream().apply { write(start) }
         var full = false
+        var damaged = false
         override val length get() = data.size().toLong()
         override fun append(buffer: ByteArray, count: Int) {
             if (full) throw StorageFailure()
+            if (damaged) buffer[0]++
             data.write(buffer, 0, count)
         }
         override fun read(offset: Long, size: Int) = data.toByteArray().copyOfRange(offset.toInt(), offset.toInt() + size)
@@ -91,13 +93,19 @@ class ClipMoveTest {
     }
 
     @Test fun differentContentIsNeverPublishedOrDeleted() {
-        // An older partial file with the same path and size, but of another clip.
-        for (at in listOf(0, 150_000)) {
-            val phone = Phone(original.copyOf(200_000).also { it[at]++ })
-            assertThrows(IOException::class.java) { move(phone, delete = true) }
-            assertEquals(0, phone.data.size())
-        }
+        val phone = Phone().apply { damaged = true }
+        assertThrows(IOException::class.java) { move(phone, delete = true) }
+        assertEquals(0, phone.data.size())
         assertFalse("publish" in events || "delete" in events)
+    }
+
+    /** The card and internal memory can hold different clips with one path and size. */
+    @Test fun partialFileOfAnotherClipIsNotContinued() {
+        // Same first 64 KB, and it ends before the middle sample of the whole file.
+        val phone = Phone(ByteArray(100_000) { if (it < 64 * 1024) original[it] else 0 })
+        assertTrue(move(phone, delete = true))
+        assertEquals(listOf(0L), camera.offsets)
+        assertArrayEquals(original, phone.data.toByteArray())
     }
 
     @Test fun cameraCopyIsDeletedOnlyOnRequestAndAfterPublishing() {
