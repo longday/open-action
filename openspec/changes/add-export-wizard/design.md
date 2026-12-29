@@ -29,7 +29,7 @@ DJI documents USB mode for Action 6 with Android phones: both the card and inter
 
 - [After removal and before processing ends, the phone holds the only copy] → verify before removal, keep the original on any error, keep removal optional.
 - [USB mode behaves differently from DJI's description, or the phone cannot mount the drive] → test it before writing the USB source; Wi-Fi does not depend on it.
-- [The camera may still list a clip deleted over USB] → not checked yet.
+- [The camera may still list a clip deleted over USB] → checked: after leaving USB mode the camera listed 78 clips, without the deleted one.
 - [The cable is pulled during a write] → the app writes to camera storage only to delete one verified file.
 - [Wi-Fi speed is unknown for large batches] → about 14 MB/s on the test phone, 32 MB/s over USB; show the remaining time.
 

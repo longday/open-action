@@ -4,7 +4,7 @@
 
 - [x] 1.1 Connect the camera in USB mode to the phone. Record the volumes, folder access, file dates, sizes and read speed. Two volumes, card and internal memory, each with `DCIM`; access granted through the folder dialog; the same 79 files as over Wi-Fi; about 32 MB/s including verification.
 - [x] 1.2 Measure download speed over the camera's Wi-Fi with the screen on and off. 14–17 MB/s with the screen on, 14–16 MB/s with it off.
-- [ ] 1.3 Delete one disposable clip named by the owner over Wi-Fi and one over USB. Confirm that only they are gone and the camera still lists the rest.
+- [x] 1.3 Delete one disposable clip named by the owner over Wi-Fi and one over USB. Confirm that only they are gone and the camera still lists the rest. Both confirmed in the camera's own list.
 
 ## 2. Export core
 
