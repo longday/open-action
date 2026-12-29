@@ -384,7 +384,7 @@ internal class ReceiveService : Service() {
         null
     }
 
-    /** Publishes one complete file and removes it from staging. Null when there is nothing new to keep. */
+    /** Publishes one complete file and removes it from staging. Returns what may be deleted from the camera. */
     private suspend fun accept(file: Incoming): CameraCopy? {
         val context = coroutineContext
         if (!file.original) {
@@ -393,9 +393,7 @@ internal class ReceiveService : Service() {
         }
         val copy = CameraCopy.of(file.path, file.remote, file.bytes)
         val known = settings.digest(file.remote, file.bytes)
-        if (known != null && known == Inbox.digest(file.path, context::ensureActive)) {
-            FileLog.warning("The camera sent a file that was already received")
-        } else {
+        val saved = copy.saveUnlessKnown(known, { Inbox.digest(file.path, context::ensureActive) }) {
             val digest = try {
                 Inbox.publish(this, file.path, file.name, file.bytes, context::ensureActive)
             } catch (e: RuntimeException) {
@@ -406,8 +404,9 @@ internal class ReceiveService : Service() {
             current.update { it.copy(received = it.received + 1) }
             FileLog.warning("Received a complete file, ${file.bytes / 1_000_000} MB")
         }
+        if (saved == null) FileLog.warning("The camera sent a file that was already received")
         Files.deleteIfExists(file.path)
-        return copy
+        return saved
     }
 
     private suspend fun deleteFromCamera(peer: String?, network: Network?, copies: List<CameraCopy>) {

@@ -78,6 +78,10 @@ The app SHALL offer a setting, off by default, that deletes a camera file after 
 - **WHEN** the setting is on and the saved original matches the current camera entry
 - **THEN** the app deletes that camera file and no other
 
+#### Scenario: Repeated file
+- **WHEN** the camera sends a file that was already received earlier
+- **THEN** the camera file remains, even if the setting is on
+
 #### Scenario: Uncertain match
 - **WHEN** the listing fails, the size or content differs, the content cannot be read or the file handle is shared
 - **THEN** the camera file remains and the app reports that it was not deleted

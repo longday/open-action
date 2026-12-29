@@ -21,6 +21,16 @@ internal class CameraCopy(val remote: String, val bytes: Long, private val sampl
     fun matches(read: (Long, Int) -> ByteArray): Boolean =
         offsets(bytes).zip(samples).all { (offset, sample) -> read(offset, sample.size).contentEquals(sample) }
 
+    /**
+     * Returns this copy only if it was saved now. A digest from an earlier receipt does not prove the
+     * phone still has that file, so the camera's copy of a repeated file must stay.
+     */
+    inline fun saveUnlessKnown(known: String?, digest: () -> String, save: () -> Unit): CameraCopy? {
+        if (known != null && known == digest()) return null
+        save()
+        return this
+    }
+
     companion object {
         private const val SAMPLE = 64 * 1024
 

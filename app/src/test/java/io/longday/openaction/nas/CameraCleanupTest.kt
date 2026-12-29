@@ -137,6 +137,15 @@ class CameraCleanupTest {
         assertEquals(listOf(7L), session.deleted)
     }
 
+    @Test fun repeatedFileIsNeverOfferedForDeletion() {
+        var saved = 0
+        assertNull(copy.saveUnlessKnown("same", { "same" }) { saved++ })
+        assertEquals(0, saved)
+        assertSame(copy, copy.saveUnlessKnown("old", { "new" }) { saved++ })
+        assertSame(copy, copy.saveUnlessKnown(null, { error("nothing to compare") }) { saved++ })
+        assertEquals(2, saved)
+    }
+
     @Test fun shortFileIsComparedWhole() {
         val small = byteArrayOf(1, 2, 3)
         val copy = CameraCopy.of(Files.write(temp.newFile().toPath(), small), path, 3)
