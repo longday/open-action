@@ -13,6 +13,7 @@ import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -219,8 +220,11 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 addView(launch, LayoutParams(dp(32), dp(48)))
                 addView(menu, LayoutParams(dp(48), -2))
             })
-            statusRow.addView(retry, LayoutParams(dp(48), dp(48)))
-            statusRow.addView(wake, LayoutParams(dp(48), dp(48)))
+            // The slot stays reserved, so the timer and history do not move when an action appears.
+            statusRow.addView(FrameLayout(context).apply {
+                addView(retry)
+                addView(wake)
+            }, LayoutParams(dp(48), dp(48)))
             root.addView(statusRow, spaced(4))
             root.addView(detail, spaced(6))
             root.addView(pair(battery.root, space.root), spaced(10))
