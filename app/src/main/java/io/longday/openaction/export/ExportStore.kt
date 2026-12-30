@@ -105,12 +105,20 @@ internal class ExportStore(context: Context) {
     fun queue(): List<Pair<Uri, String>> = prefs.all.filterKeys { it.startsWith(QUEUE) }
         .map { (key, id) -> key.removePrefix(QUEUE).toUri() to id as String }.sortedBy { PhoneFile.id(it.first) }
 
-    fun processed(uri: Uri) = prefs.edit(commit = true) { remove(QUEUE + uri) }
+    fun processed(uri: Uri) = prefs.edit(commit = true) {
+        remove(QUEUE + uri)
+        remove(FIX + uri)
+        // 0.3.7 kept one place for all files, even after they were gone.
+        remove("last_fix")
+    }
 
-    /** The place before the originals that wait for a later one. Kept only as long as they wait. */
-    var lastFix: GpsFix?
-        get() = prefs.getString("last_fix", null)?.split(' ')?.let { GpsFix(it[0].toDouble(), it[1].toDouble(), it[2].toLong()) }
-        set(value) = prefs.edit(commit = true) { putString("last_fix", value?.run { "$lat $lon $atMs" }) }
+    /** [uri] waits for a later recording. The known place before it is kept only as long as it waits. */
+    fun wait(uri: Uri, before: GpsFix) = prefs.edit(commit = true) { putString(FIX + uri, before.run { "$lat $lon $atMs" }) }
+
+    /** Known places before the waiting originals. */
+    fun fixes(): List<GpsFix> = prefs.all.filterKeys { it.startsWith(FIX) }.values.map { saved ->
+        (saved as String).split(' ').let { GpsFix(it[0].toDouble(), it[1].toDouble(), it[2].toLong()) }
+    }
 
     /** Android stops the app when a drive it reads is unplugged. */
     var transferring: Boolean
@@ -129,5 +137,6 @@ internal class ExportStore(context: Context) {
 
     private companion object {
         const val QUEUE = "queue|"
+        const val FIX = "fix|"
     }
 }

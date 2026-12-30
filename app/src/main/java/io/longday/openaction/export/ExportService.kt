@@ -247,9 +247,8 @@ internal class ExportService : Service() {
         parts.listFiles()?.forEach { it.delete() }
         gaps = GpsGaps()
         tracks.clear()
-        store.lastFix?.let(gaps::add)
+        store.fixes().forEach(gaps::add)
         processing.run()
-        if (store.queue().isEmpty()) store.lastFix = null
         store.processing = false
     }
 
@@ -289,7 +288,7 @@ internal class ExportService : Service() {
             }
             val known = tracks[uri]
             if (known != null && waits(known, canWait)) {
-                store.lastFix = gaps.last
+                gaps.last?.let { store.wait(uri, it) }
                 return false
             }
             val result = SizedDelivery.deliver(contentResolver, uri, name, video, output, parts,
