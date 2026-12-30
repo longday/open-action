@@ -27,17 +27,23 @@
             <TextView android:id="@+id/exportBytes"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
-            <TextView android:id="@+id/exportLeft"
+            <TextView android:id="@+id/exportSpeed"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
         </LinearLayout>
-        <TextView android:id="@+id/exportProcessing"
+        <TextView android:id="@+id/exportLeft"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="10dp" android:ellipsize="middle" android:singleLine="true" android:visibility="gone"
+            android:layout_marginTop="2dp" android:singleLine="true" android:visibility="gone"
             android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
         <Button android:id="@+id/exportStop" style="@style/Widget.OpenAction.Button.Tonal"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:text="@string/export_stop" />
+        <!-- The last view of the card: a long list takes only the space that is left. -->
+        <ListView android:id="@+id/exportFiles"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:layout_marginEnd="-12dp" android:paddingEnd="12dp"
+            android:divider="@null" android:listSelector="@android:color/transparent" android:scrollbarStyle="outsideOverlay"
+            android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/exportPlan"

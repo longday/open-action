@@ -3,6 +3,27 @@ package io.longday.openaction.export
 import android.content.Context
 import io.longday.openaction.R
 
+/** One original on its way from the camera to the finished files. */
+internal data class FileProgress(
+    /** The location on the camera, then the address on the phone. */
+    val key: String,
+    val name: String,
+    val bytes: Long,
+    val stage: Stage = Stage.WAITING,
+    val done: Long = 0,
+) {
+    enum class Stage(val label: Int) {
+        WAITING(R.string.export_file_waiting),
+        MOVING(R.string.export_file_moving),
+        MOVED(R.string.export_file_moved),
+        PROCESSING(R.string.export_file_processing),
+        DONE(R.string.export_file_done),
+        DAMAGED(R.string.export_file_damaged),
+        UNPROCESSED(R.string.export_file_unprocessed),
+        LEFT(R.string.export_file_left),
+    }
+}
+
 /** What the export does now and, after it ends, what it did. */
 internal data class ExportState(
     val phase: Phase = Phase.OFF,
@@ -21,6 +42,10 @@ internal data class ExportState(
     val totalBytes: Long = 0,
     /** Zero until the speed is known. */
     val leftMs: Long = 0,
+    /** Bytes per second over the last seconds. Null until it is measured. */
+    val speed: Long? = null,
+    /** Originals of this run: left by earlier runs, then the chosen ones. */
+    val files: List<FileProgress> = emptyList(),
     /** The original being processed, also while others are copied. */
     val processing: String? = null,
     val processIndex: Int = 0,
@@ -43,6 +68,9 @@ internal data class ExportState(
         CONNECTION(R.string.export_fail_connection),
         STORAGE(R.string.export_fail_storage),
     }
+
+    fun mark(key: String, change: (FileProgress) -> FileProgress) =
+        copy(files = files.map { if (it.key == key) change(it) else it })
 
     fun describe(context: Context): String = when (phase) {
         Phase.OFF -> result(context)

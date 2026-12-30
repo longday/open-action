@@ -38,4 +38,5 @@
 - [x] 7.1 Choose Wi-Fi or USB at start. Keep the settings of scenarios saved for one connection.
 - [x] 7.2 Process each moved original while the next one is copied. Checked on an emulator with a simulated camera: a normal run, a damaged video, a lost connection, a stop, processing the rest and an immediate next run.
 - [x] 7.3 Estimate a missing location between two fixes within the scenario's distance. Checked on an emulator with generated telemetry: a close pair, a distant pair, a split video without GPS at its end and a lost connection between the two fixes. The note is readable in exiftool and ffprobe.
+- [x] 7.5 Show the progress of every file and the transfer speed. Checked on an emulator with a simulated camera: 12 files, a damaged video, a stall, a lost connection, files of an earlier run, landscape and Russian.
 - [ ] 7.4 Run on the camera over both connections and compare the transfer speed with 14–17 MB/s and 32 MB/s.

@@ -50,6 +50,7 @@ class ExportActivity : AppCompatActivity() {
     private val store by lazy { ExportStore(this) }
     private val usb = UsbAccess(this)
     private var plan: ExportPlan? = null
+    private lateinit var files: ExportFiles
 
     // Progress is also shown here, so a refusal does not block the run.
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -62,6 +63,7 @@ class ExportActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         usb.restore(savedInstanceState)
         setPanelContent(R.layout.activity_export, R.id.exportRoot, R.id.exportToolbar)
+        files = ExportFiles(findViewById(R.id.exportFiles))
         findViewById<View>(R.id.exportNew).setOnClickListener { ScenarioActivity.open(this, null) }
         findViewById<View>(R.id.exportStop).setOnClickListener { ExportService.stop(this) }
         findViewById<View>(R.id.exportCancel).setOnClickListener { ExportService.stop(this) }
@@ -99,6 +101,7 @@ class ExportActivity : AppCompatActivity() {
         text(R.id.exportStatus).text = state.describe(this)
         findViewById<View>(R.id.exportCard).isVisible = !planned && text(R.id.exportStatus).text.isNotEmpty()
         showProgress(state)
+        files.show(state.files)
         findViewById<View>(R.id.exportStop).apply {
             isVisible = !idle
             isEnabled = state.phase != Phase.STOPPING
@@ -125,13 +128,13 @@ class ExportActivity : AppCompatActivity() {
             if (!unknown) setProgressCompat((state.doneBytes * max / state.totalBytes).toInt(), false)
         }
         findViewById<View>(R.id.exportAmounts).isVisible = transferring
-        text(R.id.exportProcessing).apply {
-            // It keeps its line between two files, so the screen does not move.
-            visibility = if (!transferring) View.GONE else if (state.processing == null) View.INVISIBLE else View.VISIBLE
-            if (state.processing != null) text = getString(R.string.export_processing_now, state.processing)
-        }
         text(R.id.exportBytes).text = getString(R.string.export_bytes, size(state.doneBytes), size(state.totalBytes))
-        text(R.id.exportLeft).text = if (state.leftMs > 0) getString(R.string.export_time_left, duration(state.leftMs)) else ""
+        text(R.id.exportSpeed).text = state.speed?.takeIf { state.phase == Phase.TRANSFER }?.let { getString(R.string.export_speed, size(it)) }
+        text(R.id.exportLeft).apply {
+            // It keeps its line until the time is known, so the screen does not move.
+            isVisible = transferring
+            text = if (state.leftMs > 0) getString(R.string.export_time_left, duration(state.leftMs)) else ""
+        }
     }
 
     private fun showPlan(plan: ExportPlan) {

@@ -114,3 +114,18 @@ The app SHALL wait up to one minute for a running Android storage scan before it
 #### Scenario: Copy cannot be opened
 - **WHEN** the app cannot open the finished copy
 - **THEN** the file stays on the camera and the app counts it as not copied
+
+### Requirement: Progress of every file
+During a run the app SHALL list every original of the run with its size, the copied share and its state, and SHALL show the transfer speed over the last seconds.
+
+#### Scenario: Files at different stages
+- **WHEN** one file is copied while another is processed
+- **THEN** each file shows its own progress and state, and the list scrolls to the next file when its copying starts
+
+#### Scenario: Camera stops sending
+- **WHEN** the camera sends nothing for five seconds
+- **THEN** the shown speed is zero
+
+#### Scenario: Files left by an earlier run
+- **WHEN** a run starts while originals of an earlier run wait for processing
+- **THEN** the list shows them too
