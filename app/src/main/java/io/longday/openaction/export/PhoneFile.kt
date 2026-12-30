@@ -61,7 +61,9 @@ internal class PhoneFile private constructor(
         storing { file.fileDescriptor.sync() }
         // Android scans the storage after a restart. A file renamed meanwhile gets a new address this app cannot open.
         var waits = 0
-        while (scanning() && waits++ < SCAN_WAITS) {
+        while (scanning()) {
+            // The hidden copy stays and is finished next time.
+            if (waits++ == SCAN_WAITS) throw StorageFailure(IOException("Android scans the storage for too long"))
             checkpoint()
             Thread.sleep(SCAN_MS)
         }

@@ -107,6 +107,10 @@ The app SHALL wait up to one minute for a running Android storage scan before it
 - **WHEN** a copy is complete while Android scans the storage
 - **THEN** the app finishes the copy after the scan and can process it
 
+#### Scenario: The scan takes longer than a minute
+- **WHEN** Android still scans the storage after one minute
+- **THEN** the export stops, the file stays on the camera and the next run finishes the hidden copy without copying it again
+
 #### Scenario: Copy cannot be opened
 - **WHEN** the app cannot open the finished copy
 - **THEN** the file stays on the camera and the app counts it as not copied
