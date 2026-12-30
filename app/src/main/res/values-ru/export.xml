@@ -17,9 +17,9 @@
     <string name="export_folder_default">Movies/Open Action, фото: Pictures/Open Action</string>
     <string name="export_folder_reset">Вернуть обычную папку</string>
     <string name="export_gps">Добавить координаты GPS</string>
-    <string name="export_gps_hint">Место съёмки из записи добавляется в видео, чтобы его показывала галерея.</string>
+    <string name="export_gps_hint">Место съёмки из записи добавляется в видео, чтобы его показывали галерея и Google Фото. Без приёма GPS берётся последняя точка, известная камере.</string>
     <string name="export_gap">Вычислять недостающие координаты</string>
-    <string name="export_gap_hint">Видео или часть без GPS получает место между ближайшими точками до и после, по времени. Если расстояние между точками больше указанного, видео остаётся без координат.</string>
+    <string name="export_gap_hint">Видео или часть без приёма GPS получает место между ближайшими точками до и после, по времени. Если расстояние между точками больше указанного, берётся последняя точка, известная камере.</string>
     <string name="export_gap_meters">Наибольшее расстояние, м</string>
     <string name="export_bad_gap">Укажите расстояние от 1 до 100000 м.</string>
     <string name="export_split">Разрезать длинные видео</string>

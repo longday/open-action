@@ -17,9 +17,9 @@
     <string name="export_folder_default">Movies/Open Action, photos: Pictures/Open Action</string>
     <string name="export_folder_reset">Use the default folder</string>
     <string name="export_gps">Add GPS location</string>
-    <string name="export_gps_hint">Writes the place from the recording into the video, so the gallery can show it.</string>
+    <string name="export_gps_hint">Writes the place from the recording into the video, so the gallery and Google Photos can show it. Without reception, the camera’s last known point is used.</string>
     <string name="export_gap">Estimate missing GPS</string>
-    <string name="export_gap_hint">A video or part without GPS gets a place between the nearest points before and after it, by time. If these points are farther apart than the distance below, it stays without GPS.</string>
+    <string name="export_gap_hint">A video or part without live GPS gets a place between the nearest points before and after it, by time. If these points are farther apart than the distance below, the camera’s last known point is used.</string>
     <string name="export_gap_meters">Largest distance, m</string>
     <string name="export_bad_gap">Enter a distance from 1 to 100000 m.</string>
     <string name="export_split">Split long videos</string>

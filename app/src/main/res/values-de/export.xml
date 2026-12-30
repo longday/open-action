@@ -17,9 +17,9 @@
     <string name="export_folder_default">Movies/Open Action, Fotos: Pictures/Open Action</string>
     <string name="export_folder_reset">Standardordner verwenden</string>
     <string name="export_gps">GPS-Position hinzufügen</string>
-    <string name="export_gps_hint">Schreibt den Aufnahmeort aus der Aufnahme in das Video, damit die Galerie ihn anzeigen kann.</string>
+    <string name="export_gps_hint">Schreibt den Aufnahmeort aus der Aufnahme in das Video, damit Galerie und Google Fotos ihn anzeigen können. Ohne Empfang wird der letzte der Kamera bekannte Punkt verwendet.</string>
     <string name="export_gap">Fehlendes GPS schätzen</string>
-    <string name="export_gap_hint">Ein Video oder Teil ohne GPS erhält einen Ort zwischen den nächsten Punkten davor und danach, je nach Zeit. Liegen diese Punkte weiter auseinander als angegeben, bleibt es ohne GPS.</string>
+    <string name="export_gap_hint">Ein Video oder Teil ohne GPS-Empfang erhält einen Ort zwischen den nächsten Punkten davor und danach, je nach Zeit. Liegen diese Punkte weiter auseinander als angegeben, wird der letzte der Kamera bekannte Punkt verwendet.</string>
     <string name="export_gap_meters">Größter Abstand, m</string>
     <string name="export_bad_gap">Geben Sie einen Abstand von 1 bis 100000 m ein.</string>
     <string name="export_split">Lange Videos teilen</string>

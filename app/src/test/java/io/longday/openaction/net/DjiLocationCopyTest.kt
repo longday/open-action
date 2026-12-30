@@ -30,7 +30,7 @@ class DjiLocationCopyTest {
         assertEquals(input.size - original.size, result.size - moov.size)
         for (atom in listOf("mvhd", "trak")) assertArrayEquals(original.body(atom), moov.body(atom))
         assertArrayEquals(original.body("udta").body("meta"), moov.body("udta").body("meta"))
-        assertDualLocation(moov, "+10.00000-005.00000/")
+        assertDualLocation(moov, "+10.00000-005.00000+0.000/")
     }
 
     @Test fun searchesAfterFrozenClockEvenIfItsJumpMatchesElapsedTime() {
@@ -39,30 +39,40 @@ class DjiLocationCopyTest {
             sample(lat = -8.123456, lon = 179.987654, time = "00:00:05", schema = null),
             sample(time = "00:00:06", schema = null),
         )
-        assertEquals("-08.12346+179.98765/", find(bytes))
-        assertEquals("-08.12346+179.98765/", find(bytes, 4_000_000))
-        assertNull(find(bytes, 0, 6_000_000))
+        assertEquals("-08.12346+179.98765+0.000/", find(bytes))
+        assertEquals("-08.12346+179.98765+0.000/", find(bytes, 4_000_000))
+        assertEquals("+10.00000-005.00000+0.000/", find(bytes, 0, 5_000_000))
+    }
+
+    @Test fun cameraClockAnHourOffDoesNotHideLiveGps() {
+        val bytes = movie(sample(time = "01:00:00"), sample(lat = 11.0, time = "01:00:01"))
+        val source = temp.newFile().apply { writeBytes(bytes) }
+        source.inputStream().use {
+            assertTrue(DjiLocationCopy.find(it.channel, 0, Long.MAX_VALUE) {}!!.live)
+            assertEquals(listOf(10.0 to EPOCH * 1000), DjiLocationCopy.track(it.channel) {}!!.fixes.map { fix -> fix.lat to fix.atMs })
+        }
+        assertEquals("+10.00000-005.00000+0.000/", find(bytes))
     }
 
     @Test fun ignoresBadInitialPointsAndFindsLateSchemaLessFix() {
         val initial = Array(70) { sample(time = null) }
         val bytes = movie(
-            *initial, sample(time = "00:00:01"), sample(time = "00:00:02"),
-            sample(time = "00:01:12", lat = 99.0),
+            *initial, sample(time = "00:01:12", lat = 99.0),
             sample(lat = 0.0, lon = 23.0, time = "00:01:13", schema = null),
             sample(time = "00:01:14", schema = null),
         )
-        assertEquals("+00.00000+023.00000/", find(bytes))
-        assertNull(find(bytes, 0, 73_000_000))
+        assertEquals("+00.00000+023.00000+0.000/", find(bytes))
+        assertNull(find(bytes, 0, 71_000_000))
     }
 
-    @Test fun waitsForConfirmationAfterStaleTimeJump() {
+    @Test fun prefersThePointAfterAClockJump() {
         val bytes = movie(
             sample(), sample(time = "00:00:02", lat = -34.0),
             sample(time = "00:00:03"),
         )
-        assertEquals("-34.00000-005.00000/", find(bytes))
-        assertNull(find(bytes, 0, 2_000_000))
+        assertEquals("-34.00000-005.00000+0.000/", find(bytes))
+        assertEquals("-34.00000-005.00000+0.000/", find(bytes, 0, 2_000_000))
+        assertEquals("+10.00000-005.00000+0.000/", find(bytes, 0, 1_000_000))
     }
 
     @Test fun absentPositionOrUnidentifiedTelemetryGivesNoLocation() {
@@ -77,11 +87,11 @@ class DjiLocationCopyTest {
             sample(lat = 12.0, time = "00:00:03", schema = null),
             sample(lat = 13.0, time = "00:00:04", schema = null),
         )
-        assertEquals("+10.00000-005.00000/", find(bytes, 0, 2_000_000))
-        assertEquals("+12.00000-005.00000/", find(bytes, 3_000_000, 4_000_001))
+        assertEquals("+10.00000-005.00000+0.000/", find(bytes, 0, 2_000_000))
+        assertEquals("+12.00000-005.00000+0.000/", find(bytes, 3_000_000, 4_000_001))
         assertNull(find(bytes, 2_000_000, 3_000_000))
-        assertNull(find(bytes, 3_000_001, 5_000_000))
-        assertNull(find(bytes, 3_000_000, 4_000_000))
+        assertEquals("+13.00000-005.00000+0.000/", find(bytes, 3_000_001, 5_000_000))
+        assertEquals("+12.00000-005.00000+0.000/", find(bytes, 3_000_000, 4_000_000))
         assertNull(find(bytes, 0, 0))
     }
 
@@ -97,12 +107,12 @@ class DjiLocationCopyTest {
             file.write(first)
             file.write(second)
             file.write(movie(first, second, start = offset).let { box("moov", it.body("moov")) })
-            assertEquals("+10.00000-005.00000/", DjiLocationCopy.find(file.channel, 0, Long.MAX_VALUE) {})
+            assertEquals("+10.00000-005.00000+0.000/", DjiLocationCopy.find(file.channel, 0, Long.MAX_VALUE) {}?.text)
         }
     }
 
     @Test fun tagsFastStartMuxerOutputWithoutMovingMediaOrReindexingAndroidKeys() {
-        val location = "+00.00000-123.45678/"
+        val location = "+00.00000-123.45678+0.000/"
         val existing = box("mdta", "com.android.version".toByteArray())
         val version = ints(26, 1) + box("data", ints(1, 0) + "36".toByteArray())
         for (flags in listOf(byteArrayOf(), ints(0))) {
@@ -136,16 +146,19 @@ class DjiLocationCopyTest {
         assertEquals(EPOCH * 1000 to EPOCH * 1000 + 6000, track.startMs to track.endMs)
     }
 
-    @Test fun estimateIsUsedOnlyWithoutOwnFix() {
-        for ((bytes, expected) in listOf(
-            movie(sample(), sample(time = "00:00:01")) to "+10.00000-005.00000/",
-            movie(sample(time = null), sample(time = null)) to "+01.00000+002.00000/",
+    @Test fun estimateIsUsedOnlyWithoutLiveFixAndLastKnownPointWithoutEstimate() {
+        val guess = LocationTag("+01.00000+002.00000+0.000/")
+        for ((bytes, estimate, expected) in listOf(
+            Triple(movie(sample(), sample(time = "00:00:01")), guess, "+10.00000-005.00000+0.000/"),
+            Triple(movie(sample(time = null), sample(time = null)), guess, "+01.00000+002.00000+0.000/"),
+            Triple(movie(sample(), sample()), guess, "+01.00000+002.00000+0.000/"),
+            Triple(movie(sample(), sample()), null, "+10.00000-005.00000+0.000/"),
         )) {
             val target = temp.newFile()
             temp.newFile().apply { writeBytes(bytes) }.inputStream().use { input ->
                 target.outputStream().use { out ->
                     assertTrue(DjiLocationCopy.prepare(input.channel, input.channel, out.channel, 0, Long.MAX_VALUE,
-                        { LocationTag("+01.00000+002.00000/") }) {})
+                        { estimate }) {})
                 }
             }
             assertDualLocation(target.readBytes().body("moov"), expected)
@@ -154,7 +167,7 @@ class DjiLocationCopyTest {
 
     @Test fun tagsCutWithoutTelemetryOrExistingMetadata() {
         val input = box("ftyp", "mp42".toByteArray()) + box("mdat", ints(12)) + box("moov", ints(8, 0x66726565))
-        val location = "+10.00000-005.00000/"
+        val location = "+10.00000-005.00000+0.000/"
         assertDualLocation(tag(input, location).body("moov"), location)
     }
 
@@ -164,13 +177,13 @@ class DjiLocationCopyTest {
             box("ilst", ints(26, 1) + box("data", ints(1, 0) + "36".toByteArray()))
         for ((extra, flags, first) in listOf(Triple(byteArrayOf(), 0, 1), Triple(box("meta", existing), 4, 2))) {
             val input = box("ftyp", "mp42".toByteArray()) + box("mdat", ints(12)) + box("moov", ints(8, 0x66726565) + extra)
-            val meta = tag(input, "+10.00000-005.00000/", "Estimated").body("moov").body("meta").let { it.copyOfRange(flags, it.size) }
+            val meta = tag(input, "+10.00000-005.00000+0.000/", "Estimated").body("moov").body("meta").let { it.copyOfRange(flags, it.size) }
             val keys = meta.body("keys")
             assertEquals(first + 1, ByteBuffer.wrap(keys).getInt(4))
             val key = box("mdta", "com.apple.quicktime.location.note".toByteArray())
             assertArrayEquals(key, keys.copyOfRange(keys.size - key.size, keys.size))
             val items = meta.body("ilst")
-            for ((index, text) in listOf(first to "+10.00000-005.00000/", first + 1 to "Estimated")) {
+            for ((index, text) in listOf(first to "+10.00000-005.00000+0.000/", first + 1 to "Estimated")) {
                 val item = items.body(ints(index).toString(Charsets.ISO_8859_1))
                 assertArrayEquals(ints(1, 0) + text.toByteArray(), item.body("data"))
             }
@@ -210,8 +223,10 @@ class DjiLocationCopyTest {
 
     private fun find(bytes: ByteArray, startUs: Long = 0, endUs: Long = Long.MAX_VALUE): String? =
         temp.newFile().apply { writeBytes(bytes) }.inputStream().use {
-            DjiLocationCopy.find(it.channel, startUs, endUs) {}
+            DjiLocationCopy.find(it.channel, startUs, endUs) {}?.text
         }
+
+    private fun DjiTimedGps.accept(sample: ByteArray, sampleMs: Long) = read(ByteBuffer.wrap(sample), sampleMs)?.let(::accept)
 
     private fun tag(bytes: ByteArray, location: String, note: String? = null): ByteArray {
         val target = temp.newFile()
@@ -227,9 +242,9 @@ class DjiLocationCopyTest {
             sample(lon = Double.POSITIVE_INFINITY), sample(lat = 0.0, lon = 0.0), sample(missingLon = true),
             sample(time = null), sample(time = "00:61:01"),
         )) {
-            val gps = DjiTimedGps(EPOCH)
-            assertNull(gps.accept(ByteBuffer.wrap(bad), 0))
-            assertNull(gps.accept(ByteBuffer.wrap(sample(time = "00:00:01")), 1000))
+            val gps = DjiTimedGps()
+            assertNull(gps.accept(bad, 0))
+            assertNull(gps.accept(sample(time = "00:00:01"), 1000))
         }
     }
 
@@ -238,22 +253,18 @@ class DjiLocationCopyTest {
             Triple("00:00:00", "00:00:00", 1000L), // frozen
             Triple("00:00:00", "00:00:01", 10_000L), // too slow
             Triple("00:00:01", "00:00:00", 1000L), // backwards
-            Triple("00:00:03", "00:00:04", 1000L), // future
         )) {
-            val gps = DjiTimedGps(EPOCH)
-            assertNull(gps.accept(ByteBuffer.wrap(sample(time = first)), 0))
-            assertNull(gps.accept(ByteBuffer.wrap(sample(time = next)), elapsed))
+            val gps = DjiTimedGps()
+            assertNull(gps.accept(sample(time = first), 0))
+            assertNull(gps.accept(sample(time = next), elapsed))
         }
-        val gps = DjiTimedGps(EPOCH)
-        assertNull(gps.accept(ByteBuffer.wrap(sample()), 30_001))
-        assertNull(gps.accept(ByteBuffer.wrap(sample(time = "00:00:01")), 31_001))
     }
 
     @Test fun handlesRadiansAndClockQuantizationAfterMissingFix() {
-        val gps = DjiTimedGps(EPOCH)
-        assertNull(gps.accept(ByteBuffer.wrap(sample(time = null)), 0))
-        assertNull(gps.accept(ByteBuffer.wrap(sample(lat = Math.PI / 4, lon = 0.0, units = 0, time = "00:00:02")), 500))
-        assertEquals("+45.00000+000.00000/", gps.accept(ByteBuffer.wrap(sample(time = "00:00:03")), 1100)?.text)
+        val gps = DjiTimedGps()
+        assertNull(gps.accept(sample(time = null), 0))
+        assertNull(gps.accept(sample(lat = Math.PI / 4, lon = 0.0, units = 0, time = "00:00:02"), 500))
+        assertEquals("+45.00000+000.00000+0.000/", gps.accept(sample(time = "00:00:03"), 1100)?.text)
     }
 
     @Test fun fastStartWithoutTelemetryReportsNoLocationInsteadOfAnIoFailure() {
@@ -263,9 +274,9 @@ class DjiLocationCopyTest {
         assertFalse(export(bytes, out))
         assertEquals(0L, out.length())
     }
-    @Test fun noVerifiedPointDoesNotStartCopy() {
+    @Test fun noPointDoesNotStartCopy() {
         val out = temp.newFile()
-        assertFalse(export(movie(sample(), sample()), out))
+        assertFalse(export(movie(sample(time = null), sample(time = null)), out))
         assertEquals(0, out.length())
     }
 
@@ -283,7 +294,7 @@ class DjiLocationCopyTest {
 
     @Test fun preparationPreservesMediaWhenMetadataCannotBeChanged() {
         val valid = movie(sample(), sample(time = "00:00:01"))
-        val tagged = tag(valid, "+10.00000-005.00000/")
+        val tagged = tag(valid, "+10.00000-005.00000+0.000/")
         for (bytes in listOf(tagged, movie(sample(schema = "dvtm_ac204.proto"), sample()),
             movie(byteArrayOf(10, 100), sample()), valid + box("uuid", ByteArray(16)))) {
             val target = temp.newFile()

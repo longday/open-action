@@ -2,7 +2,7 @@
 <resources>
     <string name="prep_folder">Elegir carpeta</string>
     <string name="prep_target">Carpeta: %1$s</string>
-    <string name="prep_notice">Cada vídeo o fragmento recibe la primera posición GPS válida, aunque aparezca más tarde. También se guardan archivos sin GPS. Otras aplicaciones pueden leer o copiar la ubicación.</string>
+    <string name="prep_notice">Cada vídeo o fragmento recibe el primer punto con recepción GPS, aunque aparezca más tarde, o bien el último conocido por la cámara. También se guardan archivos sin ningún punto. Otras aplicaciones pueden leer o copiar la ubicación.</string>
     <string name="prep_all">Guardar el resto sin cortes</string>
     <string name="prep_save">Guardar este archivo sin cortes</string>
     <string name="prep_done">Procesados: %1$d · Pendientes: %2$d</string>

@@ -13,7 +13,11 @@ import java.time.format.ResolverStyle
 import java.util.Locale
 import kotlin.math.abs
 
-internal class DjiTimedGps(private val creationSeconds: Long) {
+/** What the camera wrote into one frame. Without reception it repeats its last position and [seconds], the GPS clock. */
+internal class GpsReading(val fix: GpsFix, val seconds: Long)
+
+/** The camera's own clock can be hours off, so only the GPS clock tells a live position from a repeated one. */
+internal class DjiTimedGps {
     private var candidate: GpsFix? = null
     private var clockSeconds: Long? = null
     private var clockStartMs = 0L
@@ -21,9 +25,7 @@ internal class DjiTimedGps(private val creationSeconds: Long) {
     var schemaSeen = false
         private set
 
-    // A sender timestamp is repeated across many frames. Keep the first frame, not the
-    // last repetition, so a clock frozen for several seconds cannot pass on resumption.
-    fun accept(sample: ByteBuffer, sampleMs: Long, inRange: Boolean = true): GpsFix? {
+    fun read(sample: ByteBuffer, sampleMs: Long): GpsReading? {
         sample.order(ByteOrder.LITTLE_ENDIAN)
         val schema = sample.message(1)?.message(1)?.message(1)
         if (schema != null) {
@@ -44,9 +46,14 @@ internal class DjiTimedGps(private val creationSeconds: Long) {
         } catch (_: DateTimeParseException) {
             return null
         }
-        val ageMs = sampleMs - (seconds - creationSeconds) * 1000
-        if (ageMs !in -2_000L..30_000L) return null
-        // Pre-roll can establish a frozen clock, but never supply the part's position.
+        return GpsReading(GpsFix(lat, lon, sampleMs), seconds)
+    }
+
+    // A sender timestamp is repeated across many frames. Keep the first frame, not the
+    // last repetition, so a clock frozen for several seconds cannot pass on resumption.
+    fun accept(reading: GpsReading): GpsFix? {
+        val seconds = reading.seconds
+        val sampleMs = reading.fix.atMs
         if (seconds == clockSeconds) {
             if (sampleMs - clockStartMs >= 1000) frozen = true
         } else {
@@ -61,7 +68,7 @@ internal class DjiTimedGps(private val creationSeconds: Long) {
             frozen = false
             candidate = null
         }
-        if (candidate == null && inRange) candidate = GpsFix(lat, lon, sampleMs)
+        if (candidate == null) candidate = reading.fix
         return null
     }
 

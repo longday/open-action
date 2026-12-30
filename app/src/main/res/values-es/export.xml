@@ -17,9 +17,9 @@
     <string name="export_folder_default">Movies/Open Action, fotos: Pictures/Open Action</string>
     <string name="export_folder_reset">Usar la carpeta predeterminada</string>
     <string name="export_gps">Añadir la ubicación GPS</string>
-    <string name="export_gps_hint">Escribe en el vídeo el lugar de la grabación para que la galería pueda mostrarlo.</string>
+    <string name="export_gps_hint">Escribe en el vídeo el lugar de la grabación para que la galería y Google Fotos puedan mostrarlo. Sin recepción se usa el último punto conocido por la cámara.</string>
     <string name="export_gap">Estimar el GPS que falta</string>
-    <string name="export_gap_hint">Un vídeo o parte sin GPS recibe un lugar entre los puntos más cercanos de antes y después, según el tiempo. Si esos puntos están a más distancia que la indicada, se queda sin GPS.</string>
+    <string name="export_gap_hint">Un vídeo o parte sin recepción GPS recibe un lugar entre los puntos más cercanos de antes y después, según el tiempo. Si esos puntos están a más distancia que la indicada, se usa el último punto conocido por la cámara.</string>
     <string name="export_gap_meters">Distancia máxima, m</string>
     <string name="export_bad_gap">Indica una distancia de 1 a 100000 m.</string>
     <string name="export_split">Dividir los vídeos largos</string>

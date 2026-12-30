@@ -11,7 +11,7 @@ Reuse complete local originals and existing keyframe alignment. No automatic gal
 ## Decisions
 
 - Hand completed original downloads to local processing. Allow the user to choose a folder through Android and publish only new results. Reuse the local picker for offline work. Keep ordinary download available.
-- Read timed GPS on the source timeline. Validate clock progression, ignore absent and stale points, and search each actual output interval independently. Do not infer position from another clip. Write matching ISO 6709 QuickTime Keys and UserData coordinates rounded to five decimals as in dji-geotag.ts.
+- Read timed GPS on the source timeline. Choose the position as dji-geotag.ts does: the first one, the first after a jump of the GPS clock, or the last one the camera knew when that clock stands still. Search each actual output interval independently. Do not compare with the camera's clock: in 10 of 11 real recordings with live GPS it was an hour off. Do not infer position from another clip. Write matching ISO 6709 QuickTime Keys and UserData coordinates rounded to five decimals as in dji-geotag.ts.
 - Stage seekable output locally when needed. Copy non-video selections unchanged. Clean up failed outputs, never delete pre-existing files, and disclose location before export.
 
 ## Risks / Trade-offs

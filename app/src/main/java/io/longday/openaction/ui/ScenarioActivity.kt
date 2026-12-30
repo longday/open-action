@@ -41,7 +41,7 @@ class ScenarioActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setPanelContent(R.layout.activity_scenario, R.id.scenarioRoot, R.id.scenarioToolbar)
         val saved = store.scenario(intent.getStringExtra(ID))
-        val shown = saved ?: Scenario("", "")
+        val shown = saved ?: Scenario("", "", gps = true)
         id = saved?.id ?: savedInstanceState?.getString(ID) ?: UUID.randomUUID().toString()
         folder = if (savedInstanceState == null) shown.folder else savedInstanceState.getString(FOLDER)
 

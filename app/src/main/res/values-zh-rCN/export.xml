@@ -17,9 +17,9 @@
     <string name="export_folder_default">Movies/Open Action，照片：Pictures/Open Action</string>
     <string name="export_folder_reset">使用默认文件夹</string>
     <string name="export_gps">添加 GPS 位置</string>
-    <string name="export_gps_hint">将录像中的拍摄地点写入视频，以便相册显示。</string>
+    <string name="export_gps_hint">将录像中的拍摄地点写入视频，以便相册和 Google 相册显示。没有信号时使用相机最后已知的位置。</string>
     <string name="export_gap">估算缺失的 GPS</string>
-    <string name="export_gap_hint">没有 GPS 的视频或片段会按时间取前后最近两个位置之间的地点。如果这两个位置的距离超过下面的数值，则不添加 GPS。</string>
+    <string name="export_gap_hint">没有 GPS 信号的视频或片段会按时间取前后最近两个位置之间的地点。如果这两个位置的距离超过下面的数值，则使用相机最后已知的位置。</string>
     <string name="export_gap_meters">最大距离（米）</string>
     <string name="export_bad_gap">请输入 1 到 100000 米的距离。</string>
     <string name="export_split">分割长视频</string>

@@ -18,12 +18,16 @@ The app SHALL offer to download selected originals, optionally trim or split MP4
 - **THEN** no partial file is reported successful and existing files remain untouched
 
 ### Requirement: Independent GPS metadata
-Each supported MP4 result SHALL use the first verified position inside its actual playback interval for both Keys and UserData GPSCoordinates rounded to five decimal places.
+Each supported MP4 result SHALL use a position inside its actual playback interval for both Keys and UserData GPSCoordinates, rounded to five decimal places and with an altitude. The GPS clock alone SHALL decide whether a position is live: the camera's own clock can be hours off.
 
 #### Scenario: Delayed fix
 - **WHEN** initial positions are missing, invalid or frozen before reliable GPS starts
-- **THEN** search beyond the initial frames and use the first confirmed fresh position in that part
+- **THEN** search beyond the initial frames and use the first position after the GPS clock moves on
+
+#### Scenario: No reception
+- **WHEN** the GPS clock stands still for the whole part
+- **THEN** use the last position the camera knew
 
 #### Scenario: Missing fix
-- **WHEN** a part has no verified position
+- **WHEN** a part has no position at all
 - **THEN** save the playable part without a fabricated tag, report missing GPS and never borrow another part's location

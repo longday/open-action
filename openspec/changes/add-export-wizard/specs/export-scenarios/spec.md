@@ -7,7 +7,7 @@ Move camera recordings to the phone, process them and deliver them to a chosen f
 ## ADDED Requirements
 
 ### Requirement: Saved scenarios
-The app SHALL let the owner create, edit, delete and start named scenarios. A scenario holds the output folder, GPS tagging, splitting with an exact part size, storage limit in percent and whether originals are removed from the camera. Folder, GPS tagging and splitting MUST be independent. Without a chosen folder, files go to `Open Action` in the phone's media folders. Removal MUST be off by default and MUST require confirmation when enabled.
+The app SHALL let the owner create, edit, delete and start named scenarios. A scenario holds the output folder, GPS tagging, splitting with an exact part size, storage limit in percent and whether originals are removed from the camera. Folder, GPS tagging and splitting MUST be independent. Without a chosen folder, files go to `Open Action` in the phone's media folders. GPS tagging MUST be on in a new scenario. Removal MUST be off by default and MUST require confirmation when enabled.
 
 #### Scenario: Repeated run
 - **WHEN** the owner starts a saved scenario
@@ -77,12 +77,12 @@ The app SHALL publish and verify each complete original before it removes that r
 Processing of an original SHALL start once that original is completely moved and verified, while the next ones are still copied. Originals SHALL be processed one at a time and MUST NOT stop the transfer unless the storage limit is reached. Processing MUST NOT need the camera. Each original is tagged with its GPS position if tagging is on and a position is present, cut to the part limit if splitting is on, and written to the output folder. A file that needs none of this SHALL be published directly. The phone original MUST be removed only after all its results are complete and checked.
 
 #### Scenario: Estimate a missing location
-- **WHEN** estimation is on, a video or part has no verified GPS, and the nearest verified fixes before and after it, also from other recordings of the run, are no farther apart than the scenario's distance
+- **WHEN** estimation is on, a video or part has no live GPS, and the nearest verified fixes before and after it, also from other recordings of the run, are no farther apart than the scenario's distance
 - **THEN** the result gets the place between them for its start time and a metadata note that the place is estimated and how far apart the fixes are, and the summary counts it as estimated
 
 #### Scenario: A missing location cannot be estimated
 - **WHEN** one of the two fixes is missing or they are farther apart
-- **THEN** the result is saved without a location
+- **THEN** the result gets the last position the camera knew, or no location if the recording has none
 
 #### Scenario: The later fix is not on the phone yet
 - **WHEN** a video without GPS follows a known fix
