@@ -12,6 +12,7 @@ import io.longday.openaction.R
 import io.longday.openaction.core.Availability
 import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.export.ExportService
+import io.longday.openaction.rsdk.CameraProbe
 import io.longday.openaction.rsdk.GpsCadence
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
@@ -100,14 +101,26 @@ internal class GpsSyncCoordinator(
         }
             .mapNotNull { row -> LaunchReconnect.address(row.mac)?.let { it to row.remoteTarget().copy(address = it) } }
             .toMap()
-        val ids = LaunchReconnect.presence.eligible(eligible.keys.toList(), LaunchReconnect.enabled(host.activity), seen)
-        if (ids.isEmpty()) return
+        val enabled = LaunchReconnect.enabled(host.activity)
+        val ids = LaunchReconnect.presence.eligible(eligible.keys.toList(), enabled, seen)
+        if (ids.isEmpty()) {
+            if (seen != null) probe(LaunchReconnect.targets(eligible.keys.toList(), enabled), seen, remoteAddress)
+            return
+        }
         if (!GpsService.bluetoothReady(host.activity)) {
             host.toast(host.activity.getString(R.string.dashboard_reconnect_bluetooth_unavailable))
             return
         }
         if (!GpsService.startOnLaunch(host.activity, ids.map(eligible::getValue), settings.selectedGpsCadence())) {
             host.toast(host.activity.getString(R.string.remote_not_sent))
+        }
+    }
+
+    private fun probe(targets: List<String>, seen: Set<String>, remoteAddress: String?) {
+        val address = LaunchReconnect.presence.toProbe(targets, seen) ?: return
+        CameraProbe.start(host.activity.applicationContext, address, ::logLine) {
+            LaunchReconnect.presence.clear(address)
+            if (host.isUiAlive && host.isForeground && !GpsSyncState.locked) connectEnabled(setOf(address), remoteAddress)
         }
     }
 

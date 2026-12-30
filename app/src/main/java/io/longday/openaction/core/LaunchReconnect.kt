@@ -56,6 +56,12 @@ internal object LaunchReconnect {
     val recovery = Recovery()
     val presence = Presence()
 
+    /** Switched off, not disconnected by the user: reconnect once it answers again. */
+    fun switchedOff(address: String) {
+        recovery.clear(address)
+        presence.sleep(address)
+    }
+
     fun disconnected(address: String) {
         recovery.clear(address)
         presence.hold(address)
@@ -63,9 +69,26 @@ internal object LaunchReconnect {
 
     class Presence {
         private val misses = mutableMapOf<String, Int>()
+        private val asleep = mutableSetOf<String>()
 
-        fun hold(address: String) { misses[address] = 0 }
-        fun clear(address: String) { misses.remove(address) }
+        fun hold(address: String) {
+            asleep.remove(address)
+            misses[address] = 0
+        }
+
+        /** Advertisements do not tell whether this camera is on, so it is held until it answers a probe. */
+        fun sleep(address: String) {
+            misses[address] = 0
+            asleep.add(address)
+        }
+
+        fun clear(address: String) {
+            misses.remove(address)
+            asleep.remove(address)
+        }
+
+        fun toProbe(targets: List<String>, seen: Set<String>): String? =
+            targets.firstOrNull { it in asleep && it in seen }
         fun allowed(address: String) = address !in misses
 
         fun eligible(saved: List<String>, enabled: Set<String>, seen: Set<String>? = null): List<String> {

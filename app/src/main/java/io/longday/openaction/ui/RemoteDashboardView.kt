@@ -109,6 +109,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private var gestureAt = 0L
     private var armedGesture: ((RemoteGestures.Action) -> Unit)? = null
     private val sessionLabel = text(19f, ink, true).apply {
+        maxLines = 1
+        setAutoSizeTextTypeUniformWithConfiguration(12, 19, 1, TypedValue.COMPLEX_UNIT_SP)
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
     }
     private val metric = text(36f, ink, true).apply {
@@ -162,6 +164,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }.apply { backgroundTintList = null }
     private val highlight = button(context.getString(R.string.dashboard_highlight), palette.blue, palette.onBlue)
     private val stop = button(context.getString(R.string.remote_stop), panel, ink)
+    private var stopPending = false
+    private val showStop = Runnable { stop.visibility = View.VISIBLE }
     private val sleep = button(context.getString(R.string.dashboard_sleep_title), panel, ink)
     private val disconnect = button(context.getString(R.string.remote_disconnect), panel, ink)
     private val retry = android.widget.ImageButton(context).apply {
@@ -313,7 +317,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         statusColumn.apply {
             gravity = Gravity.CENTER
             setPadding(dp(6), 0, dp(6), dp(8))
-            addView(sessionLabel)
+            // The state names differ in length: keep one height and shrink the text instead.
+            sessionLabel.measure(0, 0)
+            addView(sessionLabel, LayoutParams(-1, sessionLabel.measuredHeight))
             addView(metric, LayoutParams(-1, -2))
             addView(mode, LayoutParams(-1, -2).apply { topMargin = dp(4) })
             addView(positionLabel, LayoutParams(-1, -2).apply { topMargin = dp(6) })
@@ -349,9 +355,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         body.addView(discovery)
         discovery.addView(guideCard, spaced())
         discovery.addView(pending, spaced())
-        discovery.addView(scanStatusCard, spaced())
         discovery.addView(empty, spaced())
         discovery.addView(library)
+        // Below the cameras, so that its appearance does not move them.
+        discovery.addView(scanStatusCard, spaced())
         discovery.addView(more, spaced())
         more.bindControl { onMore() }
         discovery.addView(navigation(R.string.export_title).apply {
@@ -677,7 +684,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         discovery.visibility = scan.visibility
         preferences.visibility = if (page == Page.SETTINGS) VISIBLE else GONE
         empty.visibility = if (rows.isEmpty() && !scanning) VISIBLE else GONE
-        more.visibility = if (livestreamActive || (!scanning && rows.any { it.availability == Availability.IN_RANGE })) VISIBLE else GONE
+        more.visibility = if (livestreamActive || rows.isNotEmpty()) VISIBLE else GONE
         refresh.isEnabled = home && !scanning && phase == GpsSyncState.Phase.STOPPED && !livestreamActive
         unlockHint.isVisible = controlsLocked && session
         capture.visibility = touchLock.visibility
@@ -726,7 +733,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         quickSwitch.visibility = if (session && !held.recording) VISIBLE else GONE
         sleep.visibility = if (session && !held.recording && !held.preRecording) VISIBLE else GONE
         gpsSettings.visibility = if (held.recording) GONE else VISIBLE
-        shootingDetails.text = details ?: if (connected && controls.photoMode) {
+        shootingDetails.text = details ?: if (photoMode) {
             context.getString(R.string.dashboard_mode_photo)
         } else last(Field.FORMAT)?.takeIf { liveMode == null } ?: unknown
         shootingDetails.setTextColor(if (details == null && !(connected && controls.photoMode)) palette.stale else ink)
@@ -735,7 +742,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }
         val livePhotos = state.remainingPhotos?.takeIf { connected }?.toLong()
         val liveSeconds = state.remainingRecordingSeconds?.takeIf { connected }?.toLong()
-        val lastLeft = liveMode == null
+        val lastLeft = livePhotos == null && liveSeconds == null
         val photosLeft = livePhotos ?: if (lastLeft && photoMode) last(Field.PHOTOS)?.toLongOrNull() else null
         val secondsLeft = liveSeconds ?: if (lastLeft && !photoMode) last(Field.TIME_LEFT)?.toLongOrNull() else null
         val remainingText = photosLeft?.let {
@@ -771,7 +778,15 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             shutter.contentDescription = context.getString(action)
             shutter.background = shutterShape(stop = !controls.start, photo = photoMode)
         }
-        stop.visibility = if (controls.showExplicitStop) View.VISIBLE else View.GONE
+        if (!controls.showExplicitStop) {
+            removeCallbacks(showStop)
+            stopPending = false
+            stop.visibility = View.GONE
+        } else if (!stopPending) {
+            // A new connection reports the recording state a moment later: do not flash the button.
+            stopPending = true
+            postDelayed(showStop, 2_000L)
+        }
         applyAvailability(next)
     }
 

@@ -42,6 +42,8 @@ class SavedCameras(private val prefs: SharedPreferences) {
         prefs.edit { putLong(remoteKey(mac), System.currentTimeMillis()) }
     }
 
+    internal fun remoteKnown(mac: String): Boolean = prefs.contains(remoteKey(mac))
+
     internal fun lastConnection(mac: String, readings: Collection<CameraReadings.Reading>): Long? =
         connectionTime(prefs.getLong(remoteKey(mac), 0L), prefs.getLong(tsKey(mac), 0L), readings)
 

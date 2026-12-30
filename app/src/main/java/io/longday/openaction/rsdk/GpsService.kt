@@ -364,11 +364,10 @@ class GpsService : Service() {
 
             override fun onDisconnected() = linkLost(peer, key, "Bluetooth disconnected")
 
-            override fun onSilent() {
+            override fun onSilent(switchedOff: Boolean) {
                 link() ?: return
-                log("Remote: slot ${peer.slot}, camera stopped answering; closing this link")
-                // It was most likely switched off: offer to wake it, but do not reconnect and wake it ourselves.
-                LaunchReconnect.disconnected(peer.address)
+                log("Remote: slot ${peer.slot}, camera ${if (switchedOff) "switched off" else "stopped answering"}; closing this link")
+                LaunchReconnect.switchedOff(peer.address)
                 CameraWake.recentSleep.mark(peer.address, session.modelId, android.os.SystemClock.elapsedRealtime())
                 GpsSyncState.reportFailure(Failure(FailureKind.LINK_LOST, session.name))
                 removePeer(peer.address)
@@ -383,6 +382,7 @@ class GpsService : Service() {
         val transport = RsdkController(
             this, listener, cameraSlot = peer.slot, retrySetup = !retry,
             clockSchedule = clock?.takeIf { it.due(android.os.SystemClock.elapsedRealtime()) },
+            answerWithinMs = AUTO_ANSWER_MS.takeIf { session.launch != null && SavedCameras(cameraPrefs).remoteKnown(peer.address) },
         )
         links.open(key, transport)
         session.key = key
@@ -416,6 +416,7 @@ class GpsService : Service() {
         if (retry == null) {
             if (session.everConnected) GpsSyncState.reportFailure(Failure(FailureKind.LINK_LOST, session.name))
             else GpsSyncState.connectionFailed(RemoteCameraTarget(peer.address, session.name, session.modelId), session.launch)
+            if (!approvalFailed && SavedCameras(cameraPrefs).remoteKnown(peer.address)) LaunchReconnect.presence.sleep(peer.address)
             removePeer(peer.address)
             return
         }
@@ -802,6 +803,8 @@ class GpsService : Service() {
         private const val NOTIF_ID = 42
         /** Tighter bound for the notification's "gps: healthy" readout. */
         private const val HEALTH_MAX_AGE_MS = 6_000L
+        /** An automatic connection to a switched-off camera must not look like connecting for a minute. */
+        private const val AUTO_ANSWER_MS = 10_000L
         const val ACTION_STOP = "io.longday.openaction.GPS_STOP"
         const val EXTRA_MAC = "mac"
         const val EXTRA_NAME = "name"
@@ -834,9 +837,11 @@ class GpsService : Service() {
             }.onFailure { FileLog.failure("GPS sync: check Bluetooth", it) }.getOrDefault(false)
         }
 
-        private inline fun startService(ctx: Context, intent: () -> Intent): Boolean =
-            runCatching { ctx.startForegroundService(intent()) }
+        private inline fun startService(ctx: Context, intent: () -> Intent): Boolean {
+            CameraProbe.cancel()
+            return runCatching { ctx.startForegroundService(intent()) }
                 .onFailure { FileLog.failure("GPS sync: start service", it) }.isSuccess
+        }
 
         internal fun startOnLaunch(ctx: Context, peers: List<RemoteCameraTarget>, cadence: GpsCadence): Boolean =
             startService(ctx) {

@@ -37,10 +37,26 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **AND** availability, retry and wake use the existing lines instead of adding rows
 - **AND** the remote screen also keeps the last battery and storage readings, muted
 
+#### Scenario: Card keeps its size
+- **WHEN** a camera connects, reconnects, disconnects or changes its availability
+- **THEN** its card and the controls around it keep their size and position
+- **AND** a longer state name gets smaller instead of taking another line
+
 #### Scenario: Camera is switched off with its button
-- **WHEN** the camera keeps the Bluetooth link but leaves three consecutive status requests unanswered
-- **THEN** the app closes the link, stops sending GPS and shows the camera as not connected
-- **AND** it does not reconnect while the camera stays in range, so that it does not wake it
+- **WHEN** the camera reports switching off, or keeps the Bluetooth link but leaves three consecutive status requests unanswered
+- **THEN** the app closes the link at once, stops sending GPS and shows the camera as not connected
+- **AND** the connection strip, readings and controls change together
+
+#### Scenario: Camera is switched on again
+- **WHEN** an opted-in camera that was switched off is in range while its library or offline Remote is visible and idle
+- **THEN** the app SHALL check with short connections whether it answers, because advertisements look the same on and off
+- **AND** the camera stays shown as not connected during these checks, and checks become rarer while it stays silent
+- **AND** the first answer starts the normal connection without user action
+- **AND** a camera the user disconnected SHALL NOT be checked
+
+#### Scenario: Automatic connection to a switched-off camera
+- **WHEN** an automatic connection to a previously connected camera gets no answer within 10 seconds
+- **THEN** the app shows it as not connected and continues with these checks
 
 #### Scenario: Observe connection duration
 - **WHEN** a card reports a connection state

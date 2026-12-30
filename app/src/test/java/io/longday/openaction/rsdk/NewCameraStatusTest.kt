@@ -49,6 +49,15 @@ class NewCameraStatusTest {
         assertEquals("4K · 48 fps · HS", link.telemetry(5L).shootingDetails)
     }
 
+    @Test
+    fun `only a full status frame reports switching off`() {
+        val p = ByteArray(38)
+        assertEquals(false, RsdkProtocol.parseCameraStatus(p)!!.asleep)
+        p[28] = 3
+        assertEquals(true, RsdkProtocol.parseCameraStatus(p)!!.asleep)
+        assertEquals(false, RsdkProtocol.parseCameraStatus(p.copyOf(14))!!.asleep)
+    }
+
     /** The exact opening bytes the Action 6 sent, so a change in how the prefix is read breaks here. */
     @Test
     fun `the captured VIDEO frame decodes from its real leading bytes`() {

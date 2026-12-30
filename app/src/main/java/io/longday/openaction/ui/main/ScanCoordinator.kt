@@ -30,6 +30,7 @@ import io.longday.openaction.R
 import io.longday.openaction.ble.Brand
 import io.longday.openaction.ble.CameraModel
 import io.longday.openaction.ble.OsmoScanner
+import io.longday.openaction.rsdk.CameraProbe
 import io.longday.openaction.ui.CamRow
 import io.longday.openaction.ui.CameraShortcuts
 
@@ -148,6 +149,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         host.main.removeCallbacks(endWindow)
         window?.stop()
         window = null
+        CameraProbe.cancel()
         LaunchReconnect.presence.interrupt()
     }
 

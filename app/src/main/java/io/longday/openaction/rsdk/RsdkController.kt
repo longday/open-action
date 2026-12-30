@@ -27,6 +27,8 @@ class RsdkController internal constructor(
     private val context: Context, private val listener: Listener, private val cameraSlot: Int = 0,
     private val retrySetup: Boolean = true,
     private val clockSchedule: CameraClock? = null,
+    /** Give up when the camera says nothing for this long. A switched-off one accepts the link in silence. */
+    private val answerWithinMs: Long? = null,
 ) : GattClient.Listener {
 
     interface Listener {
@@ -35,8 +37,10 @@ class RsdkController internal constructor(
         fun onStatus(status: RsdkProtocol.CameraStatus)
         fun onModeInfo(info: RsdkProtocol.ModeInfo)
         fun onDisconnected()
-        /** The link is open, but the camera stopped answering. */
-        fun onSilent()
+        /** The first R-SDK frame from a camera that is switched on. */
+        fun onAnswered() = Unit
+        /** The link was open, but the camera reported switching off or stopped answering. */
+        fun onSilent(switchedOff: Boolean)
         fun onFailed(reason: String, approvalFailed: Boolean)
     }
 
@@ -48,8 +52,11 @@ class RsdkController internal constructor(
     private val subscriptionFailures = BoundedFailureLog(15_000)
     private val gpsFailures = BoundedFailureLog(15_000)
     private val approvalTimeout = Runnable {
-        fail("Camera didn't approve the R-SDK connection (approve it on-screen, then retry)", approvalFailed = true)
+        fail("Camera didn't approve the R-SDK connection (approve it on-screen, then retry)", approvalFailed = answered)
     }
+
+    private var answered = false
+    private val answerTimeout = Runnable { if (!answered) fail("camera does not answer") }
 
     // Stable per-install controller identity (the camera remembers us by these).
     private val prefs = context.cameraPrefs
@@ -69,12 +76,14 @@ class RsdkController internal constructor(
         listener.onLog("R-SDK: connecting")
         val gc = GattClient(context, this, armPairing = clockSchedule != null, retrySetup = retrySetup)
         gatt = gc
+        answerWithinMs?.let { main.postDelayed(answerTimeout, it) }
         gc.connect(device)
     }
 
     fun disconnect() {
         clock?.cancel()
         clock = null
+        main.removeCallbacks(answerTimeout)
         main.removeCallbacks(approvalTimeout)
         main.removeCallbacks(statusPoll)
         connected = false
@@ -192,6 +201,21 @@ class RsdkController internal constructor(
             }
             return
         }
+        val status = if (f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH) {
+            RsdkProtocol.parseCameraStatus(f.payload)
+        } else null
+        if (status?.asleep == true) {
+            main.post {
+                if (!connected) return@post
+                disconnect()
+                listener.onSilent(switchedOff = true)
+            }
+            return
+        }
+        if (!answered) {
+            answered = true
+            main.post { if (gatt != null) listener.onAnswered() }
+        }
         when {
             f.cmdSet == RsdkProtocol.SET_GENERAL && f.cmdId == RsdkProtocol.ID_CONNECTION -> onConnectionFrame(f)
             f.cmdSet == RsdkProtocol.SET_GENERAL && f.cmdId == RsdkProtocol.ID_KEY_REPORT && f.isResponse -> {
@@ -202,7 +226,7 @@ class RsdkController internal constructor(
                 f.isResponse && f.payload.size == 1 ->
                 listener.onLog("Remote: power mode response code=${f.payload[0].toInt() and 0xff}")
             f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH ->
-                RsdkProtocol.parseCameraStatus(f.payload)?.also { feed.received(android.os.SystemClock.elapsedRealtime(), numeric = true) }
+                status?.also { feed.received(android.os.SystemClock.elapsedRealtime(), numeric = true) }
                     ?.let { main.post { listener.onStatus(it) } }
                     ?: listener.onLog("R-SDK: status push too short to decode (${f.payload.size}B)")
             // Some Action 6 sessions report only text mode. This does not confirm recording.
@@ -248,7 +272,7 @@ class RsdkController internal constructor(
             if (feed.needsPoll(now)) {
                 if (feed.silent) {
                     disconnect()
-                    listener.onSilent()
+                    listener.onSilent(switchedOff = false)
                     return
                 }
                 if (!polling && feed.hasStatus) {
@@ -293,6 +317,7 @@ class RsdkController internal constructor(
     override fun onDisconnected() {
         clock?.cancel()
         clock = null
+        main.removeCallbacks(answerTimeout)
         main.removeCallbacks(approvalTimeout)
         main.removeCallbacks(statusPoll)
         connected = false

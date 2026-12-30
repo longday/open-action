@@ -178,11 +178,15 @@ object RsdkProtocol {
     }
 
     /** Camera status decoded off a 0x1D/0x02 push (only the fields we surface). */
+    private const val POWER_SLEEP = 3
+
     data class CameraStatus(
         val mode: Int, val status: Int, val resolution: Int, val fps: Int,
         val recordTimeS: Int, val battery: Int?, val sdRemainingMb: Long? = null,
         val remainPhotos: Long? = null, val remainRecordingS: Long? = null,
         val temperature: Int? = null, val eis: Int? = null,
+        /** The camera is switching off with its button. It keeps the Bluetooth link, but stops answering. */
+        val asleep: Boolean = false,
     ) {
         val preRecording: Boolean get() = status == 0x05 && mode != 0x05 && mode != 0x3F
         val recording: Boolean? get() = when (status) {
@@ -219,6 +223,7 @@ object RsdkProtocol {
             remainPhotos = positiveCounter(19), remainRecordingS = positiveCounter(23),
             temperature = if (full) (p[30].toInt() and 0xFF).takeIf { it in 0..3 } else null,
             eis = (p[4].toInt() and 0xFF).takeIf { it in 0..4 },
+            asleep = full && p[28].toInt() == POWER_SLEEP,
         )
     }
 

@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.util.TypedValue
 import android.view.Gravity
 import android.widget.Chronometer
 import android.widget.ImageButton
@@ -22,7 +23,10 @@ internal class ConnectionStrip(context: Context, private val palette: DashboardP
         setTypeface(typeface, Typeface.BOLD)
         compoundDrawablePadding = dp(8)
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(8), dp(8), dp(8))
+        setPadding(dp(12), 0, dp(8), 0)
+        // Every state takes the same space: a longer label gets smaller, not taller.
+        maxLines = 1
+        setAutoSizeTextTypeUniformWithConfiguration(9, 16, 1, TypedValue.COMPLEX_UNIT_SP)
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
     }
     private val elapsed = Chronometer(context).apply {
@@ -43,7 +47,7 @@ internal class ConnectionStrip(context: Context, private val palette: DashboardP
     init {
         gravity = Gravity.CENTER_VERTICAL
         background = fill
-        addView(status, LayoutParams(0, -2, 1f))
+        addView(status, LayoutParams(0, dp(48), 1f))
         addView(elapsed, LayoutParams(-2, -2))
         addView(statistics, LayoutParams(dp(48), dp(48)))
     }
