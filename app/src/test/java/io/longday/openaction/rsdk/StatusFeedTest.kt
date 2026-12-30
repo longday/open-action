@@ -26,12 +26,12 @@ class StatusFeedTest {
     @Test fun cameraThatStopsAnsweringPollsIsSilentUntilItReports() {
         val feed = StatusFeed()
         feed.received(1000, numeric = true)
-        repeat(7) { feed.stalled(4000L + it * 1500, true) }
+        repeat(2) { feed.stalled(4000L + it * 1000, true) }
         assertFalse(feed.silent)
         feed.received(14_000, numeric = false)
-        repeat(7) { feed.stalled(17_000L + it * 1500, true) }
+        repeat(2) { feed.stalled(17_000L + it * 1000, true) }
         assertFalse(feed.silent)
-        feed.stalled(28_000, true)
+        feed.stalled(19_000, true)
         assertTrue(feed.silent)
     }
 

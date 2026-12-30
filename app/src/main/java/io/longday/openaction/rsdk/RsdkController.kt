@@ -84,7 +84,7 @@ class RsdkController internal constructor(
     private fun nextSeq(): Int { seq = (seq + 1) and 0xFFFF; return seq }
 
     private fun send(cmdSet: Int, cmdId: Int, cmdType: Int, payload: ByteArray, useSeq: Int = nextSeq()): Boolean {
-        // A silent camera triggers a subscription poll every 1.5 seconds.
+        // A silent camera triggers a subscription poll every second.
         val subscription = cmdSet == RsdkProtocol.SET_CAMERA && cmdId == RsdkProtocol.ID_STATUS_SUB
         return gatt?.writeCommand(
             RsdkProtocol.frame(cmdSet, cmdId, cmdType, payload, useSeq),
@@ -301,7 +301,7 @@ class RsdkController internal constructor(
 
     private companion object {
         /** How often to check the status feed. Also the poll rate on a camera that needs one. */
-        const val STATUS_POLL_MS = 1500L
+        const val STATUS_POLL_MS = 1000L
     }
 
     private fun fail(reason: String, approvalFailed: Boolean = false) {

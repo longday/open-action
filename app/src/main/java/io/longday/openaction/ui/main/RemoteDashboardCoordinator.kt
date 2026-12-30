@@ -337,7 +337,8 @@ internal class RemoteDashboardCoordinator(
                 }
             } else null
             val inLibrary = navigation.page == Page.LIBRARY && it.saved
-            val readings = if (inLibrary) CameraReadings.load(prefs, it.mac) else emptyMap()
+            val readings = if (inLibrary || it.mac.equals(remoteAddress, ignoreCase = true)) CameraReadings.load(prefs, it.mac)
+                else emptyMap()
             RemoteDashboardView.Camera(it.mac, it.name ?: it.model.name, it.saved, it.model.gpsSync,
                 peerPhases[address], it.availability, enabled,
                 dashboardRemote?.freshFields(address).orEmpty(),

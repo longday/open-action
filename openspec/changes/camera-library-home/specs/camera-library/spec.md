@@ -30,6 +30,18 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **AND** compact photo and video counters have distinct icons and accessible labels
 - **AND** an unchanged card and its tooltips include the previous date after local midnight without waiting for new telemetry
 
+#### Scenario: Connection changes
+- **WHEN** a camera connects, stops answering or disconnects
+- **THEN** its card keeps the same rows and the same indicators in the same places
+- **AND** values that are no longer live stay at their last reading and become muted
+- **AND** availability, retry and wake use the existing lines instead of adding rows
+- **AND** the remote screen also keeps the last battery and storage readings, muted
+
+#### Scenario: Camera is switched off with its button
+- **WHEN** the camera keeps the Bluetooth link but leaves three consecutive status requests unanswered
+- **THEN** the app closes the link, stops sending GPS and shows the camera as not connected
+- **AND** it does not reconnect while the camera stays in range, so that it does not wake it
+
 #### Scenario: Observe connection duration
 - **WHEN** a card reports a connection state
 - **THEN** its status strip shows the elapsed time since the app first observed that state for that camera
@@ -56,7 +68,7 @@ Each saved card SHALL show its local name, connection status with text and an ic
 #### Scenario: One camera reconnects with incomplete data
 - **WHEN** only the battery reading is refreshed after reconnect
 - **THEN** the old storage and format retain their original timestamps and historical styling
-- **AND** historical battery and storage values on a connected card have a visible history icon, not just a muted color
+- **AND** historical values are muted without extra icons or rows
 - **AND** missing measurements never become zero, live recording state or a running timer
 - **AND** a camera without readings shows no data rather than another camera's measurements
 

@@ -34,5 +34,5 @@ internal class StatusFeed {
         return now - first >= 10_000L
     }
 
-    private companion object { const val SILENT_POLLS = 8 }
+    private companion object { const val SILENT_POLLS = 3 }
 }

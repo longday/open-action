@@ -21,6 +21,7 @@ import io.longday.openaction.R
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import io.longday.openaction.core.Availability
 import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.rsdk.CameraReadings.Field
 import io.longday.openaction.rsdk.CameraReadings.Reading
@@ -186,8 +187,11 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             setColorFilter(palette.warning)
             setOnClickListener { onRecover(address, Recovery.RETRY) }
         }
-        private val wake = button(palette.selected, palette.blue).apply {
-            setText(R.string.wake_try)
+        private val wake = ImageButton(context).apply {
+            background = ripple(Color.TRANSPARENT)
+            setImageResource(R.drawable.ic_wake)
+            setColorFilter(palette.warning)
+            tooltipText = context.getString(R.string.wake_try)
             setOnClickListener { onRecover(address, Recovery.WAKE) }
         }
         private val remote = action(R.string.library_remote, palette.blue, palette.onBlue) { onRemote(address) }
@@ -216,11 +220,11 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 addView(menu, LayoutParams(dp(48), -2))
             })
             statusRow.addView(retry, LayoutParams(dp(48), dp(48)))
+            statusRow.addView(wake, LayoutParams(dp(48), dp(48)))
             root.addView(statusRow, spaced(4))
             root.addView(detail, spaced(6))
             root.addView(pair(battery.root, space.root), spaced(10))
             root.addView(readings)
-            root.addView(wake, spaced(10))
             root.addView(streamState, spaced(10))
             root.addView(LinearLayout(context).apply {
                 isBaselineAligned = false
@@ -261,7 +265,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 title.contentDescription = name
                 menu.contentDescription = context.getString(R.string.camera_menu, name)
                 launch.contentDescription = "${launch.tooltipText}: $name"
-                wake.contentDescription = "${wake.text}: $name"
+                wake.contentDescription = "${wake.tooltipText}: $name"
                 retry.tooltipText = "${context.getString(R.string.library_launch_failed)}. ${context.getString(R.string.library_retry_connection)}"
                 retry.contentDescription = "${retry.tooltipText}: $name"
                 remote.contentDescription = context.getString(R.string.library_open_remote, name)
@@ -296,8 +300,14 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 else -> null
             }
             val description = if (range != null && hint != null) "$range · $hint" else range ?: hint
-            detail.show(description.orEmpty())
+            detail.show(hint.orEmpty())
             ViewCompat.setStateDescription(title, description)
+            lastConnection.icon(when (row.availability.takeIf { range != null }) {
+                Availability.IN_RANGE -> R.drawable.ic_signal_in_range
+                Availability.NOT_FOUND -> R.drawable.ic_signal_out_of_range
+                else -> R.drawable.ic_reading_time
+            }, 15)
+            lastConnection.tooltipText = range
         }
 
         // Keep the latest sample in bound, but live timestamps alone don't change the card.
@@ -328,13 +338,12 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             val connected = row.lastConnection
             val at = connected ?: groups.keys.filterNotNull().maxOrNull()?.times(60_000L)
             val heading = if (connected == null) R.string.camera_history else R.string.library_last_connected
-            lastConnection.show(if (at == null || at <= 0 || row.phase == Phase.ACTIVE) ""
+            lastConnection.show(if (at == null || at <= 0) ""
                 else "${context.getString(heading)} · ${context.readingTime(at, renderedDay)}")
             fun stamp(field: Field): String? = row.readings[field]?.takeUnless { field in current }
                 ?.let { context.readingTime(it.at, renderedDay) }
-            val connectedNow = row.phase == Phase.ACTIVE
-            battery.bind(name, charge, stamp(Field.BATTERY), connectedNow)
-            space.bind(name, free, stamp(Field.SPACE), connectedNow)
+            battery.bind(name, charge, stamp(Field.BATTERY))
+            space.bind(name, free, stamp(Field.SPACE))
             if (!rebuild && groups == layoutGroups) {
                 for ((field, view) in fields) {
                     val value = row.readings.getValue(field).value
@@ -354,18 +363,10 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             for (pair in ordered.chunked(if (wide) 2 else 1)) {
                 val line = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
                 for (field in pair) {
-                    val fresh = field in current
-                    val view = label(14f, if (fresh) palette.ink else palette.muted, true)
+                    val view = label(14f, if (field in current) palette.ink else palette.stale, true)
                     view.gravity = Gravity.CENTER_VERTICAL
                     view.fontFeatureSettings = "tnum"
                     view.bindMeasurement(field, row.readings.getValue(field).value, stamp(field))
-                    if (connectedNow && !fresh) {
-                        val clock = AppCompatResources.getDrawable(context, R.drawable.ic_reading_time)?.mutate()
-                        clock?.setTint(palette.muted)
-                        clock?.setBounds(0, 0, dp(15), dp(15))
-                        view.compoundDrawablePadding = dp(5)
-                        view.setCompoundDrawablesRelative(view.compoundDrawablesRelative[0], null, clock, null)
-                    }
                     fields[field] = view
                     line.addView(view, LayoutParams(0, -2, 1f).apply {
                         if (field == pair.first()) marginEnd = dp(4) else marginStart = dp(4)
@@ -407,21 +408,13 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             addView(number)
         }
 
-        private var showHistory = false
-
-        fun bind(name: String, value: String?, timestamp: String?, connected: Boolean) {
+        fun bind(name: String, value: String?, timestamp: String?) {
             val fresh = timestamp == null && value != null
             root.tooltipText = timestamp?.let { context.getString(R.string.library_previous, it) }
             val display = value ?: context.getString(R.string.dashboard_unavailable)
             if (number.text != display) number.text = display
-            val color = if (fresh) palette.ink else palette.muted
+            val color = if (fresh) palette.ink else palette.stale
             if (number.currentTextColor != color) number.setTextColor(color)
-            val historical = connected && timestamp != null && value != null
-            if (historical != showHistory) {
-                showHistory = historical
-                if (historical) number.icon(R.drawable.ic_reading_time, 16)
-                else number.setCompoundDrawablesRelative(null, null, null, null)
-            }
             val reading = when {
                 value == null -> context.getString(R.string.camera_no_data)
                 fresh -> value

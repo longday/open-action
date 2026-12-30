@@ -710,9 +710,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         shootingDetails.text = details ?: if (connected && controls.photoMode) {
             context.getString(R.string.dashboard_mode_photo)
         } else unknown
-        sdRemaining.text = state.sdRemainingMb?.takeIf { connected }?.let {
+        sdRemaining.showReading(camera, Field.SPACE, state.sdRemainingMb?.takeIf { connected && it >= 0 }) {
             context.getString(R.string.dashboard_sd_mb, java.text.NumberFormat.getIntegerInstance().format(it))
-        } ?: unknown
+        }
         val remainingText = if (!connected) null else state.remainingPhotos?.let {
             context.getString(R.string.dashboard_photos_remaining, java.text.NumberFormat.getIntegerInstance().format(it))
         } ?: state.remainingRecordingSeconds?.let {
@@ -729,7 +729,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }
         thermal.visibility = if (thermalText == null) View.GONE else View.VISIBLE
         thermalText?.let(thermal::setText)
-        cameraBattery.text = percent(if (connected) state.cameraBattery else null)
+        cameraBattery.showReading(camera, Field.BATTERY, state.cameraBattery?.takeIf { connected && it in 0..100 }?.toLong()) {
+            percent(it.toInt())
+        }
         phoneBattery.text = percent(phone)
         shutterStart = controls.start
         val action = when {
@@ -755,6 +757,16 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
+    /** Without a live value the last known one stays, muted. */
+    private fun TextView.showReading(camera: Camera?, field: Field, live: Long?, format: (Long) -> String) {
+        val last = if (live == null) camera?.readings?.get(field) else null
+        val value = live ?: last?.value?.toLongOrNull()?.takeIf { it >= 0 }
+        text = value?.let(format) ?: context.getString(R.string.dashboard_unavailable)
+        setTextColor(if (live == null) palette.stale else ink)
+        contentDescription = if (last == null || value == null) null
+            else context.getString(R.string.library_previous, "$text, ${context.readingTime(last.at)}")
+    }
+
     private fun percent(value: Int?): String =
         value?.takeIf { it in 0..100 }?.let { context.getString(R.string.dashboard_percent,it) }
             ?: context.getString(R.string.dashboard_unavailable)
