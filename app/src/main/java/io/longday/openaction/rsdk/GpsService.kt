@@ -60,7 +60,8 @@ class GpsService : Service() {
     ) {
         val retry = ReconnectSession()
         var readings: CameraReadings? = null
-        val recordingPosition = RecordingPosition()
+        /** The last position the camera link accepted. */
+        var sentPosition: GpsPosition? = null
         val sleep = SleepIntent()
         var timeout: Runnable? = null
         var retryTask: Runnable? = null
@@ -132,7 +133,7 @@ class GpsService : Service() {
                     if (session.sleep.pending(session.key)) continue
                     val transport = links.ready(session.key)?.transport ?: continue
                     val ok = transport.sendGps(buildGpsFrame(transport, loc, position))
-                    session.recordingPosition.sent(if (ok) position else null)
+                    session.sentPosition = if (ok) position else null
                     pushes++
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now - lastHealthLog >= 15_000) {
@@ -338,7 +339,6 @@ class GpsService : Service() {
                 val now = android.os.SystemClock.elapsedRealtime()
                 current.observeNumeric(status, now)
                 reminders.refresh()
-                session.recordingPosition.observe(status.recording, status.recordTimeS)
                 session.sleep.observe(key, now)
                 observeReadings(session, key, status)
                 if (current.connected) status.battery?.let { level ->
@@ -469,7 +469,7 @@ class GpsService : Service() {
         session.numericExpiry = null
         session.readings?.flush()
         session.readings = null
-        session.recordingPosition.reset()
+        session.sentPosition = null
         val key = session.key
         if (key != null) BatteryHistory.checkpoint(this, key.address, closing = true)
         if (key != null && links.ready(key) != null) {
@@ -578,8 +578,8 @@ class GpsService : Service() {
         }
 
         internal fun target(): CameraLinks.Key? = links.ready(currentKey)?.key
-        internal fun recordingPosition(key: CameraLinks.Key): RecordingPosition? =
-            if (key === currentKey && !sleepPending(key)) peers[key.address]?.value?.recordingPosition else null
+        internal fun sentPosition(key: CameraLinks.Key): GpsPosition? =
+            if (key === currentKey && !sleepPending(key)) peers[key.address]?.value?.sentPosition else null
         internal fun freshFields(address: String) = peers[address]?.value?.readings?.freshFields.orEmpty()
 
         internal fun groupTargets(): List<RecordingGroup.Target> = peers.values.map {

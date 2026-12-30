@@ -90,12 +90,11 @@ internal class RemoteDashboardCoordinator(
         override fun run() {
             val view = dashboard ?: return
             if (!host.isForeground || !visible || !navigation.matchesRemote(GpsSyncState.selectedAddress) ||
-                GpsSyncState.remoteStatus.recording != true) {
+                GpsSyncState.phase != GpsSyncState.Phase.ACTIVE) {
                 view.renderPosition(false, null)
                 return
             }
-            val position = remoteTarget()?.let { dashboardRemote?.recordingPosition(it) }
-            view.renderPosition(true, position)
+            view.renderPosition(true, remoteTarget()?.let { dashboardRemote?.sentPosition(it) })
             host.main.postDelayed(this, 1000L)
         }
     }
@@ -350,7 +349,7 @@ internal class RemoteDashboardCoordinator(
             modeState(target).availability, stream.holdsLink)
         if (refreshAt != Long.MAX_VALUE) host.main.postDelayed(recoveryRefresh, refreshAt - SystemClock.elapsedRealtime())
         view.renderHighlight(dashboardRemote?.canRequestHighlight(target) == true)
-        if (remoteAddress != null && telemetry.recording == true && host.isForeground && visible) {
+        if (remoteAddress != null && displayPhase == GpsSyncState.Phase.ACTIVE && host.isForeground && visible) {
             if (!host.main.hasCallbacks(positionTick)) positionTick.run()
         } else {
             host.main.removeCallbacks(positionTick)

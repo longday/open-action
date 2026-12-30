@@ -14,7 +14,7 @@ import android.view.View
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import io.longday.openaction.rsdk.CameraReadings
 import io.longday.openaction.rsdk.CameraReadings.Field
-import io.longday.openaction.rsdk.RecordingPosition
+import io.longday.openaction.rsdk.GpsPosition
 import io.longday.openaction.ui.main.LibraryNavigation.Page
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -437,26 +437,18 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         isLongClickable = binding.hasLongAction
     }
 
-    fun renderPosition(recording: Boolean, track: RecordingPosition?) {
-        if (!recording) {
-            if (positionLabel.isVisible) {
-                positionLabel.visibility = GONE
-                positionLabel.text = null
-            }
+    fun renderPosition(connected: Boolean, sent: GpsPosition?) {
+        positionLabel.isVisible = connected
+        if (!connected) {
+            positionLabel.text = null
             return
         }
-        positionLabel.visibility = VISIBLE
-        val position = track?.latest
-        val age = position?.ageSeconds(android.os.SystemClock.elapsedRealtime())
-        val label = if (position == null || age == null) {
-            context.getString(R.string.recording_gps_unavailable)
-        } else {
+        val position = sent?.takeIf { it.current(android.os.SystemClock.elapsedRealtime()) }
+        val label = if (position == null) context.getString(R.string.recording_gps_unavailable) else {
             val accuracy = position.accuracyMm?.let { context.getString(R.string.recording_gps_accuracy, it / 1000.0) }
                 ?: context.getString(R.string.dashboard_unavailable)
             val coordinates = String.format(Locale.ROOT, "%.7f, %.7f", position.lat1e7 / 1e7, position.lon1e7 / 1e7)
-            val distance = track.distanceMetres()?.let { context.getString(R.string.recording_gps_distance, it) }
-            val fix = context.getString(R.string.recording_gps_position, accuracy, age, coordinates)
-            if (distance == null) fix else "$fix\n$distance"
+            context.getString(R.string.recording_gps_position, accuracy, coordinates)
         }
         if (positionLabel.text != label) positionLabel.text = label
     }

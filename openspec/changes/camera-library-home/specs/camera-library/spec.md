@@ -93,11 +93,10 @@ Remote and Files MUST address the chosen camera by identity, not by display name
 - **AND** it SHALL NOT show another camera's live data or direct actions to another camera
 - **AND** when idle it SHALL reconnect only the displayed opted-in camera on appearance, respecting deliberate stops
 
-#### Scenario: Inspect outgoing GPS during recording
-- **WHEN** the displayed camera reports recording
-- **THEN** its recording panel SHALL show the position and horizontal accuracy from its last successful Bluetooth write and the fix age
-- **AND** show straight-line distance in metres from this recording's first sent position, resetting for each clip and omitting distance when joining mid-clip
-- **AND** failed, absent or expired positions SHALL be unavailable, missing measured accuracy SHALL NOT be presented as a measurement, and coordinates SHALL NOT be logged or shown outside recording
+#### Scenario: Inspect outgoing GPS
+- **WHEN** the displayed camera is connected, whether or not it records
+- **THEN** its recording panel SHALL show only the position and horizontal accuracy from its last successful Bluetooth write
+- **AND** failed, absent or expired positions SHALL be unavailable, missing measured accuracy SHALL NOT be presented as a measurement, and coordinates SHALL NOT be logged
 
 #### Scenario: Browse files directly
 - **WHEN** the user taps Files with the link available
