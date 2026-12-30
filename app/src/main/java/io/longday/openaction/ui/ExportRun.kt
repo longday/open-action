@@ -38,23 +38,40 @@ internal class ExportRun(private val view: View, scrolls: Boolean) {
 
     private fun showProgress(state: ExportState) {
         val transferring = state.phase == Phase.TRANSFER || state.phase == Phase.LIMIT
+        val running = transferring || state.phase == Phase.PROCESSING
+        val transfer = running && state.count > 0
+        val work = if (running) state.work() else null
         view.findViewById<LinearProgressIndicator>(R.id.exportProgress).apply {
-            val unknown = !transferring || state.totalBytes == 0L
+            val unknown = !transfer || state.totalBytes == 0L
             if (isIndeterminate != unknown) {
                 // The indicator refuses to change its mode while it is visible.
                 isVisible = false
                 isIndeterminate = unknown
             }
-            isVisible = state.phase != Phase.OFF
+            isVisible = transfer || state.phase != Phase.OFF && work == null
             if (!unknown) setProgressCompat((state.doneBytes * max / state.totalBytes).toInt(), false)
         }
-        view.findViewById<View>(R.id.exportAmounts).isVisible = transferring
-        text(R.id.exportBytes).text = context.getString(R.string.export_bytes, size(state.doneBytes), size(state.totalBytes))
+        text(R.id.exportListed).apply {
+            isVisible = state.phase != Phase.OFF && state.listed > 0
+            text = context.getString(R.string.export_listed, state.listed, state.fresh)
+        }
+        view.findViewById<View>(R.id.exportAmounts).isVisible = transfer
+        text(R.id.exportBytes).text = context.getString(R.string.export_total_moved, size(state.doneBytes), size(state.totalBytes))
         text(R.id.exportSpeed).text = state.speed?.takeIf { state.phase == Phase.TRANSFER }?.let { context.getString(R.string.export_speed, size(it)) }
         text(R.id.exportLeft).apply {
-            // It keeps its line until the time is known, so the screen does not move.
-            isVisible = transferring
-            text = if (state.leftMs > 0) context.getString(R.string.export_time_left, duration(state.leftMs)) else ""
+            isVisible = transfer
+            text = listOfNotNull(
+                context.getString(R.string.export_total_files, state.moved, state.count),
+                if (transferring && state.leftMs > 0) context.getString(R.string.export_time_left, duration(state.leftMs)) else null,
+            ).joinToString(" · ")
+        }
+        view.findViewById<View>(R.id.exportWork).isVisible = work != null
+        if (work != null) {
+            view.findViewById<LinearProgressIndicator>(R.id.exportWorkProgress).apply {
+                setProgressCompat(if (work.bytes == 0L) 0 else (work.doneBytes * max / work.bytes).toInt(), false)
+            }
+            text(R.id.exportWorkBytes).text = context.getString(R.string.export_total_processed, size(work.doneBytes), size(work.bytes))
+            text(R.id.exportWorkFiles).text = context.getString(R.string.export_total_files, work.doneFiles, work.files)
         }
     }
 

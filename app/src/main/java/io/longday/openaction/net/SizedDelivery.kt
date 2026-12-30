@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.system.Os
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
@@ -38,11 +39,13 @@ internal object SizedDelivery {
      * Results are published only after all of them are complete and checked, so an uploader watching the
      * folder never sees a partial video. [maxBytes] is null to keep a video whole. [created] receives every document before it is
      * written: after a crash the caller deletes them and starts again.
+     * [progress] receives the bytes written so far and all bytes to write: a cut video is written twice.
      * [estimate] gives a location for a video or part that starts at this microsecond and has no GPS.
      */
     fun deliver(
         resolver: ContentResolver, original: Uri, name: String, video: Boolean, destination: Output, cache: File,
-        gps: Boolean, maxBytes: Long?, estimate: (Long) -> LocationTag?, created: (Uri) -> Unit, checkpoint: () -> Unit,
+        gps: Boolean, maxBytes: Long?, estimate: (Long) -> LocationTag?, created: (Uri) -> Unit,
+        progress: (Long, Long) -> Unit, checkpoint: () -> Unit,
     ): Result {
         val outputs = ArrayList<Pair<Uri, String>>()
         var withoutLocation = 0
@@ -52,6 +55,10 @@ internal object SizedDelivery {
             val input = resolver.openFileDescriptor(original, "r") ?: throw IOException("Cannot open original")
             ParcelFileDescriptor.AutoCloseInputStream(input).use { source ->
                 val durationUs = if (video) LocalVideo.read(resolver, original).durationMs * 1000 else 0
+                val whole = !video || maxBytes == null || !splits(source.channel.size(), maxBytes)
+                val total = source.channel.size() * if (whole) 1 else 2
+                var before = 0L
+                fun report(bytes: Long) = progress(minOf(before + bytes, total), total)
                 fun save(fileName: String, staged: FileChannel, startUs: Long, endUs: Long) {
                     checkpoint()
                     val target = destination.create(fileName)
@@ -59,15 +66,19 @@ internal object SizedDelivery {
                     outputs.add(target to fileName)
                     val output = resolver.openFileDescriptor(target, "w") ?: throw IOException("Cannot open destination")
                     ParcelFileDescriptor.AutoCloseOutputStream(output).use { out ->
+                        val step = {
+                            checkpoint()
+                            report(Os.fstat(out.fd).st_size)
+                        }
                         if (video && gps) {
                             var guess: LocationTag? = null
                             val tagged = DjiLocationCopy.prepare(source.channel, staged, out.channel, startUs, endUs,
-                                { estimate(startUs).also { guess = it } }, checkpoint)
+                                { estimate(startUs).also { guess = it } }, step)
                             if (!tagged) withoutLocation++ else if (guess != null) estimated++
                         } else {
                             var position = 0L
                             while (position < staged.size()) {
-                                checkpoint()
+                                step()
                                 val moved = staged.transferTo(position, 1024 * 1024, out.channel)
                                 if (moved <= 0) throw IOException("Incomplete original")
                                 position += moved
@@ -75,6 +86,7 @@ internal object SizedDelivery {
                         }
                         out.fd.sync()
                     }
+                    before += staged.size()
                     val written = resolver.openFileDescriptor(target, "r")?.use { it.statSize } ?: -1
                     if (written < staged.size() || maxBytes != null && video && written > maxBytes ||
                         !(video && gps) && written != staged.size()) {
@@ -87,15 +99,19 @@ internal object SizedDelivery {
                         }
                     }
                 }
-                if (!video || maxBytes == null || !splits(source.channel.size(), maxBytes)) {
+                if (whole) {
                     save(name, source.channel, 0, Long.MAX_VALUE)
                 } else {
                     val stem = name.substringBeforeLast('.')
-                    VideoSplit.plan(source.fd, maxBytes - TAG_BYTES, checkpoint).forEachIndexed { index, cut ->
+                    VideoSplit.plan(source.fd, maxBytes!! - TAG_BYTES, checkpoint).forEachIndexed { index, cut ->
                         val scratch = File.createTempFile("part-", ".mp4", cache)
                         try {
                             RandomAccessFile(scratch, "rw").use {
-                                val result = VideoSplit.write(source.fd, it.fd, null, cut, checkpoint)
+                                val result = VideoSplit.write(source.fd, it.fd, null, cut) {
+                                    checkpoint()
+                                    report(it.length())
+                                }
+                                before += it.length()
                                 // A different boundary would drop or repeat footage between parts.
                                 if (result !is LocalVideo.Result.Trimmed || result.startUs != cut.startUs ||
                                     cut.endUs != null && result.endUs != cut.endUs

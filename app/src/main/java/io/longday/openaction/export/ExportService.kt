@@ -204,7 +204,7 @@ internal class ExportService : Service() {
             if (listing.complete) "" else ", list incomplete")
         val empty = listing.clips.isEmpty() && listing.unreadable == 0 && listing.complete
         current.update {
-            it.copy(unreadable = listing.unreadable, incomplete = !listing.complete, empty = empty,
+            it.copy(listed = listing.clips.size, fresh = fresh.size, unreadable = listing.unreadable, incomplete = !listing.complete, empty = empty,
                 nothingNew = fresh.isEmpty() && !empty && listing.complete)
         }
         if (fresh.isEmpty()) return
@@ -222,7 +222,7 @@ internal class ExportService : Service() {
         val chosen = answer.await().let { picked -> fresh.filter { it.location in picked } }
         current.update {
             it.copy(phase = Phase.TRANSFER, plan = null, count = chosen.size, totalBytes = chosen.sumOf { clip -> clip.bytes },
-                files = it.files + chosen.map { clip -> FileProgress(clip.location, clip.name, clip.bytes) })
+                files = it.files + chosen.map { clip -> FileProgress(clip.location, clip.name, clip.bytes, processes = scenario.processes(clip)) })
         }
 
         store.transferring = true
@@ -315,7 +315,7 @@ internal class ExportService : Service() {
         tracks.clear()
         store.fixes().forEach(gaps::add)
         val waiting = store.queue().mapNotNull { (uri, _) ->
-            PhoneFile.name(contentResolver, uri)?.let { FileProgress(uri.toString(), it, PhoneFile.size(contentResolver, uri) ?: 0, Stage.MOVED) }
+            PhoneFile.name(contentResolver, uri)?.let { FileProgress(uri.toString(), it, PhoneFile.size(contentResolver, uri) ?: 0, Stage.MOVED, processes = true) }
         }
         current.update { it.copy(files = waiting.map { file -> file.copy(done = file.bytes) } + it.files) }
         processing.run()
@@ -361,13 +361,23 @@ internal class ExportService : Service() {
             val known = tracks[uri]
             if (known != null && waits(known, canWait)) {
                 gaps.last?.let { store.wait(uri, it) }
-                current.update { it.mark(uri.toString()) { file -> file.copy(stage = Stage.MOVED) } }
+                current.update { it.mark(uri.toString()) { file -> file.copy(stage = Stage.POSTPONED) } }
                 return false
             }
+            var shown = 0L
             val result = SizedDelivery.deliver(contentResolver, uri, name, video, output, parts,
                 scenario.gps, scenario.partBytes,
                 { startUs -> if (known == null || gapMeters == null) null else gaps.estimate(known.first.startMs + startUs / 1000, gapMeters) },
-                { store.unfinished += it.toString() }) {
+                { store.unfinished += it.toString() },
+                { done, total ->
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - shown >= PROGRESS_MS) {
+                        shown = now
+                        current.update {
+                            it.mark(uri.toString()) { file -> file.copy(processed = (file.bytes * (done.toDouble() / total)).toLong()) }
+                        }
+                    }
+                }) {
                 context.ensureActive()
                 wake.acquire(WAKE_MS)
             }

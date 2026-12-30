@@ -23,7 +23,25 @@
     </LinearLayout>
     <TextView android:id="@+id/exportLeft"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="2dp" android:singleLine="true" android:visibility="gone"
+        android:layout_marginTop="2dp" android:visibility="gone"
+        android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+    <LinearLayout android:id="@+id/exportWork"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:orientation="vertical" android:visibility="gone">
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/exportWorkProgress"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:max="1000"
+            app:trackColor="?attr/colorSecondaryContainer" app:trackCornerRadius="4dp" app:trackThickness="8dp" />
+        <TextView android:id="@+id/exportWorkBytes"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+        <TextView android:id="@+id/exportWorkFiles"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+    </LinearLayout>
+    <TextView android:id="@+id/exportListed"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:visibility="gone"
         android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
     <Button android:id="@+id/exportStop" style="@style/Widget.OpenAction.Button.Tonal"
         android:layout_width="match_parent" android:layout_height="wrap_content"

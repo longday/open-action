@@ -55,7 +55,8 @@ internal class ExportFiles(private val list: ListView, private val scrolls: Bool
         val row = reused ?: LayoutInflater.from(parent.context).inflate(R.layout.item_export_file, parent, false)
         val file = files[position]
         val context = parent.context
-        val part = if (file.bytes == 0L) 0.0 else file.done.toDouble() / file.bytes
+        val bytes = if (file.stage == Stage.PROCESSING) file.processed else file.done
+        val part = if (file.bytes == 0L) 0.0 else bytes.toDouble() / file.bytes
         row.findViewById<TextView>(R.id.fileName).text = file.name
         row.findViewById<TextView>(R.id.fileSize).text = Formatter.formatShortFileSize(context, file.bytes)
         row.findViewById<LinearProgressIndicator>(R.id.fileProgress).apply { setProgressCompat((part * max).toInt(), false) }

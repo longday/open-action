@@ -116,7 +116,7 @@ The app SHALL wait up to one minute for a running Android storage scan before it
 - **THEN** the file stays on the camera and the app counts it as not copied
 
 ### Requirement: Progress of every file
-During a run the app SHALL list every original of the run with its size, the copied share and its state, and SHALL show the transfer speed over the last seconds.
+During a run the app SHALL list every original of the run with its size, the copied or processed share and its state. It SHALL show the transfer speed over the last seconds, how many recordings the camera has and how many are new, and separate totals in files and bytes for the transfer and for processing.
 
 #### Scenario: Files at different stages
 - **WHEN** one file is copied while another is processed
@@ -146,7 +146,7 @@ While a run goes on, the export card in My cameras SHALL show everything that th
 
 #### Scenario: Run in progress
 - **WHEN** the owner opens My cameras during a run
-- **THEN** the card shows the total progress, speed, remaining time, every file with its state and Stop
+- **THEN** the card shows the progress of the transfer and of processing, speed, remaining time, every file with its state and Stop
 
 #### Scenario: Run ends
 - **WHEN** the run ends or is stopped

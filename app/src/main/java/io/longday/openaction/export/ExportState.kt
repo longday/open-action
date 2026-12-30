@@ -2,6 +2,7 @@ package io.longday.openaction.export
 
 import android.content.Context
 import io.longday.openaction.R
+import io.longday.openaction.export.FileProgress.Stage
 
 /** One original on its way from the camera to the finished files. */
 internal data class FileProgress(
@@ -11,11 +12,17 @@ internal data class FileProgress(
     val bytes: Long,
     val stage: Stage = Stage.WAITING,
     val done: Long = 0,
+    /** The scenario changes this file after the copy. */
+    val processes: Boolean = false,
+    /** The share of [bytes] that is processed. */
+    val processed: Long = 0,
 ) {
     enum class Stage(val label: Int) {
         WAITING(R.string.export_file_waiting),
         MOVING(R.string.export_file_moving),
         MOVED(R.string.export_file_moved),
+        /** Processed again when a later recording shows where it was made. */
+        POSTPONED(R.string.export_file_postponed),
         PROCESSING(R.string.export_file_processing),
         DONE(R.string.export_file_done),
         DAMAGED(R.string.export_file_damaged),
@@ -37,6 +44,9 @@ internal data class ExportState(
     /** The camera has files that it did not list. */
     val incomplete: Boolean = false,
     val failure: Failure? = null,
+    /** All recordings on the camera, then those not exported before. */
+    val listed: Int = 0,
+    val fresh: Int = 0,
     val file: String? = null,
     val index: Int = 0,
     val count: Int = 0,
@@ -70,6 +80,17 @@ internal data class ExportState(
         CONNECTION(R.string.export_fail_connection),
         STORAGE(R.string.export_fail_storage),
         RECORDING(R.string.export_fail_recording),
+    }
+
+    /** Processing of the whole run, including files that are still on the camera. */
+    class Work(val doneFiles: Int, val files: Int, val doneBytes: Long, val bytes: Long)
+
+    /** Null when no file needs processing. */
+    fun work(): Work? {
+        val own = files.filter { it.processes && it.stage != Stage.DAMAGED && it.stage != Stage.LEFT }
+        if (own.isEmpty()) return null
+        val (ended, others) = own.partition { it.stage == Stage.DONE || it.stage == Stage.UNPROCESSED }
+        return Work(ended.size, own.size, ended.sumOf { it.bytes } + others.sumOf { it.processed }, own.sumOf { it.bytes })
     }
 
     fun mark(key: String, change: (FileProgress) -> FileProgress) =
