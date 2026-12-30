@@ -42,21 +42,27 @@ internal class StorageLimit(total: Long, percent: Int) {
 }
 
 /**
- * What fits. [clips] are new and oldest first, [partial] holds bytes already on the phone by location.
+ * What fits. [clips] are oldest first. [exported] ones are already saved, with the time if it is known. [partial] holds bytes already on the phone by location.
  * [reserve] is the space to process one clip. Each original is removed before the next one starts, so
  * only the largest reserve counts.
  */
 internal class ExportPlan(
     val clips: List<Clip>, private val partial: Map<String, Long>, val room: Long, private val reserve: (Clip) -> Long,
+    val exported: Map<String, Long?> = emptyMap(),
 ) {
+    val fresh = clips.filter { it.location !in exported }
+
+    /** Locations the owner has chosen so far. Null until the choice is shown. */
+    var picked: Set<String>? = null
+
     fun needed(selected: Collection<Clip>): Long =
         selected.sumOf(::remaining) + (selected.maxOfOrNull(reserve) ?: 0)
 
-    /** The longest run of the oldest clips. Skipping a large one would postpone it forever. */
+    /** The longest run of the oldest new clips. Skipping a large one would postpone it forever. */
     fun proposal(): List<Clip> {
         var bytes = 0L
         var largest = 0L
-        return clips.takeWhile {
+        return fresh.takeWhile {
             bytes += remaining(it)
             largest = maxOf(largest, reserve(it))
             bytes + largest <= room

@@ -16,7 +16,22 @@ internal data class FileProgress(
     val processes: Boolean = false,
     /** The share of [bytes] that is processed. */
     val processed: Long = 0,
+    /** On the camera. Null when an earlier run copied the file. */
+    val path: String? = null,
+    /** Bytes copied by this run. An interrupted copy is continued. */
+    val copied: Long = 0,
+    /** Null until this run has copied and checked the file. */
+    val copyMs: Long? = null,
+    val processMs: Long = 0,
+    val parts: Int = 0,
+    val place: Place? = null,
 ) {
+    enum class Place(val label: Int) {
+        TAGGED(R.string.export_place_tagged),
+        ESTIMATED(R.string.export_place_estimated),
+        NONE(R.string.export_place_none),
+    }
+
     enum class Stage(val label: Int) {
         WAITING(R.string.export_file_waiting),
         MOVING(R.string.export_file_moving),
@@ -34,6 +49,18 @@ internal data class FileProgress(
 /** What the export does now and, after it ends, what it did. */
 internal data class ExportState(
     val phase: Phase = Phase.OFF,
+    /** Names the run in the history. */
+    val id: Long = 0,
+    /** Without the time the owner took to choose files. */
+    val startedMs: Long = id,
+    /** Empty when the run only processes files of earlier runs, or the owner did not name the scenario. */
+    val scenario: String = "",
+    /** Null without a camera. */
+    val usb: Boolean? = null,
+    val stopped: Boolean = false,
+    /** What this run copied and the time it took, without waiting for free space. */
+    val copiedBytes: Long = 0,
+    val copyMs: Long = 0,
     val plan: ExportPlan? = null,
     /** The camera has no recordings at all. */
     val empty: Boolean = false,

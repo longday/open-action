@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 import io.longday.openaction.R
 import io.longday.openaction.net.GpsFix
 import io.longday.openaction.net.SizedDelivery
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -84,6 +85,8 @@ internal class ExportStore(context: Context) {
         scenarios = scenarios.filter { it.id != id }
         for ((uri, scenario) in queue()) if (scenario == id) processed(uri)
     }
+
+    val history = ExportHistory(File(context.noBackupFilesDir, "export-history"))
 
     val records = ExportRecords({ prefs.getStringSet(it, null).orEmpty() }) { key, value ->
         prefs.edit(commit = true) { putStringSet(key, value) }

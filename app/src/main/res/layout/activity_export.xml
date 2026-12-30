@@ -19,52 +19,77 @@
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="12dp"
         android:visibility="gone">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:baselineAligned="false">
-            <LinearLayout style="@style/Widget.OpenAction.Panel"
-                android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                android:layout_marginBottom="0dp" android:layout_marginEnd="8dp" android:paddingVertical="12dp">
-                <TextView android:id="@+id/exportNeededLabel"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
-                <TextView android:id="@+id/exportNeeded"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.OpenAction.Title" />
+        <LinearLayout android:id="@+id/exportTotals"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:baselineAligned="false">
+                <LinearLayout style="@style/Widget.OpenAction.Panel"
+                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                    android:layout_marginBottom="0dp" android:layout_marginEnd="8dp" android:paddingVertical="12dp">
+                    <TextView android:id="@+id/exportNeededLabel"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                    <TextView android:id="@+id/exportNeeded"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.OpenAction.Title" />
+                </LinearLayout>
+                <LinearLayout style="@style/Widget.OpenAction.Panel"
+                    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                    android:layout_marginBottom="0dp" android:paddingVertical="12dp">
+                    <TextView android:text="@string/export_available"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                    <TextView android:id="@+id/exportRoom"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.OpenAction.Title" />
+                </LinearLayout>
             </LinearLayout>
-            <LinearLayout style="@style/Widget.OpenAction.Panel"
-                android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                android:layout_marginBottom="0dp" android:paddingVertical="12dp">
-                <TextView android:text="@string/export_available"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
-                <TextView android:id="@+id/exportRoom"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.OpenAction.Title" />
-            </LinearLayout>
-        </LinearLayout>
-        <TextView android:id="@+id/exportNotice"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite"
-            android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center_vertical" android:layout_marginTop="4dp">
             <TextView android:id="@+id/exportFound"
-                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+            <TextView android:id="@+id/exportNotice"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:accessibilityLiveRegion="polite"
                 android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
-            <Button android:id="@+id/exportToggle" style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content" android:layout_height="wrap_content" />
         </LinearLayout>
-        <ListView android:id="@+id/exportClips"
+        <LinearLayout android:id="@+id/exportChoice"
             android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-            android:background="@drawable/panel_bg" android:clipToOutline="true" android:choiceMode="multipleChoice"
-            android:divider="?android:attr/colorBackground" android:dividerHeight="1dp" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp">
-            <Button android:id="@+id/exportCancel" style="@style/Widget.OpenAction.Button.Tonal"
-                android:layout_width="wrap_content" android:layout_height="match_parent"
-                android:layout_marginEnd="8dp" android:text="@string/cancel" />
-            <Button android:id="@+id/exportConfirm" style="@style/Widget.OpenAction.Button"
-                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+            android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center_vertical" android:layout_marginTop="4dp">
+                <HorizontalScrollView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+                        <com.google.android.material.button.MaterialButton android:id="@+id/exportFresh" style="@style/FilterChip"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp" android:text="@string/export_filter_new" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/exportExported" style="@style/FilterChip"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp" android:text="@string/export_filter_exported" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/exportVideos" style="@style/FilterChip"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp" android:text="@string/filter_videos" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/exportPhotos" style="@style/FilterChip"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp" android:text="@string/filter_photos" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+                <Button android:id="@+id/exportSelect" style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/export_select" />
+            </LinearLayout>
+            <ListView android:id="@+id/exportClips" android:saveEnabled="false"
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+                android:background="@drawable/panel_bg" android:clipToOutline="true" android:choiceMode="multipleChoice"
+                android:divider="?android:attr/colorBackground" android:dividerHeight="1dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp">
+                <Button android:id="@+id/exportCancel" style="@style/Widget.OpenAction.Button.Tonal"
+                    android:layout_width="wrap_content" android:layout_height="match_parent"
+                    android:layout_marginEnd="8dp" android:text="@string/cancel" />
+                <Button android:id="@+id/exportConfirm" style="@style/Widget.OpenAction.Button"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

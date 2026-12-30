@@ -19,6 +19,7 @@ import io.longday.openaction.core.FileLog
 import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.export.ExportState.Failure
 import io.longday.openaction.export.ExportState.Phase
+import io.longday.openaction.export.FileProgress.Place
 import io.longday.openaction.export.FileProgress.Stage
 import io.longday.openaction.net.DjiLocationCopy
 import io.longday.openaction.net.FolderOutput
@@ -37,14 +38,17 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -98,6 +102,9 @@ internal class ExportService : Service() {
                         delay(NOTIFY_MS)
                     }
                 }
+                val history = launch(Dispatchers.IO) {
+                    state.distinctUntilChangedBy { it.files.map { file -> file.stage } }.collect { store.history.save(it, null) }
+                }
                 try {
                     // Also after a stop, the run ends only when neither part touches files any more.
                     coroutineScope {
@@ -109,6 +116,10 @@ internal class ExportService : Service() {
                     }
                 } finally {
                     updates.cancel()
+                    withContext(NonCancellable) {
+                        history.cancelAndJoin()
+                        withContext(Dispatchers.IO) { store.history.save(state.value, System.currentTimeMillis()) }
+                    }
                     // The owner's decision, unlike Android stopping the app.
                     if (stopped) store.processing = false
                     finish()
@@ -132,7 +143,7 @@ internal class ExportService : Service() {
 
     private fun stopWork() {
         val job = work ?: return finish()
-        if (state.value.phase != Phase.OFF) current.update { it.copy(phase = Phase.STOPPING) }
+        if (state.value.phase != Phase.OFF) current.update { it.copy(phase = Phase.STOPPING, stopped = true) }
         stopped = true
         job.cancel()
     }
@@ -196,10 +207,11 @@ internal class ExportService : Service() {
         val checkpoint = { context.ensureActive() }
         wake.acquire(WAKE_MS)
         val listing = source.list(checkpoint)
-        val fresh = listing.clips.filter { clip ->
+        val clips = listing.clips.sortedWith(Clip.oldestFirst)
+        val (known, fresh) = clips.partition { clip ->
             checkpoint()
-            !store.records.contains(clip) { offset, size -> source.read(clip, offset, size) }
-        }.sortedWith(Clip.oldestFirst)
+            store.records.contains(clip) { offset, size -> source.read(clip, offset, size) }
+        }
         FileLog.warning("Export: ${listing.clips.size} originals, ${fresh.size} new, ${listing.unreadable} without a size" +
             if (listing.complete) "" else ", list incomplete")
         val empty = listing.clips.isEmpty() && listing.unreadable == 0 && listing.complete
@@ -207,22 +219,24 @@ internal class ExportService : Service() {
             it.copy(listed = listing.clips.size, fresh = fresh.size, unreadable = listing.unreadable, incomplete = !listing.complete, empty = empty,
                 nothingNew = fresh.isEmpty() && !empty && listing.complete)
         }
-        if (fresh.isEmpty()) return
+        if (clips.isEmpty()) return
+        val times = store.history.exported()
+        val exported = known.associate { it.location to times[ExportHistory.key(it.path, it.bytes)] }
 
         val limit = StorageLimit(noBackupFilesDir.totalSpace, scenario.limitPercent)
         fun room() = limit.room(noBackupFilesDir.usableSpace)
-        val partial = fresh.mapNotNull { clip ->
+        val partial = clips.mapNotNull { clip ->
             store.partial(clip)?.let { PhoneFile.size(contentResolver, it) }?.let { clip.location to it }
         }.toMap()
-        val plan = ExportPlan(fresh, partial, room(), scenario::reserve)
+        val plan = ExportPlan(clips, partial, room(), scenario::reserve, exported)
         val answer = CompletableDeferred<Set<String>>()
         choice = answer
         current.update { it.copy(phase = Phase.PLANNED, plan = plan, left = fresh.size) }
         if (wake.isHeld) wake.release()
-        val chosen = answer.await().let { picked -> fresh.filter { it.location in picked } }
+        val chosen = answer.await().let { picked -> clips.filter { it.location in picked } }
         current.update {
-            it.copy(phase = Phase.TRANSFER, plan = null, count = chosen.size, totalBytes = chosen.sumOf { clip -> clip.bytes },
-                files = it.files + chosen.map { clip -> FileProgress(clip.location, clip.name, clip.bytes, processes = scenario.processes(clip)) })
+            it.copy(phase = Phase.TRANSFER, plan = null, nothingNew = false, startedMs = System.currentTimeMillis(), count = chosen.size, totalBytes = chosen.sumOf { clip -> clip.bytes },
+                files = it.files + chosen.map { clip -> FileProgress(clip.location, clip.name, clip.bytes, processes = scenario.processes(clip), path = clip.path) })
         }
 
         store.transferring = true
@@ -257,6 +271,8 @@ internal class ExportService : Service() {
             for ((index, clip) in chosen.withIndex()) {
                 reserve = maxOf(reserve, scenario.reserve(clip))
                 val process = scenario.processes(clip)
+                val spent = pace.spentMs
+                val copiedBefore = copied.get()
                 pace.skip(partial[clip.location] ?: 0)
                 current.update { it.copy(file = clip.name, index = index + 1, doneBytes = before).mark(clip.location) { file -> file.copy(stage = Stage.MOVING) } }
                 try {
@@ -266,7 +282,8 @@ internal class ExportService : Service() {
                             // Processing can take the file as soon as the store knows it.
                             current.update {
                                 it.mark(clip.location) { file ->
-                                    file.copy(key = uri.toString(), stage = if (process) Stage.MOVED else Stage.DONE, done = clip.bytes)
+                                    file.copy(key = uri.toString(), stage = if (process) Stage.MOVED else Stage.DONE, done = clip.bytes,
+                                        copied = copied.get() - copiedBefore, copyMs = pace.spentMs - spent)
                                 }
                             }
                             store.finish(clip, uri, digest, scenario.id.takeIf { process })
@@ -284,7 +301,7 @@ internal class ExportService : Service() {
                                 wake.acquire(WAKE_MS)
                                 val done = before + bytes
                                 current.update {
-                                    it.copy(doneBytes = done, leftMs = pace.leftMs(done, it.totalBytes))
+                                    it.copy(doneBytes = done, leftMs = pace.leftMs(done, it.totalBytes), copiedBytes = copied.get(), copyMs = pace.spentMs)
                                         .mark(clip.location) { file -> file.copy(done = bytes) }
                                 }
                             }
@@ -292,7 +309,7 @@ internal class ExportService : Service() {
                     }
                     processing.arrived()
                     current.update {
-                        it.copy(moved = it.moved + 1, left = it.left - 1, kept = it.kept + if (scenario.delete && !deleted) 1 else 0)
+                        it.copy(moved = it.moved + 1, left = it.left - if (clip.location in exported) 0 else 1, copyMs = pace.spentMs, kept = it.kept + if (scenario.delete && !deleted) 1 else 0)
                     }
                 } catch (e: IOException) {
                     if (e is SourceLost || e is StorageFailure) throw e
@@ -365,6 +382,7 @@ internal class ExportService : Service() {
                 return false
             }
             var shown = 0L
+            val began = SystemClock.elapsedRealtime()
             val result = SizedDelivery.deliver(contentResolver, uri, name, video, output, parts,
                 scenario.gps, scenario.partBytes,
                 { startUs -> if (known == null || gapMeters == null) null else gaps.estimate(known.first.startMs + startUs / 1000, gapMeters) },
@@ -386,7 +404,14 @@ internal class ExportService : Service() {
             store.processed(uri)
             if (contentResolver.delete(uri, null, null) == 0) FileLog.warning("Cannot delete a processed original")
             current.update { it.copy(processed = it.processed + 1, withoutLocation = it.withoutLocation + if (result.withoutLocation > 0) 1 else 0,
-                estimated = it.estimated + if (result.estimated > 0) 1 else 0).mark(uri.toString()) { file -> file.copy(stage = Stage.DONE) } }
+                estimated = it.estimated + if (result.estimated > 0) 1 else 0).mark(uri.toString()) { file ->
+                    file.copy(stage = Stage.DONE, processMs = SystemClock.elapsedRealtime() - began, parts = result.parts, place = when {
+                        !video || !scenario.gps -> null
+                        result.withoutLocation > 0 -> Place.NONE
+                        result.estimated > 0 -> Place.ESTIMATED
+                        else -> Place.TAGGED
+                    })
+                } }
             FileLog.warning("Processed a file into ${result.parts} part(s), ${result.withoutLocation} without location, ${result.estimated} estimated")
         } catch (e: CancellationException) {
             throw e
@@ -431,12 +456,12 @@ internal class ExportService : Service() {
             check(!active)
             handoff = Handoff(scenario, source, remote)
             remote?.let { GpsService.standBy(context, it.camera, it.cadence) }
-            begin(context, ExportState(Phase.READING))
+            begin(context, ExportState(Phase.READING, System.currentTimeMillis(), scenario = scenario.name, usb = source is UsbSource))
         }
 
         /** Processes originals that an earlier run left in the inbox. */
         fun process(context: Context) {
-            if (!active) begin(context, ExportState(Phase.PROCESSING))
+            if (!active) begin(context, ExportState(Phase.PROCESSING, System.currentTimeMillis()))
         }
 
         /** Continues after Android stopped the app. True when a transfer was cut and the owner has to know. */
@@ -448,7 +473,7 @@ internal class ExportService : Service() {
                 return false
             }
             store.transferring = false
-            begin(context, ExportState(Phase.PROCESSING, failure = Failure.CONNECTION))
+            begin(context, ExportState(Phase.PROCESSING, System.currentTimeMillis(), failure = Failure.CONNECTION))
             return true
         }
 

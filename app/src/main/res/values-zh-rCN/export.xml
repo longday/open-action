@@ -57,9 +57,6 @@
     <string name="export_file_damaged">副本未通过校验</string>
     <string name="export_file_unprocessed">未处理，已保留原文件</string>
     <string name="export_file_left">仍在相机上</string>
-    <string name="export_clear">取消选择</string>
-    <string name="export_suggested">选择建议的文件</string>
-    <string name="export_found">相机中的新文件：%1$d，%2$s</string>
     <string name="export_needed">%2$d 个中的 %1$d 个所需空间</string>
     <string name="export_available">可用</string>
     <string name="export_available_now">当前可用于录制文件：%1$s</string>
@@ -95,4 +92,27 @@
     <string name="export_usb_allow">继续</string>
     <string name="export_usb_other">此文件夹中没有所选设备的录像。请选择该设备本身或其 DCIM 文件夹。</string>
     <string name="export_usb_refused">未复制任何内容：应用无权访问相机的文件夹。请重新启动方案以允许访问。</string>
+    <string name="export_suggested">自动选择：能放下的新文件</string>
+    <string name="export_select_shown">选择所有显示的文件</string>
+    <string name="export_clear">清除选择</string>
+    <string name="export_select">选择 ▾</string>
+    <string name="export_filter_new">新文件</string>
+    <string name="export_filter_exported">已导出</string>
+    <string name="export_clip_new">未导出</string>
+    <string name="export_clip_exported">已导出</string>
+    <string name="export_clip_exported_at">已导出：%1$s</string>
+    <string name="export_again">已导出的文件将再次保存为新的副本。</string>
+    <string name="export_history">历史记录</string>
+    <string name="export_history_empty">还没有导出记录。0.3.13 之前版本的导出不会显示。</string>
+    <string name="export_run_going">进行中</string>
+    <string name="export_run_stopped">已停止</string>
+    <string name="export_run_cut">应用在导出结束前关闭</string>
+    <string name="export_run_copy">传输：%1$s</string>
+    <string name="export_run_work">处理：%1$s</string>
+    <string name="export_run_total">总时间：%1$s</string>
+    <string name="export_run_parts">分段：%1$d</string>
+    <string name="export_run_unprocessed">已在手机上，本次未处理</string>
+    <string name="export_place_tagged">已添加 GPS 位置</string>
+    <string name="export_place_estimated">GPS 位置为估算</string>
+    <string name="export_place_none">无 GPS 位置</string>
 </resources>

@@ -44,6 +44,7 @@
 - [x] 7.8 Give the camera to Remote when it starts to record. Checked on an emulator with a simulated camera, also with the screen off.
 - [x] 7.10 Choose GPS as dji-geotag.ts does. The app and the script agree on 51 real recordings.
 - [x] 7.12 Show the progress of processing, totals in files and bytes and the number of recordings on the camera. Checked on an emulator with a simulated camera: 12 files, splitting, a damaged video, Russian.
-- [ ] 7.11 Check in Google Photos that an exported video shows its place and plays on the phone.
+- [x] 7.13 List exported recordings with filters, let the owner export them again, and keep a history of runs. Checked on an emulator with a simulated camera: a second run with new and exported files, rotation, stop, nothing new, dark theme, Russian.
+- [ ] 7.11 Check in Google Photos that an exported video shows its place and plays on the phone. Done on a Galaxy S25: videos play, and the place shows only without an altitude in the metadata. Open: the owner's other phone, where a video did not play.
 - [ ] 7.9 Press the shutter on an Action 6 during a Wi-Fi transfer. Check that the camera reports the recording and how soon GPS arrives.
 - [ ] 7.4 Run on the camera over both connections and compare the transfer speed with 14–17 MB/s and 32 MB/s.

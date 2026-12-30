@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
@@ -14,6 +15,7 @@ import android.text.format.Formatter
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import android.view.MenuItem
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
@@ -21,12 +23,15 @@ import android.widget.ListView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
 import io.longday.openaction.R
 import io.longday.openaction.export.Clip
 import io.longday.openaction.export.ExportPlan
@@ -46,6 +51,8 @@ class ExportActivity : AppCompatActivity() {
     private val store by lazy { ExportStore(this) }
     private val usb = UsbAccess(this)
     private var plan: ExportPlan? = null
+    /** What the filters leave of the plan, in the order of the list. */
+    private var shown = emptyList<Clip>()
     private var incomplete = false
     private lateinit var run: ExportRun
 
@@ -60,18 +67,41 @@ class ExportActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         usb.restore(savedInstanceState)
         setPanelContent(R.layout.activity_export, R.id.exportRoot, R.id.exportToolbar)
+        if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            // Stacked, the totals would leave no height for the list.
+            findViewById<LinearLayout>(R.id.exportPlan).orientation = LinearLayout.HORIZONTAL
+            findViewById<View>(R.id.exportTotals).layoutParams =
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2f).apply { marginEnd = (16 * resources.displayMetrics.density).toInt() }
+            findViewById<View>(R.id.exportChoice).layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 3f)
+        }
         run = ExportRun(findViewById(R.id.exportCard), scrolls = false)
         findViewById<View>(R.id.exportNew).setOnClickListener { ScenarioActivity.open(this, null) }
         findViewById<View>(R.id.exportCancel).setOnClickListener { ExportService.stop(this) }
         findViewById<View>(R.id.exportProcess).setOnClickListener { ExportService.process(this) }
+        findViewById<MaterialToolbar>(R.id.exportToolbar).menu.add(R.string.export_history)
+            .setOnMenuItemClickListener {
+                HistoryActivity.open(this)
+                true
+            }.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         val list = findViewById<ListView>(R.id.exportClips)
-        list.setOnItemClickListener { _, _, _, _ -> plan?.let(::showSelection) }
-        findViewById<View>(R.id.exportToggle).setOnClickListener {
-            plan?.let { select(it, if (list.checkedItemCount == 0) it.proposal().size else 0) }
+        list.setOnItemClickListener { _, _, position, _ ->
+            val location = shown[position].location
+            plan?.let { pick(it, if (list.isItemChecked(position)) it.picked.orEmpty() + location else it.picked.orEmpty() - location) }
         }
-        findViewById<View>(R.id.exportConfirm).setOnClickListener {
-            plan?.let { ExportService.confirm(picked(it).mapTo(HashSet()) { clip -> clip.location }) }
+        filter(R.id.exportFresh, R.id.exportExported)
+        filter(R.id.exportVideos, R.id.exportPhotos)
+        findViewById<View>(R.id.exportSelect).setOnClickListener { button ->
+            PopupMenu(this, button).apply {
+                fun choice(title: Int, picked: (ExportPlan) -> Set<String>) = menu.add(title).setOnMenuItemClickListener {
+                    plan?.let { pick(it, picked(it)) }
+                    true
+                }
+                choice(R.string.export_suggested, ::proposal)
+                choice(R.string.export_select_shown) { it.picked.orEmpty() + shown.map(Clip::location) }
+                choice(R.string.export_clear) { emptySet() }
+            }.show()
         }
+        findViewById<View>(R.id.exportConfirm).setOnClickListener { plan?.let { ExportService.confirm(it.picked.orEmpty()) } }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { ExportService.state.collect(::render) }
         }
@@ -85,6 +115,16 @@ class ExportActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         usb.save(outState)
+    }
+
+    private fun chip(id: Int) = findViewById<MaterialButton>(id)
+
+    /** At most one of two opposite filters is on. */
+    private fun filter(one: Int, other: Int) {
+        for ((id, opposite) in listOf(one to other, other to one)) chip(id).addOnCheckedChangeListener { _, checked ->
+            if (checked) chip(opposite).isChecked = false
+            plan?.let(::showClips)
+        }
     }
 
     private fun text(id: Int) = findViewById<TextView>(id)
@@ -106,14 +146,33 @@ class ExportActivity : AppCompatActivity() {
     }
 
     private fun showPlan(plan: ExportPlan) {
-        text(R.id.exportFound).text = getString(R.string.export_found, plan.clips.size, size(plan.clips.sumOf { it.bytes }))
+        text(R.id.exportFound).text = getString(R.string.export_listed, plan.clips.size, plan.fresh.size)
         text(R.id.exportRoom).text = size(maxOf(plan.room, 0))
-        findViewById<ListView>(R.id.exportClips).adapter = ArrayAdapter(this, R.layout.item_clip, plan.clips.map(::label))
-        select(plan, plan.proposal().size)
+        // Filters of an earlier run would hide files without a reason.
+        if (plan.picked == null) {
+            for (id in listOf(R.id.exportFresh, R.id.exportExported, R.id.exportVideos, R.id.exportPhotos)) chip(id).isChecked = false
+            plan.picked = proposal(plan)
+        }
+        showClips(plan)
+    }
+
+    private fun proposal(plan: ExportPlan) = plan.proposal().mapTo(HashSet()) { it.location }
+
+    private fun showClips(plan: ExportPlan) {
+        shown = plan.clips.filter {
+            val exported = it.location in plan.exported
+            !(chip(R.id.exportFresh).isChecked && exported || chip(R.id.exportExported).isChecked && !exported ||
+                chip(R.id.exportVideos).isChecked && !it.video || chip(R.id.exportPhotos).isChecked && it.video)
+        }
+        val list = findViewById<ListView>(R.id.exportClips)
+        list.adapter = ArrayAdapter(this, R.layout.item_clip, shown.map { label(plan, it) })
+        pick(plan, plan.picked.orEmpty())
+        // New files can follow many exported ones.
+        list.setSelection(maxOf(0, shown.indexOfFirst { it.location in plan.picked.orEmpty() }))
     }
 
     /** Files are known by the time of recording. The name helps to find the file later. */
-    private fun label(clip: Clip): CharSequence {
+    private fun label(plan: ExportPlan, clip: Clip): CharSequence {
         val time = clip.time?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
             .withLocale(resources.configuration.locales[0]))
         val details = if (time == null) size(clip.bytes) else "${size(clip.bytes)} · ${clip.name}"
@@ -121,25 +180,27 @@ class ExportActivity : AppCompatActivity() {
             setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             val start = append('\n').length
             append(details)
+            append('\n')
+            val exported = plan.exported[clip.location]
+            append(when {
+                exported != null -> getString(R.string.export_clip_exported_at, HistoryActivity.date(this@ExportActivity, exported))
+                clip.location in plan.exported -> getString(R.string.export_clip_exported)
+                else -> getString(R.string.export_clip_new)
+            })
             setSpan(RelativeSizeSpan(.8f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             setSpan(ForegroundColorSpan(getColor(R.color.panel_muted)), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 
-    /** Checks the [count] oldest clips. */
-    private fun select(plan: ExportPlan, count: Int) {
+    private fun pick(plan: ExportPlan, locations: Set<String>) {
+        plan.picked = locations
         val list = findViewById<ListView>(R.id.exportClips)
-        for (index in plan.clips.indices) list.setItemChecked(index, index < count)
+        shown.forEachIndexed { index, clip -> list.setItemChecked(index, clip.location in locations) }
         showSelection(plan)
     }
 
-    private fun picked(plan: ExportPlan): List<Clip> {
-        val checked = findViewById<ListView>(R.id.exportClips).checkedItemPositions
-        return plan.clips.filterIndexed { index, _ -> checked[index] }
-    }
-
     private fun showSelection(plan: ExportPlan) {
-        val clips = picked(plan)
+        val clips = plan.clips.filter { it.location in plan.picked.orEmpty() }
         val needed = plan.needed(clips)
         val fits = needed <= plan.room
         val proposal = plan.proposal()
@@ -148,20 +209,21 @@ class ExportActivity : AppCompatActivity() {
             text = size(needed)
             setTextColor(getColor(if (fits) R.color.panel_ink else R.color.panel_warning))
         }
-        val missing = if (fits && proposal.isEmpty()) plan.needed(plan.clips.take(1)) - plan.room else needed - plan.room
+        val missing = if (fits && proposal.isEmpty() && plan.fresh.isNotEmpty()) plan.needed(plan.fresh.take(1)) - plan.room else needed - plan.room
         text(R.id.exportNotice).apply {
             text = listOfNotNull(
                 if (incomplete) getString(R.string.export_incomplete) else null,
                 when {
                     missing > 0 -> getString(R.string.export_over, size(missing))
-                    proposal.size < plan.clips.size -> getString(R.string.export_partial)
+                    proposal.size < plan.fresh.size -> getString(R.string.export_partial)
+                    plan.fresh.isEmpty() -> getString(R.string.export_nothing)
                     else -> null
                 },
+                if (clips.any { it.location in plan.exported }) getString(R.string.export_again) else null,
             ).joinToString("\n")
             setTextColor(getColor(if (missing > 0 || incomplete) R.color.panel_warning else R.color.panel_muted))
             isVisible = text.isNotEmpty()
         }
-        text(R.id.exportToggle).setText(if (clips.isEmpty()) R.string.export_suggested else R.string.export_clear)
         text(R.id.exportConfirm).apply {
             text = getString(R.string.export_confirm, clips.size)
             isEnabled = clips.isNotEmpty() && fits

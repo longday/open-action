@@ -57,9 +57,6 @@
     <string name="export_file_damaged">Kopie hat die Prüfung nicht bestanden</string>
     <string name="export_file_unprocessed">Nicht verarbeitet, Original behalten</string>
     <string name="export_file_left">Auf der Kamera geblieben</string>
-    <string name="export_clear">Auswahl aufheben</string>
-    <string name="export_suggested">Vorgeschlagene Dateien auswählen</string>
-    <string name="export_found">Neu auf der Kamera: %1$d, %2$s</string>
     <string name="export_needed">Benötigt für %1$d von %2$d</string>
     <string name="export_available">Verfügbar</string>
     <string name="export_available_now">Jetzt frei für Aufnahmen: %1$s</string>
@@ -95,4 +92,27 @@
     <string name="export_usb_allow">Weiter</string>
     <string name="export_usb_other">Dieser Ordner enthält keine Aufnahmen vom gewählten Laufwerk. Wählen Sie das Laufwerk selbst oder dessen Ordner DCIM.</string>
     <string name="export_usb_refused">Es wurde nichts kopiert: Die App hat keinen Zugriff auf den Ordner der Kamera. Starten Sie das Szenario erneut, um ihn zu erlauben.</string>
+    <string name="export_suggested">Vorschlag: neue Dateien, die passen</string>
+    <string name="export_select_shown">Alle angezeigten auswählen</string>
+    <string name="export_clear">Auswahl aufheben</string>
+    <string name="export_select">Auswählen ▾</string>
+    <string name="export_filter_new">Neu</string>
+    <string name="export_filter_exported">Exportiert</string>
+    <string name="export_clip_new">Nicht exportiert</string>
+    <string name="export_clip_exported">Exportiert</string>
+    <string name="export_clip_exported_at">Exportiert: %1$s</string>
+    <string name="export_again">Bereits exportierte Dateien werden erneut als eigene Kopien gespeichert.</string>
+    <string name="export_history">Verlauf</string>
+    <string name="export_history_empty">Noch keine Exporte. Exporte von Versionen vor 0.3.13 werden nicht angezeigt.</string>
+    <string name="export_run_going">Läuft</string>
+    <string name="export_run_stopped">Gestoppt</string>
+    <string name="export_run_cut">Die App wurde vor dem Ende geschlossen</string>
+    <string name="export_run_copy">Übertragung: %1$s</string>
+    <string name="export_run_work">Verarbeitung: %1$s</string>
+    <string name="export_run_total">Gesamtzeit: %1$s</string>
+    <string name="export_run_parts">Teile: %1$d</string>
+    <string name="export_run_unprocessed">Auf dem Telefon, in diesem Lauf nicht verarbeitet</string>
+    <string name="export_place_tagged">GPS-Standort hinzugefügt</string>
+    <string name="export_place_estimated">GPS-Standort geschätzt</string>
+    <string name="export_place_none">ohne GPS-Standort</string>
 </resources>

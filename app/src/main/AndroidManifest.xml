@@ -68,6 +68,7 @@
             android:exported="false" />
         <activity android:name=".ui.ExportActivity" android:launchMode="singleTop" android:exported="false" />
         <activity android:name=".ui.ScenarioActivity" android:exported="false" />
+        <activity android:name=".ui.HistoryActivity" android:exported="false" />
         <activity
             android:name=".ui.MediaPreviewActivity"
             android:theme="@style/Theme.OpenAction.Preview"

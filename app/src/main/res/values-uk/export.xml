@@ -57,9 +57,6 @@
     <string name="export_file_damaged">Копія не пройшла перевірку</string>
     <string name="export_file_unprocessed">Не оброблено, оригінал збережено</string>
     <string name="export_file_left">Залишився на камері</string>
-    <string name="export_clear">Зняти вибір</string>
-    <string name="export_suggested">Вибрати запропоновані файли</string>
-    <string name="export_found">Нових на камері: %1$d, %2$s</string>
     <string name="export_needed">Потрібно для %1$d із %2$d</string>
     <string name="export_available">Доступно</string>
     <string name="export_available_now">Зараз доступно для записів: %1$s</string>
@@ -95,4 +92,27 @@
     <string name="export_usb_allow">Продовжити</string>
     <string name="export_usb_other">У цій папці немає записів із вибраного накопичувача. Виберіть сам накопичувач або його папку DCIM.</string>
     <string name="export_usb_refused">Нічого не скопійовано: застосунок не має доступу до папки камери. Щоб дозволити його, запустіть сценарій ще раз.</string>
+    <string name="export_suggested">Автовибір: нові, що помістяться</string>
+    <string name="export_select_shown">Вибрати всі показані</string>
+    <string name="export_clear">Скасувати вибір</string>
+    <string name="export_select">Вибрати ▾</string>
+    <string name="export_filter_new">Нові</string>
+    <string name="export_filter_exported">Експортовані</string>
+    <string name="export_clip_new">Не експортовано</string>
+    <string name="export_clip_exported">Експортовано</string>
+    <string name="export_clip_exported_at">Експортовано %1$s</string>
+    <string name="export_again">Уже експортовані файли збережуться ще раз, окремими копіями.</string>
+    <string name="export_history">Історія</string>
+    <string name="export_history_empty">Експортів поки немає. Експорти версій до 0.3.13 тут не показано.</string>
+    <string name="export_run_going">Виконується</string>
+    <string name="export_run_stopped">Зупинено</string>
+    <string name="export_run_cut">Застосунок закрився до кінця експорту</string>
+    <string name="export_run_copy">Перенесення: %1$s</string>
+    <string name="export_run_work">Обробка: %1$s</string>
+    <string name="export_run_total">Усього часу: %1$s</string>
+    <string name="export_run_parts">частин: %1$d</string>
+    <string name="export_run_unprocessed">На телефоні, цього разу не оброблено</string>
+    <string name="export_place_tagged">GPS записано</string>
+    <string name="export_place_estimated">GPS визначено приблизно</string>
+    <string name="export_place_none">без GPS</string>
 </resources>

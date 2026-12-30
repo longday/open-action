@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/historyRoot"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="?android:attr/colorBackground" android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/historyToolbar" style="@style/Widget.OpenAction.Toolbar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        app:title="@string/export_history" />
+
+    <TextView android:id="@+id/historyEmpty" style="@style/Widget.OpenAction.Panel"
+        android:layout_marginHorizontal="16dp" android:layout_marginTop="4dp"
+        android:text="@string/export_history_empty" android:lineSpacingMultiplier="1.15"
+        android:textAppearance="@style/TextAppearance.OpenAction.Hint" android:visibility="gone" />
+    <ListView android:id="@+id/historyRows"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp" android:layout_marginTop="4dp" android:layout_marginBottom="16dp"
+        android:background="@drawable/panel_bg" android:clipToOutline="true"
+        android:divider="?android:attr/colorBackground" android:dividerHeight="1dp" android:visibility="gone" />
+</LinearLayout>

@@ -57,9 +57,6 @@
     <string name="export_file_damaged">The copy failed the check</string>
     <string name="export_file_unprocessed">Not processed, original kept</string>
     <string name="export_file_left">Left on the camera</string>
-    <string name="export_clear">Clear selection</string>
-    <string name="export_suggested">Select suggested files</string>
-    <string name="export_found">New on the camera: %1$d, %2$s</string>
     <string name="export_needed">Needed for %1$d of %2$d</string>
     <string name="export_available">Available</string>
     <string name="export_available_now">Free for recordings now: %1$s</string>
@@ -95,4 +92,27 @@
     <string name="export_usb_allow">Continue</string>
     <string name="export_usb_other">This folder has no recordings from the selected drive. Choose the drive itself or its DCIM folder.</string>
     <string name="export_usb_refused">Nothing was copied: the app has no access to the camera’s folder. Start the scenario again to allow it.</string>
+    <string name="export_suggested">Suggested: new files that fit</string>
+    <string name="export_select_shown">Select all shown</string>
+    <string name="export_clear">Clear selection</string>
+    <string name="export_select">Select ▾</string>
+    <string name="export_filter_new">New</string>
+    <string name="export_filter_exported">Exported</string>
+    <string name="export_clip_new">Not exported</string>
+    <string name="export_clip_exported">Exported</string>
+    <string name="export_clip_exported_at">Exported %1$s</string>
+    <string name="export_again">Files that were already exported will be saved again as new copies.</string>
+    <string name="export_history">History</string>
+    <string name="export_history_empty">No exports yet. Exports made by versions before 0.3.13 are not listed.</string>
+    <string name="export_run_going">In progress</string>
+    <string name="export_run_stopped">Stopped</string>
+    <string name="export_run_cut">The app was closed before the end</string>
+    <string name="export_run_copy">Transfer: %1$s</string>
+    <string name="export_run_work">Processing: %1$s</string>
+    <string name="export_run_total">Total time: %1$s</string>
+    <string name="export_run_parts">parts: %1$d</string>
+    <string name="export_run_unprocessed">On the phone, was not processed in this run</string>
+    <string name="export_place_tagged">GPS location added</string>
+    <string name="export_place_estimated">GPS location estimated</string>
+    <string name="export_place_none">no GPS location</string>
 </resources>

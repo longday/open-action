@@ -37,11 +37,19 @@ The app SHALL read recordings through the camera's own Wi-Fi or through storage 
 - **THEN** the app explains how to enable USB mode and starts nothing
 
 ### Requirement: Plan before transfer
-Before copying, the app SHALL show the number and size of new recordings, the space left under the limit and the processing reserve. If not everything fits, it MUST propose the oldest recordings that fit together and state what remains. The owner SHALL be able to change the selection, but MUST NOT be able to start one that does not fit.
+Before copying, the app SHALL list all recordings on the camera and state for each whether it was exported, and show the number of new ones, the size of the selection, the space left under the limit and the processing reserve. If not everything fits, it MUST propose the oldest new recordings that fit together and state what remains. The owner SHALL be able to filter the list by export state and by kind, and to change the selection, but MUST NOT be able to start one that does not fit.
 
 #### Scenario: Everything does not fit
 - **WHEN** new recordings need more space than the limit allows
 - **THEN** the app proposes a set that fits, including the processing reserve, and shows the remainder
+
+#### Scenario: Export again
+- **WHEN** the owner selects a recording that was already exported
+- **THEN** the app says that it will be saved as a new copy, and copies it
+
+#### Scenario: Nothing is new
+- **WHEN** every recording on the camera was exported
+- **THEN** the app proposes nothing and still lets the owner select
 
 #### Scenario: One recording is too large
 - **WHEN** no recording fits
@@ -166,3 +174,17 @@ When the camera reports a recording during a Wi-Fi run, the app SHALL first conn
 #### Scenario: Remote was never approved
 - **WHEN** the camera starts to record and Remote never connected to it
 - **THEN** the transfer is postponed without an approval request on the camera
+
+### Requirement: History
+The app SHALL keep every run that copied or processed files, with its time, scenario, connection, result, duration and transfer speed, and for each file its state, size, copying and processing time, number of parts and kind of location. A run that Android interrupted SHALL be shown as interrupted.
+
+#### Scenario: Run is stopped
+- **WHEN** the owner stops a run after two of five files
+- **THEN** the history shows the run as stopped, two files as copied and three as left on the camera
+
+### Requirement: Location that Google Photos reads
+A location in a result SHALL have no altitude, because Google Photos ignores a video on the phone whose location has one.
+
+#### Scenario: Tagged video on the phone
+- **WHEN** the owner opens a tagged video in Google Photos before a backup
+- **THEN** its place is on the map

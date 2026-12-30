@@ -60,6 +60,13 @@ class ExportPlanTest {
         assertEquals(5, none.needed(none.clips.take(1)) - none.room)
     }
 
+    @Test fun exportedFilesAreNotProposedButCanBeChosen() {
+        val clips = listOf(clip(10, 10), clip(11, 30), clip(12, 5))
+        val plan = ExportPlan(clips, emptyMap(), 40, { 0 }, mapOf("DJI_001/10" to null))
+        assertEquals(listOf("DJI_001/11", "DJI_001/12"), plan.proposal().map { it.location })
+        assertEquals(45, plan.needed(clips))
+    }
+
     @Test fun partialFileNeedsOnlyItsRest() {
         assertEquals(1, plan(4, null, 10, partial = mapOf("DJI_001/10" to 6L)).proposal().size)
         assertEquals(0, plan(3, null, 10, partial = mapOf("DJI_001/10" to 6L)).proposal().size)

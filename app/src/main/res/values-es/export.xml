@@ -57,9 +57,6 @@
     <string name="export_file_damaged">La copia no superó la comprobación</string>
     <string name="export_file_unprocessed">Sin procesar, original conservado</string>
     <string name="export_file_left">Quedó en la cámara</string>
-    <string name="export_clear">Quitar la selección</string>
-    <string name="export_suggested">Seleccionar los archivos sugeridos</string>
-    <string name="export_found">Nuevos en la cámara: %1$d, %2$s</string>
     <string name="export_needed">Necesario para %1$d de %2$d</string>
     <string name="export_available">Disponible</string>
     <string name="export_available_now">Libre ahora para grabaciones: %1$s</string>
@@ -95,4 +92,27 @@
     <string name="export_usb_allow">Continuar</string>
     <string name="export_usb_other">Esta carpeta no tiene grabaciones de la unidad elegida. Elige la propia unidad o su carpeta DCIM.</string>
     <string name="export_usb_refused">No se copió nada: la app no tiene acceso a la carpeta de la cámara. Inicia el escenario de nuevo para permitirlo.</string>
+    <string name="export_suggested">Sugeridos: archivos nuevos que caben</string>
+    <string name="export_select_shown">Seleccionar todos los mostrados</string>
+    <string name="export_clear">Borrar selección</string>
+    <string name="export_select">Elegir ▾</string>
+    <string name="export_filter_new">Nuevos</string>
+    <string name="export_filter_exported">Exportados</string>
+    <string name="export_clip_new">Sin exportar</string>
+    <string name="export_clip_exported">Exportado</string>
+    <string name="export_clip_exported_at">Exportado: %1$s</string>
+    <string name="export_again">Los archivos ya exportados se guardarán otra vez como copias nuevas.</string>
+    <string name="export_history">Historial</string>
+    <string name="export_history_empty">Aún no hay exportaciones. No se muestran las de versiones anteriores a la 0.3.13.</string>
+    <string name="export_run_going">En curso</string>
+    <string name="export_run_stopped">Detenida</string>
+    <string name="export_run_cut">La aplicación se cerró antes del final</string>
+    <string name="export_run_copy">Transferencia: %1$s</string>
+    <string name="export_run_work">Procesamiento: %1$s</string>
+    <string name="export_run_total">Tiempo total: %1$s</string>
+    <string name="export_run_parts">partes: %1$d</string>
+    <string name="export_run_unprocessed">En el teléfono, no se procesó esta vez</string>
+    <string name="export_place_tagged">Ubicación GPS añadida</string>
+    <string name="export_place_estimated">Ubicación GPS estimada</string>
+    <string name="export_place_none">sin ubicación GPS</string>
 </resources>
