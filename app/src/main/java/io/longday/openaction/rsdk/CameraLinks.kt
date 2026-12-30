@@ -38,7 +38,9 @@ internal class CameraLinks<T> {
             private set
 
         fun markConnected() { connected = true }
-        fun observeNumeric(status: RsdkProtocol.CameraStatus, receivedAtMs: Long) {
+        /** Returns whether the reported recording state changed. */
+        fun observeNumeric(status: RsdkProtocol.CameraStatus, receivedAtMs: Long): Boolean {
+            val changed = numeric?.recording != status.recording
             if (numeric?.mode != status.mode) text = null
             val reported = text
             if (reported == null || reported.name.equals(status.modeName, ignoreCase = true)) {
@@ -47,6 +49,7 @@ internal class CameraLinks<T> {
             numeric = status
             numericAtMs = receivedAtMs
             if (status.status in 0..2) stopPending = false
+            return changed
         }
 
         fun dispatchRecording(start: Boolean, send: (T, Boolean) -> Boolean): Boolean {
@@ -76,7 +79,9 @@ internal class CameraLinks<T> {
         return latest
     }
 
-    fun recording(nowMs: Long) = current.values.any { it.connected && it.freshNumeric(nowMs)?.recording == true }
+    fun recording(nowMs: Long) = current.values.any { recording(it.key, nowMs) }
+
+    fun recording(key: Key?, nowMs: Long) = ready(key)?.freshNumeric(nowMs)?.recording == true
 
     fun close(key: Key?): T? = get(key)?.let { current.remove(it.key.address)?.transport }
 }

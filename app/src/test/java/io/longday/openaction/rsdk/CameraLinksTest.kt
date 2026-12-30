@@ -20,6 +20,28 @@ class CameraLinksTest {
         assertEquals("GATT B", links.ready(b)?.transport)
     }
 
+    @Test fun eachCameraReportsItsOwnRecording() {
+        fun status(value: Int) = RsdkProtocol.parseCameraStatus(byteArrayOf(1, value.toByte(), -1, 4, 2, 10, 0))!!
+        val links = CameraLinks<String>()
+        val selected = CameraLinks.Key("A", 1)
+        val other = CameraLinks.Key("B", 1)
+        for (key in listOf(selected, other)) {
+            links.open(key, key.address)
+            links.get(key)!!.markConnected()
+            links.get(key)!!.observeNumeric(status(1), 1_000L)
+        }
+        // The screen follows this result: the other fields stay the same when a clip starts.
+        assertTrue(links.get(other)!!.observeNumeric(status(3), 2_000L))
+        assertFalse(links.get(other)!!.observeNumeric(status(3), 2_500L))
+        assertFalse(links.recording(selected, 2_500L))
+        assertTrue(links.recording(other, 2_500L))
+        assertFalse(links.recording(other, 2_501L + CameraLinks.NUMERIC_FRESH_MS))
+        assertTrue(links.get(other)!!.observeNumeric(status(1), 3_000L))
+        assertFalse(links.recording(other, 3_000L))
+        links.close(other)
+        assertFalse(links.recording(other, 3_000L))
+    }
+
     @Test fun oldGenerationCannotSelectUpdateOrCloseReplacement() {
         val links = CameraLinks<String>()
         val old = CameraLinks.Key("A", 10)

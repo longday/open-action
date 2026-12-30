@@ -65,7 +65,7 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **AND** only a state transition resets the timer during the process lifetime, not telemetry, selection or navigation
 
 #### Scenario: See that a camera records
-- **WHEN** a connected camera reports that it records
+- **WHEN** a connected camera, selected or not, reports that it records
 - **THEN** its card shows a recording icon in the reserved slot of the status strip, without changing the size or position of anything else
 - **AND** the icon disappears when the camera stops recording, its recording state becomes unknown or the link is lost
 

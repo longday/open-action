@@ -337,10 +337,10 @@ class GpsService : Service() {
             override fun onStatus(status: RsdkProtocol.CameraStatus) {
                 val current = link() ?: return
                 val now = android.os.SystemClock.elapsedRealtime()
-                current.observeNumeric(status, now)
+                val recordingChanged = current.observeNumeric(status, now)
                 reminders.refresh()
                 session.sleep.observe(key, now)
-                observeReadings(session, key, status)
+                observeReadings(session, key, status, recordingChanged)
                 if (current.connected) status.battery?.let { level ->
                     BatteryHistory.record(this@GpsService, BatterySeries.camera(peer.address), level)
                 }
@@ -435,11 +435,12 @@ class GpsService : Service() {
         session.timeout = null
     }
 
-    private fun observeReadings(session: Session, key: CameraLinks.Key, status: RsdkProtocol.CameraStatus) {
+    private fun observeReadings(session: Session, key: CameraLinks.Key, status: RsdkProtocol.CameraStatus,
+        recordingChanged: Boolean) {
         val readings = session.readings
         val before = readings?.freshFields
         readings?.numeric(status)
-        if (key !== currentKey && before != readings?.freshFields) GpsSyncState.readingsChanged()
+        if (key !== currentKey && (recordingChanged || before != readings?.freshFields)) GpsSyncState.readingsChanged()
         if (session.numericExpiry != null) return
         val expiry = object : Runnable {
             override fun run() {
@@ -565,6 +566,8 @@ class GpsService : Service() {
 
         /** Whether any connected camera records, not only the selected one. */
         internal fun recording() = links.recording(android.os.SystemClock.elapsedRealtime())
+        internal fun recording(address: String) =
+            links.recording(peers[address]?.value?.key, android.os.SystemClock.elapsedRealtime())
 
         // Handler delays pause in deep sleep; elapsed report age does not.
         internal fun expireStaleReadings() {
