@@ -206,7 +206,7 @@ class ExportActivity : AppCompatActivity() {
         val proposal = plan.proposal()
         text(R.id.exportNeededLabel).text = getString(R.string.export_needed, clips.size, plan.clips.size)
         text(R.id.exportNeeded).apply {
-            text = size(needed)
+            text = size(clips.sumOf { it.bytes })
             setTextColor(getColor(if (fits) R.color.panel_ink else R.color.panel_warning))
         }
         val missing = if (fits && proposal.isEmpty() && plan.fresh.isNotEmpty()) plan.needed(plan.fresh.take(1)) - plan.room else needed - plan.room
@@ -219,6 +219,7 @@ class ExportActivity : AppCompatActivity() {
                     plan.fresh.isEmpty() -> getString(R.string.export_nothing)
                     else -> null
                 },
+                plan.temporary(clips).takeIf { it > 0 }?.let { getString(R.string.export_temporary, size(it)) },
                 if (clips.any { it.location in plan.exported }) getString(R.string.export_again) else null,
             ).joinToString("\n")
             setTextColor(getColor(if (missing > 0 || incomplete) R.color.panel_warning else R.color.panel_muted))

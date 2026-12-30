@@ -57,7 +57,8 @@
     <string name="export_file_damaged">La copia no superó la comprobación</string>
     <string name="export_file_unprocessed">Sin procesar, original conservado</string>
     <string name="export_file_left">Quedó en la cámara</string>
-    <string name="export_needed">Necesario para %1$d de %2$d</string>
+    <string name="export_needed">Seleccionados: %1$d de %2$d</string>
+    <string name="export_temporary">El procesamiento necesita temporalmente otros %1$s. Ese espacio queda libre después de la exportación.</string>
     <string name="export_available">Disponible</string>
     <string name="export_available_now">Libre ahora para grabaciones: %1$s</string>
     <string name="export_over">No hay espacio suficiente. Libera %1$s.</string>

@@ -55,8 +55,10 @@ internal class ExportPlan(
     /** Locations the owner has chosen so far. Null until the choice is shown. */
     var picked: Set<String>? = null
 
-    fun needed(selected: Collection<Clip>): Long =
-        selected.sumOf(::remaining) + (selected.maxOfOrNull(reserve) ?: 0)
+    fun needed(selected: Collection<Clip>): Long = selected.sumOf(::remaining) + temporary(selected)
+
+    /** Processing takes this much besides the copies and then frees it. */
+    fun temporary(selected: Collection<Clip>): Long = selected.maxOfOrNull(reserve) ?: 0
 
     /** The longest run of the oldest new clips. Skipping a large one would postpone it forever. */
     fun proposal(): List<Clip> {

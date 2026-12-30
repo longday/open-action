@@ -37,7 +37,7 @@ The app SHALL read recordings through the camera's own Wi-Fi or through storage 
 - **THEN** the app explains how to enable USB mode and starts nothing
 
 ### Requirement: Plan before transfer
-Before copying, the app SHALL list all recordings on the camera and state for each whether it was exported, and show the number of new ones, the size of the selection, the space left under the limit and the processing reserve. If not everything fits, it MUST propose the oldest new recordings that fit together and state what remains. The owner SHALL be able to filter the list by export state and by kind, and to change the selection, but MUST NOT be able to start one that does not fit.
+Before copying, the app SHALL list all recordings on the camera and state for each whether it was exported, and show the number of new ones, the size of the selection, the space left under the limit and, apart from the size, the space that processing needs for a while. If not everything fits, it MUST propose the oldest new recordings that fit together and state what remains. The owner SHALL be able to filter the list by export state and by kind, and to change the selection, but MUST NOT be able to start one that does not fit.
 
 #### Scenario: Everything does not fit
 - **WHEN** new recordings need more space than the limit allows

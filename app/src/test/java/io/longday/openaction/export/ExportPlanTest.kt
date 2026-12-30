@@ -67,6 +67,12 @@ class ExportPlanTest {
         assertEquals(45, plan.needed(clips))
     }
 
+    @Test fun temporarySpaceIsCountedApartFromTheSize() {
+        val clips = listOf(clip(10, 10), clip(11, 30))
+        val plan = ExportPlan(clips, emptyMap(), 100, { it.bytes })
+        assertEquals(listOf(30L, 70L), listOf(plan.temporary(clips), plan.needed(clips)))
+    }
+
     @Test fun partialFileNeedsOnlyItsRest() {
         assertEquals(1, plan(4, null, 10, partial = mapOf("DJI_001/10" to 6L)).proposal().size)
         assertEquals(0, plan(3, null, 10, partial = mapOf("DJI_001/10" to 6L)).proposal().size)

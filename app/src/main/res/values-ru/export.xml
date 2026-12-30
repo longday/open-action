@@ -57,7 +57,8 @@
     <string name="export_file_damaged">Копия не прошла проверку</string>
     <string name="export_file_unprocessed">Не обработан, исходник сохранён</string>
     <string name="export_file_left">Остался на камере</string>
-    <string name="export_needed">Нужно для %1$d из %2$d</string>
+    <string name="export_needed">Выбрано: %1$d из %2$d</string>
+    <string name="export_temporary">Ещё %1$s нужно на время обработки. После экспорта это место освободится.</string>
     <string name="export_available">Доступно</string>
     <string name="export_available_now">Сейчас доступно для записей: %1$s</string>
     <string name="export_over">Не хватает места. Освободите %1$s.</string>
