@@ -247,7 +247,7 @@ internal class ExportService : Service() {
                             copied.addAndGet(maxOf(0, bytes - last))
                             last = bytes
                             val now = SystemClock.elapsedRealtime()
-                            if (now - shown >= PROGRESS_MS) {
+                            if (now - shown >= PROGRESS_MS || bytes == clip.bytes) {
                                 shown = now
                                 wake.acquire(WAKE_MS)
                                 val done = before + bytes

@@ -62,10 +62,11 @@ class ClipMoveTest {
 
     private val camera = Camera()
     private var cancelled = false
+    private val shown = ArrayList<Long>()
 
     private fun move(phone: Phone, delete: Boolean = false) = runBlocking {
         ClipMove(camera, { if (cancelled) throw CancellationException() }, {}, { events += "room $it" }, { true })
-            .run(clip, phone, delete) {}
+            .run(clip, phone, delete) { shown += it }
     }
 
     @Test fun brokenTransferContinuesWhereItStopped() {
@@ -82,6 +83,15 @@ class ClipMoveTest {
         move(phone)
         assertEquals(listOf(200_000L), camera.offsets)
         assertArrayEquals(original, phone.data.toByteArray())
+    }
+
+    @Test fun progressStartsFromTheVerifiedPartOfAnEarlierRun() {
+        move(Phone(original.copyOf()))
+        assertEquals(listOf(clip.bytes), shown)
+        assertEquals(emptyList<Long>(), camera.offsets)
+        shown.clear()
+        move(Phone(ByteArray(200_000)))
+        assertEquals(0L, shown.first())
     }
 
     @Test fun cameraThatStopsAnsweringEndsTheRunAndKeepsThePartialFile() {

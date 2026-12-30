@@ -32,6 +32,7 @@ internal class ClipMove(
         val partial = landing.length
         // Another clip can have the same path and size. Its beginning must not get this clip's end.
         if (partial > clip.bytes || partial > 0 && !matches(clip, landing, partial)) landing.clear()
+        progress(landing.length)
         var failures = 0
         while (landing.length < clip.bytes) {
             checkpoint()
