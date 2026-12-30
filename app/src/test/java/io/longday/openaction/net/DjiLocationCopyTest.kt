@@ -126,6 +126,32 @@ class DjiLocationCopyTest {
         }
     }
 
+    @Test fun trackHoldsEveryVerifiedFixInUtcAndTheRecordingInterval() {
+        val bytes = movie(
+            sample(), sample(lat = 11.0, time = "00:00:01"), sample(time = null),
+            sample(lat = 12.0, time = "00:00:03"), sample(lat = 13.0, time = "00:00:04"), sample(time = null),
+        )
+        val track = temp.newFile().apply { writeBytes(bytes) }.inputStream().use { DjiLocationCopy.track(it.channel) {} }!!
+        assertEquals(listOf(10.0 to EPOCH * 1000, 12.0 to EPOCH * 1000 + 3000), track.fixes.map { it.lat to it.atMs })
+        assertEquals(EPOCH * 1000 to EPOCH * 1000 + 6000, track.startMs to track.endMs)
+    }
+
+    @Test fun estimateIsUsedOnlyWithoutOwnFix() {
+        for ((bytes, expected) in listOf(
+            movie(sample(), sample(time = "00:00:01")) to "+10.00000-005.00000/",
+            movie(sample(time = null), sample(time = null)) to "+01.00000+002.00000/",
+        )) {
+            val target = temp.newFile()
+            temp.newFile().apply { writeBytes(bytes) }.inputStream().use { input ->
+                target.outputStream().use { out ->
+                    assertTrue(DjiLocationCopy.prepare(input.channel, input.channel, out.channel, 0, Long.MAX_VALUE,
+                        { "+01.00000+002.00000/" }) {})
+                }
+            }
+            assertDualLocation(target.readBytes().body("moov"), expected)
+        }
+    }
+
     @Test fun tagsCutWithoutTelemetryOrExistingMetadata() {
         val input = box("ftyp", "mp42".toByteArray()) + box("mdat", ints(12)) + box("moov", ints(8, 0x66726565))
         val location = "+10.00000-005.00000/"
@@ -208,7 +234,7 @@ class DjiLocationCopyTest {
         val gps = DjiTimedGps(EPOCH)
         assertNull(gps.accept(ByteBuffer.wrap(sample(time = null)), 0))
         assertNull(gps.accept(ByteBuffer.wrap(sample(lat = Math.PI / 4, lon = 0.0, units = 0, time = "00:00:02")), 500))
-        assertEquals("+45.00000+000.00000/", gps.accept(ByteBuffer.wrap(sample(time = "00:00:03")), 1100))
+        assertEquals("+45.00000+000.00000/", gps.accept(ByteBuffer.wrap(sample(time = "00:00:03")), 1100)?.text)
     }
 
     @Test fun fastStartWithoutTelemetryReportsNoLocationInsteadOfAnIoFailure() {

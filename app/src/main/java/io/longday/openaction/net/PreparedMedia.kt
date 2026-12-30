@@ -47,7 +47,7 @@ internal class PreparedMedia private constructor(
                     val output = resolver.openFileDescriptor(target, "w") ?: throw IOException("Cannot open destination")
                     ParcelFileDescriptor.AutoCloseOutputStream(output).use { out ->
                         if (video != null) {
-                            if (!DjiLocationCopy.prepare(source.channel, stream.channel, out.channel, start, end, checkpoint)) {
+                            if (!DjiLocationCopy.prepare(source.channel, stream.channel, out.channel, start, end, checkpoint = checkpoint)) {
                                 missing.add(fileName)
                             }
                         } else {

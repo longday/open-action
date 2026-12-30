@@ -4,13 +4,13 @@
     <string name="export_new">Neues Szenario</string>
     <string name="export_empty">Ein Szenario überträgt neue Aufnahmen von der Kamera auf dieses Telefon. Es kann auch die GPS-Position hinzufügen, lange Videos teilen und sie in Ihrem Ordner speichern.</string>
     <string name="export_start">Starten</string>
+    <string name="export_start_wifi">Per WLAN starten</string>
+    <string name="export_start_usb">Per USB starten</string>
     <string name="export_edit">Ändern</string>
     <string name="export_stop">Stoppen</string>
     <string name="export_name">Name</string>
     <string name="export_wifi">Kamera-WLAN</string>
     <string name="export_usb">USB-Kabel</string>
-    <string name="export_wifi_hint">Das Telefon verbindet sich mit dem eigenen Netzwerk der Kamera. Router und Internet sind nicht nötig.</string>
-    <string name="export_usb_hint">Verbinden Sie die Kamera mit einem USB-C-Datenkabel und wählen Sie auf ihrem Bildschirm den USB-Modus.</string>
     <string name="export_limit">Speichergrenze des Telefons</string>
     <string name="export_limit_hint">Die Übertragung füllt das Telefon nie darüber hinaus. Gezählt wird der gesamte Speicher, nicht nur Aufnahmen.</string>
     <string name="export_save_to">Speichern in</string>
@@ -18,6 +18,10 @@
     <string name="export_folder_reset">Standardordner verwenden</string>
     <string name="export_gps">GPS-Position hinzufügen</string>
     <string name="export_gps_hint">Schreibt den Aufnahmeort aus der Aufnahme in das Video, damit die Galerie ihn anzeigen kann.</string>
+    <string name="export_gap">Fehlendes GPS schätzen</string>
+    <string name="export_gap_hint">Ein Video oder Teil ohne GPS erhält einen Ort zwischen den nächsten Punkten davor und danach, je nach Zeit. Liegen diese Punkte weiter auseinander als angegeben, bleibt es ohne GPS.</string>
+    <string name="export_gap_meters">Größter Abstand, m</string>
+    <string name="export_bad_gap">Geben Sie einen Abstand von 1 bis 100000 m ein.</string>
     <string name="export_split">Lange Videos teilen</string>
     <string name="export_split_hint">Ein größeres Video wird ohne Qualitätsverlust in Teile geschnitten. Kein Teil ist größer.</string>
     <string name="export_part">Maximale Größe eines Teils, GB</string>
@@ -29,6 +33,7 @@
     <string name="export_remove">Szenario löschen</string>
     <string name="export_remove_confirm">Dieses Szenario löschen? Aufnahmen werden nicht gelöscht.</string>
     <string name="export_sum_limit">Telefon bis %1$d %% füllen</string>
+    <string name="export_sum_gap">Fehlendes GPS bis %1$s m schätzen</string>
     <string name="export_sum_split">In Teile bis %1$s GB teilen</string>
     <string name="export_sum_delete">Von der Kamera löschen</string>
     <string name="export_reading">Dateien der Kamera werden gelesen…</string>
@@ -36,6 +41,7 @@
     <string name="export_moving">%1$s wird übertragen (%2$d von %3$d)</string>
     <string name="export_limit_reached">Speichergrenze erreicht. Die Übertragung geht weiter, sobald Platz frei ist.</string>
     <string name="export_processing">%1$s wird verarbeitet (%2$d von %3$d). Die Kamera wird nicht mehr benötigt.</string>
+    <string name="export_processing_now">%1$s wird verarbeitet</string>
     <string name="export_stopping">Wird gestoppt…</string>
     <string name="export_bytes">%1$s von %2$s</string>
     <string name="export_time_left">Noch etwa %1$s</string>
@@ -56,6 +62,7 @@
     <string name="export_left">Neue Dateien noch auf der Kamera: %1$d</string>
     <string name="export_unreadable">Von der Kamera nicht lesbare Dateien: %1$d</string>
     <string name="export_processed">Verarbeitet: %1$d</string>
+    <string name="export_estimated">GPS-Position geschätzt: %1$d</string>
     <string name="export_without_location">Ohne GPS-Position gespeichert: %1$d</string>
     <string name="export_unprocessed">Nicht verarbeitet, Originale behalten: %1$d</string>
     <string name="export_process_waiting">Wartende Dateien verarbeiten: %1$d</string>
@@ -65,7 +72,7 @@
     <string name="export_active">Zuerst den Export von der Kamera stoppen</string>
     <string name="export_no_camera">Fügen Sie zuerst eine Osmo Action 6 unter „Meine Kameras“ hinzu.</string>
     <string name="export_choose_camera">Kamera wählen</string>
-    <string name="export_usb_host">Dieses Telefon kann keine USB-Laufwerke lesen. Verwenden Sie ein Szenario über das WLAN der Kamera.</string>
+    <string name="export_usb_host">Dieses Telefon kann keine USB-Laufwerke lesen. Verwenden Sie das WLAN der Kamera.</string>
     <string name="export_usb_missing">Die Kamera ist nicht als Laufwerk sichtbar. Prüfen Sie, ob das Kabel Daten überträgt und der USB-Modus auf der Kamera gewählt ist.</string>
     <string name="export_usb_choose">Welche Laufwerke gehören zur Kamera?</string>
     <string name="export_usb_access">Erlauben Sie den Zugriff auf „%1$s“. Das nächste Fenster zeigt dessen Ordner DCIM. Tippen Sie dort auf „Diesen Ordner verwenden“.</string>

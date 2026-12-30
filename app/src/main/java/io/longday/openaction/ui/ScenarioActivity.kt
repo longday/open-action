@@ -12,7 +12,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
 import io.longday.openaction.R
@@ -46,25 +45,27 @@ class ScenarioActivity : AppCompatActivity() {
         id = saved?.id ?: savedInstanceState?.getString(ID) ?: UUID.randomUUID().toString()
         folder = if (savedInstanceState == null) shown.folder else savedInstanceState.getString(FOLDER)
 
-        val connection = findViewById<MaterialButtonToggleGroup>(R.id.scenarioConnection)
         val split = findViewById<MaterialSwitch>(R.id.scenarioSplit)
+        val gps = findViewById<MaterialSwitch>(R.id.scenarioGps)
+        val gap = findViewById<MaterialSwitch>(R.id.scenarioGap)
         val delete = findViewById<MaterialSwitch>(R.id.scenarioDelete)
         fun showFields() {
-            text(R.id.scenarioConnectionHint).setText(if (usb()) R.string.export_usb_hint else R.string.export_wifi_hint)
             findViewById<View>(R.id.scenarioPartField).isVisible = split.isChecked
+            findViewById<View>(R.id.scenarioGapField).isVisible = gps.isChecked
+            findViewById<View>(R.id.scenarioMetersField).isVisible = gap.isChecked
         }
         if (savedInstanceState == null) {
             text(R.id.scenarioNameInput).text = shown.name
-            connection.check(if (shown.usb) R.id.scenarioUsb else R.id.scenarioWifi)
             limit().value = shown.limitPercent.toFloat()
             text(R.id.scenarioPart).text = ExportActivity.gigabytes(shown.partBytes ?: Scenario.DEFAULT_PART)
-            findViewById<MaterialSwitch>(R.id.scenarioGps).isChecked = shown.gps
+            gps.isChecked = shown.gps
+            gap.isChecked = shown.gapMeters != null
+            text(R.id.scenarioMeters).text = (shown.gapMeters ?: Scenario.DEFAULT_GAP).toString()
             split.isChecked = shown.partBytes != null
             delete.isChecked = shown.delete
         }
-        connection.addOnButtonCheckedListener { _, _, _ -> showFields() }
         limit().addOnChangeListener { _, _, _ -> showLimit() }
-        split.setOnCheckedChangeListener { _, _ -> showFields() }
+        for (switch in listOf(split, gps, gap)) switch.setOnCheckedChangeListener { _, _ -> showFields() }
         delete.setOnClickListener {
             if (delete.isChecked) {
                 delete.isChecked = false
@@ -117,8 +118,6 @@ class ScenarioActivity : AppCompatActivity() {
         text(R.id.scenarioRoom).text = getString(R.string.export_available_now, Formatter.formatShortFileSize(this, maxOf(room, 0)))
     }
 
-    private fun usb() = findViewById<MaterialButtonToggleGroup>(R.id.scenarioConnection).checkedButtonId == R.id.scenarioUsb
-
     private fun showFolder() {
         text(R.id.scenarioTarget).text = folder?.let(ExportActivity::folderName) ?: getString(R.string.export_folder_default)
         findViewById<View>(R.id.scenarioFolderReset).isVisible = folder != null
@@ -128,16 +127,19 @@ class ScenarioActivity : AppCompatActivity() {
         val part = if (!findViewById<MaterialSwitch>(R.id.scenarioSplit).isChecked) null
             else ExportActivity.bytes(text(R.id.scenarioPart).text.toString())
                 ?: return Toast.makeText(this, R.string.export_bad_part, Toast.LENGTH_LONG).show()
+        val gps = findViewById<MaterialSwitch>(R.id.scenarioGps).isChecked
+        val gap = if (!gps || !findViewById<MaterialSwitch>(R.id.scenarioGap).isChecked) null
+            else text(R.id.scenarioMeters).text.toString().toIntOrNull()?.takeIf { it in 1..Scenario.MAX_GAP }
+                ?: return Toast.makeText(this, R.string.export_bad_gap, Toast.LENGTH_LONG).show()
         store.save(Scenario(
             id,
-            text(R.id.scenarioNameInput).text.toString().trim()
-                .ifEmpty { getString(if (usb()) R.string.export_usb else R.string.export_wifi) },
-            usb(),
+            text(R.id.scenarioNameInput).text.toString().trim(),
             limit().value.toInt(),
             folder,
-            findViewById<MaterialSwitch>(R.id.scenarioGps).isChecked,
+            gps,
             part,
             findViewById<MaterialSwitch>(R.id.scenarioDelete).isChecked,
+            gap,
         ))
         finish()
     }

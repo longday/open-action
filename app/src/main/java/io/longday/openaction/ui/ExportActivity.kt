@@ -53,10 +53,10 @@ class ExportActivity : AppCompatActivity() {
 
     // Progress is also shown here, so a refusal does not block the run.
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        starting?.let(::connect)
+        starting?.let { (scenario, overUsb) -> connect(scenario, overUsb) }
         starting = null
     }
-    private var starting: Scenario? = null
+    private var starting: Pair<Scenario, Boolean>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,6 +125,11 @@ class ExportActivity : AppCompatActivity() {
             if (!unknown) setProgressCompat((state.doneBytes * max / state.totalBytes).toInt(), false)
         }
         findViewById<View>(R.id.exportAmounts).isVisible = transferring
+        text(R.id.exportProcessing).apply {
+            // It keeps its line between two files, so the screen does not move.
+            visibility = if (!transferring) View.GONE else if (state.processing == null) View.INVISIBLE else View.VISIBLE
+            if (state.processing != null) text = getString(R.string.export_processing_now, state.processing)
+        }
         text(R.id.exportBytes).text = getString(R.string.export_bytes, size(state.doneBytes), size(state.totalBytes))
         text(R.id.exportLeft).text = if (state.leftMs > 0) getString(R.string.export_time_left, duration(state.leftMs)) else ""
     }
@@ -208,21 +213,21 @@ class ExportActivity : AppCompatActivity() {
         rows.removeAllViews()
         for (scenario in scenarios) {
             val row = layoutInflater.inflate(R.layout.item_scenario, rows, false)
-            row.findViewById<TextView>(R.id.scenarioName).text = scenario.name
+            row.findViewById<TextView>(R.id.scenarioName).text = scenario.name.ifEmpty { getString(R.string.export_scenario) }
             row.findViewById<TextView>(R.id.scenarioSummary).text = summary(scenario)
             row.findViewById<View>(R.id.scenarioDeletes).isVisible = scenario.delete
-            row.findViewById<View>(R.id.scenarioStart).setOnClickListener { start(scenario) }
+            row.findViewById<View>(R.id.scenarioWifi).setOnClickListener { start(scenario, overUsb = false) }
+            row.findViewById<View>(R.id.scenarioUsb).setOnClickListener { start(scenario, overUsb = true) }
             row.findViewById<View>(R.id.scenarioEdit).setOnClickListener { ScenarioActivity.open(this, scenario.id) }
             rows.addView(row)
         }
     }
 
     private fun summary(scenario: Scenario) = buildList {
-        val connection = getString(if (scenario.usb) R.string.export_usb else R.string.export_wifi)
-        if (connection != scenario.name) add(connection)
         add(getString(R.string.export_sum_limit, scenario.limitPercent))
         add(getString(R.string.prep_target, scenario.folder?.let(::folderName) ?: getString(R.string.export_folder_default)))
         if (scenario.gps) add(getString(R.string.export_gps))
+        scenario.gapMeters?.let { add(getString(R.string.export_sum_gap, NumberFormat.getInstance().format(it))) }
         scenario.partBytes?.let {
             // The size is exact, so no digits are dropped.
             val number = NumberFormat.getInstance().apply { maximumFractionDigits = 9 }
@@ -230,17 +235,17 @@ class ExportActivity : AppCompatActivity() {
         }
     }.joinToString("\n")
 
-    private fun start(scenario: Scenario) {
+    private fun start(scenario: Scenario, overUsb: Boolean) {
         if (scenario.folder != null && !folderReady(scenario.folder)) return showMessage(R.string.export_fail_folder)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED) {
-            starting = scenario
+            starting = scenario to overUsb
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else connect(scenario)
+        } else connect(scenario, overUsb)
     }
 
-    private fun connect(scenario: Scenario) {
-        if (scenario.usb) usb.start(scenario)
+    private fun connect(scenario: Scenario, overUsb: Boolean) {
+        if (overUsb) usb.start(scenario)
         else startActivity(Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(SCENARIO, scenario.id).putExtra(CAMERA, intent.getStringExtra(CAMERA)))

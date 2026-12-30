@@ -31,6 +31,10 @@
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
         </LinearLayout>
+        <TextView android:id="@+id/exportProcessing"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:ellipsize="middle" android:singleLine="true" android:visibility="gone"
+            android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
         <Button android:id="@+id/exportStop" style="@style/Widget.OpenAction.Button.Tonal"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:text="@string/export_stop" />

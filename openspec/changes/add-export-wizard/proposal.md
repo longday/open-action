@@ -6,10 +6,12 @@ Getting recordings off the camera, tagged, cut and into the right folder current
 
 ## What Changes
 
-- Add export scenarios: connection, files, processing, output folder, storage limit and removal from the camera.
+- Add export scenarios: files, processing, output folder, storage limit and removal from the camera.
 - Support two connections: the camera's own Wi-Fi and a USB-C cable in the camera's USB mode.
 - Before a run, compare new recordings with the space left under the limit and propose the set that fits.
-- Run in two stages: move originals to the phone, then process them without the camera.
+- Choose Wi-Fi or USB when starting a scenario.
+- Optionally estimate a missing GPS location between two known ones that are close enough.
+- Process each moved original while the next one is copied.
 - Remember verified exports, so a processed original is not exported again after it is removed from the phone.
 - **BREAKING** (unreleased branch only): remove receiving over SMB, its phone hotspot and the camera's NAS profile. Neither is one of the chosen connections.
 

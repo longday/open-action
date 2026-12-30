@@ -23,22 +23,6 @@
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:inputType="textCapSentences" android:maxLength="48" />
                 </com.google.android.material.textfield.TextInputLayout>
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/scenarioConnection" android:layout_marginTop="12dp"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    app:singleSelection="true" app:selectionRequired="true">
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/scenarioWifi" style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
-                        android:text="@string/export_wifi" />
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/scenarioUsb" style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
-                        android:text="@string/export_usb" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
-                <TextView android:id="@+id/scenarioConnectionHint" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp" android:text="@string/export_wifi_hint"
-                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
             </LinearLayout>
 
             <LinearLayout style="@style/Widget.OpenAction.Panel">
@@ -86,6 +70,26 @@
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="8dp" android:text="@string/export_gps_hint"
                     android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                <LinearLayout android:id="@+id/scenarioGapField" android:orientation="vertical"
+                    android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/scenarioGap"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:text="@string/export_gap"
+                        android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp" android:text="@string/export_gap_hint"
+                        android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/scenarioMetersField"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:hint="@string/export_gap_meters">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/scenarioMeters"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:inputType="number" android:maxLength="6" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout style="@style/Widget.OpenAction.Panel">

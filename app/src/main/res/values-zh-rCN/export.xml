@@ -4,13 +4,13 @@
     <string name="export_new">新建方案</string>
     <string name="export_empty">方案会把相机中的新录像转移到手机，还可以添加 GPS 位置、分割长视频并保存到您的文件夹。</string>
     <string name="export_start">开始</string>
+    <string name="export_start_wifi">通过 Wi-Fi 开始</string>
+    <string name="export_start_usb">通过 USB 开始</string>
     <string name="export_edit">编辑</string>
     <string name="export_stop">停止</string>
     <string name="export_name">名称</string>
     <string name="export_wifi">相机 Wi-Fi</string>
     <string name="export_usb">USB 数据线</string>
-    <string name="export_wifi_hint">手机将连接到相机自身的网络，无需路由器或互联网。</string>
-    <string name="export_usb_hint">用 USB-C 数据线连接相机，并在相机屏幕上选择 USB 模式。</string>
     <string name="export_limit">手机存储上限</string>
     <string name="export_limit_hint">转移不会使手机占用超过此比例。按手机的全部存储计算，而不仅是录像。</string>
     <string name="export_save_to">保存到</string>
@@ -18,6 +18,10 @@
     <string name="export_folder_reset">使用默认文件夹</string>
     <string name="export_gps">添加 GPS 位置</string>
     <string name="export_gps_hint">将录像中的拍摄地点写入视频，以便相册显示。</string>
+    <string name="export_gap">估算缺失的 GPS</string>
+    <string name="export_gap_hint">没有 GPS 的视频或片段会按时间取前后最近两个位置之间的地点。如果这两个位置的距离超过下面的数值，则不添加 GPS。</string>
+    <string name="export_gap_meters">最大距离（米）</string>
+    <string name="export_bad_gap">请输入 1 到 100000 米的距离。</string>
     <string name="export_split">分割长视频</string>
     <string name="export_split_hint">超过此大小的视频会无损分割成多段，每段都不会超过此大小。</string>
     <string name="export_part">每段最大大小（GB）</string>
@@ -29,6 +33,7 @@
     <string name="export_remove">删除方案</string>
     <string name="export_remove_confirm">删除此方案？录像不会被删除。</string>
     <string name="export_sum_limit">手机最多占用 %1$d%%</string>
+    <string name="export_sum_gap">估算缺失的 GPS，最大 %1$s 米</string>
     <string name="export_sum_split">分割为最大 %1$s GB 的片段</string>
     <string name="export_sum_delete">从相机删除</string>
     <string name="export_reading">正在读取相机文件…</string>
@@ -36,6 +41,7 @@
     <string name="export_moving">正在转移 %1$s（%2$d/%3$d）</string>
     <string name="export_limit_reached">已达到存储上限。释放空间后将继续转移。</string>
     <string name="export_processing">正在处理 %1$s（%2$d/%3$d）。不再需要相机。</string>
+    <string name="export_processing_now">正在处理 %1$s</string>
     <string name="export_stopping">正在停止…</string>
     <string name="export_bytes">%1$s / %2$s</string>
     <string name="export_time_left">大约还需 %1$s</string>
@@ -56,6 +62,7 @@
     <string name="export_left">仍留在相机中的新文件：%1$d</string>
     <string name="export_unreadable">相机无法读取的文件：%1$d</string>
     <string name="export_processed">已处理：%1$d</string>
+    <string name="export_estimated">已估算 GPS 位置：%1$d</string>
     <string name="export_without_location">未添加 GPS 位置：%1$d</string>
     <string name="export_unprocessed">未处理，原始文件已保留：%1$d</string>
     <string name="export_process_waiting">处理等待中的文件：%1$d</string>
@@ -65,7 +72,7 @@
     <string name="export_active">请先停止从相机导出</string>
     <string name="export_no_camera">请先在“我的相机”中添加 Osmo Action 6。</string>
     <string name="export_choose_camera">选择相机</string>
-    <string name="export_usb_host">此手机无法读取 USB 存储设备。请使用通过相机 Wi-Fi 的方案。</string>
+    <string name="export_usb_host">此手机无法读取 USB 存储设备。请使用相机 Wi-Fi。</string>
     <string name="export_usb_missing">相机未显示为存储设备。请确认数据线可传输数据，并已在相机上选择 USB 模式。</string>
     <string name="export_usb_choose">哪些存储设备属于相机？</string>
     <string name="export_usb_access">请允许访问“%1$s”。下一个窗口会显示其 DCIM 文件夹，请在那里点按“使用此文件夹”。</string>

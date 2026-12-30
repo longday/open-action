@@ -14,7 +14,7 @@ import kotlin.math.abs
 
 /** Writes one received original as one file or as parts no larger than the limit. */
 internal object SizedDelivery {
-    class Result(val parts: Int, val withoutLocation: Int)
+    class Result(val parts: Int, val withoutLocation: Int, val estimated: Int)
 
     interface Output {
         /** Creates a file that others do not take for a finished one. */
@@ -33,13 +33,15 @@ internal object SizedDelivery {
      * Results are published only after all of them are complete and checked, so an uploader watching the
      * folder never sees a partial video. [maxBytes] is null to keep a video whole. [created] receives every document before it is
      * written: after a crash the caller deletes them and starts again.
+     * [estimate] gives a location for a video or part that starts at this microsecond and has no GPS.
      */
     fun deliver(
         resolver: ContentResolver, original: Uri, name: String, video: Boolean, destination: Output, cache: File,
-        gps: Boolean, maxBytes: Long?, created: (Uri) -> Unit, checkpoint: () -> Unit,
+        gps: Boolean, maxBytes: Long?, estimate: (Long) -> String?, created: (Uri) -> Unit, checkpoint: () -> Unit,
     ): Result {
         val outputs = ArrayList<Pair<Uri, String>>()
         var withoutLocation = 0
+        var estimated = 0
         var complete = false
         try {
             val input = resolver.openFileDescriptor(original, "r") ?: throw IOException("Cannot open original")
@@ -53,9 +55,10 @@ internal object SizedDelivery {
                     val output = resolver.openFileDescriptor(target, "w") ?: throw IOException("Cannot open destination")
                     ParcelFileDescriptor.AutoCloseOutputStream(output).use { out ->
                         if (video && gps) {
-                            if (!DjiLocationCopy.prepare(source.channel, staged, out.channel, startUs, endUs, checkpoint)) {
-                                withoutLocation++
-                            }
+                            var guess: String? = null
+                            val tagged = DjiLocationCopy.prepare(source.channel, staged, out.channel, startUs, endUs,
+                                { estimate(startUs).also { guess = it } }, checkpoint)
+                            if (!tagged) withoutLocation++ else if (guess != null) estimated++
                         } else {
                             var position = 0L
                             while (position < staged.size()) {
@@ -110,7 +113,7 @@ internal object SizedDelivery {
                 outputs[index] = target to fileName
             }
             complete = true
-            return Result(outputs.size, withoutLocation)
+            return Result(outputs.size, withoutLocation, estimated)
         } finally {
             if (!complete) for ((target, _) in outputs) discard(resolver, target)
         }

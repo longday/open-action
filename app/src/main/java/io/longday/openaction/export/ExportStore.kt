@@ -4,15 +4,17 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import io.longday.openaction.R
+import io.longday.openaction.net.GpsFix
 import io.longday.openaction.net.SizedDelivery
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** What to do with new recordings. It names no camera: the owner picks one at every start. */
+/** What to do with new recordings. It names no camera and no connection: the owner picks them at every start. */
 internal data class Scenario(
     val id: String,
+    /** Empty until the owner names it. */
     val name: String,
-    val usb: Boolean = false,
     val limitPercent: Int = 90,
     /** Null means Open Action in the phone's Movies and Pictures. */
     val folder: String? = null,
@@ -20,6 +22,8 @@ internal data class Scenario(
     /** Largest part of a video, or null to keep videos whole. */
     val partBytes: Long? = null,
     val delete: Boolean = false,
+    /** Largest distance between two fixes to estimate a place between them, or null not to estimate. */
+    val gapMeters: Int? = null,
 ) {
     private fun cuts(clip: Clip) = clip.video && partBytes != null && SizedDelivery.splits(clip.bytes, partBytes)
 
@@ -31,6 +35,8 @@ internal data class Scenario(
         if (!processes(clip)) 0 else clip.bytes + if (cuts(clip)) partBytes ?: 0 else 0
 
     companion object {
+        const val DEFAULT_GAP = 500
+        const val MAX_GAP = 100_000
         const val DEFAULT_PART = 4_000_000_000L
         const val GB = 1_000_000_000L
         const val MIN_PART = GB / 10
@@ -39,6 +45,7 @@ internal data class Scenario(
 
 /** Scenarios and the state that must survive the app being stopped. Every write reaches storage before it returns. */
 internal class ExportStore(context: Context) {
+    private val connections = setOf(context.getString(R.string.export_wifi), context.getString(R.string.export_usb))
     private val prefs = context.getSharedPreferences("export", Context.MODE_PRIVATE)
 
     var scenarios: List<Scenario>
@@ -48,16 +55,20 @@ internal class ExportStore(context: Context) {
                 saved.getJSONObject(index).run {
                     // Earlier one switch turned on the folder, GPS and cutting together.
                     val process = optBoolean("process", true)
-                    Scenario(getString("id"), getString("name"), getBoolean("usb"), getInt("limit"),
+                    // Then a scenario was for one connection and got its name by default.
+                    val name = getString("name").takeUnless { has("usb") && it in connections }.orEmpty()
+                    Scenario(getString("id"), name, getInt("limit"),
                         optString("folder").ifEmpty { null }.takeIf { process }, optBoolean("gps", process),
-                        optLong("part").takeIf { it > 0 && process }, getBoolean("delete"))
+                        optLong("part").takeIf { it > 0 && process }, getBoolean("delete"),
+                        optInt("gap").takeIf { it > 0 })
                 }
             }
         }
         private set(value) = prefs.edit(commit = true) {
             putString("scenarios", JSONArray(value.map {
-                JSONObject().put("id", it.id).put("name", it.name).put("usb", it.usb).put("limit", it.limitPercent)
+                JSONObject().put("id", it.id).put("name", it.name).put("limit", it.limitPercent)
                     .put("folder", it.folder.orEmpty()).put("gps", it.gps).put("part", it.partBytes ?: 0).put("delete", it.delete)
+                    .put("gap", it.gapMeters ?: 0)
             }).toString())
         }
 
@@ -95,6 +106,11 @@ internal class ExportStore(context: Context) {
         .map { (key, id) -> key.removePrefix(QUEUE).toUri() to id as String }.sortedBy { PhoneFile.id(it.first) }
 
     fun processed(uri: Uri) = prefs.edit(commit = true) { remove(QUEUE + uri) }
+
+    /** The place before the originals that wait for a later one. Kept only as long as they wait. */
+    var lastFix: GpsFix?
+        get() = prefs.getString("last_fix", null)?.split(' ')?.let { GpsFix(it[0].toDouble(), it[1].toDouble(), it[2].toLong()) }
+        set(value) = prefs.edit(commit = true) { putString("last_fix", value?.run { "$lat $lon $atMs" }) }
 
     /** Android stops the app when a drive it reads is unplugged. */
     var transferring: Boolean

@@ -20,15 +20,25 @@ internal object DjiLocationCopy {
     fun find(input: FileChannel, startUs: Long, endUs: Long, checkpoint: () -> Unit): String? =
         readMovie(input, checkpoint).find(input, startUs, endUs, checkpoint)
 
+    /** Verified fixes of a recording. All times are UTC. */
+    class Track(val startMs: Long, val endMs: Long, val fixes: List<GpsFix>)
+
+    /** Null when the recording has no telemetry this app understands. */
+    fun track(input: FileChannel, checkpoint: () -> Unit): Track? = try {
+        readMovie(input, checkpoint).track(input, checkpoint)
+    } catch (_: UnsupportedVideoMetadata) {
+        null
+    }
+
     fun tag(input: FileChannel, output: FileChannel, location: String, checkpoint: () -> Unit) {
         readMovie(input, checkpoint).tag(input, output, location, checkpoint)
     }
 
-    /** Metadata validation finishes before tag writes its first byte. Never retry a failed stream. */
+    /** [estimate] gives a location when this interval has none. Metadata validation finishes before tag writes its first byte. Never retry a failed stream. */
     fun prepare(original: FileChannel, part: FileChannel, output: FileChannel, startUs: Long, endUs: Long,
-                checkpoint: () -> Unit): Boolean {
+                estimate: () -> String? = { null }, checkpoint: () -> Unit): Boolean {
         try {
-            val location = find(original, startUs, endUs, checkpoint)
+            val location = find(original, startUs, endUs, checkpoint) ?: estimate()
             if (location != null) {
                 tag(part, output, location, checkpoint)
                 return true
@@ -95,6 +105,9 @@ internal object DjiLocationCopy {
     ) {
         fun find(input: FileChannel, startUs: Long, endUs: Long, checkpoint: () -> Unit): String? =
             root.telemetry()?.location(input, mediaStart, mediaEnd, startUs, endUs, checkpoint)
+
+        fun track(input: FileChannel, checkpoint: () -> Unit): Track? =
+            root.telemetry()?.track(input, mediaStart, mediaEnd, checkpoint)
 
         fun tag(input: FileChannel, output: FileChannel, location: String, checkpoint: () -> Unit) {
             val additions = root.addLocation(location)
@@ -285,9 +298,28 @@ internal object DjiLocationCopy {
             startUs: Long, endUs: Long, checkpoint: () -> Unit,
         ): String? {
             if (startUs >= endUs) return null
+            var result: String? = null
+            scan(input, mediaStart, mediaEnd, startUs, endUs, checkpoint, { result != null }) { result = it.text }
+            return result
+        }
+
+        fun track(input: FileChannel, mediaStart: Long, mediaEnd: Long, checkpoint: () -> Unit): Track {
+            val fixes = ArrayList<GpsFix>()
+            scan(input, mediaStart, mediaEnd, 0, Long.MAX_VALUE, checkpoint, { false }) {
+                val fix = it.copy(atMs = start * 1000 + it.atMs)
+                // The same fix returns for every frame until the clock moves on.
+                if (fixes.lastOrNull() != fix) fixes += fix
+            }
+            return Track(start * 1000, start * 1000 + count.toLong() * ticks / scale * 1000, fixes)
+        }
+
+        /** Checks the whole table, but reads no samples after [enough]. */
+        private inline fun scan(
+            input: FileChannel, mediaStart: Long, mediaEnd: Long, startUs: Long, endUs: Long,
+            checkpoint: () -> Unit, enough: () -> Boolean, found: (GpsFix) -> Unit,
+        ) {
             val gps = DjiTimedGps(start)
             val sample = ByteBuffer.allocate(MAX_SAMPLE_BYTES)
-            var result: String? = null
             var previousEnd = mediaStart
             for (index in 0 until count) {
                 if (index % 64 == 0) checkpoint()
@@ -296,16 +328,15 @@ internal object DjiLocationCopy {
                 val size = if (sizes.int(4) == 0) sizes.int(12 + index * 4) else sizes.int(4)
                 valid(size in 1..MAX_SAMPLE_BYTES && offset >= previousEnd && offset <= mediaEnd - size)
                 previousEnd = offset + size
-                if (result != null) continue
+                if (enough()) continue
                 val time = index.toLong() * ticks
                 valid(time / scale < Long.MAX_VALUE / 1_000_000)
                 val sampleUs = time / scale * 1_000_000 + time % scale * 1_000_000 / scale
                 if (sampleUs >= endUs) break
                 if (sampleUs < startUs && gps.schemaSeen && startUs - sampleUs > 2_000_000) continue
                 input.readAt(sample, offset, size)
-                result = gps.accept(sample, sampleUs / 1000, sampleUs >= startUs)
+                gps.accept(sample, sampleUs / 1000, sampleUs >= startUs)?.let(found)
             }
-            return result
         }
     }
 

@@ -21,6 +21,11 @@ internal data class ExportState(
     val totalBytes: Long = 0,
     /** Zero until the speed is known. */
     val leftMs: Long = 0,
+    /** The original being processed, also while others are copied. */
+    val processing: String? = null,
+    val processIndex: Int = 0,
+    /** Grows while the transfer adds files. */
+    val processCount: Int = 0,
     val moved: Int = 0,
     /** The copy did not match the camera's file. */
     val damaged: Int = 0,
@@ -29,6 +34,7 @@ internal data class ExportState(
     val left: Int = 0,
     val processed: Int = 0,
     val withoutLocation: Int = 0,
+    val estimated: Int = 0,
     val unprocessed: Int = 0,
 ) {
     enum class Phase { OFF, READING, PLANNED, TRANSFER, LIMIT, PROCESSING, STOPPING }
@@ -44,7 +50,7 @@ internal data class ExportState(
         Phase.PLANNED -> context.getString(R.string.export_choose)
         Phase.TRANSFER -> context.getString(R.string.export_moving, file.orEmpty(), index, count)
         Phase.LIMIT -> context.getString(R.string.export_limit_reached)
-        Phase.PROCESSING -> context.getString(R.string.export_processing, file.orEmpty(), index, count)
+        Phase.PROCESSING -> context.getString(R.string.export_processing, processing.orEmpty(), processIndex, processCount)
         Phase.STOPPING -> context.getString(R.string.export_stopping)
     }
 
@@ -59,6 +65,7 @@ internal data class ExportState(
             R.string.export_left to left,
             R.string.export_unreadable to unreadable,
             R.string.export_processed to processed,
+            R.string.export_estimated to estimated,
             R.string.export_without_location to withoutLocation,
             R.string.export_unprocessed to unprocessed,
         )) if (value > 0) add(context.getString(message, value))

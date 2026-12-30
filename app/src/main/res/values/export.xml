@@ -4,13 +4,13 @@
     <string name="export_new">New scenario</string>
     <string name="export_empty">A scenario moves new recordings from the camera to this phone. It can also add GPS location, split long videos and save them to your folder.</string>
     <string name="export_start">Start</string>
+    <string name="export_start_wifi">Start Wi-Fi</string>
+    <string name="export_start_usb">Start USB</string>
     <string name="export_edit">Edit</string>
     <string name="export_stop">Stop</string>
     <string name="export_name">Name</string>
     <string name="export_wifi">Camera Wi-Fi</string>
     <string name="export_usb">USB cable</string>
-    <string name="export_wifi_hint">The phone connects to the camera’s own network. No router or internet is needed.</string>
-    <string name="export_usb_hint">Connect the camera with a USB-C data cable and choose USB mode on its screen.</string>
     <string name="export_limit">Phone storage limit</string>
     <string name="export_limit_hint">The transfer never fills the phone beyond this. Everything on the phone counts, not only recordings.</string>
     <string name="export_save_to">Save to</string>
@@ -18,6 +18,10 @@
     <string name="export_folder_reset">Use the default folder</string>
     <string name="export_gps">Add GPS location</string>
     <string name="export_gps_hint">Writes the place from the recording into the video, so the gallery can show it.</string>
+    <string name="export_gap">Estimate missing GPS</string>
+    <string name="export_gap_hint">A video or part without GPS gets a place between the nearest points before and after it, by time. If these points are farther apart than the distance below, it stays without GPS.</string>
+    <string name="export_gap_meters">Largest distance, m</string>
+    <string name="export_bad_gap">Enter a distance from 1 to 100000 m.</string>
     <string name="export_split">Split long videos</string>
     <string name="export_split_hint">A video larger than this size is cut into parts without losing quality. No part is larger.</string>
     <string name="export_part">Largest part, GB</string>
@@ -29,6 +33,7 @@
     <string name="export_remove">Delete scenario</string>
     <string name="export_remove_confirm">Delete this scenario? Recordings are not deleted.</string>
     <string name="export_sum_limit">Fill the phone up to %1$d%%</string>
+    <string name="export_sum_gap">Estimate missing GPS up to %1$s m</string>
     <string name="export_sum_split">Split into parts of up to %1$s GB</string>
     <string name="export_sum_delete">Delete from camera</string>
     <string name="export_reading">Reading the camera’s files…</string>
@@ -36,6 +41,7 @@
     <string name="export_moving">Moving %1$s (%2$d of %3$d)</string>
     <string name="export_limit_reached">Storage limit reached. The transfer continues when space is freed.</string>
     <string name="export_processing">Processing %1$s (%2$d of %3$d). The camera is no longer needed.</string>
+    <string name="export_processing_now">Processing %1$s</string>
     <string name="export_stopping">Stopping…</string>
     <string name="export_bytes">%1$s of %2$s</string>
     <string name="export_time_left">About %1$s left</string>
@@ -56,6 +62,7 @@
     <string name="export_left">New files left on the camera: %1$d</string>
     <string name="export_unreadable">Files the camera could not read: %1$d</string>
     <string name="export_processed">Processed: %1$d</string>
+    <string name="export_estimated">GPS location estimated: %1$d</string>
     <string name="export_without_location">Saved without GPS location: %1$d</string>
     <string name="export_unprocessed">Not processed, originals kept: %1$d</string>
     <string name="export_process_waiting">Process waiting files: %1$d</string>
@@ -65,7 +72,7 @@
     <string name="export_active">Stop the export from the camera first</string>
     <string name="export_no_camera">First add an Osmo Action 6 in My cameras.</string>
     <string name="export_choose_camera">Choose a camera</string>
-    <string name="export_usb_host">This phone cannot read USB drives. Use a scenario over the camera’s Wi-Fi.</string>
+    <string name="export_usb_host">This phone cannot read USB drives. Use the camera’s Wi-Fi.</string>
     <string name="export_usb_missing">The camera is not visible as a drive. Check that the cable carries data and USB mode is selected on the camera.</string>
     <string name="export_usb_choose">Which drives belong to the camera?</string>
     <string name="export_usb_access">Allow access to “%1$s”. The next window shows its DCIM folder. Tap “Use this folder” there.</string>

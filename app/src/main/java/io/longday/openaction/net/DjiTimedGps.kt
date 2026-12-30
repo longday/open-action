@@ -14,9 +14,7 @@ import java.util.Locale
 import kotlin.math.abs
 
 internal class DjiTimedGps(private val creationSeconds: Long) {
-    private class Fix(val lat: Double, val lon: Double, val sampleMs: Long)
-
-    private var candidate: Fix? = null
+    private var candidate: GpsFix? = null
     private var clockSeconds: Long? = null
     private var clockStartMs = 0L
     private var frozen = false
@@ -25,7 +23,7 @@ internal class DjiTimedGps(private val creationSeconds: Long) {
 
     // A sender timestamp is repeated across many frames. Keep the first frame, not the
     // last repetition, so a clock frozen for several seconds cannot pass on resumption.
-    fun accept(sample: ByteBuffer, sampleMs: Long, inRange: Boolean = true): String? {
+    fun accept(sample: ByteBuffer, sampleMs: Long, inRange: Boolean = true): GpsFix? {
         sample.order(ByteOrder.LITTLE_ENDIAN)
         val schema = sample.message(1)?.message(1)?.message(1)
         if (schema != null) {
@@ -54,16 +52,16 @@ internal class DjiTimedGps(private val creationSeconds: Long) {
         } else {
             val first = candidate
             if (first != null && !frozen && clockSeconds == seconds - 1 &&
-                abs(1000 - (sampleMs - first.sampleMs)) <= 1000
+                abs(1000 - (sampleMs - first.atMs)) <= 1000
             ) {
-                return String.format(Locale.ROOT, "%+09.5f%+010.5f/", first.lat, first.lon)
+                return first
             }
             clockSeconds = seconds
             clockStartMs = sampleMs
             frozen = false
             candidate = null
         }
-        if (candidate == null && inRange) candidate = Fix(lat, lon, sampleMs)
+        if (candidate == null && inRange) candidate = GpsFix(lat, lon, sampleMs)
         return null
     }
 

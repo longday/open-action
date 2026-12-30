@@ -32,3 +32,10 @@
 
 - [x] 6.1 Show the output folder always and make GPS tagging and splitting independent, with an exact part size. Keep the behavior of saved scenarios. Test the space reserve per setting and size input.
 - [x] 6.2 Run on the camera: default folder with GPS and splitting, and a chosen folder alone.
+
+## 7. One scenario for both connections, processing during the transfer, GPS estimate
+
+- [x] 7.1 Choose Wi-Fi or USB at start. Keep the settings of scenarios saved for one connection.
+- [x] 7.2 Process each moved original while the next one is copied. Checked on an emulator with a simulated camera: a normal run, a damaged video, a lost connection, a stop, processing the rest and an immediate next run.
+- [x] 7.3 Estimate a missing location between two fixes within the scenario's distance. Checked on an emulator with generated telemetry: a close pair, a distant pair and a lost connection between the two fixes.
+- [ ] 7.4 Run on the camera over both connections and compare the transfer speed with 14–17 MB/s and 32 MB/s.

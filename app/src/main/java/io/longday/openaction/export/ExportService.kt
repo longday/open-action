@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
@@ -18,6 +19,8 @@ import io.longday.openaction.core.FileLog
 import io.longday.openaction.export.ExportState.Failure
 import io.longday.openaction.export.ExportState.Phase
 import io.longday.openaction.net.FolderOutput
+import io.longday.openaction.net.DjiLocationCopy
+import io.longday.openaction.net.GpsGaps
 import io.longday.openaction.net.SizedDelivery
 import io.longday.openaction.ui.ExportActivity
 import java.io.File
@@ -29,6 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,19 +43,28 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Runs one scenario: list, the owner's choice, transfer, then processing without the camera. */
+/** Runs one scenario: list, the owner's choice, then transfer. Each moved original is processed while the next one is copied. */
 internal class ExportService : Service() {
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
     private val store by lazy { ExportStore(this) }
+    private val parts by lazy { File(noBackupFilesDir, "export-parts") }
     private val wake by lazy {
         getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenAction:export")
             .apply { setReferenceCounted(false) }
     }
     private var work: Job? = null
+    private var lastStart = 0
+    private var stopped = false
+    @Volatile private var transferred = false
+    private lateinit var processing: ProcessingQueue<Pair<Uri, String>>
+    private lateinit var gaps: GpsGaps
+    /** Of originals not processed yet. Null when one has no telemetry. */
+    private val tracks = HashMap<Uri, DjiLocationCopy.Track?>()
 
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStart = startId
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.export_title), NotificationManager.IMPORTANCE_LOW),
@@ -61,6 +74,10 @@ internal class ExportService : Service() {
         else if (work == null) {
             val request = handoff
             handoff = null
+            // Android can reuse this service for the next run.
+            stopped = false
+            transferred = false
+            processing = ProcessingQueue(store::queue, ::process)
             work = scope.launch {
                 val updates = launch {
                     state.map { it.describe(this@ExportService) }.distinctUntilChanged().collect {
@@ -70,10 +87,18 @@ internal class ExportService : Service() {
                     }
                 }
                 try {
-                    if (request != null) transfer(request.first, request.second)
-                    process()
+                    // Also after a stop, the run ends only when neither part touches files any more.
+                    coroutineScope {
+                        launch(Dispatchers.IO) { processAll() }
+                        if (request != null) transfer(request.first, request.second)
+                        transferred = true
+                        current.update { if (it.processing != null) it.copy(phase = Phase.PROCESSING) else it }
+                        processing.close()
+                    }
                 } finally {
                     updates.cancel()
+                    // The owner's decision, unlike Android stopping the app.
+                    if (stopped) store.processing = false
                     finish()
                 }
             }
@@ -96,17 +121,17 @@ internal class ExportService : Service() {
     private fun stopWork() {
         val job = work ?: return finish()
         if (state.value.phase != Phase.OFF) current.update { it.copy(phase = Phase.STOPPING) }
-        // The owner's decision, unlike Android stopping the app.
-        store.processing = false
+        stopped = true
         job.cancel()
     }
 
     private fun finish() {
         if (wake.isHeld) wake.release()
         work = null
-        current.update { it.copy(phase = Phase.OFF, plan = null, file = null) }
+        current.update { it.copy(phase = Phase.OFF, plan = null, file = null, processing = null) }
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // A start that is already on its way keeps the service.
+        stopSelf(lastStart)
     }
 
     override fun onDestroy() {
@@ -162,6 +187,7 @@ internal class ExportService : Service() {
         }
 
         store.transferring = true
+        processing.arrived()
         var reserve = 0L
         var before = 0L
         val pace = TransferPace(SystemClock::elapsedRealtime)
@@ -200,6 +226,7 @@ internal class ExportService : Service() {
                         }
                     }
                 }
+                processing.arrived()
                 current.update {
                     it.copy(moved = it.moved + 1, left = it.left - 1, kept = it.kept + if (scenario.delete && !deleted) 1 else 0)
                 }
@@ -213,34 +240,60 @@ internal class ExportService : Service() {
         FileLog.warning("Export: moved ${state.value.moved} of ${chosen.size}, ${before / 1_000_000} MB in ${pace.spentMs / 1000} s")
     }
 
-    private suspend fun process() = withContext(Dispatchers.IO) {
+    private suspend fun processAll() {
         for (uri in store.unfinished) SizedDelivery.discard(contentResolver, uri.toUri())
         store.unfinished = emptySet()
-        val parts = File(noBackupFilesDir, "export-parts").apply { mkdirs() }
+        parts.mkdirs()
         parts.listFiles()?.forEach { it.delete() }
-        val queue = store.queue()
-        if (queue.isNotEmpty()) {
-            store.processing = true
-            current.update { it.copy(phase = Phase.PROCESSING, count = queue.size, doneBytes = 0, totalBytes = 0) }
-            for ((index, item) in queue.withIndex()) {
-                current.update { it.copy(index = index + 1) }
-                process(item.first, store.scenario(item.second), parts)
-            }
-        }
+        gaps = GpsGaps()
+        tracks.clear()
+        store.lastFix?.let(gaps::add)
+        processing.run()
+        if (store.queue().isEmpty()) store.lastFix = null
         store.processing = false
     }
 
-    private suspend fun process(uri: Uri, scenario: Scenario?, parts: File) {
+    private suspend fun process(item: Pair<Uri, String>, index: Int, count: Int, canWait: Boolean): Boolean {
         val context = coroutineContext
+        context.ensureActive()
+        store.processing = true
+        val uri = item.first
+        val scenario = store.scenario(item.second)
         val name = PhoneFile.name(contentResolver, uri)
         // The owner removed the original or the scenario.
-        if (name == null || scenario == null) return store.processed(uri)
+        if (name == null || scenario == null) {
+            store.processed(uri)
+            return true
+        }
+        val video = name.endsWith(".mp4", ignoreCase = true)
+        val gapMeters = scenario.gapMeters?.takeIf { scenario.gps && video }
+        if (tracks[uri]?.let { waits(it, scenario, canWait) } == true) return false
         val output = scenario.folder?.let { FolderOutput(contentResolver, it.toUri()) } ?: GalleryOutput(contentResolver)
         wake.acquire(WAKE_MS)
-        current.update { it.copy(file = name) }
+        current.update {
+            it.copy(phase = if (transferred) Phase.PROCESSING else it.phase, processing = name, processIndex = index, processCount = count)
+        }
         try {
-            val result = SizedDelivery.deliver(contentResolver, uri, name, name.endsWith(".mp4", ignoreCase = true), output, parts,
-                scenario.gps, scenario.partBytes, { store.unfinished += it.toString() }) {
+            if (gapMeters != null && uri !in tracks) {
+                val input = contentResolver.openFileDescriptor(uri, "r") ?: throw IOException("Cannot open original")
+                val track = ParcelFileDescriptor.AutoCloseInputStream(input).use {
+                    DjiLocationCopy.track(it.channel) {
+                        context.ensureActive()
+                        wake.acquire(WAKE_MS)
+                    }
+                }
+                tracks[uri] = track
+                track?.fixes?.forEach(gaps::add)
+            }
+            val track = tracks[uri]
+            if (track != null && waits(track, scenario, canWait)) {
+                store.lastFix = gaps.last
+                return false
+            }
+            val result = SizedDelivery.deliver(contentResolver, uri, name, video, output, parts,
+                scenario.gps, scenario.partBytes,
+                { startUs -> if (track == null || gapMeters == null) null else gaps.estimate(track.startMs + startUs / 1000, gapMeters)?.text },
+                { store.unfinished += it.toString() }) {
                 context.ensureActive()
                 wake.acquire(WAKE_MS)
             }
@@ -248,8 +301,9 @@ internal class ExportService : Service() {
             store.unfinished = emptySet()
             store.processed(uri)
             if (contentResolver.delete(uri, null, null) == 0) FileLog.warning("Cannot delete a processed original")
-            current.update { it.copy(processed = it.processed + 1, withoutLocation = it.withoutLocation + if (result.withoutLocation > 0) 1 else 0) }
-            FileLog.warning("Processed a file into ${result.parts} part(s), ${result.withoutLocation} without location")
+            current.update { it.copy(processed = it.processed + 1, withoutLocation = it.withoutLocation + if (result.withoutLocation > 0) 1 else 0,
+                estimated = it.estimated + if (result.estimated > 0) 1 else 0) }
+            FileLog.warning("Processed a file into ${result.parts} part(s), ${result.withoutLocation} without location, ${result.estimated} estimated")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -257,8 +311,16 @@ internal class ExportService : Service() {
             FileLog.warning("Cannot process a file: ${e.javaClass.simpleName}")
             store.unfinished = emptySet()
             current.update { it.copy(unprocessed = it.unprocessed + 1) }
+        } finally {
+            current.update { it.copy(processing = null) }
         }
+        tracks.remove(uri)
+        return true
     }
+
+    /** After a failed transfer the next recording can still come with the next run. */
+    private fun waits(track: DjiLocationCopy.Track, scenario: Scenario, canWait: Boolean) =
+        (canWait || state.value.failure != null) && gaps.needsLater(track, scenario.partBytes != null)
 
     companion object {
         private const val CHANNEL = "camera_export"

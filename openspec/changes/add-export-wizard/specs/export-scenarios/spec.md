@@ -7,11 +7,15 @@ Move camera recordings to the phone, process them and deliver them to a chosen f
 ## ADDED Requirements
 
 ### Requirement: Saved scenarios
-The app SHALL let the owner create, edit, delete and start named scenarios. A scenario holds the connection, output folder, GPS tagging, splitting with an exact part size, storage limit in percent and whether originals are removed from the camera. Folder, GPS tagging and splitting MUST be independent. Without a chosen folder, files go to `Open Action` in the phone's media folders. Removal MUST be off by default and MUST require confirmation when enabled.
+The app SHALL let the owner create, edit, delete and start named scenarios. A scenario holds the output folder, GPS tagging, splitting with an exact part size, storage limit in percent and whether originals are removed from the camera. Folder, GPS tagging and splitting MUST be independent. Without a chosen folder, files go to `Open Action` in the phone's media folders. Removal MUST be off by default and MUST require confirmation when enabled.
 
 #### Scenario: Repeated run
 - **WHEN** the owner starts a saved scenario
 - **THEN** the app uses its settings without asking for them again
+
+#### Scenario: Choose the connection at start
+- **WHEN** the owner taps Start Wi-Fi or Start USB on a scenario
+- **THEN** that run uses the chosen connection, and the scenario stays the same for both
 
 #### Scenario: Only a folder is chosen
 - **WHEN** GPS tagging and splitting are off and the owner chose a folder
@@ -29,7 +33,7 @@ The app SHALL let the owner create, edit, delete and start named scenarios. A sc
 The app SHALL read recordings through the camera's own Wi-Fi or through storage that Android mounts when the camera is in USB mode. A USB run MUST NOT need Bluetooth or Wi-Fi.
 
 #### Scenario: Camera is not in USB mode
-- **WHEN** a USB scenario starts and no camera storage is mounted
+- **WHEN** the owner taps Start USB and no camera storage is mounted
 - **THEN** the app explains how to enable USB mode and starts nothing
 
 ### Requirement: Plan before transfer
@@ -69,12 +73,28 @@ The app SHALL publish and verify each complete original before it removes that r
 - **WHEN** other apps use the space planned for the run
 - **THEN** transfer pauses before crossing the limit and continues after space is freed
 
-### Requirement: Processing without the camera
-Processing SHALL start after transfer ends and MUST NOT need the camera. Each original is tagged with its GPS position if tagging is on and a position is present, cut to the part limit if splitting is on, and written to the output folder. A file that needs none of this SHALL be published directly. The phone original MUST be removed only after all its results are complete and checked.
+### Requirement: Processing during the transfer
+Processing of an original SHALL start once that original is completely moved and verified, while the next ones are still copied. Originals SHALL be processed one at a time and MUST NOT stop the transfer unless the storage limit is reached. Processing MUST NOT need the camera. Each original is tagged with its GPS position if tagging is on and a position is present, cut to the part limit if splitting is on, and written to the output folder. A file that needs none of this SHALL be published directly. The phone original MUST be removed only after all its results are complete and checked.
+
+#### Scenario: Estimate a missing location
+- **WHEN** estimation is on, a video or part has no verified GPS, and the nearest verified fixes before and after it, also from other recordings of the run, are no farther apart than the scenario's distance
+- **THEN** the result gets the place between them for its start time, and the summary counts it as estimated
+
+#### Scenario: A missing location cannot be estimated
+- **WHEN** one of the two fixes is missing or they are farther apart
+- **THEN** the result is saved without a location
+
+#### Scenario: The later fix is not on the phone yet
+- **WHEN** a video without GPS follows a known fix
+- **THEN** it waits while later files are processed, and after a lost connection it waits for the next run
+
+#### Scenario: Processing is slower than the transfer
+- **WHEN** several originals arrive while one is processed
+- **THEN** the transfer goes on and the originals wait for their turn
 
 #### Scenario: Processing fails
 - **WHEN** a result cannot be written
-- **THEN** the original stays on the phone, partial results are removed and the owner can retry
+- **THEN** the original stays on the phone, partial results are removed, the transfer goes on and the owner can retry
 
 #### Scenario: App restarts
 - **WHEN** the app is killed during processing
