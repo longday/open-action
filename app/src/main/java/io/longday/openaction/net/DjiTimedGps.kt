@@ -51,25 +51,22 @@ internal class DjiTimedGps {
 
     // A sender timestamp is repeated across many frames. Keep the first frame, not the
     // last repetition, so a clock frozen for several seconds cannot pass on resumption.
+    /** Returns each fix once, when the next second of the GPS clock confirms it. */
     fun accept(reading: GpsReading): GpsFix? {
         val seconds = reading.seconds
         val sampleMs = reading.fix.atMs
         if (seconds == clockSeconds) {
             if (sampleMs - clockStartMs >= 1000) frozen = true
-        } else {
-            val first = candidate
-            if (first != null && !frozen && clockSeconds == seconds - 1 &&
-                abs(1000 - (sampleMs - first.atMs)) <= 1000
-            ) {
-                return first
-            }
-            clockSeconds = seconds
-            clockStartMs = sampleMs
-            frozen = false
-            candidate = null
+            return null
         }
-        if (candidate == null) candidate = reading.fix
-        return null
+        val confirmed = candidate?.takeIf {
+            !frozen && clockSeconds == seconds - 1 && abs(1000 - (sampleMs - it.atMs)) <= 1000
+        }
+        clockSeconds = seconds
+        clockStartMs = sampleMs
+        frozen = false
+        candidate = reading.fix
+        return confirmed
     }
 
     private fun ByteBuffer.coordinate(number: Int, units: Long): Double? {

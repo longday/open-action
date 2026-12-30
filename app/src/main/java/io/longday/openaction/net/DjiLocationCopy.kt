@@ -321,11 +321,7 @@ internal object DjiLocationCopy {
         fun track(input: FileChannel, mediaStart: Long, mediaEnd: Long, checkpoint: () -> Unit): Track {
             val fixes = ArrayList<GpsFix>()
             scan(input, mediaStart, mediaEnd, 0, Long.MAX_VALUE, checkpoint, { false }) { gps, reading ->
-                gps.accept(reading)?.let {
-                    val fix = it.copy(atMs = start * 1000 + it.atMs)
-                    // The same fix returns for every frame until the clock moves on.
-                    if (fixes.lastOrNull() != fix) fixes += fix
-                }
+                gps.accept(reading)?.let { fixes += it.copy(atMs = start * 1000 + it.atMs) }
             }
             return Track(start * 1000, start * 1000 + count.toLong() * ticks / scale * 1000, fixes)
         }

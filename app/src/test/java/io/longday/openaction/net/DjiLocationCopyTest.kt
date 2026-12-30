@@ -146,6 +146,12 @@ class DjiLocationCopyTest {
         assertEquals(EPOCH * 1000 to EPOCH * 1000 + 6000, track.startMs to track.endMs)
     }
 
+    @Test fun trackKeepsEverySecondOfALiveClock() {
+        val bytes = movie(sample(), sample(lat = 11.0, time = "00:00:01"), sample(lat = 12.0, time = "00:00:02"))
+        val track = temp.newFile().apply { writeBytes(bytes) }.inputStream().use { DjiLocationCopy.track(it.channel) {} }!!
+        assertEquals(listOf(10.0 to EPOCH * 1000, 11.0 to EPOCH * 1000 + 1000), track.fixes.map { it.lat to it.atMs })
+    }
+
     @Test fun estimateIsUsedOnlyWithoutLiveFixAndLastKnownPointWithoutEstimate() {
         val guess = LocationTag("+01.00000+002.00000+0.000/")
         for ((bytes, estimate, expected) in listOf(
