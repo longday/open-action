@@ -58,10 +58,11 @@
     <string name="export_file_unprocessed">Nicht verarbeitet, Original behalten</string>
     <string name="export_file_left">Auf der Kamera geblieben</string>
     <string name="export_needed">Ausgewählt: %1$d von %2$d</string>
-    <string name="export_temporary">Die Verarbeitung braucht vorübergehend weitere %1$s. Nach dem Export ist dieser Platz wieder frei.</string>
+    <string name="export_temporary">+ %1$s während der Verarbeitung</string>
     <string name="export_available">Verfügbar</string>
     <string name="export_available_now">Jetzt frei für Aufnahmen: %1$s</string>
     <string name="export_over">Zu wenig Speicherplatz. Geben Sie %1$s frei.</string>
+    <string name="export_over_selected">Es fehlen %1$s. Wählen Sie einige Dateien ab oder geben Sie Speicherplatz frei.</string>
     <string name="export_partial">Nicht alles passt. Die ältesten Dateien sind ausgewählt. Starten Sie für den Rest später erneut.</string>
     <string name="export_confirm">Dateien übertragen: %1$d</string>
     <string name="export_empty_camera">Auf der Kamera sind keine Aufnahmen</string>

@@ -195,17 +195,23 @@ class ExportActivity : AppCompatActivity() {
             text = size(clips.sumOf { it.bytes })
             setTextColor(getColor(if (fits) R.color.panel_ink else R.color.panel_warning))
         }
+        text(R.id.exportTemporary).apply {
+            val temporary = plan.temporary(clips)
+            isVisible = temporary > 0
+            text = getString(R.string.export_temporary, size(temporary))
+            setTextColor(getColor(if (fits) R.color.panel_muted else R.color.panel_warning))
+        }
         val missing = if (fits && proposal.isEmpty() && plan.fresh.isNotEmpty()) plan.needed(plan.fresh.take(1)) - plan.room else needed - plan.room
         text(R.id.exportNotice).apply {
             text = listOfNotNull(
                 if (incomplete) getString(R.string.export_incomplete) else null,
                 when {
+                    !fits -> getString(R.string.export_over_selected, size(missing))
                     missing > 0 -> getString(R.string.export_over, size(missing))
-                    proposal.size < plan.fresh.size -> getString(R.string.export_partial)
+                    proposal.size < plan.fresh.size && clips == proposal -> getString(R.string.export_partial)
                     plan.fresh.isEmpty() -> getString(R.string.export_nothing)
                     else -> null
                 },
-                plan.temporary(clips).takeIf { it > 0 }?.let { getString(R.string.export_temporary, size(it)) },
                 if (clips.any { it.location in plan.exported }) getString(R.string.export_again) else null,
             ).joinToString("\n")
             setTextColor(getColor(if (missing > 0 || incomplete) R.color.panel_warning else R.color.panel_muted))

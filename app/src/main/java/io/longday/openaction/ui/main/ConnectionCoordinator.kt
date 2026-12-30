@@ -11,6 +11,8 @@ import io.longday.openaction.core.CameraStatus
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.core.MediaSession
 import io.longday.openaction.export.ExportService
+import io.longday.openaction.net.CameraLease
+import io.longday.openaction.net.ParkedCamera
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.CameraShortcuts
 import io.longday.openaction.ui.StatusPillView
@@ -51,6 +53,8 @@ internal class ConnectionCoordinator(
         val networkChanged: () -> Unit,
         val selectorRequested: () -> Unit,
         val linkLost: () -> Unit,
+        /** The kept network did not answer. */
+        val keptLost: () -> Unit,
     )
 
     private val offload = OffloadState()
@@ -147,12 +151,41 @@ internal class ConnectionCoordinator(
 
     /** For work that outlives this screen: a running download or an export. The service supplies both the
      *  loss callback and the eventual close, on main. BLE stays with normal teardown. */
-    fun detachTransfer(onLost: () -> Unit): AutoCloseable? {
+    fun detachTransfer(onLost: () -> Unit): CameraLease? {
         val link = datalink ?: return null
         val lease = wifi.detachTransfer(link, onLost) ?: return null
         datalink = null
         io.longday.openaction.net.Highlights.provider = null
         return lease
+    }
+
+    /** Leaves the camera but keeps its Wi-Fi for a while, see [ParkedCamera]. */
+    fun leave() {
+        val lease = detachTransfer {}
+        steps.finish(false)
+        releaseConnection()
+        lease?.let(ParkedCamera::keep)
+    }
+
+    /** Opens the camera over the Wi-Fi that is still connected. False when a new connection is needed. */
+    fun resume(address: String): Boolean {
+        val lease = ParkedCamera.take(address) ?: return false
+        releaseConnection()
+        offload.brand = lease.brand
+        offload.model = lease.model
+        offload.modelId = lease.modelId
+        offload.address = lease.address
+        offload.offloadSsid = lease.ssid
+        offload.offloadPass = lease.pass
+        offload.connecting = true
+        steps.begin(address, FileStep.CHANNEL)
+        if (wifi.resume(lease)) {
+            logLine("OFFLOAD: the camera network is still connected")
+            return true
+        }
+        lease.close()
+        teardown()
+        return false
     }
 
     fun closeSession() {
@@ -162,6 +195,7 @@ internal class ConnectionCoordinator(
     }
 
     fun releaseRadios() {
+        ParkedCamera.close()
         releaseBle()
         wifi.release()
     }
@@ -197,6 +231,7 @@ internal class ConnectionCoordinator(
      *  can take the camera's single BLE link without contention. Safe to call when nothing is active. */
     fun teardown() {
         steps.finish(false)
+        ParkedCamera.close()
         releaseConnection()
     }
 
@@ -243,6 +278,7 @@ internal class ConnectionCoordinator(
     }
 
     private fun connectAndOffload(device: BluetoothDevice) {
+        ParkedCamera.close()
         // Keep the addressed search in this attempt while releasing the previous radios.
         releaseConnection()
         events.opening(roster.saved.alias(device.address) ?: offload.offloadSsid)

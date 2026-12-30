@@ -58,10 +58,11 @@
     <string name="export_file_unprocessed">Не оброблено, оригінал збережено</string>
     <string name="export_file_left">Залишився на камері</string>
     <string name="export_needed">Вибрано: %1$d із %2$d</string>
-    <string name="export_temporary">Ще %1$s потрібно на час обробки. Після експорту це місце звільниться.</string>
+    <string name="export_temporary">+ %1$s на час обробки</string>
     <string name="export_available">Доступно</string>
     <string name="export_available_now">Зараз доступно для записів: %1$s</string>
     <string name="export_over">Бракує місця. Звільніть %1$s.</string>
+    <string name="export_over_selected">Бракує %1$s. Зніміть позначки з частини файлів або звільніть місце.</string>
     <string name="export_partial">Усе не вміститься. Вибрано найстаріші файли. Решту перенесіть наступним запуском.</string>
     <string name="export_confirm">Перенести файлів: %1$d</string>
     <string name="export_empty_camera">На камері немає записів</string>

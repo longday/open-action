@@ -32,6 +32,9 @@
                     <TextView android:id="@+id/exportNeeded"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:textAppearance="@style/TextAppearance.OpenAction.Title" />
+                    <TextView android:id="@+id/exportTemporary"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
                 </LinearLayout>
                 <LinearLayout style="@style/Widget.OpenAction.Panel"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"

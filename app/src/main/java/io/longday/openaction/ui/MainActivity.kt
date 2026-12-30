@@ -202,6 +202,11 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 },
                 selectorRequested = ::showSelector,
                 linkLost = gallery::clear,
+                keptLost = {
+                    val address = connection.address
+                    connection.teardown()
+                    if (address != null && !export.openFiles(address, false)) showSelector()
+                },
             ), creationHooks, storage)
         download = DownloadCoordinator(this, http, gallery, transfer, creationHooks.noJoin, { connection.model.isDrone }, connection::network, wifi::retryNetwork,
             gallery::updateBulkDeleteFab, views.overallBar, views.fileBar, views.overallText,
@@ -266,6 +271,10 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             dashboard.home()
             if (row.saved) {
                 showConnections(row.name ?: row.model.name)
+                if (connection.resume(address)) {
+                    scan.cancelFiles()
+                    return true
+                }
                 connection.steps.begin(address, FileStep.SEARCH)
                 scan.openFiles(address, justReleased)
             } else {
@@ -544,11 +553,10 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             views.root.removeView(it)
             streamPage = null
         }
-        // Returning to the overview must fully release the current camera — GATT, datalink, WiFi binding,
-        // AND the 1 Hz BLE keepalive. Leaving the old GATT connected (+ keepalive pinging it) kept the
+        // Returning to the overview must release Bluetooth and its 1 Hz keepalive at once. Leaving the old GATT connected (+ keepalive pinging it) kept the
         // camera from re-advertising ("not available" on rescan) and wedged the next camera's connect on
-        // its first GATT step. connection.teardown is null-safe/idempotent, so redundant callers are fine.
-        connection.teardown()
+        // its first GATT step. connection.leave is null-safe/idempotent, so redundant callers are fine.
+        connection.leave()
         views.gridGroup.visibility = View.GONE
         views.selectorGroup.visibility = View.GONE
         dashboard.setVisible(true)

@@ -12,6 +12,7 @@ import io.longday.openaction.R
 import io.longday.openaction.core.Availability
 import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.export.ExportService
+import io.longday.openaction.net.ParkedCamera
 import io.longday.openaction.rsdk.CameraProbe
 import io.longday.openaction.rsdk.GpsCadence
 import io.longday.openaction.rsdk.GpsService
@@ -95,7 +96,7 @@ internal class GpsSyncCoordinator(
     }
 
     fun connectEnabled(seen: Set<String>?, remoteAddress: String?) {
-        if (ExportService.holdsCamera) return
+        if (ExportService.holdsCamera || ParkedCamera.held) return
         val eligible = roster.rows.filter {
             it.saved && it.model.gpsSync && (remoteAddress == null || it.mac.equals(remoteAddress, true))
         }

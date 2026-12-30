@@ -96,6 +96,7 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
 
     private fun open(scenario: Scenario) {
         if (ExportService.active) return
+        io.longday.openaction.net.ParkedCamera.close()
         val trees = resolver.persistedUriPermissions
             .filter { it.isReadPermission && (it.isWritePermission || !scenario.delete) && DocumentsContract.isTreeUri(it.uri) }.map { it.uri }
         val granted = selected.map { drive ->

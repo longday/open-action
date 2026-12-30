@@ -62,6 +62,24 @@ class TransferLeaseTest {
         assertEquals(1, releases)
     }
 
+    @Test fun keptConnectionReportsLossOnlyToTheNextScreen() {
+        checkNotNull(detach())
+        var losses = 0
+        val next = object : ApJoiner.Listener {
+            override fun onLog(s: String) = Unit
+            override fun onFailed(reason: String, failure: ApJoiner.Failure) = fail(reason)
+            override fun onNetwork(network: Network, link: LinkProperties?, bindFailure: BindFailure?) = fail("Unexpected new binding")
+            override fun onLost() { losses++ }
+        }
+        assertTrue(callbacks.attach(next))
+        assertFalse(callbacks.attach(next))
+        callbacks.lost()
+        assertEquals(1, losses)
+        assertEquals(0, serviceLosses)
+        assertEquals(0, uiLosses)
+        assertFalse("A lost network must not be reused", callbacks.attach(next))
+    }
+
     @Test fun closeBeforeQueuedLossRetiresBothListeners() {
         checkNotNull(detach()).close()
         callbacks.lost()

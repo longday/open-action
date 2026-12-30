@@ -58,6 +58,10 @@ class ApJoiner(context: Context, initialListener: Listener) {
         if (!binding.owns(owner) || !callbacks.detach(onLost)) return null
         return AutoCloseable { release() }
     }
+
+    /** Gives a detached network that is still bound to a new screen. */
+    internal fun attach(next: Listener) = binding.owns(owner) && callbacks.attach(next)
+
     enum class Failure {
         NOT_FOUND, AUTHENTICATION, CANCELLED, UNKNOWN;
 
@@ -240,6 +244,13 @@ internal class ApCallbacks(initial: ApJoiner.Listener) {
         if (listener == null) return false
         listener = null
         transferLost = onLost
+        return true
+    }
+
+    fun attach(next: ApJoiner.Listener): Boolean {
+        if (transferLost == null) return false
+        transferLost = null
+        listener = next
         return true
     }
 

@@ -58,10 +58,11 @@
     <string name="export_file_unprocessed">未处理，已保留原文件</string>
     <string name="export_file_left">仍在相机上</string>
     <string name="export_needed">已选择 %1$d / %2$d</string>
-    <string name="export_temporary">处理时还需临时占用 %1$s，导出后会释放。</string>
+    <string name="export_temporary">处理时另需 %1$s</string>
     <string name="export_available">可用</string>
     <string name="export_available_now">当前可用于录制文件：%1$s</string>
     <string name="export_over">空间不足。请释放 %1$s。</string>
+    <string name="export_over_selected">还差 %1$s。请取消选择部分文件或释放空间。</string>
     <string name="export_partial">无法全部容纳。已选择最早的文件，其余请稍后再次开始。</string>
     <string name="export_confirm">转移文件：%1$d</string>
     <string name="export_empty_camera">相机中没有录像</string>

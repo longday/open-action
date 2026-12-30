@@ -23,6 +23,7 @@ import io.longday.openaction.core.MediaSession
 import io.longday.openaction.drone.DroneSession
 import io.longday.openaction.net.ApJoiner
 import io.longday.openaction.net.BindFailure
+import io.longday.openaction.net.CameraLease
 import io.longday.openaction.ui.main.OffloadState.JoinAction
 
 internal class WifiDatalinkFlow(private val host: MainHost) {
@@ -104,13 +105,32 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     fun generationCurrent(generation: Int) = generation == datalinkGen.get()
     fun invalidate() { datalinkGen.incrementAndGet() }
 
-    fun detachTransfer(link: MediaSession, onLost: () -> Unit): AutoCloseable? {
+    fun detachTransfer(link: MediaSession, onLost: () -> Unit): CameraLease? {
         val joiner = apJoiner ?: return null
-        val lease = detachCameraTransfer(offload.network, offload.model.isDrone, link, joiner::detach, onLost)
+        val address = offload.address ?: return null
+        var lease: CameraLease? = null
+        val connection = detachCameraTransfer(offload.network, offload.model.isDrone, link, joiner::detach) { lease?.onLost?.invoke() }
             ?: return null
         invalidate()
         apJoiner = null
-        return lease
+        return CameraLease(address, offload.offloadSsid, offload.offloadPass, offload.brand, offload.model, offload.modelId,
+            link, joiner, connection, onLost).also { lease = it }
+    }
+
+    /** Lists the camera again over the network that [lease] kept. False when that network is gone. */
+    fun resume(lease: CameraLease): Boolean {
+        val request = offload.network.begin()
+        if (!lease.joiner.attach(listener(request))) return false
+        apJoiner = lease.joiner
+        offload.network.bound(request)
+        offload.offloadMode = true
+        offload.offloadTriggered = true
+        offload.datalinkStarted = true
+        offload.cameraBindFailure = null
+        offload.cameraUnreachable = false
+        events.networkChanged()
+        startDatalink(lease.session)
+        return true
     }
 
     fun closePending() {
@@ -309,10 +329,9 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         whenEnabled(wifi.isWifiEnabled)
     }
 
-    private fun join(request: CameraNetwork.Request) {
+    private fun listener(request: CameraNetwork.Request): ApJoiner.Listener {
         val camera = offload.network
-        events.networkChanged()
-        val joiner = ApJoiner(host.activity, object : ApJoiner.Listener {
+        return object : ApJoiner.Listener {
             override fun onLog(s: String) = logLine(s)
 
             override fun onFailed(reason: String, failure: ApJoiner.Failure) {
@@ -383,7 +402,13 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                     events.networkChanged()
                 }
             }
-        })
+        }
+    }
+
+    private fun join(request: CameraNetwork.Request) {
+        val camera = offload.network
+        events.networkChanged()
+        val joiner = ApJoiner(host.activity, listener(request))
         apJoiner = joiner
         try {
             joiner.join(offload.offloadSsid, offload.offloadPass,
@@ -400,8 +425,9 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     }
 
     /** Open the datalink and fetch the media list. Split out of the join callback so the `nojoin`
-     *  debug path can run it against whatever network is already current. */
-    private fun startDatalink() {
+     *  debug path can run it against whatever network is already current. [previous] is an older session
+     *  on the same network: the camera serves only one. */
+    private fun startDatalink(previous: MediaSession? = null) {
                 val gen = datalinkGen.incrementAndGet()
                 Thread {
                     // Datalink port + poke come from the model AND brand: 10004/no-poke was only ever
@@ -445,10 +471,17 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                         return true
                     }
 
+                    previous?.close()
                     if (!generationCurrent(gen)) return@Thread
                     var model = offload.model
                     var (dl, files) = open(model)
                     if (superseded(dl)) return@Thread
+                    if (previous != null && !dl.handshakeOk) {
+                        logLine("datalink: the kept camera network does not answer, connecting again")
+                        dl.close()
+                        host.main.post { if (generationCurrent(gen)) events.keptLost() }
+                        return@Thread
+                    }
                     if (!dl.handshakeOk) {
                         val alt = offload.model.alternate()
                         logLine("datalink: nothing answered on udp/${offload.model.datalinkPort} — trying udp/${alt.datalinkPort}")

@@ -58,10 +58,11 @@
     <string name="export_file_unprocessed">Not processed, original kept</string>
     <string name="export_file_left">Left on the camera</string>
     <string name="export_needed">Selected: %1$d of %2$d</string>
-    <string name="export_temporary">Processing also needs %1$s for a while. This space is free again after the export.</string>
+    <string name="export_temporary">+ %1$s while processing</string>
     <string name="export_available">Available</string>
     <string name="export_available_now">Free for recordings now: %1$s</string>
     <string name="export_over">Not enough space. Free %1$s.</string>
+    <string name="export_over_selected">Not enough space: %1$s short. Clear some files or free up space.</string>
     <string name="export_partial">Not everything fits. The oldest files are selected. Start again later for the rest.</string>
     <string name="export_confirm">Move files: %1$d</string>
     <string name="export_empty_camera">There are no recordings on the camera</string>

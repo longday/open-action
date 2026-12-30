@@ -10,6 +10,7 @@ import io.longday.openaction.export.ExportService
 import io.longday.openaction.export.ExportStore
 import io.longday.openaction.export.Scenario
 import io.longday.openaction.export.WifiSource
+import io.longday.openaction.net.ParkedCamera
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.ExportActivity
 import java.util.Locale
@@ -76,7 +77,9 @@ internal class ExportCoordinator(
         val session = connection.datalink() ?: return false
         var source: WifiSource? = null
         val lease = connection.detachTransfer { source?.lost = true } ?: return false
-        val opened = WifiSource(session, files, CameraHttp(CAMERA), storage::applyStorageAndSort, lease::close)
+        val opened = WifiSource(session, files, CameraHttp(CAMERA), storage::applyStorageAndSort) {
+            if (source?.lost == true) lease.close() else ParkedCamera.keep(lease)
+        }
         source = opened
         ExportService.start(host.activity, scenario, opened, gps.remoteFor(address))
         allowRemote()

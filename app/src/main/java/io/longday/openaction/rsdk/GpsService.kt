@@ -855,6 +855,7 @@ class GpsService : Service() {
 
         private inline fun startService(ctx: Context, intent: () -> Intent): Boolean {
             CameraProbe.cancel()
+            io.longday.openaction.net.ParkedCamera.close()
             return runCatching { ctx.startForegroundService(intent()) }
                 .onFailure { FileLog.failure("GPS sync: start service", it) }.isSuccess
         }

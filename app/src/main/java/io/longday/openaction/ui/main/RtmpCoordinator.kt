@@ -108,6 +108,7 @@ internal class RtmpCoordinator(
     private fun connect(r: CamRow, profile: StreamProfile?) {
         if (!r.model.livestream || guards.sessionBlocked()) return
         val dev = r.device ?: return
+        io.longday.openaction.net.ParkedCamera.close()
         val resolutionByte = OsmoCommands.STREAM_RESOLUTIONS[rtmpPref("rtmp_res", RtmpForm.DEFAULT_STREAM_RESOLUTION)] ?: 0x0A
         val bitrateKbps = RtmpForm.qualities[rtmpPref("rtmp_quality", RtmpForm.DEFAULT_STREAM_QUALITY)] ?: 6000
         val eisByte = if (r.model.djiStreamType == CameraModel.DJI_TYPE_NONE) null
