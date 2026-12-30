@@ -119,6 +119,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val mode = text(16f, muted, true)
     private val recordingFormat = text(16f, ink, true)
     private var lastPosition: Pair<String?, GpsPosition>? = null
+    /** The arrangement of the last known recording state. It never says that a camera without a link records. */
+    private data class Arrangement(val camera: String?, val recording: Boolean = false, val preRecording: Boolean = false,
+        val seconds: Int? = null, val details: String? = null)
+    private var arrangement = Arrangement(null)
     private val positionLabel = text(14f, palette.stale, true).apply {
         setLines(2)
         gravity = Gravity.CENTER
@@ -629,7 +633,15 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
 
     fun renderHighlight(available: Boolean) {
-        highlight.visibility = if (available && inputs.telemetry.recording == true && !controlsLocked) VISIBLE else GONE
+        val connected = inputs.phase == GpsSyncState.Phase.ACTIVE
+        highlight.visibility = when {
+            controlsLocked || !arrangement.recording -> GONE
+            available -> VISIBLE
+            connected -> GONE
+            else -> highlight.visibility
+        }
+        highlight.isEnabled = available
+        highlight.alpha = if (available) 1f else .45f
     }
 
     fun renderGpsSetting(label: String) {
@@ -679,6 +691,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val controls = RemoteDashboardControls.from(next)
         scan.setText(if (scanning) R.string.scanning else R.string.library_add)
         val recording = controls.recording
+        if (connected && state.recording != null) {
+            arrangement = Arrangement(selected, recording, state.preRecording, controls.elapsedSeconds, state.shootingDetails)
+        } else if (arrangement.camera != selected) arrangement = Arrangement(selected)
+        val held = arrangement
         val status = when {
             !session || !connected -> R.string.not_connected
             recording -> R.string.remote_recording
@@ -689,7 +705,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         if (sessionLabel.text != context.getText(status)) sessionLabel.setText(status)
         sessionLabel.setTextColor(if (!connected) palette.stale else if (recording) palette.warning else ink)
         liveBackground.setColor(if (recording) palette.recording else panel)
-        val seconds = controls.elapsedSeconds
+        val seconds = held.seconds
+        metric.setTextColor(if (recording) ink else palette.stale)
         metric.visibility = if (seconds == null) GONE else VISIBLE
         if (seconds != null) {
             metric.text = String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
@@ -702,12 +719,13 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val photoMode = if (liveMode == null) last(Field.MODE).equals("photo", ignoreCase = true) else controls.photoMode
         mode.visibility = if (mode.text.isEmpty()) GONE else VISIBLE
         val details = state.shootingDetails?.takeIf { connected }
-        recordingFormat.visibility = if (recording && details != null) VISIBLE else GONE
-        recordingFormat.text = details
-        modeTile.visibility = if (recording) GONE else VISIBLE
-        quickSwitch.visibility = if (session && !recording) VISIBLE else GONE
-        sleep.visibility = if (session && !recording && !state.preRecording) VISIBLE else GONE
-        gpsSettings.visibility = if (recording) GONE else VISIBLE
+        recordingFormat.visibility = if (held.recording && held.details != null) VISIBLE else GONE
+        recordingFormat.text = held.details
+        recordingFormat.setTextColor(if (recording) ink else palette.stale)
+        modeTile.visibility = if (held.recording) GONE else VISIBLE
+        quickSwitch.visibility = if (session && !held.recording) VISIBLE else GONE
+        sleep.visibility = if (session && !held.recording && !held.preRecording) VISIBLE else GONE
+        gpsSettings.visibility = if (held.recording) GONE else VISIBLE
         shootingDetails.text = details ?: if (connected && controls.photoMode) {
             context.getString(R.string.dashboard_mode_photo)
         } else last(Field.FORMAT)?.takeIf { liveMode == null } ?: unknown

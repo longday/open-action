@@ -91,6 +91,7 @@ Remote and Files MUST address the chosen camera by identity, not by display name
 - **WHEN** an open remote loses its link, including after Sleep or Disconnect
 - **THEN** it SHALL retain that camera across recreation until the user leaves, show its offline timer and history, and allow manual retry
 - **AND** the screen SHALL keep its shape: recording panel, capture settings and actions stay in place, unavailable actions are blocked, and the last readings and sent position are shown dimmed
+- **AND** a link lost while recording SHALL keep the recording arrangement with the last timer dimmed, without claiming that the camera still records
 - **AND** it SHALL NOT show another camera's live data or direct actions to another camera
 - **AND** when idle it SHALL reconnect only the displayed opted-in camera on appearance, respecting deliberate stops
 
