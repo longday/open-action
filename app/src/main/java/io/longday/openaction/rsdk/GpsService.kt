@@ -754,7 +754,12 @@ class GpsService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle(getString(R.string.dashboard_link_title, cameraName))
-            .setContentText(if (standby) getString(R.string.gps_notif_standby) else getString(R.string.gps_notif_text, mode, rec, gps))
+            .setContentText(when {
+                !standby -> getString(R.string.gps_notif_text, mode, rec, gps)
+                // Also without the location permission.
+                gpsCadence == GpsCadence.OFF -> getString(R.string.gps_notif_standby_no_gps)
+                else -> getString(R.string.gps_notif_standby)
+            })
             .setContentIntent(open)
             .setOngoing(true)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.dashboard_disconnect_all), stop)
