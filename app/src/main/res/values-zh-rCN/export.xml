@@ -93,10 +93,9 @@
     <string name="export_usb_allow">继续</string>
     <string name="export_usb_other">此文件夹中没有所选设备的录像。请选择该设备本身或其 DCIM 文件夹。</string>
     <string name="export_usb_refused">未复制任何内容：应用无权访问相机的文件夹。请重新启动方案以允许访问。</string>
-    <string name="export_suggested">自动选择：能放下的新文件</string>
-    <string name="export_select_shown">选择所有显示的文件</string>
-    <string name="export_clear">清除选择</string>
-    <string name="export_select">选择 ▾</string>
+    <string name="export_clear">全部取消</string>
+    <string name="export_select">全选</string>
+    <string name="export_filter_all">全部</string>
     <string name="export_filter_new">新文件</string>
     <string name="export_filter_exported">已导出</string>
     <string name="export_clip_new">未导出</string>

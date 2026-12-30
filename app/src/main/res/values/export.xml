@@ -93,10 +93,9 @@
     <string name="export_usb_allow">Continue</string>
     <string name="export_usb_other">This folder has no recordings from the selected drive. Choose the drive itself or its DCIM folder.</string>
     <string name="export_usb_refused">Nothing was copied: the app has no access to the camera’s folder. Start the scenario again to allow it.</string>
-    <string name="export_suggested">Suggested: new files that fit</string>
-    <string name="export_select_shown">Select all shown</string>
-    <string name="export_clear">Clear selection</string>
-    <string name="export_select">Select ▾</string>
+    <string name="export_clear">Clear all</string>
+    <string name="export_select">Select all</string>
+    <string name="export_filter_all">All</string>
     <string name="export_filter_new">New</string>
     <string name="export_filter_exported">Exported</string>
     <string name="export_clip_new">Not exported</string>

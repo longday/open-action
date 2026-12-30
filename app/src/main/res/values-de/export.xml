@@ -93,10 +93,9 @@
     <string name="export_usb_allow">Weiter</string>
     <string name="export_usb_other">Dieser Ordner enthält keine Aufnahmen vom gewählten Laufwerk. Wählen Sie das Laufwerk selbst oder dessen Ordner DCIM.</string>
     <string name="export_usb_refused">Es wurde nichts kopiert: Die App hat keinen Zugriff auf den Ordner der Kamera. Starten Sie das Szenario erneut, um ihn zu erlauben.</string>
-    <string name="export_suggested">Vorschlag: neue Dateien, die passen</string>
-    <string name="export_select_shown">Alle angezeigten auswählen</string>
-    <string name="export_clear">Auswahl aufheben</string>
-    <string name="export_select">Auswählen ▾</string>
+    <string name="export_clear">Alle abwählen</string>
+    <string name="export_select">Alle auswählen</string>
+    <string name="export_filter_all">Alle</string>
     <string name="export_filter_new">Neu</string>
     <string name="export_filter_exported">Exportiert</string>
     <string name="export_clip_new">Nicht exportiert</string>

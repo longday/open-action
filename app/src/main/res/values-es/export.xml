@@ -93,10 +93,9 @@
     <string name="export_usb_allow">Continuar</string>
     <string name="export_usb_other">Esta carpeta no tiene grabaciones de la unidad elegida. Elige la propia unidad o su carpeta DCIM.</string>
     <string name="export_usb_refused">No se copió nada: la app no tiene acceso a la carpeta de la cámara. Inicia el escenario de nuevo para permitirlo.</string>
-    <string name="export_suggested">Sugeridos: archivos nuevos que caben</string>
-    <string name="export_select_shown">Seleccionar todos los mostrados</string>
-    <string name="export_clear">Borrar selección</string>
-    <string name="export_select">Elegir ▾</string>
+    <string name="export_clear">Quitar todos</string>
+    <string name="export_select">Seleccionar todos</string>
+    <string name="export_filter_all">Todos</string>
     <string name="export_filter_new">Nuevos</string>
     <string name="export_filter_exported">Exportados</string>
     <string name="export_clip_new">Sin exportar</string>

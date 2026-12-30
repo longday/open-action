@@ -55,28 +55,24 @@
         <LinearLayout android:id="@+id/exportChoice"
             android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             android:orientation="vertical">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center_vertical" android:layout_marginTop="4dp">
-                <HorizontalScrollView android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:scrollbars="none">
-                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
-                        <com.google.android.material.button.MaterialButton android:id="@+id/exportFresh" style="@style/FilterChip"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp" android:text="@string/export_filter_new" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/exportExported" style="@style/FilterChip"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp" android:text="@string/export_filter_exported" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/exportVideos" style="@style/FilterChip"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp" android:text="@string/filter_videos" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/exportPhotos" style="@style/FilterChip"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp" android:text="@string/filter_photos" />
-                    </LinearLayout>
-                </HorizontalScrollView>
+            <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/exportFilter"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+                app:singleSelection="true" app:selectionRequired="true" app:checkedButton="@id/exportAll">
+                <com.google.android.material.button.MaterialButton android:id="@+id/exportAll" style="@style/FilterChip"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/export_filter_all" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/exportFresh" style="@style/FilterChip"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/export_filter_new" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/exportExported" style="@style/FilterChip"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/export_filter_exported" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+            <LinearLayout android:id="@+id/exportSelection"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
                 <Button android:id="@+id/exportSelect" style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                     android:text="@string/export_select" />
+                <Button android:id="@+id/exportClear" style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="@string/export_clear" />
             </LinearLayout>
             <ListView android:id="@+id/exportClips" android:saveEnabled="false"
                 android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"

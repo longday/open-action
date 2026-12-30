@@ -93,10 +93,9 @@
     <string name="export_usb_allow">Продовжити</string>
     <string name="export_usb_other">У цій папці немає записів із вибраного накопичувача. Виберіть сам накопичувач або його папку DCIM.</string>
     <string name="export_usb_refused">Нічого не скопійовано: застосунок не має доступу до папки камери. Щоб дозволити його, запустіть сценарій ще раз.</string>
-    <string name="export_suggested">Автовибір: нові, що помістяться</string>
-    <string name="export_select_shown">Вибрати всі показані</string>
-    <string name="export_clear">Скасувати вибір</string>
-    <string name="export_select">Вибрати ▾</string>
+    <string name="export_clear">Зняти всі</string>
+    <string name="export_select">Виділити всі</string>
+    <string name="export_filter_all">Усі</string>
     <string name="export_filter_new">Нові</string>
     <string name="export_filter_exported">Експортовані</string>
     <string name="export_clip_new">Не експортовано</string>

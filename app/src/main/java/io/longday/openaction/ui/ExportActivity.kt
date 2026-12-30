@@ -23,7 +23,6 @@ import android.widget.ListView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
@@ -31,7 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
 import io.longday.openaction.R
 import io.longday.openaction.export.Clip
 import io.longday.openaction.export.ExportPlan
@@ -73,6 +72,9 @@ class ExportActivity : AppCompatActivity() {
             findViewById<View>(R.id.exportTotals).layoutParams =
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2f).apply { marginEnd = (16 * resources.displayMetrics.density).toInt() }
             findViewById<View>(R.id.exportChoice).layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 3f)
+            val selection = findViewById<View>(R.id.exportSelection)
+            findViewById<LinearLayout>(R.id.exportChoice).removeView(selection)
+            findViewById<LinearLayout>(R.id.exportTotals).addView(selection)
         }
         run = ExportRun(findViewById(R.id.exportCard), scrolls = false)
         findViewById<View>(R.id.exportNew).setOnClickListener { ScenarioActivity.open(this, null) }
@@ -88,18 +90,12 @@ class ExportActivity : AppCompatActivity() {
             val location = shown[position].location
             plan?.let { pick(it, if (list.isItemChecked(position)) it.picked.orEmpty() + location else it.picked.orEmpty() - location) }
         }
-        filter(R.id.exportFresh, R.id.exportExported)
-        filter(R.id.exportVideos, R.id.exportPhotos)
-        findViewById<View>(R.id.exportSelect).setOnClickListener { button ->
-            PopupMenu(this, button).apply {
-                fun choice(title: Int, picked: (ExportPlan) -> Set<String>) = menu.add(title).setOnMenuItemClickListener {
-                    plan?.let { pick(it, picked(it)) }
-                    true
-                }
-                choice(R.string.export_suggested, ::proposal)
-                choice(R.string.export_select_shown) { it.picked.orEmpty() + shown.map(Clip::location) }
-                choice(R.string.export_clear) { emptySet() }
-            }.show()
+        filter.addOnButtonCheckedListener { _, _, checked -> if (checked) plan?.let(::showClips) }
+        findViewById<View>(R.id.exportSelect).setOnClickListener {
+            plan?.let { pick(it, it.picked.orEmpty() + shown.map(Clip::location)) }
+        }
+        findViewById<View>(R.id.exportClear).setOnClickListener {
+            plan?.let { pick(it, it.picked.orEmpty() - shown.mapTo(HashSet(), Clip::location)) }
         }
         findViewById<View>(R.id.exportConfirm).setOnClickListener { plan?.let { ExportService.confirm(it.picked.orEmpty()) } }
         lifecycleScope.launch {
@@ -117,15 +113,7 @@ class ExportActivity : AppCompatActivity() {
         usb.save(outState)
     }
 
-    private fun chip(id: Int) = findViewById<MaterialButton>(id)
-
-    /** At most one of two opposite filters is on. */
-    private fun filter(one: Int, other: Int) {
-        for ((id, opposite) in listOf(one to other, other to one)) chip(id).addOnCheckedChangeListener { _, checked ->
-            if (checked) chip(opposite).isChecked = false
-            plan?.let(::showClips)
-        }
-    }
+    private val filter get() = findViewById<MaterialButtonToggleGroup>(R.id.exportFilter)
 
     private fun text(id: Int) = findViewById<TextView>(id)
 
@@ -148,21 +136,19 @@ class ExportActivity : AppCompatActivity() {
     private fun showPlan(plan: ExportPlan) {
         text(R.id.exportFound).text = getString(R.string.export_listed, plan.clips.size, plan.fresh.size)
         text(R.id.exportRoom).text = size(maxOf(plan.room, 0))
-        // Filters of an earlier run would hide files without a reason.
         if (plan.picked == null) {
-            for (id in listOf(R.id.exportFresh, R.id.exportExported, R.id.exportVideos, R.id.exportPhotos)) chip(id).isChecked = false
-            plan.picked = proposal(plan)
+            plan.picked = plan.proposal().mapTo(HashSet()) { it.location }
+            // The filter of an earlier run would hide files without a reason.
+            filter.check(R.id.exportAll)
         }
         showClips(plan)
     }
 
-    private fun proposal(plan: ExportPlan) = plan.proposal().mapTo(HashSet()) { it.location }
-
     private fun showClips(plan: ExportPlan) {
-        shown = plan.clips.filter {
-            val exported = it.location in plan.exported
-            !(chip(R.id.exportFresh).isChecked && exported || chip(R.id.exportExported).isChecked && !exported ||
-                chip(R.id.exportVideos).isChecked && !it.video || chip(R.id.exportPhotos).isChecked && it.video)
+        shown = when (filter.checkedButtonId) {
+            R.id.exportFresh -> plan.fresh
+            R.id.exportExported -> plan.clips.filter { it.location in plan.exported }
+            else -> plan.clips
         }
         val list = findViewById<ListView>(R.id.exportClips)
         list.adapter = ArrayAdapter(this, R.layout.item_clip, shown.map { label(plan, it) })
