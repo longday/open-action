@@ -255,7 +255,6 @@
     <string name="remote_record_unknown">无法获取录制状态</string>
     <string name="dashboard_nearby">附近</string>
     <string name="dashboard_unsupported">此相机暂不支持遥控</string>
-    <string name="dashboard_no_camera">未连接相机</string>
     <string name="dashboard_camera_battery">相机电量</string>
     <string name="dashboard_phone_battery">手机电量</string>
     <string name="dashboard_photo">拍照</string>

@@ -2,7 +2,6 @@
 <resources>
     <string name="dashboard_nearby">Поблизости</string>
     <string name="dashboard_unsupported">Пульт для этой камеры недоступен</string>
-    <string name="dashboard_no_camera">Нет подключённых камер</string>
     <string name="dashboard_camera_battery">Заряд камеры</string>
     <string name="dashboard_phone_battery">Заряд телефона</string>
     <string name="dashboard_photo">Сделать снимок</string>

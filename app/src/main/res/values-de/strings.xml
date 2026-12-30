@@ -258,7 +258,6 @@
     <string name="remote_record_unknown">Aufnahmestatus nicht verfügbar</string>
     <string name="dashboard_nearby">In der Nähe</string>
     <string name="dashboard_unsupported">Fernbedienung für diese Kamera nicht verfügbar</string>
-    <string name="dashboard_no_camera">Keine Kamera verbunden</string>
     <string name="dashboard_camera_battery">Kamera-Akku</string>
     <string name="dashboard_phone_battery">Telefon-Akku</string>
     <string name="dashboard_photo">Foto aufnehmen</string>

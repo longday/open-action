@@ -268,7 +268,6 @@
     <string name="remote_record_unknown">Статус запису недоступний</string>
     <string name="dashboard_nearby">Поблизу</string>
     <string name="dashboard_unsupported">Пульт для цієї камери недоступний</string>
-    <string name="dashboard_no_camera">Камеру не підключено</string>
     <string name="dashboard_camera_battery">Заряд камери</string>
     <string name="dashboard_phone_battery">Заряд телефона</string>
     <string name="dashboard_photo">Зробити фото</string>

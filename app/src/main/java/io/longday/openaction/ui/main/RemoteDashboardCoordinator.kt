@@ -91,10 +91,10 @@ internal class RemoteDashboardCoordinator(
             val view = dashboard ?: return
             if (!host.isForeground || !visible || !navigation.matchesRemote(GpsSyncState.selectedAddress) ||
                 GpsSyncState.phase != GpsSyncState.Phase.ACTIVE) {
-                view.renderPosition(false, null)
+                view.renderPosition(null)
                 return
             }
-            view.renderPosition(true, remoteTarget()?.let { dashboardRemote?.sentPosition(it) })
+            view.renderPosition(remoteTarget()?.let { dashboardRemote?.sentPosition(it) })
             host.main.postDelayed(this, 1000L)
         }
     }
@@ -353,7 +353,7 @@ internal class RemoteDashboardCoordinator(
             if (!host.main.hasCallbacks(positionTick)) positionTick.run()
         } else {
             host.main.removeCallbacks(positionTick)
-            view.renderPosition(false, null)
+            view.renderPosition(null)
         }
         val missing = scan.missingFiles?.let { address ->
             cameras.rows.firstOrNull { it.mac.equals(address, true) }?.let { it.name ?: it.model.name }

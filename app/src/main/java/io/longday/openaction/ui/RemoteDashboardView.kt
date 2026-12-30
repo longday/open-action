@@ -118,8 +118,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
     private val mode = text(16f, muted, true)
     private val recordingFormat = text(16f, ink, true)
-    private val positionLabel = text(14f, ink, true).apply {
-        visibility = GONE
+    private var lastPosition: Pair<String?, GpsPosition>? = null
+    private val positionLabel = text(14f, palette.stale, true).apply {
+        setLines(2)
         gravity = Gravity.CENTER
         fontFeatureSettings = "tnum"
     }
@@ -159,7 +160,13 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val stop = button(context.getString(R.string.remote_stop), panel, ink)
     private val sleep = button(context.getString(R.string.dashboard_sleep_title), panel, ink)
     private val disconnect = button(context.getString(R.string.remote_disconnect), panel, ink)
-    private val retry = button(context.getString(R.string.library_retry_connection), palette.blue, palette.onBlue)
+    private val retry = android.widget.ImageButton(context).apply {
+        background = RippleDrawable(ColorStateList.valueOf(palette.ripple), null, null)
+        setImageResource(R.drawable.ic_retry_connection)
+        setColorFilter(palette.warning)
+        contentDescription = context.getString(R.string.library_retry_connection)
+        tooltipText = contentDescription
+    }
     private val scan = button(context.getString(R.string.library_add), surfaceColor, palette.blue).apply {
         maxWidth = dp(142)
     }
@@ -296,7 +303,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         touchLock.setOnLongClickListener { setTouchLocked(!controlsLocked); true }
 
         body.addView(capture)
-        capture.addView(retry, spaced())
+        connection.addView(retry, LayoutParams(dp(48), dp(48)))
         retry.bindControl { onRetry() }
         connection.statistics.bindControl { lastSelected?.let(library.onConnections) }
         statusColumn.apply {
@@ -437,13 +444,11 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         isLongClickable = binding.hasLongAction
     }
 
-    fun renderPosition(connected: Boolean, sent: GpsPosition?) {
-        positionLabel.isVisible = connected
-        if (!connected) {
-            positionLabel.text = null
-            return
-        }
-        val position = sent?.takeIf { it.current(android.os.SystemClock.elapsedRealtime()) }
+    /** Without a current position the last one of this camera stays, muted. */
+    fun renderPosition(sent: GpsPosition?) {
+        val current = sent?.takeIf { it.current(android.os.SystemClock.elapsedRealtime()) }
+        if (current != null) lastPosition = lastSelected to current
+        val position = current ?: lastPosition?.takeIf { it.first == lastSelected }?.second
         val label = if (position == null) context.getString(R.string.recording_gps_unavailable) else {
             val accuracy = position.accuracyMm?.let { context.getString(R.string.recording_gps_accuracy, it / 1000.0) }
                 ?: context.getString(R.string.dashboard_unavailable)
@@ -451,6 +456,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             context.getString(R.string.recording_gps_position, accuracy, coordinates)
         }
         if (positionLabel.text != label) positionLabel.text = label
+        positionLabel.setTextColor(if (current == null) palette.stale else ink)
     }
 
     fun renderModeSetting(availability: SwitchAvailability) {
@@ -665,24 +671,23 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         capture.visibility = touchLock.visibility
         tools.visibility = capture.visibility
         val offline = phase == GpsSyncState.Phase.STOPPED
-        retry.visibility = if (session && offline) VISIBLE else GONE
-        disconnect.visibility = if (session && !offline) VISIBLE else GONE
-        livePanel.visibility = if (offline) GONE else VISIBLE
+        // The screen keeps its shape without a connection: actions are blocked, readings are the last ones, muted.
+        retry.visibility = if (offline) VISIBLE else INVISIBLE
+        disconnect.visibility = if (session) VISIBLE else GONE
         if (home) library.render(rows, selected)
         val next = Inputs(phase, state, controlReady, scanning, controlsLocked, modeSwitch, livestreamActive)
         val controls = RemoteDashboardControls.from(next)
         scan.setText(if (scanning) R.string.scanning else R.string.library_add)
         val recording = controls.recording
         val status = when {
-            !session || !connected -> R.string.dashboard_no_camera
+            !session || !connected -> R.string.not_connected
             recording -> R.string.remote_recording
             state.preRecording -> R.string.dashboard_prerecord
             state.recording == false -> R.string.remote_idle
             else -> R.string.remote_record_unknown
         }
-        sessionLabel.visibility = if (connected) VISIBLE else GONE
         if (sessionLabel.text != context.getText(status)) sessionLabel.setText(status)
-        sessionLabel.setTextColor(if (recording) palette.warning else ink)
+        sessionLabel.setTextColor(if (!connected) palette.stale else if (recording) palette.warning else ink)
         liveBackground.setColor(if (recording) palette.recording else panel)
         val seconds = controls.elapsedSeconds
         metric.visibility = if (seconds == null) GONE else VISIBLE
@@ -690,28 +695,39 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             metric.text = String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
         }
         val unknown = context.getString(R.string.dashboard_unavailable)
-        mode.text = state.mode?.takeIf { connected }
+        fun last(field: Field) = camera?.readings?.get(field)?.value
+        val liveMode = state.mode?.takeIf { connected }
+        mode.text = liveMode ?: last(Field.MODE)
+        mode.setTextColor(if (liveMode == null) palette.stale else muted)
+        val photoMode = if (liveMode == null) last(Field.MODE).equals("photo", ignoreCase = true) else controls.photoMode
         mode.visibility = if (mode.text.isEmpty()) GONE else VISIBLE
         val details = state.shootingDetails?.takeIf { connected }
         recordingFormat.visibility = if (recording && details != null) VISIBLE else GONE
         recordingFormat.text = details
-        modeTile.visibility = if (recording || offline) GONE else VISIBLE
-        quickSwitch.visibility = if (session && !recording && !offline) VISIBLE else GONE
-        sleep.visibility = if (session && connected && !recording && !state.preRecording) VISIBLE else GONE
+        modeTile.visibility = if (recording) GONE else VISIBLE
+        quickSwitch.visibility = if (session && !recording) VISIBLE else GONE
+        sleep.visibility = if (session && !recording && !state.preRecording) VISIBLE else GONE
         gpsSettings.visibility = if (recording) GONE else VISIBLE
         shootingDetails.text = details ?: if (connected && controls.photoMode) {
             context.getString(R.string.dashboard_mode_photo)
-        } else unknown
+        } else last(Field.FORMAT)?.takeIf { liveMode == null } ?: unknown
+        shootingDetails.setTextColor(if (details == null && !(connected && controls.photoMode)) palette.stale else ink)
         sdRemaining.showReading(camera, Field.SPACE, state.sdRemainingMb?.takeIf { connected && it >= 0 }) {
             context.getString(R.string.dashboard_sd_mb, java.text.NumberFormat.getIntegerInstance().format(it))
         }
-        val remainingText = if (!connected) null else state.remainingPhotos?.let {
+        val livePhotos = state.remainingPhotos?.takeIf { connected }?.toLong()
+        val liveSeconds = state.remainingRecordingSeconds?.takeIf { connected }?.toLong()
+        val lastLeft = liveMode == null
+        val photosLeft = livePhotos ?: if (lastLeft && photoMode) last(Field.PHOTOS)?.toLongOrNull() else null
+        val secondsLeft = liveSeconds ?: if (lastLeft && !photoMode) last(Field.TIME_LEFT)?.toLongOrNull() else null
+        val remainingText = photosLeft?.let {
             context.getString(R.string.dashboard_photos_remaining, java.text.NumberFormat.getIntegerInstance().format(it))
-        } ?: state.remainingRecordingSeconds?.let {
+        } ?: secondsLeft?.let {
             val time = String.format(Locale.ROOT, "%d:%02d:%02d", it / 3600, it / 60 % 60, it % 60)
             context.getString(R.string.dashboard_time_remaining, time)
         }
         remaining.text = remainingText
+        remaining.setTextColor(if (lastLeft) palette.stale else muted)
         remaining.visibility = if (remainingText == null) View.GONE else View.VISIBLE
         val thermalText = if (!connected) null else when (state.cameraTemperature) {
             1 -> R.string.dashboard_temp_warning
@@ -728,14 +744,14 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         shutterStart = controls.start
         val action = when {
             !controls.start -> R.string.remote_stop
-            controls.photoMode -> R.string.dashboard_photo
+            photoMode -> R.string.dashboard_photo
             else -> R.string.remote_start
         }
         if (action != shutterLabel) {
             shutter.cancelPendingInputEvents()
             shutterLabel = action
             shutter.contentDescription = context.getString(action)
-            shutter.background = shutterShape(stop = !controls.start, photo = controls.photoMode)
+            shutter.background = shutterShape(stop = !controls.start, photo = photoMode)
         }
         stop.visibility = if (controls.showExplicitStop) View.VISIBLE else View.GONE
         applyAvailability(next)

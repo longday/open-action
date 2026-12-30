@@ -90,13 +90,14 @@ Remote and Files MUST address the chosen camera by identity, not by display name
 #### Scenario: Stay with the open camera
 - **WHEN** an open remote loses its link, including after Sleep or Disconnect
 - **THEN** it SHALL retain that camera across recreation until the user leaves, show its offline timer and history, and allow manual retry
+- **AND** the screen SHALL keep its shape: recording panel, capture settings and actions stay in place, unavailable actions are blocked, and the last readings and sent position are shown dimmed
 - **AND** it SHALL NOT show another camera's live data or direct actions to another camera
 - **AND** when idle it SHALL reconnect only the displayed opted-in camera on appearance, respecting deliberate stops
 
 #### Scenario: Inspect outgoing GPS
 - **WHEN** the displayed camera is connected, whether or not it records
 - **THEN** its recording panel SHALL show only the position and horizontal accuracy from its last successful Bluetooth write
-- **AND** failed, absent or expired positions SHALL be unavailable, missing measured accuracy SHALL NOT be presented as a measurement, and coordinates SHALL NOT be logged
+- **AND** without a current position the last one shown for this camera SHALL stay dimmed and SHALL NOT be stored, missing measured accuracy SHALL NOT be presented as a measurement, and coordinates SHALL NOT be logged
 
 #### Scenario: Browse files directly
 - **WHEN** the user taps Files with the link available

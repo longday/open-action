@@ -263,7 +263,6 @@
     <string name="remote_record_unknown">Estado de grabación no disponible</string>
     <string name="dashboard_nearby">Cerca</string>
     <string name="dashboard_unsupported">Control remoto no disponible para esta cámara</string>
-    <string name="dashboard_no_camera">Ninguna cámara conectada</string>
     <string name="dashboard_camera_battery">Batería de la cámara</string>
     <string name="dashboard_phone_battery">Batería del teléfono</string>
     <string name="dashboard_photo">Hacer una foto</string>

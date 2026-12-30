@@ -260,7 +260,6 @@
     <string name="remote_status" translatable="false">%1$s\n%2$s</string>
     <string name="dashboard_nearby">Nearby</string>
     <string name="dashboard_unsupported">Remote unavailable for this camera</string>
-    <string name="dashboard_no_camera">No camera connected</string>
     <string name="dashboard_camera_battery">Camera battery</string>
     <string name="dashboard_phone_battery">Phone battery</string>
     <string name="dashboard_unavailable" translatable="false">—</string>
