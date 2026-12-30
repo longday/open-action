@@ -363,6 +363,17 @@ class GpsService : Service() {
             }
 
             override fun onDisconnected() = linkLost(peer, key, "Bluetooth disconnected")
+
+            override fun onSilent() {
+                link() ?: return
+                log("Remote: slot ${peer.slot}, camera stopped answering; closing this link")
+                // It was most likely switched off: offer to wake it, but do not reconnect and wake it ourselves.
+                LaunchReconnect.disconnected(peer.address)
+                CameraWake.recentSleep.mark(peer.address, session.modelId, android.os.SystemClock.elapsedRealtime())
+                GpsSyncState.reportFailure(Failure(FailureKind.LINK_LOST, session.name))
+                removePeer(peer.address)
+            }
+
             override fun onFailed(reason: String, approvalFailed: Boolean) =
                 linkLost(peer, key, reason, approvalFailed)
         }

@@ -7,7 +7,7 @@ import org.junit.Test
 class StatusFeedTest {
     @Test fun sustainedRejectionAfterSilenceRequiresRecovery() {
         val feed = StatusFeed()
-        feed.received(1000)
+        feed.received(1000, numeric = true)
         assertFalse(feed.needsPoll(3000))
         assertTrue(feed.needsPoll(4000))
         for (time in 4000L..13000L step 1500L) assertFalse(feed.stalled(time, false))
@@ -17,9 +17,32 @@ class StatusFeedTest {
     @Test fun telemetryOrAcceptedWriteBreaksTheFailureStreak() {
         val feed = StatusFeed()
         assertFalse(feed.stalled(1000, false))
-        feed.received(9000)
+        feed.received(9000, numeric = true)
         assertFalse(feed.stalled(12000, false))
         assertFalse(feed.stalled(19000, true))
         assertFalse(feed.stalled(23000, false))
+    }
+
+    @Test fun cameraThatStopsAnsweringPollsIsSilentUntilItReports() {
+        val feed = StatusFeed()
+        feed.received(1000, numeric = true)
+        repeat(7) { feed.stalled(4000L + it * 1500, true) }
+        assertFalse(feed.silent)
+        feed.received(14_000, numeric = false)
+        repeat(7) { feed.stalled(17_000L + it * 1500, true) }
+        assertFalse(feed.silent)
+        feed.stalled(28_000, true)
+        assertTrue(feed.silent)
+    }
+
+    @Test fun sleepingPhoneOrTextOnlySessionDoesNotMakeTheCameraSilent() {
+        val feed = StatusFeed()
+        feed.received(1000, numeric = true)
+        feed.stalled(3_600_000, true)
+        assertFalse(feed.silent)
+        val textOnly = StatusFeed()
+        textOnly.received(1000, numeric = false)
+        repeat(20) { textOnly.stalled(4000L + it * 1500, true) }
+        assertFalse(textOnly.silent)
     }
 }

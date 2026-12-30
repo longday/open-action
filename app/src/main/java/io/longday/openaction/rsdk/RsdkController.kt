@@ -35,6 +35,8 @@ class RsdkController internal constructor(
         fun onStatus(status: RsdkProtocol.CameraStatus)
         fun onModeInfo(info: RsdkProtocol.ModeInfo)
         fun onDisconnected()
+        /** The link is open, but the camera stopped answering. */
+        fun onSilent()
         fun onFailed(reason: String, approvalFailed: Boolean)
     }
 
@@ -200,12 +202,12 @@ class RsdkController internal constructor(
                 f.isResponse && f.payload.size == 1 ->
                 listener.onLog("Remote: power mode response code=${f.payload[0].toInt() and 0xff}")
             f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH ->
-                RsdkProtocol.parseCameraStatus(f.payload)?.also { feed.received(android.os.SystemClock.elapsedRealtime()) }
+                RsdkProtocol.parseCameraStatus(f.payload)?.also { feed.received(android.os.SystemClock.elapsedRealtime(), numeric = true) }
                     ?.let { main.post { listener.onStatus(it) } }
                     ?: listener.onLog("R-SDK: status push too short to decode (${f.payload.size}B)")
             // Some Action 6 sessions report only text mode. This does not confirm recording.
             f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH_NEW ->
-                RsdkProtocol.parseNewCameraStatus(f.payload)?.also { feed.received(android.os.SystemClock.elapsedRealtime()) }
+                RsdkProtocol.parseNewCameraStatus(f.payload)?.also { feed.received(android.os.SystemClock.elapsedRealtime(), numeric = false) }
                     ?.let { main.post { listener.onModeInfo(it) } }
                     ?: listener.onLog("R-SDK: new status push not in the documented shape (${f.payload.size}B)")
             // Anything else the camera volunteers: we asked for a subscription and this is what came
@@ -244,6 +246,11 @@ class RsdkController internal constructor(
             if (!connected) return
             val now = android.os.SystemClock.elapsedRealtime()
             if (feed.needsPoll(now)) {
+                if (feed.silent) {
+                    disconnect()
+                    listener.onSilent()
+                    return
+                }
                 if (!polling && feed.hasStatus) {
                     polling = true
                     listener.onLog("R-SDK: camera answers the status subscription once — polling it instead")
