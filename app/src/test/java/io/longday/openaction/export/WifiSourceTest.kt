@@ -116,6 +116,13 @@ class WifiSourceTest {
         files[0 to lead.replace("_001.", "_002.")] = ByteArray(6)
         assertEquals(2 to true, listing(1))
         assertEquals(1 to false, listing(9))
+        // An ordinary file listed before the group must stay on the camera too.
+        val session = Session().also { it.groupsAfter = 9 }
+        val source = source(session, entry(), entry(8, lead))
+        val clips = source.list {}.clips
+        assertEquals(listOf(path, lead), clips.map { it.path })
+        assertTrue(clips.none { source.delete(it) })
+        assertTrue(session.deleted.isEmpty())
     }
 
     @Test fun onlyAnUnambiguousEntryMayBeDeleted() {

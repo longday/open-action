@@ -118,8 +118,7 @@ internal class WifiSource(
         }
         if (lost) throw SourceLost()
         var complete = !session.moreAvailable && !session.listingGap
-        // A handle can only be trusted when nothing else on the camera could share it.
-        val handles = if (!complete) emptyMap() else files.groupingBy { it.handle }.eachCount()
+        val handles = files.groupingBy { it.handle }.eachCount()
         val clips = ArrayList<Clip>()
         var unreadable = 0
         for (file in files) {
@@ -140,7 +139,9 @@ internal class WifiSource(
                 } else if (sidecarBytes < 0) unreadable++
             }
         }
-        return ExportSource.Listing(clips, unreadable, complete)
+        // A handle can only be trusted when nothing else on the camera could share it.
+        val listed = if (complete) clips else clips.map { Clip(it.path, it.bytes, it.location) }
+        return ExportSource.Listing(listed, unreadable, complete)
     }
 
     /** Only the first frame when the camera did not list the rest. */
