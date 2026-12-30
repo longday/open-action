@@ -87,6 +87,8 @@ class CameraSession(
 
     override fun fetchFileList(ip: String): List<CameraFile> = listing.fetchNewest(ip)
 
+    override val listingGap get() = state.gap
+
     private var keepAliveThread: Thread? = null
 
     /** A bound UDP socket cannot migrate between Android networks. Keep the listing and its cursor. */

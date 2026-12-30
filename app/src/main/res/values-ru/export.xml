@@ -68,6 +68,7 @@
     <string name="export_kept">Не удалено с камеры: %1$d</string>
     <string name="export_damaged">Копий не прошло проверку: %1$d</string>
     <string name="export_left">Новых файлов осталось на камере: %1$d</string>
+    <string name="export_incomplete">Камера передала неполный список файлов. Запустите экспорт ещё раз, чтобы найти остальные.</string>
     <string name="export_unreadable">Камера не смогла прочитать файлов: %1$d</string>
     <string name="export_processed">Обработано: %1$d</string>
     <string name="export_estimated">Координаты вычислены: %1$d</string>

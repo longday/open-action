@@ -91,6 +91,7 @@ class MediaListingTest {
             listing.fetchNextPage()
         }
         assertFalse(host.moreAvailable)
+        assertTrue(state.gap)
         assertTrue(host.lines.any { "went unanswered 2 pages running — giving up on it" in it })
     }
 

@@ -129,3 +129,14 @@ During a run the app SHALL list every original of the run with its size, the cop
 #### Scenario: Files left by an earlier run
 - **WHEN** a run starts while originals of an earlier run wait for processing
 - **THEN** the list shows them too
+
+### Requirement: Complete file list
+Over Wi-Fi the app SHALL read the camera's whole file list before it plans the export, SHALL ask again for a page that the camera did not answer or cut short, and SHALL NOT present a list with known gaps as complete.
+
+#### Scenario: Camera skips an answer
+- **WHEN** the camera does not answer a page and answers the next request
+- **THEN** the plan contains the files of that page
+
+#### Scenario: List stays incomplete
+- **WHEN** the camera keeps leaving a page or a storage unanswered
+- **THEN** the plan and the result say that the list is incomplete, and no file is deleted from the camera

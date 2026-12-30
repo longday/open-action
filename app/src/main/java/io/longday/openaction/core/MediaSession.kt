@@ -30,6 +30,9 @@ interface MediaSession {
     /** Another, older page is likely to exist — drives the grid's infinite scroll. */
     val moreAvailable: Boolean
 
+    /** The camera has files that it did not list and that no older page will bring. */
+    val listingGap: Boolean get() = false
+
 
     /** Connect and return the newest page. Empty on failure. Blocking. */
     fun fetchFileList(ip: String): List<CameraFile>

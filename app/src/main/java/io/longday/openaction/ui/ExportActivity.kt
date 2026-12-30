@@ -50,6 +50,7 @@ class ExportActivity : AppCompatActivity() {
     private val store by lazy { ExportStore(this) }
     private val usb = UsbAccess(this)
     private var plan: ExportPlan? = null
+    private var incomplete = false
     private lateinit var files: ExportFiles
 
     // Progress is also shown here, so a refusal does not block the run.
@@ -111,6 +112,7 @@ class ExportActivity : AppCompatActivity() {
         if (idle) showScenarios()
         if (state.plan !== plan) {
             plan = state.plan
+            incomplete = state.incomplete
             plan?.let(::showPlan)
         }
     }
@@ -182,12 +184,15 @@ class ExportActivity : AppCompatActivity() {
         }
         val missing = if (fits && proposal.isEmpty()) plan.needed(plan.clips.take(1)) - plan.room else needed - plan.room
         text(R.id.exportNotice).apply {
-            text = when {
-                missing > 0 -> getString(R.string.export_over, size(missing))
-                proposal.size < plan.clips.size -> getString(R.string.export_partial)
-                else -> null
-            }
-            setTextColor(getColor(if (missing > 0) R.color.panel_warning else R.color.panel_muted))
+            text = listOfNotNull(
+                if (incomplete) getString(R.string.export_incomplete) else null,
+                when {
+                    missing > 0 -> getString(R.string.export_over, size(missing))
+                    proposal.size < plan.clips.size -> getString(R.string.export_partial)
+                    else -> null
+                },
+            ).joinToString("\n")
+            setTextColor(getColor(if (missing > 0 || incomplete) R.color.panel_warning else R.color.panel_muted))
             isVisible = text.isNotEmpty()
         }
         text(R.id.exportToggle).setText(if (clips.isEmpty()) R.string.export_suggested else R.string.export_clear)

@@ -68,6 +68,7 @@
     <string name="export_kept">未从相机删除：%1$d</string>
     <string name="export_damaged">未通过检查的副本：%1$d</string>
     <string name="export_left">仍留在相机中的新文件：%1$d</string>
+    <string name="export_incomplete">相机未发送完整的文件列表。请再次运行导出以查找其余文件。</string>
     <string name="export_unreadable">相机无法读取的文件：%1$d</string>
     <string name="export_processed">已处理：%1$d</string>
     <string name="export_estimated">已估算 GPS 位置：%1$d</string>

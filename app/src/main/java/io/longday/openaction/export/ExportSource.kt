@@ -8,8 +8,11 @@ internal class SourceLost(cause: Throwable? = null) : IOException("Camera connec
 
 /** Blocking access to the camera's originals over one connection. */
 internal interface ExportSource : Closeable {
-    /** [unreadable] files are listed by the camera but did not report a usable size. */
-    class Listing(val clips: List<Clip>, val unreadable: Int)
+    /**
+     * [unreadable] files are listed by the camera but did not report a usable size.
+     * When not [complete], the camera has more files than it listed.
+     */
+    class Listing(val clips: List<Clip>, val unreadable: Int, val complete: Boolean = true)
 
     fun list(checkpoint: () -> Unit): Listing
 

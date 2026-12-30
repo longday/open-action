@@ -68,6 +68,7 @@
     <string name="export_kept">No eliminados de la cámara: %1$d</string>
     <string name="export_damaged">Copias que no superaron la comprobación: %1$d</string>
     <string name="export_left">Archivos nuevos que quedan en la cámara: %1$d</string>
+    <string name="export_incomplete">La cámara no envió la lista completa de archivos. Repita la exportación para encontrar los demás.</string>
     <string name="export_unreadable">Archivos que la cámara no pudo leer: %1$d</string>
     <string name="export_processed">Procesados: %1$d</string>
     <string name="export_estimated">Ubicación GPS estimada: %1$d</string>

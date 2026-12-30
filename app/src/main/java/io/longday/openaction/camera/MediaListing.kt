@@ -213,7 +213,7 @@ internal class MediaListing(
             // A truncated slice is not a page: taking it would make the count rule call the library
             // finished. Neither is one where a store that has older files answered with nothing. Re-ask
             // in a fresh session instead, whose 800 ms windows give the camera room to finish.
-            val truncated = state.lastSlices.values.any { it.incomplete }
+            val truncated = state.lastSlices.values.any { it.incomplete || it.cut }
             val unanswered = state.unansweredStores(page)
             if (page.isNotEmpty() && !truncated && unanswered.isEmpty()) {
                 state.unansweredPages = 0
@@ -252,6 +252,7 @@ internal class MediaListing(
         else if (++state.unansweredPages >= UNANSWERED_PAGE_LIMIT) {
             host.log("datalink: ${unanswered.joinToString { state.storeName(it) }} went unanswered ${state.unansweredPages} pages running — giving up on it")
             state.storeEnded += unanswered; state.unansweredPages = 0
+            state.gap = true
         }
         return takePage(page, "next page", retry = state.unansweredStores(page).isNotEmpty())
     }

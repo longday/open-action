@@ -68,6 +68,7 @@
     <string name="export_kept">Nicht von der Kamera gelöscht: %1$d</string>
     <string name="export_damaged">Kopien mit fehlgeschlagener Prüfung: %1$d</string>
     <string name="export_left">Neue Dateien noch auf der Kamera: %1$d</string>
+    <string name="export_incomplete">Die Kamera hat keine vollständige Dateiliste gesendet. Starten Sie den Export erneut, um die übrigen Dateien zu finden.</string>
     <string name="export_unreadable">Von der Kamera nicht lesbare Dateien: %1$d</string>
     <string name="export_processed">Verarbeitet: %1$d</string>
     <string name="export_estimated">GPS-Position geschätzt: %1$d</string>

@@ -59,13 +59,18 @@ class WifiSourceTest {
         private var page = 0
         val deleted = ArrayList<Long>()
         var status: Int? = 0
+        override var listingGap = false
+        /** Pages the camera does not answer. */
+        var silent = 0
+        var groupTries = 0
+        var groupsAfter = 0
         override val moreAvailable get() = endless || page < older.size
         override fun fetchFileList(ip: String) = error("already listed")
-        override fun fetchNextPage() = older.getOrElse(page++) { emptyList() }
+        override fun fetchNextPage() = if (silent-- > 0) emptyList() else older.getOrElse(page++) { emptyList() }
         override fun startKeepAlive() = Unit
         override fun close() = Unit
         override fun expandBurstGroup(lead: CameraFile) =
-            if (lead.isBurst) listOf(lead, lead.copy(path = lead.path.replace("_001.", "_002."))) else listOf(lead)
+            if (lead.isBurst && groupTries++ >= groupsAfter) listOf(lead, lead.copy(path = lead.path.replace("_001.", "_002."))) else listOf(lead)
         override fun deleteFiles(handles: List<Long>): Int? {
             deleted += handles
             return status
@@ -90,6 +95,27 @@ class WifiSourceTest {
         val listing = source(Session(listOf(listOf(entry()))), entry(8, other)).list {}
         assertEquals(listOf(other to 5L, path to 300_000L), listing.clips.map { it.path to it.bytes })
         assertEquals(listOf(8L, 7L), listing.clips.map { it.handle })
+    }
+
+    @Test fun unansweredPageIsAskedAgainAndNeverTakenForTheEnd() {
+        val other = "DCIM/DJI_001/DJI_20260102000000_0002_D.MP4"
+        files[0 to other] = ByteArray(5)
+        fun listing(silent: Int) = source(Session(listOf(listOf(entry()))).also { it.silent = silent }, entry(8, other)).list {}
+        assertEquals(2 to true, listing(2).let { it.clips.size to it.complete })
+        val partial = listing(3)
+        assertEquals(1 to false, partial.clips.size to partial.complete)
+        assertEquals(0L, partial.clips.single().handle)
+        assertFalse(source(Session().also { it.listingGap = true }, entry()).list {}.complete)
+    }
+
+    @Test fun groupListedAsOneFrameIsCheckedOnTheCamera() {
+        val lead = "DCIM/DJI_001/DJI_20260101000000_0002_D_001.JPG"
+        files[0 to lead] = ByteArray(5)
+        fun listing(after: Int) = source(Session().also { it.groupsAfter = after }, entry(8, lead)).list {}.let { it.clips.size to it.complete }
+        assertEquals(1 to true, listing(9))
+        files[0 to lead.replace("_001.", "_002.")] = ByteArray(6)
+        assertEquals(2 to true, listing(1))
+        assertEquals(1 to false, listing(9))
     }
 
     @Test fun onlyAnUnambiguousEntryMayBeDeleted() {

@@ -59,7 +59,14 @@ internal object Pagination {
      * every captured final page (xtra_13, oa4_6, oa6_*, op3_*) and in none of the full 45-record ones
      * (nano_45, oa4_45, op4_45) — Mimo's `isPageLastFile`. It is the camera saying "nothing older".
      */
-    internal class SliceInfo(val declared: Int, val records: Int, val endMarker: Boolean, val ended: Boolean) {
+    internal class SliceInfo(
+        val declared: Int, val records: Int, val endMarker: Boolean, val ended: Boolean,
+        /**
+         * Data came without a final chunk, an end marker or a declared count that it reaches. An Action 6
+         * declares no count, so its short page is the last one only when it also says so.
+         */
+        val cut: Boolean = false,
+    ) {
         /**
          * Fewer records than the header promised: the answer was truncated, not short.
          *
@@ -107,6 +114,8 @@ internal object Pagination {
         // lost chunks in the middle can carry it while the records before it are missing — seen on an
         // Xtra page declaring 21, delivering 17, marker present, 0003–0006 gone.
         info.incomplete -> true
+        // The camera sends the newest first, so the lost files are older than the cursor.
+        info.cut -> true
         info.endMarker -> false
         else -> sliceSize >= pageSize
     }

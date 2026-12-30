@@ -34,6 +34,8 @@ internal data class ExportState(
     val nothingNew: Boolean = false,
     /** Listed by the camera, but without a usable size. */
     val unreadable: Int = 0,
+    /** The camera has files that it did not list. */
+    val incomplete: Boolean = false,
     val failure: Failure? = null,
     val file: String? = null,
     val index: Int = 0,
@@ -86,6 +88,7 @@ internal data class ExportState(
         failure?.let { add(context.getString(it.message)) }
         if (empty) add(context.getString(R.string.export_empty_camera))
         if (nothingNew) add(context.getString(R.string.export_nothing))
+        if (incomplete) add(context.getString(R.string.export_incomplete))
         for ((message, value) in listOf(
             R.string.export_moved to moved,
             R.string.export_kept to kept,

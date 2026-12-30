@@ -18,6 +18,9 @@ internal class ListingState(
     val storeEnded = HashSet<Int>()
     var unansweredPages = 0
 
+    /** Files are known to be missing from the list, and no older page will bring them. */
+    var gap = false
+
     var sdCursor = Pagination.NEWEST_SD
         private set
     var internalCursor = Pagination.NEWEST_INTERNAL
@@ -62,6 +65,8 @@ internal class ListingState(
         val before = sdCursor to internalCursor
         val step = Pagination.stepPagination(pageSize(), forceWalk(), sdCursor, internalCursor, page, seenKeys, lastSlices)
         noteEndedStores(page, step.sdCursor != sdCursor, step.internalCursor != internalCursor)
+        // The oldest record is here, so the lost ones are above the cursor.
+        if (lastSlices.values.any { it.incomplete && it.endMarker }) gap = true
         sdCursor = step.sdCursor
         internalCursor = step.internalCursor
         val moreAvailable = step.moreAvailable || retry
@@ -134,15 +139,19 @@ internal class ListingState(
             val store = if (ctr == ListWire.SD_QUERY_CTR) "SD" else "internal"
             val bytes = ListWire.manifestBytes(raw, requestCtr = ctr)
             val files = bytes.takeIf { it.isNotEmpty() }?.let { decoder.decode(it, store) } ?: emptyList()
-            val info = Pagination.SliceInfo(
-                declared = if (bytes.size >= 4) u32le(bytes, 0).toInt() else -1,
-                records = ListWire.countMediaPaths(bytes),
-                endMarker = ListWire.hasEndMarker(bytes),
-                ended = (tally[ctr]?.get(0x03) ?: 0) > 0)
+            val declared = if (bytes.size >= 4) u32le(bytes, 0).toInt() else -1
+            val records = ListWire.countMediaPaths(bytes)
+            val endMarker = ListWire.hasEndMarker(bytes)
+            val answer = ListWire.answerState(raw, ctr)
+            val info = Pagination.SliceInfo(declared, records, endMarker,
+                ended = (tally[ctr]?.get(0x03) ?: 0) > 0,
+                cut = answer == Answer.STREAMING && !endMarker && records < pageSize() &&
+                    !(declared in 1..Pagination.COUNT_MAX && records >= declared))
             lastSlices[if (ctr == ListWire.SD_QUERY_CTR) Pagination.SD_STORE else Pagination.INTERNAL_STORE] = info
-            lastAnswers[if (ctr == ListWire.SD_QUERY_CTR) Pagination.SD_STORE else Pagination.INTERNAL_STORE] = ListWire.answerState(raw, ctr)
+            lastAnswers[if (ctr == ListWire.SD_QUERY_CTR) Pagination.SD_STORE else Pagination.INTERNAL_STORE] = answer
             if (info.incomplete) log("datalink: $store slice TRUNCATED — header declares ${info.declared}" +
                 " records, ${info.records} arrived (end frame ${if (info.ended) "seen" else "missing"})")
+            if (info.cut) log("datalink: $store slice CUT after $records records — no final chunk")
             return files
         }
         val sd = sliceOf(ListWire.SD_QUERY_CTR)
@@ -192,6 +201,8 @@ internal class ListingState(
         // Seed lazy-pagination state: dedup set + one cursor per store, each the oldest handle in that
         // store's slice of this page. A store with nothing on it keeps its newest-page selector and
         // simply never advances; the other store still pages.
+        // One store listed its files, the other never answered: it may have files too.
+        gap = lastSlices.values.any { it.records > 0 } && lastAnswers.values.any { it == Answer.SILENT || it == Answer.WAITING }
         seenKeys.clear(); seenKeys.addAll(files.map { Pagination.pageKey(it) })
         val sdOldest = Pagination.oldestHandle(files, Pagination.SD_STORE, below = Long.MAX_VALUE)
         val intOldest = Pagination.oldestHandle(files, Pagination.INTERNAL_STORE, below = Long.MAX_VALUE)

@@ -172,9 +172,13 @@ internal class ExportService : Service() {
             checkpoint()
             !store.records.contains(clip) { offset, size -> source.read(clip, offset, size) }
         }.sortedWith(Clip.oldestFirst)
-        FileLog.warning("Export: ${listing.clips.size} originals, ${fresh.size} new, ${listing.unreadable} without a size")
-        val empty = listing.clips.isEmpty() && listing.unreadable == 0
-        current.update { it.copy(unreadable = listing.unreadable, empty = empty, nothingNew = fresh.isEmpty() && !empty) }
+        FileLog.warning("Export: ${listing.clips.size} originals, ${fresh.size} new, ${listing.unreadable} without a size" +
+            if (listing.complete) "" else ", list incomplete")
+        val empty = listing.clips.isEmpty() && listing.unreadable == 0 && listing.complete
+        current.update {
+            it.copy(unreadable = listing.unreadable, incomplete = !listing.complete, empty = empty,
+                nothingNew = fresh.isEmpty() && !empty && listing.complete)
+        }
         if (fresh.isEmpty()) return
 
         val limit = StorageLimit(noBackupFilesDir.totalSpace, scenario.limitPercent)

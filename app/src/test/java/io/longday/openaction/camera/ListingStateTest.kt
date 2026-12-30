@@ -19,6 +19,35 @@ class ListingStateTest {
         assertTrue(files.drop(1).all { it.recoveredPath && !it.storageKnown && !it.deletable && it.cmdHandle == 0L })
     }
 
+    /** An Action 6 declares no count, so nothing else tells a cut page from the last one. */
+    @Test fun `page cut without a declared count is not the last one`() {
+        val whole = capture("oa6_sd_3.bin")
+        val second = whole.indices.filter { ListWire.readPathField(whole, it, 1, "DCIM/") != null }[1]
+        fun state(data: ByteArray, final: Boolean) = listingState().also { state ->
+            val chunks = data.asList().chunked(250)
+            val raw = chunks.mapIndexed { i, part ->
+                val last = if (final && i == chunks.lastIndex) 0x10 else 0
+                reply(0, 0x27, byteArrayOf(0x4a, 1, 0, last.toByte(), 1, 0, i.toByte(), 0, 0, 0) + part.toByteArray())
+            }.fold(byteArrayOf()) { a, b -> a + b }
+            more = state.seed(state.collectStores(raw))
+        }
+        val zero = byteArrayOf(0, 0, 0, 0) + whole.copyOfRange(4, whole.size)
+        assertTrue(state(zero.copyOf(second), final = false).lastSlices[Pagination.SD_STORE]!!.cut)
+        assertTrue(more)
+        assertFalse(state(zero, final = true).lastSlices[Pagination.SD_STORE]!!.cut)
+        assertFalse(more)
+    }
+    private var more = false
+
+    @Test fun `store that never answered leaves a gap`() {
+        val state = listingState()
+        state.seed(state.collectStores(capture("nano_45.bin"))) // SD answered: nothing there
+        assertFalse(state.gap)
+        val internal = listFrames("nano_45.bin").filter { it[15].toInt() != 1 }.fold(byteArrayOf()) { a, b -> a + b }
+        state.seed(state.collectStores(internal))
+        assertTrue(state.gap)
+    }
+
     @Test fun `first page seeds each cursor and deduplicates subsequent pages`() {
         val state = listingState()
         val files = state.collectStores(capture("nano_45.bin"))

@@ -9,6 +9,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.Locale
 
 /** The camera's media server. */
 internal class CameraHttp(private val host: String, private val open: () -> Socket = ::Socket) {
@@ -104,21 +105,28 @@ internal class WifiSource(
 
     override fun list(checkpoint: () -> Unit): ExportSource.Listing {
         val files = firstPage.toMutableList()
-        while (session.moreAvailable) {
+        var misses = 0
+        while (session.moreAvailable && misses < TRIES) {
             checkpoint()
             val page = online { session.fetchNextPage() }
-            if (page.isEmpty()) break
-            files += online { resolve(page) }
+            // An empty page is the end only when the session also says so.
+            if (page.isEmpty()) misses++
+            else {
+                misses = 0
+                files += online { resolve(page) }
+            }
         }
         if (lost) throw SourceLost()
+        var complete = !session.moreAvailable && !session.listingGap
         // A handle can only be trusted when nothing else on the camera could share it.
-        val handles = if (session.moreAvailable) emptyMap() else files.groupingBy { it.handle }.eachCount()
+        val handles = if (!complete) emptyMap() else files.groupingBy { it.handle }.eachCount()
         val clips = ArrayList<Clip>()
         var unreadable = 0
         for (file in files) {
             checkpoint()
             if (!ExportSource.original(file.name)) continue
-            val frames = if (file.isBurst) online { session.expandBurstGroup(file) } else listOf(file)
+            val frames = if (file.isBurst) frames(file) else listOf(file)
+            if (file.isBurst && frames.size == 1 && nextFrameExists(file)) complete = false
             for (frame in frames) {
                 val sidecar = frame.sidecarCandidate()?.path
                 val sidecarBytes = sidecar?.let { length(it, file.storage) } ?: 0
@@ -132,13 +140,24 @@ internal class WifiSource(
                 } else if (sidecarBytes < 0) unreadable++
             }
         }
-        return ExportSource.Listing(clips, unreadable)
+        return ExportSource.Listing(clips, unreadable, complete)
+    }
+
+    /** Only the first frame when the camera did not list the rest. */
+    private fun frames(lead: CameraFile): List<CameraFile> {
+        val frames = online { session.expandBurstGroup(lead) }
+        return if (frames.size > 1 || !nextFrameExists(lead)) frames else online { session.expandBurstGroup(lead) }
+    }
+
+    private fun nextFrameExists(frame: CameraFile): Boolean {
+        val next = "%03d".format(Locale.ROOT, frame.subIndex + 1)
+        return length(frame.path.replace(FRAME, next), frame.storage) != 0L
     }
 
     /** 0 when there is no such file, negative when the camera gave no clear answer. */
     private fun length(path: String, storage: Int): Long = online {
         val url = PathAddressing.byPath(storage, path)
-        repeat(3) {
+        repeat(TRIES) {
             try {
                 return@online http.length(url) ?: 0
             } catch (e: IOException) {
@@ -164,5 +183,7 @@ internal class WifiSource(
 
     private companion object {
         val STORES = 0..1
+        const val TRIES = 3
+        val FRAME = Regex("""\d{3}(?=\.\w+$)""")
     }
 }
