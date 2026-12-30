@@ -195,6 +195,13 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             tooltipText = context.getString(R.string.wake_try)
             setOnClickListener { onRecover(address, Recovery.WAKE) }
         }
+        private val recording = ImageView(context).apply {
+            setImageResource(R.drawable.ic_recording)
+            setColorFilter(palette.shutter)
+            scaleType = ImageView.ScaleType.CENTER
+            visibility = GONE
+            tooltipText = context.getString(R.string.remote_recording)
+        }
         private val remote = action(R.string.library_remote, palette.blue, palette.onBlue) { onRemote(address) }
         private val files = action(R.string.library_files, palette.selected, palette.blue) { onFiles(address) }
         private val streamAction = LibraryStreamAction(address)
@@ -220,10 +227,11 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 addView(launch, LayoutParams(dp(32), dp(48)))
                 addView(menu, LayoutParams(dp(48), -2))
             })
-            // The slot stays reserved, so the timer and history do not move when an action appears.
+            // The slot stays reserved, so the timer and history do not move when an action or the recording icon appears.
             statusRow.addView(FrameLayout(context).apply {
                 addView(retry)
                 addView(wake)
+                addView(recording, FrameLayout.LayoutParams(-1, -1))
             }, LayoutParams(dp(48), dp(48)))
             root.addView(statusRow, spaced(4))
             root.addView(detail, spaced(6))
@@ -270,6 +278,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 menu.contentDescription = context.getString(R.string.camera_menu, name)
                 launch.contentDescription = "${launch.tooltipText}: $name"
                 wake.contentDescription = "${wake.tooltipText}: $name"
+                recording.contentDescription = "${recording.tooltipText}: $name"
                 retry.tooltipText = "${context.getString(R.string.library_launch_failed)}. ${context.getString(R.string.library_retry_connection)}"
                 retry.contentDescription = "${retry.tooltipText}: $name"
                 remote.contentDescription = context.getString(R.string.library_open_remote, name)
@@ -293,6 +302,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 retry.visibility = if (row.recovery == Recovery.RETRY) VISIBLE else GONE
                 wake.visibility = if (row.recovery == Recovery.WAKE) VISIBLE else GONE
             }
+            if (old?.recording != row.recording) recording.visibility = if (row.recording) VISIBLE else GONE
             statusRow.bind(row.phase, row.phaseSince, name)
             if (old != null && old.phase == row.phase && old.remembered == row.remembered &&
                 old.availability == row.availability && old.compatible == row.compatible) return

@@ -64,6 +64,11 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **THEN** its status strip shows the elapsed time since the app first observed that state for that camera
 - **AND** only a state transition resets the timer during the process lifetime, not telemetry, selection or navigation
 
+#### Scenario: See that a camera records
+- **WHEN** a connected camera reports that it records
+- **THEN** its card shows a recording icon in the reserved slot of the status strip, without changing the size or position of anything else
+- **AND** the icon disappears when the camera stops recording, its recording state becomes unknown or the link is lost
+
 #### Scenario: Follow the connection on Remote
 - **WHEN** the user opens Remote for a camera
 - **THEN** the same connection state, elapsed time and history action SHALL appear immediately above the battery tiles without restarting the clock

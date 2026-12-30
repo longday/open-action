@@ -45,7 +45,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val connectOnLaunch: Boolean = false, val freshFields: Set<Field> = emptySet(),
         val readings: Map<Field, CameraReadings.Reading> = emptyMap(),
         val recovery: CameraLibraryView.Recovery? = null, val lastConnection: Long? = null,
-        val phaseSince: Long)
+        val phaseSince: Long, val recording: Boolean = false)
     private val palette = DashboardPalette.forMode(AppearanceSettings.dark(resources.configuration))
     val surfaceColor get() = palette.background
     private val panel = palette.panel

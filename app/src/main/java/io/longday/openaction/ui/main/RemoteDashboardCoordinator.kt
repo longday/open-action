@@ -342,7 +342,9 @@ internal class RemoteDashboardCoordinator(
                 peerPhases[address], it.availability, enabled,
                 dashboardRemote?.freshFields(address).orEmpty(),
                 readings, action, if (inLibrary) cameras.saved.lastConnection(it.mac, readings.values) else null,
-                GpsSyncState.durations.since(address, now))
+                GpsSyncState.durations.since(address, now),
+                peerPhases[address] == GpsSyncState.Phase.ACTIVE && it.mac.equals(selection, ignoreCase = true) &&
+                    GpsSyncState.remoteStatus.recording == true)
         },
             displayed,
             displayPhase, telemetry, phone, target != null, scan.isScanning,
