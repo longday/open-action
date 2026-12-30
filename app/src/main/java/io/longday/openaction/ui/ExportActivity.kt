@@ -5,9 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
-import android.icu.text.MeasureFormat
-import android.icu.util.Measure
-import android.icu.util.MeasureUnit
 import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
@@ -30,7 +27,6 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.longday.openaction.R
 import io.longday.openaction.export.Clip
 import io.longday.openaction.export.ExportPlan
@@ -51,7 +47,7 @@ class ExportActivity : AppCompatActivity() {
     private val usb = UsbAccess(this)
     private var plan: ExportPlan? = null
     private var incomplete = false
-    private lateinit var files: ExportFiles
+    private lateinit var run: ExportRun
 
     // Progress is also shown here, so a refusal does not block the run.
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -64,9 +60,8 @@ class ExportActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         usb.restore(savedInstanceState)
         setPanelContent(R.layout.activity_export, R.id.exportRoot, R.id.exportToolbar)
-        files = ExportFiles(findViewById(R.id.exportFiles))
+        run = ExportRun(findViewById(R.id.exportCard), scrolls = false)
         findViewById<View>(R.id.exportNew).setOnClickListener { ScenarioActivity.open(this, null) }
-        findViewById<View>(R.id.exportStop).setOnClickListener { ExportService.stop(this) }
         findViewById<View>(R.id.exportCancel).setOnClickListener { ExportService.stop(this) }
         findViewById<View>(R.id.exportProcess).setOnClickListener { ExportService.process(this) }
         val list = findViewById<ListView>(R.id.exportClips)
@@ -99,14 +94,7 @@ class ExportActivity : AppCompatActivity() {
     private fun render(state: ExportState) {
         val idle = state.phase == Phase.OFF
         val planned = state.plan != null
-        text(R.id.exportStatus).text = state.describe(this)
-        findViewById<View>(R.id.exportCard).isVisible = !planned && text(R.id.exportStatus).text.isNotEmpty()
-        showProgress(state)
-        files.show(state.files)
-        findViewById<View>(R.id.exportStop).apply {
-            isVisible = !idle
-            isEnabled = state.phase != Phase.STOPPING
-        }
+        findViewById<View>(R.id.exportCard).isVisible = run.show(state) && !planned
         findViewById<View>(R.id.exportScenarios).isVisible = idle
         findViewById<View>(R.id.exportPlan).isVisible = planned
         if (idle) showScenarios()
@@ -114,28 +102,6 @@ class ExportActivity : AppCompatActivity() {
             plan = state.plan
             incomplete = state.incomplete
             plan?.let(::showPlan)
-        }
-    }
-
-    private fun showProgress(state: ExportState) {
-        val transferring = state.phase == Phase.TRANSFER || state.phase == Phase.LIMIT
-        findViewById<LinearProgressIndicator>(R.id.exportProgress).apply {
-            val unknown = !transferring || state.totalBytes == 0L
-            if (isIndeterminate != unknown) {
-                // The indicator refuses to change its mode while it is visible.
-                isVisible = false
-                isIndeterminate = unknown
-            }
-            isVisible = state.phase != Phase.OFF
-            if (!unknown) setProgressCompat((state.doneBytes * max / state.totalBytes).toInt(), false)
-        }
-        findViewById<View>(R.id.exportAmounts).isVisible = transferring
-        text(R.id.exportBytes).text = getString(R.string.export_bytes, size(state.doneBytes), size(state.totalBytes))
-        text(R.id.exportSpeed).text = state.speed?.takeIf { state.phase == Phase.TRANSFER }?.let { getString(R.string.export_speed, size(it)) }
-        text(R.id.exportLeft).apply {
-            // It keeps its line until the time is known, so the screen does not move.
-            isVisible = transferring
-            text = if (state.leftMs > 0) getString(R.string.export_time_left, duration(state.leftMs)) else ""
         }
     }
 
@@ -200,13 +166,6 @@ class ExportActivity : AppCompatActivity() {
             text = getString(R.string.export_confirm, clips.size)
             isEnabled = clips.isNotEmpty() && fits
         }
-    }
-
-    private fun duration(ms: Long): String {
-        val minutes = maxOf(1, ms / 60_000)
-        val parts = listOf(Measure(minutes / 60, MeasureUnit.HOUR), Measure(minutes % 60, MeasureUnit.MINUTE))
-        return MeasureFormat.getInstance(resources.configuration.locales[0], MeasureFormat.FormatWidth.SHORT)
-            .formatMeasures(*parts.filter { it.number != 0L }.toTypedArray())
     }
 
     private fun showScenarios() {

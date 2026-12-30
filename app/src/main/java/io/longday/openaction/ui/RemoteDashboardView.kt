@@ -8,7 +8,9 @@ import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -32,6 +34,7 @@ import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.core.ScanAction
 import io.longday.openaction.core.ScanBlock
 import io.longday.openaction.core.ScanStatus
+import io.longday.openaction.export.ExportState
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.rsdk.SwitchAvailability
 import io.longday.openaction.ui.RemoteDashboardControls.Inputs
@@ -61,6 +64,12 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private var explanation: Toast? = null
     val library = CameraLibraryView(context)
     var onExport: () -> Unit = {}
+    private val exportDetails = column().apply {
+        isVisible = false
+        setPadding(dp(12), dp(4), dp(12), dp(12))
+        LayoutInflater.from(ContextThemeWrapper(context, R.style.ThemeOverlay_OpenAction_Panel)).inflate(R.layout.view_export_run, this)
+    }
+    private val exportRun = ExportRun(exportDetails, scrolls = true)
     private val refresh = SwipeRefreshLayout(context)
     private val preferences = column()
     private val settingsGps = navigation(R.string.dashboard_gps_settings)
@@ -298,6 +307,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     var onGuide: () -> Unit = {}
     var onGuideSkip: () -> Unit = {}
 
+    /** The export card opens while a run goes on and then keeps only its result. */
+    fun renderExport(state: ExportState) { exportDetails.isVisible = exportRun.show(state) }
+
     fun renderGuide(offer: Boolean) { guideCard.visibility = if (offer) View.VISIBLE else View.GONE }
     var onGesture: (RemoteGestures.Action) -> Unit = {}
 
@@ -376,8 +388,15 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         discovery.addView(scanStatusCard, spaced())
         discovery.addView(more, spaced())
         more.bindControl { onMore() }
-        discovery.addView(navigation(R.string.export_title).apply {
-            bindControl { onExport() }
+        discovery.addView(column().apply {
+            background = shape(panel, 18)
+            // The shadow belongs to the whole card. On the title it would fall on the details.
+            elevation = dp(2).toFloat()
+            addView(navigation(R.string.export_title).apply {
+                stateListAnimator = null
+                bindControl { onExport() }
+            }, LayoutParams(-1, -2))
+            addView(exportDetails)
         }, spaced())
         discovery.addView(navigation(R.string.video_tools).apply {
             bindControl { onLocalVideo() }

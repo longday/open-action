@@ -140,3 +140,14 @@ Over Wi-Fi the app SHALL read the camera's whole file list before it plans the e
 #### Scenario: List stays incomplete
 - **WHEN** the camera keeps leaving a page or a storage unanswered
 - **THEN** the plan and the result say that the list is incomplete, and no file is deleted from the camera
+
+### Requirement: Export in My cameras
+While a run goes on, the export card in My cameras SHALL show everything that the export screen shows about the run, and SHALL allow to stop it. Without a run the card SHALL be closed and show at most the result of the last run.
+
+#### Scenario: Run in progress
+- **WHEN** the owner opens My cameras during a run
+- **THEN** the card shows the total progress, speed, remaining time, every file with its state and Stop
+
+#### Scenario: Run ends
+- **WHEN** the run ends or is stopped
+- **THEN** the card closes and only the result stays below its title

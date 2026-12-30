@@ -12,6 +12,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import io.longday.openaction.R
 import io.longday.openaction.camera.CameraSession
 import io.longday.openaction.core.BatteryHistory
@@ -24,6 +27,7 @@ import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.main.*
 import io.longday.openaction.update.Updates
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     override val activity get() = this
@@ -205,6 +209,9 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         val remoteView = dashboard.setup(views.root)
         export = ExportCoordinator(this, this, cameras, connection, storage, gps)
         remoteView.onExport = { ExportActivity.open(this, null) }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { ExportService.state.collect(remoteView::renderExport) }
+        }
         remoteView.library.supportsStream = { cameraRow(it)?.model?.livestream == true }
         remoteView.library.streamStatus = stream::statusFor
         remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }

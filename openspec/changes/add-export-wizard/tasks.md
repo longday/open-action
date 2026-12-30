@@ -40,4 +40,5 @@
 - [x] 7.3 Estimate a missing location between two fixes within the scenario's distance. Checked on an emulator with generated telemetry: a close pair, a distant pair, a split video without GPS at its end and a lost connection between the two fixes. The note is readable in exiftool and ffprobe.
 - [x] 7.5 Show the progress of every file and the transfer speed. Checked on an emulator with a simulated camera: 12 files, a damaged video, a stall, a lost connection, files of an earlier run, landscape and Russian.
 - [x] 7.6 Never plan an export from a partial file list without saying so. Covered by tests on captured camera answers.
+- [x] 7.7 Show the whole run in My cameras. Checked on an emulator with a simulated camera: 12 files, a damaged video, stop, dark theme, Russian, landscape.
 - [ ] 7.4 Run on the camera over both connections and compare the transfer speed with 14–17 MB/s and 32 MB/s.

@@ -14,23 +14,35 @@ import io.longday.openaction.export.FileProgress
 import io.longday.openaction.export.FileProgress.Stage
 import java.text.NumberFormat
 
-/** Shows every original of the run with its own progress. */
-internal class ExportFiles(private val list: ListView) : BaseAdapter() {
+/** Shows every original of the run with its own progress. [scrolls] tells that the screen around the list scrolls too. */
+internal class ExportFiles(private val list: ListView, private val scrolls: Boolean) : BaseAdapter() {
     private var files = emptyList<FileProgress>()
     private var moving = -1
     private val percent = NumberFormat.getPercentInstance(list.resources.configuration.locales[0])
 
-    init { list.adapter = this }
+    init {
+        list.adapter = this
+        // A finger that reaches the end of the list goes on to scroll the screen.
+        list.isNestedScrollingEnabled = scrolls
+    }
 
     fun show(next: List<FileProgress>) {
         list.isVisible = next.isNotEmpty()
         if (next == files) return
         files = next
         notifyDataSetChanged()
+        if (scrolls && next.isNotEmpty()) fit()
         val now = next.indexOfFirst { it.stage == Stage.MOVING }
         // Once per file, so the owner can look at the others.
         if (now >= 0 && now != moving) list.post { list.smoothScrollToPosition(now) }
         moving = now
+    }
+
+    /** A scrolling screen gives the list no height. It takes what the files need, up to half of the screen. */
+    private fun fit() {
+        val row = getView(0, null, list).apply { measure(0, 0) }.measuredHeight
+        val height = minOf(row * files.size, list.resources.displayMetrics.heightPixels / 2)
+        if (list.layoutParams.height != height) list.layoutParams = list.layoutParams.apply { this.height = height }
     }
 
     override fun getCount() = files.size
