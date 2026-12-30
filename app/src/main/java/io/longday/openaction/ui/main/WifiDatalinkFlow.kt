@@ -129,8 +129,47 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         offload.cameraBindFailure = null
         offload.cameraUnreachable = false
         events.networkChanged()
-        startDatalink(lease.session)
+        val gen = datalinkGen.incrementAndGet()
+        val dl = lease.session
+        dl.onStatus = { s -> host.main.post { if (generationCurrent(gen)) onCameraStatus(s) } }
+        pendingSession = dl
+        Thread {
+            val files = (dl as? CameraSession)?.relist()
+            if (files == null) {
+                logLine("datalink: the kept session does not list its files, connecting again")
+                host.main.post { if (generationCurrent(gen)) events.keptLost() }
+            } else if (!superseded(gen, dl)) show(gen, dl, files)
+        }.start()
         return true
+    }
+
+    /** Abandon a worker's session if a newer connect has replaced it. */
+    private fun superseded(gen: Int, dl: MediaSession): Boolean {
+        if (generationCurrent(gen)) return false
+        logLine("datalink: this connect was superseded by a newer one — dropping its session")
+        runCatching { dl.close() }
+        return true
+    }
+
+    private fun show(gen: Int, dl: MediaSession, files: List<CameraFile>) {
+        val reached = dl.handshakeOk
+        // Storage (/v2 mount) is resolved per file from its handle's store bit (internal
+        // 0x40000000 → storage 1, else 0), confirmed by one HEAD per store. See resolveStorage.
+        storage.reset()
+        val fixed = storage.applyStorageAndSort(files)
+        logLine("MANIFEST: ${fixed.size} files — " +
+            fixed.groupBy { it.storage }.entries.sortedBy { it.key }
+                .joinToString(", ") { (s, list) -> "storage=$s (${list.size} files)" } +
+            (if (dl.moreAvailable) " · more on scroll" else ""))
+        host.main.post {
+            if (superseded(gen, dl)) return@post
+            pendingSession = null
+            publish(dl)
+            io.longday.openaction.net.Highlights.provider = { h -> dl.getHighlights(h) }
+            // Debug-only nojoin bypasses the network request; require the camera handshake.
+            if (hooks.noJoin && reached && apJoiner == null) offload.network.bound(offload.network.begin())
+            events.mediaListed(fixed, reached)
+        }
     }
 
     fun closePending() {
@@ -425,9 +464,8 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
     }
 
     /** Open the datalink and fetch the media list. Split out of the join callback so the `nojoin`
-     *  debug path can run it against whatever network is already current. [previous] is an older session
-     *  on the same network: the camera serves only one. */
-    private fun startDatalink(previous: MediaSession? = null) {
+     *  debug path can run it against whatever network is already current. */
+    private fun startDatalink() {
                 val gen = datalinkGen.incrementAndGet()
                 Thread {
                     // Datalink port + poke come from the model AND brand: 10004/no-poke was only ever
@@ -463,25 +501,10 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                         return c to f
                     }
 
-                    /** Abandon this worker's session if a newer connect has replaced it. */
-                    fun superseded(dl: MediaSession): Boolean {
-                        if (gen == datalinkGen.get()) return false
-                        logLine("datalink: this connect was superseded by a newer one — dropping its session")
-                        runCatching { dl.close() }
-                        return true
-                    }
-
-                    previous?.close()
                     if (!generationCurrent(gen)) return@Thread
                     var model = offload.model
                     var (dl, files) = open(model)
-                    if (superseded(dl)) return@Thread
-                    if (previous != null && !dl.handshakeOk) {
-                        logLine("datalink: the kept camera network does not answer, connecting again")
-                        dl.close()
-                        host.main.post { if (generationCurrent(gen)) events.keptLost() }
-                        return@Thread
-                    }
+                    if (superseded(gen, dl)) return@Thread
                     if (!dl.handshakeOk) {
                         val alt = offload.model.alternate()
                         logLine("datalink: nothing answered on udp/${offload.model.datalinkPort} — trying udp/${alt.datalinkPort}")
@@ -494,7 +517,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                                 "(poke=${alt.tcpPoke}) — please report so the model table can be fixed ***"
                         )
                     }
-                    if (superseded(dl)) return@Thread
+                    if (superseded(gen, dl)) return@Thread
                     if (incomplete) {
                         dl.close()
                         if (!generationCurrent(gen)) return@Thread
@@ -502,7 +525,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                         val retry = open(model)
                         dl = retry.first
                         files = retry.second
-                        if (superseded(dl)) return@Thread
+                        if (superseded(gen, dl)) return@Thread
                         if (incomplete || !dl.handshakeOk) {
                             dl.close()
                             pendingSession = null
@@ -522,25 +545,8 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                     // Action 6 with no media) with a dead pill — status is only parsed in this loop.
                     // Not when nothing answered: the socket is already closed, and the loop's playback
                     // entry would log a camera "not answering" commands it never received (#32).
-                    val reached = dl.handshakeOk
-                    if (reached) dl.startKeepAlive()
-                    // Storage (/v2 mount) is resolved per file from its handle's store bit (internal
-                    // 0x40000000 → storage 1, else 0), confirmed by one HEAD per store. See resolveStorage.
-                    storage.reset()
-                    val fixed = storage.applyStorageAndSort(files)
-                    logLine("MANIFEST: ${fixed.size} files — " +
-                        fixed.groupBy { it.storage }.entries.sortedBy { it.key }
-                            .joinToString(", ") { (s, list) -> "storage=$s (${list.size} files)" } +
-                        (if (dl.moreAvailable) " · more on scroll" else ""))
-                    host.main.post {
-                        if (superseded(dl)) return@post
-                        pendingSession = null
-                        publish(dl)
-                        io.longday.openaction.net.Highlights.provider = { h -> dl.getHighlights(h) }
-                        // Debug-only nojoin bypasses the network request; require the camera handshake.
-                        if (hooks.noJoin && reached && apJoiner == null) offload.network.bound(offload.network.begin())
-                        events.mediaListed(fixed, reached)
-                    }
+                    if (dl.handshakeOk) dl.startKeepAlive()
+                    show(gen, dl, files)
                 }.start()
     }
 

@@ -68,7 +68,7 @@ abstract class DumlSession(
         protected set
 
     protected var status = CameraStatus()
-    private var lastSig = ""          // last display signature fired to onStatus (throttles UI updates)
+    @Volatile private var lastSig = ""          // last display signature fired to onStatus (throttles UI updates)
     private var lastBattSig = ""      // dock-relevant bytes of 0x0d/02; log only on change (#5)
     private var lastStorageSig = ""   // the 0x02/0xdc body; log only when the numbers move
 
@@ -204,6 +204,11 @@ abstract class DumlSession(
         // A fresh session must re-learn this from the camera, not inherit the last one's answer —
         // the whole value of the bit is that it is the camera's word and not ours.
         playbackReported = null
+    }
+
+    /** The next status push goes to [onStatus] even if nothing changed: the listener is new. */
+    protected fun repeatStatus() {
+        lastSig = ""
     }
 
     /** Fire [onStatus] if anything the UI displays has actually changed. */

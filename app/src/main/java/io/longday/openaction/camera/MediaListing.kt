@@ -52,6 +52,27 @@ internal class MediaListing(
     }
 
     /**
+     * [fetchNewest] on the live session. A new session right after this one costs far more: closing it takes
+     * the camera out of playback, and an Action 6 then left the list unanswered for 30 s.
+     */
+    fun relist(): List<CameraFile>? {
+        if (!host.keepAliveOn || host.playbackReported != true) return null
+        val blob = host.runManifestQuery(
+            ListWire.listCmd(ListWire.SD_QUERY_CTR, Pagination.NEWEST_SD, state.pageSize()),
+            ListWire.listCmd(ListWire.INTERNAL_QUERY_CTR, Pagination.NEWEST_INTERNAL, state.pageSize()),
+            timeoutMs = PAGE_STREAM_TIMEOUT_MS,
+            sdTransfer = ListTransfer.byTick(ListWire.SD_QUERY_CTR, true),
+            internalTransfer = ListTransfer.byTick(ListWire.INTERNAL_QUERY_CTR, true)) ?: return null
+        val paths = ListWire.distinctPaths(blob)
+        val files = state.collectStores(blob, paths)
+        if (files.size < paths || (files.isEmpty() && state.noStoreAnswered()) ||
+            state.lastSlices.values.any { it.incomplete || it.cut }) return null
+        state.storeEnded.clear(); state.unansweredPages = 0
+        host.moreAvailable = state.seed(files)
+        return files
+    }
+
+    /**
      * One `0x00/0x88` presence beat, sent from inside a collect loop.
      *
      * Playback is dropped about a second after it is set unless the app keeps beating, and the

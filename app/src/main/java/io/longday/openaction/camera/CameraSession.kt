@@ -111,6 +111,13 @@ class CameraSession(
         return ready
     }
 
+    /** The newest page again, on the session that is still open. Null when only a new session can bring it. */
+    @Synchronized
+    internal fun relist(): List<CameraFile>? {
+        repeatStatus()
+        return listing.relist()
+    }
+
     @Synchronized
     override fun fetchNextPage(): List<CameraFile> = listing.fetchNextPage()
 
