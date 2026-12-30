@@ -33,11 +33,12 @@ The battery and Capture Settings tiles SHALL visibly indicate their actions, res
 - **THEN** the toggle takes effect immediately and remains set after returning and relaunching
 
 ### Requirement: Focus on recording
-The remote SHALL make confirmed recording distinct by text, color and the stop shape, preserving the shutter position across start and stop. It SHALL hide unavailable settings and keep the current format readable without presenting it as editable.
+The remote SHALL make confirmed recording distinct by text, color and the stop shape, preserving the shutter position across start and stop. Settings and actions that recording makes unavailable SHALL stay in place, blocked with a reason, so that starting or stopping does not move the screen.
 
 #### Scenario: Recording progresses
 - **WHEN** the camera reports recording
-- **THEN** show a prominent recording status, reported duration when available, stop, supported highlight, battery and remaining time without unavailable settings
+- **THEN** show a prominent recording status, reported duration when available, stop, supported highlight, battery and remaining time
+- **AND** highlight and stop appear in their own slots beside the shutter, and the timer always has its line, so no element changes its size or position
 - **AND** when the camera no longer confirms recording, do not synthesize elapsed time or claim it is still recording
 
 ### Requirement: Local names for saved cameras
@@ -54,7 +55,7 @@ The connected remote SHALL provide a separate sleep action near Disconnect, not 
 #### Scenario: Put a camera to sleep
 - **WHEN** the user selects Sleep camera and cancels
 - **THEN** the camera remains connected and no command is sent
-- **AND** confirmed recording hides the sleep action
+- **AND** confirmed recording blocks the sleep action
 
 ### Requirement: Show launch reconnect selection
 Saved camera cards SHALL distinguish launch reconnect selection from the current connection and scan status.

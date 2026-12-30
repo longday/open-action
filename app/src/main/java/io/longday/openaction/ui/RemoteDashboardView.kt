@@ -120,12 +120,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         fontFeatureSettings = "tnum"
     }
     private val mode = text(16f, muted, true)
-    private val recordingFormat = text(16f, ink, true)
     private var lastPosition: Pair<String?, GpsPosition>? = null
-    /** The arrangement of the last known recording state. It never says that a camera without a link records. */
-    private data class Arrangement(val camera: String?, val recording: Boolean = false, val preRecording: Boolean = false,
-        val seconds: Int? = null, val details: String? = null)
-    private var arrangement = Arrangement(null)
+    /** The last known recording state. It never says that a camera without a link records. */
+    private data class LastRecording(val camera: String?, val recording: Boolean = false, val seconds: Int? = null)
+    private var lastRecording = LastRecording(null)
     private val positionLabel = text(14f, palette.stale, true).apply {
         setLines(2)
         gravity = Gravity.CENTER
@@ -163,7 +161,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             return super.dispatchTouchEvent(event)
         }
     }.apply { backgroundTintList = null }
-    private val highlight = button(context.getString(R.string.dashboard_highlight), palette.blue, palette.onBlue)
+    private val highlight = button(context.getString(R.string.dashboard_highlight), palette.blue, palette.onBlue).apply {
+        maxLines = 2
+        setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, TypedValue.COMPLEX_UNIT_SP)
+    }
     private val stop = button(context.getString(R.string.remote_stop), surfaceColor, ink).apply {
         maxLines = 2
         setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, TypedValue.COMPLEX_UNIT_SP)
@@ -223,6 +224,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val side = (MeasureSpec.getSize(widthMeasureSpec) - dp(76)) / 2 - dp(12)
             stop.layoutParams.width = side.coerceIn(0, dp(140))
+            highlight.layoutParams.width = stop.layoutParams.width
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         }
     }
@@ -338,21 +340,20 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }
         detailColumn.apply {
             setPadding(dp(6), 0, dp(6), 0)
-            addView(recordingFormat, LayoutParams(-1, -2).apply { topMargin = dp(6) })
             addView(remaining, LayoutParams(-1, -2).apply { topMargin = dp(6) })
             addView(thermal, LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }
-        for (label in listOf(sessionLabel, metric, mode, recordingFormat, remaining, thermal)) {
+        for (label in listOf(sessionLabel, metric, mode, remaining, thermal)) {
             label.gravity = Gravity.CENTER
         }
         livePanel.addView(statusColumn, LayoutParams(-1, -2))
-        // Stop has its own slot beside the shutter, so that its appearance does not move anything.
+        // Highlight and Stop have their own slots beside the shutter, so that their appearance does not move anything.
+        shutterRow.addView(highlight, FrameLayout.LayoutParams(0, dp(56), Gravity.START or Gravity.CENTER_VERTICAL))
         shutterRow.addView(shutter, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER))
         shutterRow.addView(stop, FrameLayout.LayoutParams(0, dp(56), Gravity.END or Gravity.CENTER_VERTICAL))
         livePanel.addView(shutterRow, LayoutParams(-1, dp(76)))
         livePanel.addView(detailColumn, LayoutParams(-1, -2))
         capture.addView(livePanel, spaced())
-        capture.addView(highlight, spaced())
         capture.addView(modeTile, spaced())
         capture.addView(group, spaced())
         shutter.bindControl(RemoteControl.SHUTTER) { onShutter(shutterStart) }
@@ -656,7 +657,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     fun renderHighlight(available: Boolean) {
         val connected = inputs.phase == GpsSyncState.Phase.ACTIVE
         highlight.visibility = when {
-            controlsLocked || !arrangement.recording -> GONE
+            controlsLocked || !lastRecording.recording -> GONE
             available -> VISIBLE
             // Without a fresh status it stays in place, blocked.
             connected && inputs.telemetry.recording == true -> GONE
@@ -714,9 +715,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         scan.setText(if (scanning) R.string.scanning else R.string.library_add)
         val recording = controls.recording
         if (connected && state.recording != null) {
-            arrangement = Arrangement(selected, recording, state.preRecording, controls.elapsedSeconds, state.shootingDetails)
-        } else if (arrangement.camera != selected) arrangement = Arrangement(selected)
-        val held = arrangement
+            lastRecording = LastRecording(selected, recording, controls.elapsedSeconds)
+        } else if (lastRecording.camera != selected) lastRecording = LastRecording(selected)
         val status = when {
             !session || !connected -> R.string.not_connected
             recording -> R.string.remote_recording
@@ -727,12 +727,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         if (sessionLabel.text != context.getText(status)) sessionLabel.setText(status)
         sessionLabel.setTextColor(if (!connected) palette.stale else if (recording) palette.warning else ink)
         liveBackground.setColor(if (recording) palette.recording else panel)
-        val seconds = held.seconds
+        val seconds = lastRecording.seconds ?: 0.takeIf { !lastRecording.recording && (!connected || state.recording != null) }
         metric.setTextColor(if (recording) ink else palette.stale)
-        metric.visibility = if (seconds == null) GONE else VISIBLE
-        if (seconds != null) {
-            metric.text = String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-        }
+        metric.text = if (seconds == null) "--:--:--" else String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
         val unknown = context.getString(R.string.dashboard_unavailable)
         fun last(field: Field) = camera?.readings?.get(field)?.value
         val liveMode = state.mode?.takeIf { connected }
@@ -741,13 +738,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val photoMode = if (liveMode == null) last(Field.MODE).equals("photo", ignoreCase = true) else controls.photoMode
         mode.visibility = if (mode.text.isEmpty()) GONE else VISIBLE
         val details = state.shootingDetails?.takeIf { connected }
-        recordingFormat.visibility = if (held.recording && held.details != null) VISIBLE else GONE
-        recordingFormat.text = held.details
-        recordingFormat.setTextColor(if (recording) ink else palette.stale)
-        modeTile.visibility = if (held.recording) GONE else VISIBLE
-        quickSwitch.visibility = if (session && !held.recording) VISIBLE else GONE
-        sleep.visibility = if (session && !held.recording && !held.preRecording) VISIBLE else GONE
-        gpsSettings.visibility = if (held.recording) GONE else VISIBLE
+        // Recording blocks these actions, but does not remove them: pressing the shutter must not move the screen.
+        quickSwitch.visibility = if (session) VISIBLE else GONE
+        sleep.visibility = quickSwitch.visibility
         shootingDetails.text = details ?: if (photoMode) {
             context.getString(R.string.dashboard_mode_photo)
         } else last(Field.FORMAT)?.takeIf { liveMode == null } ?: unknown
