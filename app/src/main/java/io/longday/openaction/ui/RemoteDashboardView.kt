@@ -16,6 +16,7 @@ import io.longday.openaction.rsdk.CameraReadings
 import io.longday.openaction.rsdk.CameraReadings.Field
 import io.longday.openaction.rsdk.GpsPosition
 import io.longday.openaction.ui.main.LibraryNavigation.Page
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -163,7 +164,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }
     }.apply { backgroundTintList = null }
     private val highlight = button(context.getString(R.string.dashboard_highlight), palette.blue, palette.onBlue)
-    private val stop = button(context.getString(R.string.remote_stop), panel, ink)
+    private val stop = button(context.getString(R.string.remote_stop), surfaceColor, ink).apply {
+        maxLines = 2
+        setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, TypedValue.COMPLEX_UNIT_SP)
+    }
     private var stopPending = false
     private val showStop = Runnable { stop.visibility = View.VISIBLE }
     private val sleep = button(context.getString(R.string.dashboard_sleep_title), panel, ink)
@@ -215,6 +219,13 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         addView(groupStop, LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
     }
     private val liveBackground = shape(panel, 18)
+    private val shutterRow = object : FrameLayout(context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val side = (MeasureSpec.getSize(widthMeasureSpec) - dp(76)) / 2 - dp(12)
+            stop.layoutParams.width = side.coerceIn(0, dp(140))
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }
     private val statusColumn = column()
     private val detailColumn = column()
     private val livePanel = object : LinearLayout(context) {
@@ -230,6 +241,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
                 statusColumn.layoutParams = columnParams(sideBySide)
                 detailColumn.layoutParams = columnParams(sideBySide)
             }
+            shutterRow.layoutParams.width = if (sideBySide) minOf(dp(268), MeasureSpec.getSize(widthMeasureSpec) / 2) else -1
             val space = (center - dp(76) / 2).coerceAtLeast(0)
             val top = if (sideBySide) space else dp(8)
             setPadding(dp(12), top, dp(12), dp(14))
@@ -334,10 +346,12 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             label.gravity = Gravity.CENTER
         }
         livePanel.addView(statusColumn, LayoutParams(-1, -2))
-        livePanel.addView(shutter, LayoutParams(dp(76), dp(76)))
+        // Stop has its own slot beside the shutter, so that its appearance does not move anything.
+        shutterRow.addView(shutter, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER))
+        shutterRow.addView(stop, FrameLayout.LayoutParams(0, dp(56), Gravity.END or Gravity.CENTER_VERTICAL))
+        livePanel.addView(shutterRow, LayoutParams(-1, dp(76)))
         livePanel.addView(detailColumn, LayoutParams(-1, -2))
         capture.addView(livePanel, spaced())
-        capture.addView(stop, spaced())
         capture.addView(highlight, spaced())
         capture.addView(modeTile, spaced())
         capture.addView(group, spaced())
@@ -644,7 +658,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         highlight.visibility = when {
             controlsLocked || !arrangement.recording -> GONE
             available -> VISIBLE
-            connected -> GONE
+            // Without a fresh status it stays in place, blocked.
+            connected && inputs.telemetry.recording == true -> GONE
             else -> highlight.visibility
         }
         highlight.isEnabled = available

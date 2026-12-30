@@ -41,6 +41,7 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **WHEN** a camera connects, reconnects, disconnects or changes its availability
 - **THEN** its card and the controls around it keep their size and position
 - **AND** a longer state name gets smaller instead of taking another line
+- **AND** the stop action for an unknown recording state appears in its own slot beside the shutter
 
 #### Scenario: Camera is switched off with its button
 - **WHEN** the camera reports switching off, or keeps the Bluetooth link but leaves three consecutive status requests unanswered

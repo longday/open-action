@@ -85,6 +85,7 @@ class RsdkController internal constructor(
         clock = null
         main.removeCallbacks(answerTimeout)
         main.removeCallbacks(approvalTimeout)
+        main.removeCallbacks(firstSubscription)
         main.removeCallbacks(statusPoll)
         connected = false
         gatt?.close(); gatt = null
@@ -251,6 +252,17 @@ class RsdkController internal constructor(
         RsdkProtocol.statusSubscription(pushMode = 3, pushFreq = 20),
     )
 
+    /** The stack is often still busy with the handshake reply. Without a retry the recording state stays unknown for seconds. */
+    private val firstSubscription = object : Runnable {
+        private var attempts = 0
+
+        override fun run() {
+            if (!connected) return
+            if (!subscribeStatus() && ++attempts < SUBSCRIBE_ATTEMPTS) main.postDelayed(this, SUBSCRIBE_RETRY_MS)
+            else main.postDelayed(statusPoll, STATUS_POLL_MS)
+        }
+    }
+
     private val feed = StatusFeed()
     private var polling = false
 
@@ -309,8 +321,7 @@ class RsdkController internal constructor(
             RsdkProtocol.connectionResponse(deviceId, retCode = 0, cameraReserved = cameraSlot), useSeq = f.seq)
         connected = true
         listener.onLog("R-SDK: connected — subscribing to camera status")
-        subscribeStatus()
-        main.postDelayed(statusPoll, STATUS_POLL_MS)
+        main.post(firstSubscription)
         listener.onConnected()
     }
 
@@ -319,6 +330,7 @@ class RsdkController internal constructor(
         clock = null
         main.removeCallbacks(answerTimeout)
         main.removeCallbacks(approvalTimeout)
+        main.removeCallbacks(firstSubscription)
         main.removeCallbacks(statusPoll)
         connected = false
         listener.onDisconnected()
@@ -327,6 +339,8 @@ class RsdkController internal constructor(
     private companion object {
         /** How often to check the status feed. Also the poll rate on a camera that needs one. */
         const val STATUS_POLL_MS = 1000L
+        const val SUBSCRIBE_RETRY_MS = 50L
+        const val SUBSCRIBE_ATTEMPTS = 20
     }
 
     private fun fail(reason: String, approvalFailed: Boolean = false) {
