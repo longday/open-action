@@ -99,3 +99,14 @@ Processing of an original SHALL start once that original is completely moved and
 #### Scenario: App restarts
 - **WHEN** the app is killed during processing
 - **THEN** the run resumes from the unfinished original without duplicate results
+
+### Requirement: Copies during a storage scan
+The app SHALL wait up to one minute for a running Android storage scan before it finishes a copy, and SHALL delete the camera's file only after it can open the finished copy.
+
+#### Scenario: Export right after a restart
+- **WHEN** a copy is complete while Android scans the storage
+- **THEN** the app finishes the copy after the scan and can process it
+
+#### Scenario: Copy cannot be opened
+- **WHEN** the app cannot open the finished copy
+- **THEN** the file stays on the camera and the app counts it as not copied

@@ -211,7 +211,7 @@ internal class ExportService : Service() {
             pace.skip(partial[clip.location] ?: 0)
             current.update { it.copy(file = clip.name, index = index + 1, doneBytes = before) }
             try {
-                val deleted = PhoneFile.open(contentResolver, clip, store.partial(clip), process,
+                val deleted = PhoneFile.open(contentResolver, clip, store.partial(clip), process, checkpoint,
                     created = { store.begin(clip, it) },
                     record = { uri, digest -> store.finish(clip, uri, digest, scenario.id.takeIf { process }) },
                 ).use { file ->

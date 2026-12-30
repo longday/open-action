@@ -30,6 +30,7 @@ internal class PhoneFile private constructor(
     val uri: Uri,
     private val folder: String,
     private val name: String,
+    private val checkpoint: () -> Unit,
     private val record: (String) -> Unit,
 ) : Landing, Closeable {
     private val file = resolver.openFileDescriptor(uri, "rw") ?: throw IOException("Cannot open the original")
@@ -55,12 +56,22 @@ internal class PhoneFile private constructor(
         length = 0
     }
 
-    override fun publish(digest: String) = storing {
+    override fun publish(digest: String) {
         // The camera's copy may be deleted next: do not leave this one in memory only.
-        file.fileDescriptor.sync()
-        publish(resolver, uri, folder, name)
+        storing { file.fileDescriptor.sync() }
+        // Android scans the storage after a restart. A file renamed meanwhile gets a new address this app cannot open.
+        var waits = 0
+        while (scanning() && waits++ < SCAN_WAITS) {
+            checkpoint()
+            Thread.sleep(SCAN_MS)
+        }
+        storing { publish(resolver, uri, folder, name) }
+        if (size(resolver, uri) != length) throw IOException("Android lost the finished copy")
         record(digest)
     }
+
+    private fun scanning() = resolver.query(MediaStore.getMediaScannerUri(), null, null, null, null)
+        ?.use { it.moveToFirst() && !it.isNull(0) } == true
 
     private fun <T> storing(block: () -> T): T = try {
         block()
@@ -85,6 +96,9 @@ internal class PhoneFile private constructor(
         }
 
         private const val FOLDER = "/Open Action/"
+        private const val SCAN_MS = 200L
+        /** One minute. */
+        private const val SCAN_WAITS = 300
 
         private fun create(resolver: ContentResolver, kind: Kind, name: String, folder: String): Uri =
             resolver.insert(kind.collection, ContentValues().apply {
@@ -119,13 +133,13 @@ internal class PhoneFile private constructor(
          * separate folder. [created] stores the address before the first byte arrives.
          */
         fun open(
-            resolver: ContentResolver, clip: Clip, partial: Uri?, process: Boolean,
+            resolver: ContentResolver, clip: Clip, partial: Uri?, process: Boolean, checkpoint: () -> Unit,
             created: (Uri) -> Unit, record: (Uri, String) -> Unit,
         ): PhoneFile = try {
             val kind = kind(clip.name)
             val folder = kind.folder + FOLDER + if (process) "Inbox/" else ""
             val uri = partial?.takeIf { size(resolver, it) != null } ?: create(resolver, kind, clip.name, folder).also(created)
-            PhoneFile(resolver, uri, folder, clip.name) { record(uri, it) }
+            PhoneFile(resolver, uri, folder, clip.name, checkpoint) { record(uri, it) }
         } catch (e: IOException) {
             throw StorageFailure(e)
         } catch (e: IllegalStateException) {
