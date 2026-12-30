@@ -7,6 +7,6 @@ internal class LocationTag(val text: String, val note: String? = null)
 
 /** A position and when the camera was there. */
 internal data class GpsFix(val lat: Double, val lon: Double, val atMs: Long) {
-    /** ISO 6709 in the form Google Photos is known to read: five decimals and an altitude. */
-    val text: String get() = String.format(Locale.ROOT, "%+09.5f%+010.5f+0.000/", lat, lon)
+    /** ISO 6709. Google Photos shows no place for a video on the phone if this has an altitude. */
+    val text: String get() = String.format(Locale.ROOT, "%+09.5f%+010.5f/", lat, lon)
 }

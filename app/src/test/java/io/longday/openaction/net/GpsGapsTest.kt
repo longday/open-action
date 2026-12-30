@@ -14,7 +14,7 @@ class GpsGapsTest {
     @Test fun placesByTimeBetweenTheNearestFixes() {
         val gaps = gaps(GpsFix(40.0, 0.0, 0), after, before, GpsFix(60.0, 0.0, 9_000))
         val tag = gaps.estimate(2_000, 500)!!
-        assertEquals("+50.00025+010.00000+0.000/", tag.text)
+        assertEquals("+50.00025+010.00000/", tag.text)
         assertEquals("Estimated by Open Action between two GPS points 112 m apart", tag.note)
     }
 
@@ -30,7 +30,7 @@ class GpsGapsTest {
 
     @Test fun crossesThe180thMeridianTheShortWay() {
         val tag = gaps(GpsFix(0.0, 179.9995, 0), GpsFix(0.0, -179.9985, 4_000)).estimate(2_000, 500)!!
-        assertEquals("+00.00000-179.99950+0.000/", tag.text)
+        assertEquals("+00.00000-179.99950/", tag.text)
     }
 
     @Test fun waitsOnlyWhenALaterFixCanHelp() {
