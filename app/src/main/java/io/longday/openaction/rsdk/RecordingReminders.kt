@@ -38,7 +38,7 @@ internal class RecordingReminders(context: Context, private val main: Handler, p
     private val motor = (if (Build.VERSION.SDK_INT >= 31) {
         context.getSystemService(VibratorManager::class.java)?.defaultVibrator
     } else context.getSystemService(Vibrator::class.java))?.takeIf { it.hasVibrator() }
-    /** Phones mute notification vibration in silent mode and by their own settings. The owner asked for this one. */
+    /** Android mutes notification vibration in silent mode, in Do Not Disturb and by its own setting. */
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
     private val play: (Int) -> Unit = { ms ->
         motor?.vibrate(VibrationEffect.createOneShot(ms.toLong(), VibrationEffect.DEFAULT_AMPLITUDE), attributes)
