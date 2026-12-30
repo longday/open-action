@@ -12,7 +12,7 @@ Provide a single phone reminder for ongoing recording. Do not change Bluetooth t
 
 - Track confirmation by current link generation using elapsed time. Refresh the evidence on each numeric report, not just changed values. Remove it on transport teardown. Bound freshness using the existing live-status policy and test silent expiry.
 - Use one service-owned schedule across peers. Recheck live evidence before each one-shot request; do not rely on an indefinitely repeating waveform. Skip missed pulses rather than emitting a burst after sleep.
-- Use the Android vibration API with the normal VIBRATE permission and appropriate foreground feedback attribution. Respect system suppression and unavailable hardware. Do not use alarm privileges or a wake lock to force delivery.
+- Use the Android vibration API with the normal VIBRATE permission and alarm usage. Notification usage was silent on phones in silent mode or with notification vibration off, and on a Xiaomi phone. The switch in the app turns the reminders off. Respect remaining system suppression and unavailable hardware. Do not schedule alarms or hold a wake lock to force delivery.
 - Put duration in milliseconds and interval in seconds in localized app settings. Validate before persistence and propagate changes to the running service. Keep settings independent of camera identity.
 
 ## Risks / Trade-offs

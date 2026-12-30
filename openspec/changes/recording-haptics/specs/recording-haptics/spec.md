@@ -17,6 +17,10 @@ The phone SHALL request one vibration at the first fresh confirmation of recordi
 - **WHEN** the user locks the phone or leaves the app during confirmed recording with GPS uploads off
 - **THEN** reminders continue and reopening the app does not add an extra pulse
 
+#### Scenario: Silent mode
+- **WHEN** the phone is in silent mode or notification vibration is off during confirmed recording
+- **THEN** the app still requests reminders that these settings do not mute
+
 #### Scenario: No live recording
 - **WHEN** the last confirming camera stops recording, reports pre-recording or unknown status, loses its link, stops sending fresh reports, or the service ends
 - **THEN** no more pulses are requested until new live recording confirmation arrives
