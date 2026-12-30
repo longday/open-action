@@ -320,6 +320,8 @@ class CameraSession(
                     // should simply stay, but the camera can also be knocked out of it by something we
                     // don't control — a button press on the body, a mode change, a firmware quirk — and
                     // silently losing it costs a 28 s delete. Idempotent and one frame per 33 ticks.
+                    // Recording has taken the camera out of playback. Neither re-enter nor leave it then.
+                    if (recording) playback.held = false
                     if (playback.held && tick % 33 == 0)
                         playback.reassert()
                     inline.dispatchNext()

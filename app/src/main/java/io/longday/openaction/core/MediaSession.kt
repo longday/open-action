@@ -18,6 +18,12 @@ interface MediaSession {
     /** Live battery/storage/firmware, as status pushes are decoded. */
     var onStatus: ((CameraStatus) -> Unit)?
 
+    /** The camera's own answer. Also after its shutter button was pressed. */
+    val recording: Boolean
+
+    /** Called on a worker thread each time the camera starts to record. */
+    var onRecording: (() -> Unit)?
+
     /** Progress 0..100 through [fetchFileList], for the connect progress bar. */
     var onFetchProgress: ((Int) -> Unit)?
 

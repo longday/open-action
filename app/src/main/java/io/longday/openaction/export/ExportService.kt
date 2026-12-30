@@ -16,13 +16,17 @@ import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import io.longday.openaction.R
 import io.longday.openaction.core.FileLog
+import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.export.ExportState.Failure
 import io.longday.openaction.export.ExportState.Phase
 import io.longday.openaction.export.FileProgress.Stage
-import io.longday.openaction.net.FolderOutput
 import io.longday.openaction.net.DjiLocationCopy
+import io.longday.openaction.net.FolderOutput
 import io.longday.openaction.net.GpsGaps
 import io.longday.openaction.net.SizedDelivery
+import io.longday.openaction.rsdk.GpsCadence
+import io.longday.openaction.rsdk.GpsService
+import io.longday.openaction.rsdk.RemoteCameraTarget
 import io.longday.openaction.ui.ExportActivity
 import java.io.File
 import java.io.IOException
@@ -33,6 +37,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -63,6 +68,11 @@ internal class ExportService : Service() {
     /** Of originals not processed yet, with the start of the last part. Null when one has no telemetry. */
     private val tracks = HashMap<Uri, Pair<DjiLocationCopy.Track, Long>?>()
 
+    /** What Remote needs to connect without the main screen. */
+    class Remote(val camera: RemoteCameraTarget, val cadence: GpsCadence)
+
+    private class Handoff(val scenario: Scenario, val source: ExportSource, val remote: Remote?)
+
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -92,7 +102,7 @@ internal class ExportService : Service() {
                     // Also after a stop, the run ends only when neither part touches files any more.
                     coroutineScope {
                         launch(Dispatchers.IO) { processAll() }
-                        if (request != null) transfer(request.first, request.second)
+                        if (request != null) transfer(request)
                         transferred = true
                         current.update { if (it.processing != null) it.copy(phase = Phase.PROCESSING) else it }
                         processing.close()
@@ -138,24 +148,42 @@ internal class ExportService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
-        handoff?.second?.close()
+        handoff?.source?.close()
         handoff = null
         super.onDestroy()
     }
 
-    private suspend fun transfer(scenario: Scenario, source: ExportSource) {
+    private suspend fun transfer(request: Handoff) {
+        val source = request.source
         try {
-            withContext(Dispatchers.IO) { move(scenario, source) }
+            coroutineScope {
+                val moving = async(Dispatchers.IO) { move(request.scenario, source) }
+                val watching = launch {
+                    source.recording()
+                    // Remote goes first: the new recording has no location until it connects.
+                    val connecting = request.remote?.let { GpsService.start(this@ExportService, it.camera, it.cadence) }
+                    FileLog.warning("Export postponed: the camera records, Remote started: $connecting")
+                    fail(Failure.RECORDING)
+                    current.update { it.copy(phase = Phase.STOPPING, plan = null) }
+                    moving.cancel()
+                }
+                moving.join()
+                watching.cancel()
+            }
         } catch (e: IOException) {
-            fail(if (e is StorageFailure) Failure.STORAGE else Failure.CONNECTION, e)
+            FileLog.warning("Export stopped: ${e.javaClass.simpleName}, ${e.cause?.javaClass?.simpleName}")
+            fail(if (e is StorageFailure) Failure.STORAGE else Failure.CONNECTION)
+            // The camera may have closed its Wi-Fi to record.
+            val remote = request.remote?.takeIf { it.camera.address in LaunchReconnect.enabled(this) }
+            if (e is SourceLost && remote != null) GpsService.startOnLaunch(this, listOf(remote.camera), remote.cadence)
         } finally {
             source.close()
+            if (request.remote != null) GpsService.endStandby(this)
             store.transferring = false
         }
     }
 
-    private fun fail(failure: Failure, cause: IOException) {
-        FileLog.warning("Export stopped: ${cause.javaClass.simpleName}, ${cause.cause?.javaClass?.simpleName}")
+    private fun fail(failure: Failure) {
         current.update {
             it.copy(failure = failure, files = it.files.map { file ->
                 if (file.stage == Stage.WAITING || file.stage == Stage.MOVING) file.copy(stage = Stage.LEFT) else file
@@ -380,7 +408,7 @@ internal class ExportService : Service() {
 
         private val current = MutableStateFlow(ExportState())
         val state: StateFlow<ExportState> = current
-        private var handoff: Pair<Scenario, ExportSource>? = null
+        private var handoff: Handoff? = null
         @Volatile private var choice: CompletableDeferred<Set<String>>? = null
 
         val active get() = current.value.phase != Phase.OFF
@@ -388,10 +416,11 @@ internal class ExportService : Service() {
         /** Processing leaves the camera free for Files and Remote. */
         val holdsCamera get() = current.value.phase !in setOf(Phase.OFF, Phase.PROCESSING)
 
-        /** Takes over [source] and closes it on the main thread. */
-        fun start(context: Context, scenario: Scenario, source: ExportSource) {
+        /** Takes over [source] and closes it on the main thread. [remote] gets the camera when it starts to record. */
+        fun start(context: Context, scenario: Scenario, source: ExportSource, remote: Remote? = null) {
             check(!active)
-            handoff = scenario to source
+            handoff = Handoff(scenario, source, remote)
+            remote?.let { GpsService.standBy(context, it.camera, it.cadence) }
             begin(context, ExportState(Phase.READING))
         }
 

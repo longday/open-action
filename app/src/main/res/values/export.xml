@@ -76,6 +76,7 @@
     <string name="export_unprocessed">Not processed, originals kept: %1$d</string>
     <string name="export_process_waiting">Process waiting files: %1$d</string>
     <string name="export_fail_connection">The connection to the camera was lost. Start again to continue.</string>
+    <string name="export_fail_recording">The camera started recording, so the transfer is postponed. Start again after the recording to continue.</string>
     <string name="export_fail_storage">Not enough space, or the file could not be saved.</string>
     <string name="export_fail_folder">The app has no access to the scenario’s folder. Choose it again.</string>
     <string name="export_active">Stop the export from the camera first</string>

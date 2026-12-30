@@ -41,4 +41,6 @@
 - [x] 7.5 Show the progress of every file and the transfer speed. Checked on an emulator with a simulated camera: 12 files, a damaged video, a stall, a lost connection, files of an earlier run, landscape and Russian.
 - [x] 7.6 Never plan an export from a partial file list without saying so. Covered by tests on captured camera answers.
 - [x] 7.7 Show the whole run in My cameras. Checked on an emulator with a simulated camera: 12 files, a damaged video, stop, dark theme, Russian, landscape.
+- [x] 7.8 Give the camera to Remote when it starts to record. Checked on an emulator with a simulated camera, also with the screen off.
+- [ ] 7.9 Press the shutter on an Action 6 during a Wi-Fi transfer. Check that the camera reports the recording and how soon GPS arrives.
 - [ ] 7.4 Run on the camera over both connections and compare the transfer speed with 14–17 MB/s and 32 MB/s.

@@ -76,6 +76,7 @@
     <string name="export_unprocessed">Не оброблено, оригінали збережено: %1$d</string>
     <string name="export_process_waiting">Обробити файли, що очікують: %1$d</string>
     <string name="export_fail_connection">Зв’язок із камерою перервався. Запустіть ще раз, щоб продовжити.</string>
+    <string name="export_fail_recording">Камера почала запис, перенесення відкладено. Запустіть ще раз після запису, щоб продовжити.</string>
     <string name="export_fail_storage">Бракує місця, або файл не вдалося зберегти.</string>
     <string name="export_fail_folder">Немає доступу до папки сценарію. Виберіть її ще раз.</string>
     <string name="export_active">Спершу зупиніть експорт із камери</string>

@@ -69,6 +69,7 @@ internal data class ExportState(
     enum class Failure(val message: Int) {
         CONNECTION(R.string.export_fail_connection),
         STORAGE(R.string.export_fail_storage),
+        RECORDING(R.string.export_fail_recording),
     }
 
     fun mark(key: String, change: (FileProgress) -> FileProgress) =

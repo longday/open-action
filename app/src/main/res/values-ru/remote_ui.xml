@@ -78,6 +78,7 @@
     <string name="gps_active_select_blocked">Передача GPS активна. Остановите её через баннер перед выбором камеры.</string>
     <string name="gps_stop_before_browse">Остановите передачу GPS через баннер, чтобы просмотреть файлы.</string>
     <string name="gps_sync">Передача GPS</string>
+    <string name="gps_notif_standby">Подключится и передаст GPS, если камера начнёт запись</string>
     <string name="gps_notif_text">Режим: %1$s · Запись: %2$s · GPS: %3$s</string>
     <string name="gps_notif_connecting">Подключение…</string>
     <string name="gps_notif_rec_yes">да</string>

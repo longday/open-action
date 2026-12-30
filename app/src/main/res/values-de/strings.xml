@@ -69,6 +69,7 @@
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">GPS-Sync</string>
+    <string name="gps_notif_standby">Verbindet sich und sendet GPS, wenn die Kamera aufnimmt</string>
     <string name="gps_notif_text">Modus - %1$s - Aufn - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">verbindet…</string>
     <string name="gps_notif_rec_yes">ja</string>

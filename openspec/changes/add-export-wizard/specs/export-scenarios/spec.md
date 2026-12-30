@@ -151,3 +151,18 @@ While a run goes on, the export card in My cameras SHALL show everything that th
 #### Scenario: Run ends
 - **WHEN** the run ends or is stopped
 - **THEN** the card closes and only the result stays below its title
+
+### Requirement: Recording during an export
+When the camera reports a recording during a Wi-Fi run, the app SHALL first connect Remote, if this camera approved it before, and then postpone the transfer. This SHALL also work with the screen off. The next run SHALL continue the interrupted original.
+
+#### Scenario: Shutter pressed during the transfer
+- **WHEN** the camera starts to record while originals are transferred
+- **THEN** Remote connects and sends the phone's location, the transfer stops, and the result says that it is postponed
+
+#### Scenario: Camera closes its Wi-Fi
+- **WHEN** the connection is lost and the camera is enabled for automatic connection
+- **THEN** the app tries to connect Remote
+
+#### Scenario: Remote was never approved
+- **WHEN** the camera starts to record and Remote never connected to it
+- **THEN** the transfer is postponed without an approval request on the camera

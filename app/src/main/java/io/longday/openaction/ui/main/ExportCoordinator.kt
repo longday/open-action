@@ -25,7 +25,7 @@ internal class ExportCoordinator(
 ) {
     /** Takes the address and whether Remote has just released the camera. False when it cannot be opened now, with the reason on screen. */
     lateinit var openFiles: (String, Boolean) -> Boolean
-    private var pending: Scenario? = null
+    private var pending: Pair<Scenario, String>? = null
 
     /** The camera whose Remote was disconnected for the export. */
     private var released: String? = null
@@ -50,7 +50,7 @@ internal class ExportCoordinator(
     private fun open(scenario: Scenario, address: String, justReleased: Boolean = false) {
         pending = null
         if (!GpsSyncState.locked) {
-            if (openFiles(address, justReleased)) pending = scenario
+            if (openFiles(address, justReleased)) pending = scenario to address
             return
         }
         // Remote may connect by itself.
@@ -70,7 +70,7 @@ internal class ExportCoordinator(
 
     /** The camera listed its first [files]. Returns whether the export took the connection. */
     fun take(files: List<CameraFile>): Boolean {
-        val scenario = pending ?: return false
+        val (scenario, address) = pending ?: return false
         pending = null
         if (ExportService.active) return false
         val session = connection.datalink() ?: return false
@@ -78,7 +78,7 @@ internal class ExportCoordinator(
         val lease = connection.detachTransfer { source?.lost = true } ?: return false
         val opened = WifiSource(session, files, CameraHttp(CAMERA), storage::applyStorageAndSort, lease::close)
         source = opened
-        ExportService.start(host.activity, scenario, opened)
+        ExportService.start(host.activity, scenario, opened, gps.remoteFor(address))
         allowRemote()
         // Bluetooth is released here. The session keeps the camera's Wi-Fi awake.
         nav.showSelector()

@@ -952,6 +952,7 @@ and its SD capacity are not reported.
 | bit | mask | meaning |
 |---|---|---|
 | 0 | `0x00000001` | connected |
+| 6–7 | `0x000000C0` | recording: `0` idle, `1` starting, `2` recording, `3` finalising |
 | 15–16 | | firmware-error code (enum) |
 | 18 | `0x00040000` | photo capture enabled (`0` when enabled) |
 | 22–23 | | encryption status (enum) |

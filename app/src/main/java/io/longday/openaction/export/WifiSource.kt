@@ -10,6 +10,7 @@ import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.Locale
+import kotlinx.coroutines.CompletableDeferred
 
 /** The camera's media server. */
 internal class CameraHttp(private val host: String, private val open: () -> Socket = ::Socket) {
@@ -93,6 +94,14 @@ internal class WifiSource(
 ) : ExportSource {
     /** Set when Android drops the camera's network. The same address may then belong to another device. */
     @Volatile var lost = false
+    private val records = CompletableDeferred<Unit>()
+
+    init {
+        session.onRecording = { records.complete(Unit) }
+        if (session.recording) records.complete(Unit)
+    }
+
+    override suspend fun recording() = records.await()
 
     private fun <T> online(block: () -> T): T {
         if (lost) throw SourceLost()
@@ -180,7 +189,10 @@ internal class WifiSource(
         return stored.singleOrNull() == clip.location && session.deleteFiles(listOf(clip.handle)) == 0
     }
 
-    override fun close() = release()
+    override fun close() {
+        session.onRecording = null
+        release()
+    }
 
     private companion object {
         val STORES = 0..1

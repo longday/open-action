@@ -76,6 +76,7 @@
     <string name="export_unprocessed">未处理，原始文件已保留：%1$d</string>
     <string name="export_process_waiting">处理等待中的文件：%1$d</string>
     <string name="export_fail_connection">与相机的连接已断开。请重新开始以继续。</string>
+    <string name="export_fail_recording">相机已开始录制，传输已推迟。录制结束后请重新开始以继续。</string>
     <string name="export_fail_storage">空间不足或无法保存文件。</string>
     <string name="export_fail_folder">应用无法访问方案的文件夹。请重新选择。</string>
     <string name="export_active">请先停止从相机导出</string>

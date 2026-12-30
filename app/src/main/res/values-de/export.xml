@@ -76,6 +76,7 @@
     <string name="export_unprocessed">Nicht verarbeitet, Originale behalten: %1$d</string>
     <string name="export_process_waiting">Wartende Dateien verarbeiten: %1$d</string>
     <string name="export_fail_connection">Die Verbindung zur Kamera wurde getrennt. Starten Sie erneut, um fortzufahren.</string>
+    <string name="export_fail_recording">Die Kamera nimmt auf, die Übertragung ist verschoben. Starten Sie nach der Aufnahme erneut, um fortzufahren.</string>
     <string name="export_fail_storage">Zu wenig Speicherplatz, oder die Datei konnte nicht gespeichert werden.</string>
     <string name="export_fail_folder">Die App hat keinen Zugriff auf den Ordner des Szenarios. Wählen Sie ihn erneut.</string>
     <string name="export_active">Zuerst den Export von der Kamera stoppen</string>

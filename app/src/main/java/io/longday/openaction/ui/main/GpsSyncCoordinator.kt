@@ -116,6 +116,15 @@ internal class GpsSyncCoordinator(
         }
     }
 
+    /**
+     * For an export that has to give the camera back to Remote without this screen. Null when Remote never
+     * connected to it: the camera would ask for approval in the middle of a recording.
+     */
+    fun remoteFor(address: String): ExportService.Remote? =
+        roster.rows.firstOrNull { it.saved && it.model.gpsSync && it.mac.equals(address, true) && roster.saved.remoteKnown(it.mac) }?.let { row ->
+            LaunchReconnect.address(row.mac)?.let { ExportService.Remote(row.remoteTarget().copy(address = it), settings.selectedGpsCadence()) }
+        }
+
     private fun probe(targets: List<String>, seen: Set<String>, remoteAddress: String?) {
         val address = LaunchReconnect.presence.toProbe(targets, seen) ?: return
         CameraProbe.start(host.activity.applicationContext, address, ::logLine) {

@@ -2,6 +2,7 @@ package io.longday.openaction.export
 
 import java.io.Closeable
 import java.io.IOException
+import kotlinx.coroutines.awaitCancellation
 
 /** The camera is gone: unplugged, out of range or switched off. Repeating a request will not help. */
 internal class SourceLost(cause: Throwable? = null) : IOException("Camera connection lost", cause)
@@ -20,6 +21,11 @@ internal interface ExportSource : Closeable {
 
     /** Passes everything from [offset] to the end of the clip to [sink]. */
     fun copy(clip: Clip, offset: Long, sink: (ByteArray, Int) -> Unit)
+
+    /** Returns when the camera starts to record. Never for a source that cannot record while it is connected. */
+    suspend fun recording() {
+        awaitCancellation()
+    }
 
     /** Only for a clip whose copy was just verified. False when the camera did not confirm it. */
     fun delete(clip: Clip): Boolean

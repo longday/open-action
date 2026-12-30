@@ -56,6 +56,9 @@ abstract class DumlSession(
         if (registeredAtMs == 0L) Long.MAX_VALUE else System.currentTimeMillis() - registeredAtMs
 
     @Volatile override var onStatus: ((CameraStatus) -> Unit)? = null
+    @Volatile final override var recording = false
+        private set
+    @Volatile override var onRecording: (() -> Unit)? = null
     @Volatile override var onFetchProgress: ((Int) -> Unit)? = null
 
     @Volatile final override var handshakeOk = false
@@ -233,6 +236,13 @@ abstract class DumlSession(
                 if (playbackReported != inPlayback) {
                     playbackReported = inPlayback
                     log("camera reports playback mode: ${if (inPlayback) "YES" else "no"}")
+                }
+                // Bits 6-7: 0 idle, 1 starting, 2 recording, 3 finalizing (MEDIA_PROTOCOL.md §11, §12).
+                val records = p[0].toInt() and 0xC0 == 0x80
+                if (recording != records) {
+                    recording = records
+                    log("camera reports recording: ${if (records) "YES" else "no"}")
+                    if (records) onRecording?.invoke()
                 }
                 // Storage of the active store: total = u32-LE MiB @ byte 5, free = u32-LE MiB @ byte 9.
                 val total = u32le(p, 5).toInt()

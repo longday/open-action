@@ -197,6 +197,10 @@ class GpsService : Service() {
             stop()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_END_STANDBY) {
+            if (!started) stop()
+            return START_NOT_STICKY
+        }
         val auto = intent?.action == ACTION_LAUNCH
         if (auto && started) return START_NOT_STICKY
         if (intent == null) {
@@ -223,13 +227,14 @@ class GpsService : Service() {
             if (!started) stopSelf()
             return START_NOT_STICKY
         }
+        if (started && intent.action == ACTION_STANDBY) return START_NOT_STICKY
         if (!started) {
             val wanted = GpsCadence.fromStored(intent.getIntExtra(EXTRA_GPS_RATE, 1))
             locationDenied = wanted != GpsCadence.OFF && !locationGranted(this)
             gpsCadence = if (locationDenied) GpsCadence.OFF else wanted
             cameraName = requested.first().name
             try {
-                startForegroundCompat(buildNotification())
+                startForegroundCompat(buildNotification(standby = intent.action == ACTION_STANDBY))
             } catch (e: SecurityException) {
                 FileLog.failure("GPS sync: foreground permission", e)
                 GpsSyncState.reportFailure(Failure(FailureKind.FOREGROUND_DENIED))
@@ -242,6 +247,7 @@ class GpsService : Service() {
                 return START_NOT_STICKY
             }
         }
+        if (intent.action == ACTION_STANDBY) return START_NOT_STICKY
         val added = mutableListOf<RemotePeers.Peer<Session>>()
         for ((address, name, model) in requested) {
             if (peers.select(address)) continue
@@ -710,7 +716,7 @@ class GpsService : Service() {
         return !loc.hasAccuracy() || loc.accuracy < 50f
     }
 
-    private fun buildNotification(): Notification {
+    private fun buildNotification(standby: Boolean = false): Notification {
         val status = links.get(currentKey)?.freshNumeric(android.os.SystemClock.elapsedRealtime())
         val mode = modeInfo?.label ?: status?.modeName
             ?: when {
@@ -748,7 +754,7 @@ class GpsService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle(getString(R.string.dashboard_link_title, cameraName))
-            .setContentText(getString(R.string.gps_notif_text, mode, rec, gps))
+            .setContentText(if (standby) getString(R.string.gps_notif_standby) else getString(R.string.gps_notif_text, mode, rec, gps))
             .setContentIntent(open)
             .setOngoing(true)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.dashboard_disconnect_all), stop)
@@ -814,6 +820,8 @@ class GpsService : Service() {
 
         private const val EXTRA_GPS_RATE = "gps_rate"
         private const val ACTION_LAUNCH = "io.longday.openaction.REMOTE_LAUNCH"
+        private const val ACTION_STANDBY = "io.longday.openaction.REMOTE_STANDBY"
+        private const val ACTION_END_STANDBY = "io.longday.openaction.REMOTE_END_STANDBY"
         private const val EXTRA_ADDRESSES = "addresses"
         private const val EXTRA_NAMES = "names"
         private const val EXTRA_MODELS = "models"
@@ -861,6 +869,22 @@ class GpsService : Service() {
                     .putExtra(EXTRA_MAC, camera.address).putExtra(EXTRA_NAME, camera.name)
                     .putExtra(EXTRA_MODEL, camera.modelId ?: 0).putExtra(EXTRA_GPS_RATE, cadence.hertz)
             }
+
+        /**
+         * Enters the foreground while the app is on screen, without a connection. Android gives no location to a
+         * service that starts in the background, so a later [start] could not send any.
+         */
+        internal fun standBy(ctx: Context, camera: RemoteCameraTarget, cadence: GpsCadence): Boolean =
+            startService(ctx) {
+                Intent(ctx, GpsService::class.java).setAction(ACTION_STANDBY)
+                    .putExtra(EXTRA_MAC, camera.address).putExtra(EXTRA_NAME, camera.name).putExtra(EXTRA_GPS_RATE, cadence.hertz)
+            }
+
+        /** Does nothing when the service has connected since. */
+        internal fun endStandby(ctx: Context) {
+            runCatching { ctx.startService(Intent(ctx, GpsService::class.java).setAction(ACTION_END_STANDBY)) }
+                .onFailure { FileLog.failure("GPS sync: end standby", it) }
+        }
 
         /** Stop the running GPS-sync service (the satellite button's job when a link is bound). */
         fun stop(ctx: Context) {

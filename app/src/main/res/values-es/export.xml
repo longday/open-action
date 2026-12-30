@@ -76,6 +76,7 @@
     <string name="export_unprocessed">Sin procesar, originales conservados: %1$d</string>
     <string name="export_process_waiting">Procesar archivos en espera: %1$d</string>
     <string name="export_fail_connection">Se perdió la conexión con la cámara. Inicia de nuevo para continuar.</string>
+    <string name="export_fail_recording">La cámara empezó a grabar y la transferencia queda aplazada. Inicia de nuevo después de grabar para continuar.</string>
     <string name="export_fail_storage">No hay espacio suficiente o no se pudo guardar el archivo.</string>
     <string name="export_fail_folder">La app no tiene acceso a la carpeta del escenario. Elígela de nuevo.</string>
     <string name="export_active">Detén primero la exportación de la cámara</string>

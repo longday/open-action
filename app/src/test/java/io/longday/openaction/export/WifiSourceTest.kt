@@ -10,6 +10,9 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketAddress
 import kotlin.concurrent.thread
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -55,6 +58,8 @@ class WifiSourceTest {
     private inner class Session(val older: List<List<CameraFile>> = emptyList(), val endless: Boolean = false) : MediaSession {
         override var onStatus: ((CameraStatus) -> Unit)? = null
         override var onFetchProgress: ((Int) -> Unit)? = null
+        override var recording = false
+        override var onRecording: (() -> Unit)? = null
         override val handshakeOk = true
         private var page = 0
         val deleted = ArrayList<Long>()
@@ -182,6 +187,15 @@ class WifiSourceTest {
         assertEquals(listOf(7L), session.deleted)
         session.status = null
         assertFalse(source.delete(clip))
+    }
+
+    @Test fun recordingIsReportedAlsoWhenItStartedEarlier() = runBlocking {
+        val session = Session()
+        val source = source(session, entry())
+        assertNull(withTimeoutOrNull(50) { source.recording() })
+        session.onRecording!!()
+        withTimeout(1000) { source.recording() }
+        withTimeout(1000) { source(Session().apply { recording = true }, entry()).recording() }
     }
 
     @Test fun lostNetworkIsNeverUsedAgain() {
