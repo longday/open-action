@@ -13,7 +13,7 @@ internal object DjiLocationCopy {
     fun write(input: FileChannel, output: FileChannel, checkpoint: () -> Unit): Boolean {
         val movie = readMovie(input, checkpoint)
         val location = movie.find(input, 0, Long.MAX_VALUE, checkpoint) ?: return false
-        movie.tag(input, output, location, checkpoint)
+        movie.tag(input, output, LocationTag(location), checkpoint)
         return true
     }
 
@@ -30,15 +30,15 @@ internal object DjiLocationCopy {
         null
     }
 
-    fun tag(input: FileChannel, output: FileChannel, location: String, checkpoint: () -> Unit) {
+    fun tag(input: FileChannel, output: FileChannel, location: LocationTag, checkpoint: () -> Unit) {
         readMovie(input, checkpoint).tag(input, output, location, checkpoint)
     }
 
     /** [estimate] gives a location when this interval has none. Metadata validation finishes before tag writes its first byte. Never retry a failed stream. */
     fun prepare(original: FileChannel, part: FileChannel, output: FileChannel, startUs: Long, endUs: Long,
-                estimate: () -> String? = { null }, checkpoint: () -> Unit): Boolean {
+                estimate: () -> LocationTag? = { null }, checkpoint: () -> Unit): Boolean {
         try {
-            val location = find(original, startUs, endUs, checkpoint) ?: estimate()
+            val location = find(original, startUs, endUs, checkpoint)?.let { LocationTag(it) } ?: estimate()
             if (location != null) {
                 tag(part, output, location, checkpoint)
                 return true
@@ -109,7 +109,7 @@ internal object DjiLocationCopy {
         fun track(input: FileChannel, checkpoint: () -> Unit): Track? =
             root.telemetry()?.track(input, mediaStart, mediaEnd, checkpoint)
 
-        fun tag(input: FileChannel, output: FileChannel, location: String, checkpoint: () -> Unit) {
+        fun tag(input: FileChannel, output: FileChannel, location: LocationTag, checkpoint: () -> Unit) {
             val additions = root.addLocation(location)
             val block = ByteBuffer.allocateDirect(1024 * 1024)
             fun copy(start: Long, until: Long) {
@@ -147,6 +147,7 @@ internal object DjiLocationCopy {
     private const val FREE = 0x66726565
     private const val MDTA = 0x6d647461
     private const val GPS_KEY = "com.apple.quicktime.location.ISO6709"
+    private const val NOTE_KEY = "com.apple.quicktime.location.note"
 
     private fun ints(vararg values: Int) =
         ByteBuffer.allocate(values.size * 4).apply { values.forEach { putInt(it) } }.array()
@@ -155,17 +156,21 @@ internal object DjiLocationCopy {
         ints(8 + body.size) + type.toByteArray(Charsets.ISO_8859_1) + body
 
     private class Box(val data: ByteBuffer, val start: Int, val end: Int, val body: Int = start + 8) {
-        fun addLocation(location: String): List<Pair<Int, ByteArray>> {
+        fun addLocation(location: LocationTag): List<Pair<Int, ByteArray>> {
             val udta = child("udta")
             valid(udta?.child("©xyz") == null)
             // Android and QuickTime use a plain meta; ISO BMFF adds version/flags.
             val meta = child("meta")?.let {
                 if (it.int(0) == 0) Box(data, it.start, it.end, it.body + 4) else it
             }
-            val xyz = location.toByteArray(Charsets.US_ASCII)
+            val xyz = location.text.toByteArray(Charsets.US_ASCII)
             val userData = atom("©xyz", ints((xyz.size shl 16) or 0x15c7) + xyz)
-            val key = atom("mdta", GPS_KEY.toByteArray(Charsets.US_ASCII))
-            val value = atom("data", ints(1, 0) + xyz)
+            val entries = listOfNotNull(GPS_KEY to location.text, location.note?.let { NOTE_KEY to it })
+            val names = entries.fold(byteArrayOf()) { all, (name, _) -> all + atom("mdta", name.toByteArray(Charsets.US_ASCII)) }
+            fun items(before: Int) = entries.foldIndexed(byteArrayOf()) { index, all, (_, text) ->
+                val value = atom("data", ints(1, 0) + text.toByteArray())
+                all + ints(value.size + 8, before + index + 1) + value
+            }
             val additions = mutableListOf<Pair<Int, ByteArray>>()
             fun insert(parent: Box, bytes: ByteArray) {
                 additions.add(parent.end to bytes)
@@ -175,13 +180,12 @@ internal object DjiLocationCopy {
             if (udta != null) insert(udta, userData)
             if (meta == null) {
                 val handler = atom("hdlr", ints(0, 0, MDTA, 0, 0, 0) + byteArrayOf(0))
-                val keys = atom("keys", ints(0, 1) + key)
-                val items = atom("ilst", ints(value.size + 8, 1) + value)
-                insert(this, atom("meta", handler + keys + items))
+                val keys = atom("keys", ints(0, entries.size) + names)
+                insert(this, atom("meta", handler + keys + atom("ilst", items(0))))
             } else {
                 valid(meta.required("hdlr").int(8) == MDTA)
                 val keys = meta.required("keys")
-                val items = meta.required("ilst")
+                val list = meta.required("ilst")
                 val count = keys.int(4)
                 valid(keys.int(0) == 0 && count >= 0)
                 var index = 0
@@ -191,11 +195,11 @@ internal object DjiLocationCopy {
                     index++
                 }
                 valid(index == count)
-                data.putInt(keys.body + 4, count + 1)
-                val item = ints(value.size + 8, count + 1) + value
-                insert(keys, key)
-                insert(items, item)
-                meta.grow(key.size + item.size)
+                data.putInt(keys.body + 4, count + entries.size)
+                val added = items(count)
+                insert(keys, names)
+                insert(list, added)
+                meta.grow(names.size + added.size)
             }
             if (udta == null) insert(this, atom("udta", userData))
             return additions

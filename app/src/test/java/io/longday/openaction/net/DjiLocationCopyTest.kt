@@ -145,7 +145,7 @@ class DjiLocationCopyTest {
             temp.newFile().apply { writeBytes(bytes) }.inputStream().use { input ->
                 target.outputStream().use { out ->
                     assertTrue(DjiLocationCopy.prepare(input.channel, input.channel, out.channel, 0, Long.MAX_VALUE,
-                        { "+01.00000+002.00000/" }) {})
+                        { LocationTag("+01.00000+002.00000/") }) {})
                 }
             }
             assertDualLocation(target.readBytes().body("moov"), expected)
@@ -156,6 +156,25 @@ class DjiLocationCopyTest {
         val input = box("ftyp", "mp42".toByteArray()) + box("mdat", ints(12)) + box("moov", ints(8, 0x66726565))
         val location = "+10.00000-005.00000/"
         assertDualLocation(tag(input, location).body("moov"), location)
+    }
+
+    @Test fun noteFollowsTheLocationInNewAndExistingMetadata() {
+        val existing = ints(0) + box("hdlr", ints(0, 0, 0x6d647461, 0, 0, 0)) +
+            box("keys", ints(0, 1) + box("mdta", "com.android.version".toByteArray())) +
+            box("ilst", ints(26, 1) + box("data", ints(1, 0) + "36".toByteArray()))
+        for ((extra, flags, first) in listOf(Triple(byteArrayOf(), 0, 1), Triple(box("meta", existing), 4, 2))) {
+            val input = box("ftyp", "mp42".toByteArray()) + box("mdat", ints(12)) + box("moov", ints(8, 0x66726565) + extra)
+            val meta = tag(input, "+10.00000-005.00000/", "Estimated").body("moov").body("meta").let { it.copyOfRange(flags, it.size) }
+            val keys = meta.body("keys")
+            assertEquals(first + 1, ByteBuffer.wrap(keys).getInt(4))
+            val key = box("mdta", "com.apple.quicktime.location.note".toByteArray())
+            assertArrayEquals(key, keys.copyOfRange(keys.size - key.size, keys.size))
+            val items = meta.body("ilst")
+            for ((index, text) in listOf(first to "+10.00000-005.00000/", first + 1 to "Estimated")) {
+                val item = items.body(ints(index).toString(Charsets.ISO_8859_1))
+                assertArrayEquals(ints(1, 0) + text.toByteArray(), item.body("data"))
+            }
+        }
     }
 
     private fun assertDualLocation(moov: ByteArray, location: String, index: Int = 1, flags: Int = 0) {
@@ -194,10 +213,10 @@ class DjiLocationCopyTest {
             DjiLocationCopy.find(it.channel, startUs, endUs) {}
         }
 
-    private fun tag(bytes: ByteArray, location: String): ByteArray {
+    private fun tag(bytes: ByteArray, location: String, note: String? = null): ByteArray {
         val target = temp.newFile()
         temp.newFile().apply { writeBytes(bytes) }.inputStream().use { input ->
-            target.outputStream().use { DjiLocationCopy.tag(input.channel, it.channel, location) {} }
+            target.outputStream().use { DjiLocationCopy.tag(input.channel, it.channel, LocationTag(location, note)) {} }
         }
         return target.readBytes()
     }

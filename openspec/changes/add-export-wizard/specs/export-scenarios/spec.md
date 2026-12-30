@@ -78,7 +78,7 @@ Processing of an original SHALL start once that original is completely moved and
 
 #### Scenario: Estimate a missing location
 - **WHEN** estimation is on, a video or part has no verified GPS, and the nearest verified fixes before and after it, also from other recordings of the run, are no farther apart than the scenario's distance
-- **THEN** the result gets the place between them for its start time, and the summary counts it as estimated
+- **THEN** the result gets the place between them for its start time and a metadata note that the place is estimated and how far apart the fixes are, and the summary counts it as estimated
 
 #### Scenario: A missing location cannot be estimated
 - **WHEN** one of the two fixes is missing or they are farther apart

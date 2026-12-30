@@ -13,9 +13,9 @@ class GpsGapsTest {
 
     @Test fun placesByTimeBetweenTheNearestFixes() {
         val gaps = gaps(GpsFix(40.0, 0.0, 0), after, before, GpsFix(60.0, 0.0, 9_000))
-        val fix = gaps.estimate(2_000, 500)!!
-        assertEquals(50.00025, fix.lat, 1e-9)
-        assertEquals(10.0, fix.lon, 1e-9)
+        val tag = gaps.estimate(2_000, 500)!!
+        assertEquals("+50.00025+010.00000/", tag.text)
+        assertEquals("Estimated by Open Action between two GPS points 112 m apart", tag.note)
     }
 
     @Test fun limitAppliesToTheDistanceBetweenTheFixes() {
@@ -29,19 +29,23 @@ class GpsGapsTest {
     }
 
     @Test fun crossesThe180thMeridianTheShortWay() {
-        val fix = gaps(GpsFix(0.0, 179.9995, 0), GpsFix(0.0, -179.9985, 4_000)).estimate(2_000, 500)!!
-        assertEquals(-179.9995, fix.lon, 1e-9)
+        val tag = gaps(GpsFix(0.0, 179.9995, 0), GpsFix(0.0, -179.9985, 4_000)).estimate(2_000, 500)!!
+        assertEquals("+00.00000-179.99950/", tag.text)
     }
 
     @Test fun waitsOnlyWhenALaterFixCanHelp() {
         val silent = track(2_000, 60_000)
-        assertFalse(gaps().needsLater(silent, false))
-        assertTrue(gaps(before).needsLater(silent, false))
-        assertFalse(gaps(before, GpsFix(50.0, 10.0, 61_000)).needsLater(silent, false))
-        // A whole video uses its own fix. Its last part may have none.
-        val early = track(0, 60_000, before)
-        assertFalse(gaps(before).needsLater(early, false))
-        assertTrue(gaps(before).needsLater(early, true))
-        assertFalse(gaps(GpsFix(50.0, 10.0, 57_000)).needsLater(track(0, 60_000, GpsFix(50.0, 10.0, 57_000)), true))
+        assertFalse(gaps().needsLater(silent, 2_000))
+        assertTrue(gaps(before).needsLater(silent, 2_000))
+        assertFalse(gaps(before, GpsFix(50.0, 10.0, 61_000)).needsLater(silent, 2_000))
+    }
+
+    @Test fun shortLastPartWithoutItsOwnFixWaits() {
+        val own = GpsFix(50.0, 10.0, 17_000)
+        val recording = track(0, 20_000, own)
+        assertTrue(gaps(own).needsLater(recording, 18_000))
+        assertFalse(gaps(own).needsLater(recording, 17_000))
+        // Kept whole, it uses its own fix.
+        assertFalse(gaps(own).needsLater(recording, 0))
     }
 }

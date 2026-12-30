@@ -29,6 +29,11 @@ internal object SizedDelivery {
 
     fun splits(bytes: Long, maxBytes: Long) = bytes + TAG_BYTES > maxBytes
 
+    /** Where the last part of a video starts. Zero for a video that stays whole. */
+    fun lastPartUs(input: FileInputStream, maxBytes: Long?, checkpoint: () -> Unit): Long =
+        if (maxBytes == null || !splits(input.channel.size(), maxBytes)) 0
+        else VideoSplit.plan(input.fd, maxBytes - TAG_BYTES, checkpoint).last().startUs
+
     /**
      * Results are published only after all of them are complete and checked, so an uploader watching the
      * folder never sees a partial video. [maxBytes] is null to keep a video whole. [created] receives every document before it is
@@ -37,7 +42,7 @@ internal object SizedDelivery {
      */
     fun deliver(
         resolver: ContentResolver, original: Uri, name: String, video: Boolean, destination: Output, cache: File,
-        gps: Boolean, maxBytes: Long?, estimate: (Long) -> String?, created: (Uri) -> Unit, checkpoint: () -> Unit,
+        gps: Boolean, maxBytes: Long?, estimate: (Long) -> LocationTag?, created: (Uri) -> Unit, checkpoint: () -> Unit,
     ): Result {
         val outputs = ArrayList<Pair<Uri, String>>()
         var withoutLocation = 0
@@ -55,7 +60,7 @@ internal object SizedDelivery {
                     val output = resolver.openFileDescriptor(target, "w") ?: throw IOException("Cannot open destination")
                     ParcelFileDescriptor.AutoCloseOutputStream(output).use { out ->
                         if (video && gps) {
-                            var guess: String? = null
+                            var guess: LocationTag? = null
                             val tagged = DjiLocationCopy.prepare(source.channel, staged, out.channel, startUs, endUs,
                                 { estimate(startUs).also { guess = it } }, checkpoint)
                             if (!tagged) withoutLocation++ else if (guess != null) estimated++

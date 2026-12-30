@@ -58,8 +58,8 @@ internal class ExportService : Service() {
     @Volatile private var transferred = false
     private lateinit var processing: ProcessingQueue<Pair<Uri, String>>
     private lateinit var gaps: GpsGaps
-    /** Of originals not processed yet. Null when one has no telemetry. */
-    private val tracks = HashMap<Uri, DjiLocationCopy.Track?>()
+    /** Of originals not processed yet, with the start of the last part. Null when one has no telemetry. */
+    private val tracks = HashMap<Uri, Pair<DjiLocationCopy.Track, Long>?>()
 
     override fun onBind(intent: Intent?) = null
 
@@ -267,7 +267,7 @@ internal class ExportService : Service() {
         }
         val video = name.endsWith(".mp4", ignoreCase = true)
         val gapMeters = scenario.gapMeters?.takeIf { scenario.gps && video }
-        if (tracks[uri]?.let { waits(it, scenario, canWait) } == true) return false
+        if (tracks[uri]?.let { waits(it, canWait) } == true) return false
         val output = scenario.folder?.let { FolderOutput(contentResolver, it.toUri()) } ?: GalleryOutput(contentResolver)
         wake.acquire(WAKE_MS)
         current.update {
@@ -276,23 +276,25 @@ internal class ExportService : Service() {
         try {
             if (gapMeters != null && uri !in tracks) {
                 val input = contentResolver.openFileDescriptor(uri, "r") ?: throw IOException("Cannot open original")
-                val track = ParcelFileDescriptor.AutoCloseInputStream(input).use {
-                    DjiLocationCopy.track(it.channel) {
-                        context.ensureActive()
-                        wake.acquire(WAKE_MS)
+                val checkpoint = {
+                    context.ensureActive()
+                    wake.acquire(WAKE_MS)
+                }
+                tracks[uri] = ParcelFileDescriptor.AutoCloseInputStream(input).use { source ->
+                    DjiLocationCopy.track(source.channel, checkpoint)?.let {
+                        it.fixes.forEach(gaps::add)
+                        it to it.startMs + SizedDelivery.lastPartUs(source, scenario.partBytes, checkpoint) / 1000
                     }
                 }
-                tracks[uri] = track
-                track?.fixes?.forEach(gaps::add)
             }
-            val track = tracks[uri]
-            if (track != null && waits(track, scenario, canWait)) {
+            val known = tracks[uri]
+            if (known != null && waits(known, canWait)) {
                 store.lastFix = gaps.last
                 return false
             }
             val result = SizedDelivery.deliver(contentResolver, uri, name, video, output, parts,
                 scenario.gps, scenario.partBytes,
-                { startUs -> if (track == null || gapMeters == null) null else gaps.estimate(track.startMs + startUs / 1000, gapMeters)?.text },
+                { startUs -> if (known == null || gapMeters == null) null else gaps.estimate(known.first.startMs + startUs / 1000, gapMeters) },
                 { store.unfinished += it.toString() }) {
                 context.ensureActive()
                 wake.acquire(WAKE_MS)
@@ -319,8 +321,8 @@ internal class ExportService : Service() {
     }
 
     /** After a failed transfer the next recording can still come with the next run. */
-    private fun waits(track: DjiLocationCopy.Track, scenario: Scenario, canWait: Boolean) =
-        (canWait || state.value.failure != null) && gaps.needsLater(track, scenario.partBytes != null)
+    private fun waits(known: Pair<DjiLocationCopy.Track, Long>, canWait: Boolean) =
+        (canWait || state.value.failure != null) && gaps.needsLater(known.first, known.second)
 
     companion object {
         private const val CHANNEL = "camera_export"

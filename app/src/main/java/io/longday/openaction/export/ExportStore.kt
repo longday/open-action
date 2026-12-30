@@ -35,7 +35,7 @@ internal data class Scenario(
         if (!processes(clip)) 0 else clip.bytes + if (cuts(clip)) partBytes ?: 0 else 0
 
     companion object {
-        const val DEFAULT_GAP = 500
+        const val DEFAULT_GAP = 1000
         const val MAX_GAP = 100_000
         const val DEFAULT_PART = 4_000_000_000L
         const val GB = 1_000_000_000L
