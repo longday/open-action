@@ -16,4 +16,6 @@
     <string name="stream_stop_check">相机已收到停止指令，但可能重新连接。请在相机上确认直播已结束。</string>
     <string name="stream_stop_unconfirmed">未确认停止。请检查相机是否仍在直播。</string>
     <string name="stream_disconnected">相机已断开连接。</string>
+    <string name="stream_space">相机剩余空间：%1$s</string>
+    <string name="stream_recorded">相机录制时长：%1$s</string>
 </resources>

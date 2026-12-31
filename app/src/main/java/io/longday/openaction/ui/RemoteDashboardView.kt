@@ -14,6 +14,8 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import android.view.ViewGroup
+import io.longday.openaction.core.SavedCameras
 import io.longday.openaction.rsdk.CameraReadings
 import io.longday.openaction.rsdk.CameraReadings.Field
 import io.longday.openaction.rsdk.GpsPosition
@@ -48,7 +50,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val connectOnLaunch: Boolean = false, val freshFields: Set<Field> = emptySet(),
         val readings: Map<Field, CameraReadings.Reading> = emptyMap(),
         val recovery: CameraLibraryView.Recovery? = null, val lastConnection: Long? = null,
-        val phaseSince: Long, val recording: Boolean = false)
+        val phaseSince: Long, val recording: Boolean = false, val clock: SavedCameras.Clock? = null,
+        val exports: Boolean = false, val liveMode: Boolean = false)
     private val palette = DashboardPalette.forMode(AppearanceSettings.dark(resources.configuration))
     val surfaceColor get() = palette.background
     private val panel = palette.panel
@@ -69,6 +72,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         setPadding(dp(12), dp(4), dp(12), dp(12))
         LayoutInflater.from(ContextThemeWrapper(context, R.style.ThemeOverlay_OpenAction_Panel)).inflate(R.layout.view_export_run, this)
     }
+    private var exportCamera: String? = null
+    /** For a run whose camera is unknown, and for a camera that is not saved. */
+    private val exportPanel = column()
     private val exportRun = ExportRun(exportDetails, scrolls = true)
     private val refresh = SwipeRefreshLayout(context)
     private val preferences = column()
@@ -308,7 +314,21 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     var onGuideSkip: () -> Unit = {}
 
     /** The export card opens while a run goes on and then keeps only its result. */
-    fun renderExport(state: ExportState) { exportDetails.isVisible = exportRun.show(state) }
+    fun renderExport(state: ExportState) {
+        exportDetails.isVisible = exportRun.show(state)
+        exportCamera = state.camera
+        placeExport()
+    }
+
+    private fun placeExport() {
+        val slot = library.exportSlot(exportCamera)
+        val target = slot ?: exportPanel
+        if (exportDetails.parent !== target) {
+            (exportDetails.parent as? ViewGroup)?.removeView(exportDetails)
+            target.addView(exportDetails)
+        }
+        exportPanel.isVisible = slot == null && (exportDetails.isVisible || !library.exports)
+    }
 
     fun renderGuide(offer: Boolean) { guideCard.visibility = if (offer) View.VISIBLE else View.GONE }
     var onGesture: (RemoteGestures.Action) -> Unit = {}
@@ -388,7 +408,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         discovery.addView(scanStatusCard, spaced())
         discovery.addView(more, spaced())
         more.bindControl { onMore() }
-        discovery.addView(column().apply {
+        discovery.addView(exportPanel.apply {
             background = shape(panel, 18)
             // The shadow belongs to the whole card. On the title it would fall on the details.
             elevation = dp(2).toFloat()
@@ -396,8 +416,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
                 stateListAnimator = null
                 bindControl { onExport() }
             }, LayoutParams(-1, -2))
-            addView(exportDetails)
         }, spaced())
+        placeExport()
         discovery.addView(navigation(R.string.video_tools).apply {
             bindControl { onLocalVideo() }
         }, spaced())
@@ -728,7 +748,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         // The screen keeps its shape without a connection: actions are blocked, readings are the last ones, muted.
         retry.visibility = if (offline) VISIBLE else INVISIBLE
         disconnect.visibility = if (session) VISIBLE else GONE
-        if (home) library.render(rows, selected)
+        if (home) {
+            library.render(rows, selected)
+            placeExport()
+        }
         val next = Inputs(phase, state, controlReady, scanning, controlsLocked, modeSwitch, livestreamActive)
         val controls = RemoteDashboardControls.from(next)
         scan.setText(if (scanning) R.string.scanning else R.string.library_add)

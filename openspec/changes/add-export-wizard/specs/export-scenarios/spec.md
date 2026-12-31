@@ -173,7 +173,7 @@ Over Wi-Fi the app SHALL read the camera's whole file list before it plans the e
 - **THEN** the plan and the result say that the list is incomplete, and no file is deleted from the camera
 
 ### Requirement: Export in My cameras
-While a run goes on, the export card in My cameras SHALL show everything that the export screen shows about the run, and SHALL allow to stop it. Without a run the card SHALL be closed and show at most the result of the last run.
+Export SHALL open from the card of a saved camera that supports it. While a run goes on, the card of its camera SHALL show everything that the export screen shows about the run, and SHALL allow to stop it. Without a run it SHALL show at most the result of the last run. A separate card below the cameras SHALL appear only when no saved camera supports export, or for a run whose camera is unknown.
 
 #### Scenario: Run in progress
 - **WHEN** the owner opens My cameras during a run
@@ -181,7 +181,11 @@ While a run goes on, the export card in My cameras SHALL show everything that th
 
 #### Scenario: Run ends
 - **WHEN** the run ends or is stopped
-- **THEN** the card closes and only the result stays below its title
+- **THEN** only the result stays below the export title
+
+#### Scenario: Several cameras
+- **WHEN** a run goes on for one of several cameras
+- **THEN** only the card of that camera shows it
 
 ### Requirement: Recording during an export
 When the camera reports a recording during a Wi-Fi run, the app SHALL first connect Remote, if this camera approved it before, and then postpone the transfer. This SHALL also work with the screen off. The next run SHALL continue the interrupted original.

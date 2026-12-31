@@ -112,7 +112,8 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
         val folders = if (scenario.deletes) trees.filter { it.isThumbnails() } else emptyList()
         val locked = media.takeIf { scenario.deletes }?.firstOrNull { tree ->
             volume(tree) !in declined && folders.none { volume(it) == volume(tree) } && UsbSource.hasFolders(resolver, tree)
-        }?.let(::volume) ?: return ExportService.start(activity, scenario, UsbSource(resolver, media, folders))
+        }?.let(::volume) ?: return ExportService.start(activity, scenario, UsbSource(resolver, media, folders),
+            activity.intent.getStringExtra(ExportActivity.CAMERA))
         ask(scenario, locked, UsbSource.thumbnailFolder(locked), R.string.export_usb_thumbnails, { thumbnails = locked },
             R.string.export_usb_skip) {
             declined += locked

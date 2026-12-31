@@ -59,6 +59,8 @@ internal data class ExportState(
     val scenario: String = "",
     /** Null without a camera. */
     val usb: Boolean? = null,
+    /** Address of the camera the owner started the run for. Null when it is unknown. */
+    val camera: String? = null,
     val stopped: Boolean = false,
     /** What this run copied and the time it took, without waiting for free space. */
     val copiedBytes: Long = 0,

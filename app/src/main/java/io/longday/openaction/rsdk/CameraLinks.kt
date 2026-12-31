@@ -83,5 +83,8 @@ internal class CameraLinks<T> {
 
     fun recording(key: Key?, nowMs: Long) = ready(key)?.freshNumeric(nowMs)?.recording == true
 
+    /** Live mode may have been entered by another app. */
+    fun liveMode(key: Key?, nowMs: Long) = ready(key)?.freshNumeric(nowMs)?.mode.let { it == 0x1A || it == 0x23 }
+
     fun close(key: Key?): T? = get(key)?.let { current.remove(it.key.address)?.transport }
 }

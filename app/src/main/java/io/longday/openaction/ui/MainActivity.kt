@@ -169,6 +169,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             { dashboard.remote }, { dashboard.render() })
         stream = RtmpCoordinator(this, guards, creationHooks.pin, RtmpCoordinator.Events(
             stateChanged = ::renderSession,
+            readingsChanged = { streamPage?.renderReadings() },
             ended = scan::rediscoverAfterStream,
         ))
         remoteDialog = CameraRemoteDialog(this)
@@ -219,6 +220,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         }
         remoteView.library.supportsStream = { cameraRow(it)?.model?.livestream == true }
         remoteView.library.streamStatus = stream::statusFor
+        remoteView.library.streamLive = stream::liveFor
+        remoteView.library.onExport = { ExportActivity.open(this, it) }
         remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }
         remoteView.onCloseApp = {
             // Unlike Home or Back, explicit exit also ends the foreground remote session.

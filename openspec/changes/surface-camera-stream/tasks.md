@@ -36,3 +36,9 @@
   - Samsung logcat, second-burst run at 17:16: the first warning after `bbb5 rc=0` arrived 7.064 s later with `observing=true`. The next four had `observing=false`. Stop was sent 751 ms after the first warning, matching the 750 ms guard, not the 2 s retransmission timer. No second Start was sent.
   - Same CI APK and LAN receiver, one run per timing (17:53 and 17:55): tapped Stop 52 ms and 12.465 s after loss. Replies took 978 ms and 1.802 s from the first send. Reopened FFmpeg immediately after each reply; no frames in 52.9 s and 54.7 s respectively. Neither run produced a post-reply warning or exercised the retry guard.
   - Five additional immediate stops (62–77 ms after loss): each delivered 40–48 frames before loss. FFmpeg reopened after the first Stop reply in each run and reported no frames through +40 s from loss. All five ended with `STOP_ACKNOWLEDGED` and rediscovery. Four had no late warnings. In run three, ten warning packets followed the first reply; the first triggered a Stop retry after 753 ms. FFmpeg still had an established TCP connection at +53.6 s, then exited 251 with an input/output error and no decoded frames. This is not proof of an immediate network disconnect.
+
+## 4. Camera state while live
+
+- [ ] 4.1 Show charge, free space and recording length from the camera's own messages. Check on Action 6 which messages arrive during a stream and that the values match its screen.
+- [ ] 4.3 Mark a live stream on the camera card. Check a stream of this app and one started by another app on Action 6.
+- [ ] 4.2 Find out on Action 6 whether recording can be started and stopped during a stream without ending it or losing Stop. Add the button only if it can. Leave out mode changes and sleep: they end the stream.

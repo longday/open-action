@@ -31,7 +31,7 @@ internal fun DjiMessage.receiverWarning(): Boolean {
  * each step is retried and any stale reply is drained first (djictl's Request does the same).
  * Start and Stop also match the echoed message id: both share 0x02/0x8E with stabilization.
  */
-class RtmpStreamer(
+internal class RtmpStreamer(
     private val context: Context,
     private val listener: Listener,
 ) : GattClient.Listener {
@@ -45,8 +45,8 @@ class RtmpStreamer(
         /** The camera accepted the start frame. From here on, [stop] must be sent to end it. */
         fun onStreaming()
         fun onReceiverWarning()
-        /** Live battery percentage from the camera's 0x0d/0x02 pushes, while streaming. */
-        fun onBattery(pct: Int)
+        /** Called when a value changes. */
+        fun onReadings(readings: StreamReadings)
         fun onStopSent()
         fun onDone(reason: String?, canResume: Boolean = false)
     }
@@ -80,8 +80,8 @@ class RtmpStreamer(
     private var reply: DjiMessage? = null
     private var pairApproved = false
 
-    private var lastBattery = Int.MIN_VALUE
-    private var lastBatteryLogMs = 0L
+    private var readings = StreamReadings()
+    private val pushes = HashSet<Int>()
     private val reassembler = DumlReassembler()
 
     fun start(device: BluetoothDevice, settings: StreamSettings) {
@@ -272,6 +272,7 @@ class RtmpStreamer(
     override fun onNotification(sourceChar: UUID, raw: ByteArray, parsed: DjiMessage?) {
         val frames = reassembler.feed(raw)
         for (f in frames) {
+            observe(f)
             // The camera sends some messages as REQUESTS (flags 0x40) and drops us (~6 s) if we
             // don't answer. Same auto-reply MainActivity uses on the media path.
             if (f.flags == 0x40) {
@@ -292,23 +293,9 @@ class RtmpStreamer(
                 }
                 continue
             }
-            // Live battery pushes (0x0d/0x02).
-            if (f.cmdSet == 0x0D && f.cmdId == 0x02) {
-                val p = f.payload
-                val pct = when {
-                    p.size >= 21 -> p[20].toInt()
-                    p.size >= 13 -> p[12].toInt()
-                    else -> -1
-                } and 0xFF
-                val now = System.currentTimeMillis()
-                if (pct in 0..100) listener.onBattery(pct)
-                if (pct in 0..100 && (pct != lastBattery || now - lastBatteryLogMs > BATTERY_LOG_MS)) {
-                    lastBattery = pct; lastBatteryLogMs = now
-                    listener.onLog("RTMP: camera battery $pct%")
-                }
-                continue
-            }
-            if (f.flags and 0x80 != 0 && f.cmdSet == 0x02 && f.cmdId == 0x8E) {
+            // Only replies answer a request.
+            if (f.flags and 0x80 == 0) continue
+            if (f.cmdSet == 0x02 && f.cmdId == 0x8E) {
                 if (commands.mayBeSending) {
                     listener.onLog("RTMP: control reply id=${f.id.toString(16)} rc=${f.payload.firstOrNull()}")
                 }
@@ -319,6 +306,22 @@ class RtmpStreamer(
                 lock.notifyAll()
             }
         }
+    }
+
+    private fun observe(f: DjiMessage) {
+        if (f.flags and 0x80 != 0) return
+        // Names each kind of push once: which ones arrive during a stream differs between cameras.
+        if (pushes.size < 40 && pushes.add(f.cmdSet shl 8 or f.cmdId)) {
+            listener.onLog("RTMP: push %02x/%02x %dB".format(f.cmdSet, f.cmdId, f.payload.size))
+        }
+        val next = readings.observe(f)
+        if (next == readings) return
+        if (next.battery != readings.battery) listener.onLog("RTMP: camera battery ${next.battery}%")
+        if ((next.recordedS == null) != (readings.recordedS == null)) {
+            listener.onLog("RTMP: camera records: ${next.recordedS != null}")
+        }
+        readings = next
+        listener.onReadings(next)
     }
 
     override fun onDisconnected() {
@@ -338,6 +341,5 @@ class RtmpStreamer(
         const val KEEPALIVE_MS = 1000L
         const val STEP_TIMEOUT_MS = 8000L
         const val PAIR_TIMEOUT_MS = 60_000L
-        const val BATTERY_LOG_MS = 30_000L
     }
 }

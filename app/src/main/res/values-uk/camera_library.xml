@@ -13,4 +13,7 @@
     <string name="library_live">Трансляція</string>
     <string name="library_uvc_live">Трансляція UVC</string>
     <string name="library_tracking">Відстеження</string>
+    <string name="clock_set">Годинник камери звірено · %1$s</string>
+    <string name="clock_missed">Камера не підтвердила час · %1$s. Перевірте на ній дату перед зйомкою.</string>
+    <string name="library_on_air">Триває ефір</string>
 </resources>

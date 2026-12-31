@@ -13,4 +13,7 @@
     <string name="library_live">Livestream</string>
     <string name="library_uvc_live">UVC livestream</string>
     <string name="library_tracking">Tracking</string>
+    <string name="clock_set">Camera clock set · %1$s</string>
+    <string name="clock_missed">The camera did not confirm the time · %1$s. Check its date before recording.</string>
+    <string name="library_on_air">Live now</string>
 </resources>

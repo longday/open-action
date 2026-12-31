@@ -16,4 +16,6 @@
     <string name="stream_stop_check">La cámara aceptó la orden de parada, pero podría volver a conectarse. Comprueba en la cámara que la emisión haya terminado.</string>
     <string name="stream_stop_unconfirmed">La cámara no confirmó la parada. Comprueba si sigue emitiendo.</string>
     <string name="stream_disconnected">Cámara desconectada.</string>
+    <string name="stream_space">Libre en la cámara: %1$s</string>
+    <string name="stream_recorded">Grabación en la cámara: %1$s</string>
 </resources>

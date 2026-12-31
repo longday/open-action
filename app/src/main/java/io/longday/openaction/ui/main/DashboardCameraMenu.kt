@@ -9,7 +9,6 @@ import io.longday.openaction.R
 import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.CameraShortcuts
-import io.longday.openaction.ui.ExportActivity
 import java.util.Locale
 
 internal class DashboardCameraMenu(
@@ -40,7 +39,6 @@ internal class DashboardCameraMenu(
                         R.string.dashboard_reconnect_enable_done else R.string.dashboard_reconnect_disable_done))
             }
         }
-        if (row.model.export) actions += R.string.export_title to { ExportActivity.open(host.activity, id) }
         if (wake.wakeAvailable(id)) actions += R.string.wake_try to { wake.tryWakeCamera(id) }
         if (id.uppercase(Locale.ROOT) !in GpsSyncState.peers) {
             actions += R.string.dashboard_forget_camera to { cameras.onDelete(row) }

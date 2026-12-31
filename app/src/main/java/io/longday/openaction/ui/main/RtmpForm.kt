@@ -3,6 +3,7 @@ package io.longday.openaction.ui.main
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
@@ -25,6 +26,7 @@ import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.duml.OsmoCommands
 import io.longday.openaction.ui.AppearanceSettings
 import io.longday.openaction.ui.CamRow
+import java.text.NumberFormat
 
 internal class RtmpForm(
     private val host: MainHost,
@@ -52,6 +54,14 @@ internal class RtmpForm(
         setTypeface(null, Typeface.BOLD)
         setPadding(dp(16), dp(14), dp(16), dp(14))
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private val readings = TextView(context).apply {
+        textSize = 15f
+        setTextColor(colors.ink)
+        fontFeatureSettings = "tnum"
+        setLineSpacing(dp(4).toFloat(), 1f)
+        setPadding(dp(16), dp(12), dp(16), dp(12))
+        background = panel(colors.panel)
     }
     /** Starts by itself once the camera advertises again after Remote, but only to the destination that was confirmed. */
     private var startWhenFound: StreamProfile? = null
@@ -104,6 +114,7 @@ internal class RtmpForm(
             }, LayoutParams(0, -2, 1f))
         }, -1, -2)
         body.addView(status, LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        body.addView(readings, LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         body.addView(startup, LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         body.addView(settings)
         body.addView(stopExisting, LayoutParams(-1, -2).apply { topMargin = dp(12) })
@@ -149,7 +160,7 @@ internal class RtmpForm(
         startup.render(stream, camera.mac)
         stopExisting.isVisible = mode == StreamAction.START
         val message = when (mode) {
-            StreamAction.STOP, StreamAction.CANCEL -> stream.statusFor(camera.mac)
+            StreamAction.STOP, StreamAction.CANCEL -> stream.statusFor(camera.mac, battery = false)
             StreamAction.BUSY -> context.getString(R.string.rtmp_stop_first)
             StreamAction.SCANNING -> context.getString(R.string.scanning)
             StreamAction.SEARCH -> context.getString(R.string.stream_offline)
@@ -189,6 +200,7 @@ internal class RtmpForm(
             active -> colors.warning
             else -> colors.onBlue
         })
+        renderReadings()
         val confirmed = startWhenFound ?: return
         if (profile != confirmed) startWhenFound = null
         else if (!scanning()) {
@@ -198,6 +210,24 @@ internal class RtmpForm(
                 if (isAttachedToWindow && profiles.selected == confirmed) start()
             }
         }
+    }
+
+    fun renderReadings() {
+        val current = stream.readingsFor(camera.mac)
+        val lines = listOfNotNull(
+            current?.battery?.let { context.getString(R.string.rtmp_battery, it) },
+            current?.freeMb?.let { context.getString(R.string.stream_space, space(it)) },
+            current?.recordedS?.let { context.getString(R.string.stream_recorded, DateUtils.formatElapsedTime(it.toLong())) },
+        ).joinToString("\n")
+        if (readings.text.toString() != lines) readings.text = lines
+        readings.isVisible = lines.isNotEmpty()
+    }
+
+    /** The same units as on the camera's own screen and card. */
+    private fun space(mb: Long): String {
+        val format = NumberFormat.getNumberInstance(resources.configuration.locales[0]).apply { maximumFractionDigits = 1 }
+        return if (mb < 1024) context.getString(R.string.dashboard_sd_mb, format.format(mb))
+            else context.getString(R.string.library_sd_gb, format.format(mb / 1024.0))
     }
 
     fun hideKeyboard() = WindowInsetsControllerCompat(host.activity.window, this).hide(WindowInsetsCompat.Type.ime())

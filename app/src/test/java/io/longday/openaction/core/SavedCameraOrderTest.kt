@@ -18,6 +18,16 @@ class SavedCameraOrderTest {
         assertEquals(175L, SavedCameras.connectionTime(175, 150, readings))
         assertEquals(220L, SavedCameras.connectionTime(175, 220, readings))
     }
+
+    @Test fun aMissedClockAnswerWarnsOnlyWithoutARecentConfirmation() {
+        val day = 24 * 60 * 60_000L
+        assertNull(SavedCameras.clock(0, 0))
+        assertEquals(SavedCameras.Clock(2 * day, false), SavedCameras.clock(0, 2 * day))
+        assertEquals(SavedCameras.Clock(2 * day, true), SavedCameras.clock(2 * day, 3 * day))
+        assertEquals(SavedCameras.Clock(3 * day + 1, false), SavedCameras.clock(2 * day, 3 * day + 1))
+        assertEquals(SavedCameras.Clock(4 * day, true), SavedCameras.clock(4 * day, 3 * day))
+    }
+
     @Test fun preferencesKeepStableOrderAndAppendNewCameras() {
         assertEquals(listOf(b, a, c), SavedCameraOrder.apply(listOf(a, b, c), "B,deleted,A,B"))
         assertEquals(listOf(a, b), SavedCameraOrder.apply(listOf(a, b), ""))

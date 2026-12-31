@@ -37,6 +37,8 @@ class RsdkController internal constructor(
         fun onStatus(status: RsdkProtocol.CameraStatus)
         fun onModeInfo(info: RsdkProtocol.ModeInfo)
         fun onDisconnected()
+        /** Whether the camera accepted the phone's time. */
+        fun onClock(accepted: Boolean) = Unit
         /** The first R-SDK frame from a camera that is switched on. */
         fun onAnswered() = Unit
         /** The link was open, but the camera reported switching off or stopped answering. */
@@ -169,6 +171,7 @@ class RsdkController internal constructor(
                 clock = null
                 if (result == 0) clockSchedule.requested(android.os.SystemClock.elapsedRealtime())
                 listener.onLog("Remote: clock response=${result ?: "unconfirmed"}")
+                listener.onClock(result == 0)
                 startControl()
             },
         )

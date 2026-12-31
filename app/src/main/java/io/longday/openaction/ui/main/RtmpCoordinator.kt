@@ -8,6 +8,7 @@ import io.longday.openaction.drone.DronePairing
 import io.longday.openaction.duml.DjiPairMessagePayload
 import io.longday.openaction.duml.OsmoCommands
 import io.longday.openaction.stream.RtmpStreamer
+import io.longday.openaction.stream.StreamReadings
 import io.longday.openaction.stream.StreamStartup
 import io.longday.openaction.stream.StreamStep
 import io.longday.openaction.ui.CamRow
@@ -39,6 +40,8 @@ internal class RtmpCoordinator(
 ) {
     class Events(
         val stateChanged: () -> Unit,
+        /** Free space and recording time change every second and show only on the stream screen. */
+        val readingsChanged: () -> Unit,
         val ended: (String) -> Unit,
     )
 
@@ -74,8 +77,9 @@ internal class RtmpCoordinator(
         private set
     var rtmpStreaming = false
         private set
-    var rtmpBattery = -1
-        private set
+    private var readings = StreamReadings()
+    fun liveFor(address: String) = rtmpStreaming && !stopping && rtmpRow?.mac.equals(address, true)
+    fun readingsFor(address: String) = readings.takeIf { liveFor(address) }
     private var rtmpHost = ""
     private var receiverWarning = false
 
@@ -89,13 +93,13 @@ internal class RtmpCoordinator(
 
     fun lastResult(address: String): String? = sessions.failure?.takeIf { rtmpRow?.mac.equals(address, true) }
 
-    fun statusFor(address: String): String? {
+    fun statusFor(address: String, battery: Boolean = true): String? {
         if (!holdsLink || !rtmpRow?.mac.equals(address, true)) return null
         if (stopping) return host.activity.getString(R.string.stream_stopping)
         if (!rtmpStreaming) return rtmpStep
-        val battery = if (rtmpBattery in 0..100) " · " + host.activity.getString(R.string.rtmp_battery, rtmpBattery) else ""
+        val charge = readings.battery?.takeIf { battery }?.let { " · " + host.activity.getString(R.string.rtmp_battery, it) }.orEmpty()
         val message = if (receiverWarning) R.string.stream_receiver_warning else R.string.stream_live
-        return host.activity.getString(message, rtmpHost) + battery
+        return host.activity.getString(message, rtmpHost) + charge
     }
 
     private fun rtmpPref(key: String, def: String) =
@@ -130,7 +134,7 @@ internal class RtmpCoordinator(
         startup = profile?.let { StreamStartup(it.name, eisByte != null, SystemClock.elapsedRealtime()) }
         rtmpBusy = true
         rtmpStreaming = false
-        rtmpBattery = -1
+        readings = StreamReadings()
         rtmp = RtmpStreamer(host.activity, rtmpListenerFor(sessions.begin()))
         rtmpStep = if (settings.stopOnly) host.activity.getString(R.string.stream_pairing)
             else host.activity.getString(R.string.rtmp_starting, r.name ?: r.model.name)
@@ -185,11 +189,13 @@ internal class RtmpCoordinator(
             }
         }
 
-        override fun onBattery(pct: Int) {
+        override fun onReadings(readings: StreamReadings) {
             host.main.post {
-                if (!live() || rtmpBattery == pct) return@post
-                rtmpBattery = pct
-                events.stateChanged()
+                if (!live()) return@post
+                val charge = this@RtmpCoordinator.readings.battery
+                this@RtmpCoordinator.readings = readings
+                if (!host.isUiAlive) return@post
+                if (charge != readings.battery) events.stateChanged() else events.readingsChanged()
             }
         }
 
@@ -209,7 +215,7 @@ internal class RtmpCoordinator(
                 stopping = false
                 rtmpBusy = false
                 rtmpStreaming = false
-                rtmpBattery = -1
+                readings = StreamReadings()
                 rtmp = null
                 if (!host.isUiAlive) return@post
                 onShutdown?.let { done ->

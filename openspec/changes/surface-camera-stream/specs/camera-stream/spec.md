@@ -35,3 +35,25 @@ The app SHALL offer one dashboard-style screen from the card and the discovery s
 #### Scenario: Explicit cancellation or stop
 - **WHEN** the user cancels setup or stops a live session
 - **THEN** the app releases the session, clears its status and resumes camera discovery
+
+### Requirement: Live mark on the camera card
+The card SHALL show a mark while this app's stream is live. While Remote is connected it SHALL also show a different mark when the camera reports live mode, because that alone does not prove that a stream is running.
+
+#### Scenario: Stream of this app
+- **WHEN** the stream goes live and later ends
+- **THEN** the mark appears on the card of its camera and disappears
+
+#### Scenario: Another app
+- **WHEN** Remote is connected and the camera reports live mode
+- **THEN** the card shows the mark of live mode
+
+### Requirement: Camera state while live
+While live, the stream screen SHALL show the charge, free space and length of the recording on the camera, taken only from messages the camera sends by itself. A value that was not received MUST stay hidden. The app MUST NOT send requests for these values.
+
+#### Scenario: Camera records during the stream
+- **WHEN** the camera reports an active recording
+- **THEN** the screen shows its length and removes it when the recording ends
+
+#### Scenario: Camera reports only its charge
+- **WHEN** no storage message arrives
+- **THEN** the screen shows the charge alone

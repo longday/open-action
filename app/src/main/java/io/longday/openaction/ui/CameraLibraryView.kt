@@ -82,6 +82,8 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
     var onStream: (String) -> Unit = {}
     var streamStatus: (String) -> String? = { null }
     var supportsStream: (String) -> Boolean = { false }
+    var streamLive: (String) -> Boolean = { false }
+    var onExport: (String) -> Unit = {}
     var onBattery: (String) -> Unit = {}
     var onStorage: (String) -> Unit = {}
     var onConnections: (String) -> Unit = {}
@@ -125,6 +127,15 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
         cards.values.forEach { it.refreshDates() }
     }
 
+    val exports get() = cards.values.any { it.exports }
+
+    /** Where the card of [camera] shows an export. An unknown camera can only be the single one that exports. */
+    fun exportSlot(camera: String?): LinearLayout? {
+        val able = cards.values.filter { it.exports }
+        val card = if (camera == null) able.singleOrNull() else able.firstOrNull { it.root.tag.toString().equals(camera, true) }
+        return card?.export
+    }
+
     fun render(rows: List<Camera>, selected: String?) {
         if (renderedDay != today()) refreshDates()
         if (previous == rows && previousSelection == selected) {
@@ -159,6 +170,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
         }
         private val title = label(19f, palette.ink, true).apply { isAccessibilityHeading = true }
         private val lastConnection = timeLabel()
+        private val clock = timeLabel()
         private val statusRow = ConnectionStrip(context, palette).apply {
             statistics.setOnClickListener { onConnections(address) }
         }
@@ -170,6 +182,11 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             setImageResource(R.drawable.ic_auto_connect)
             setColorFilter(palette.blue)
             tooltipText = context.getString(R.string.camera_auto_connect)
+        }
+        private val live = ImageView(context).apply {
+            setImageResource(R.drawable.ic_livestream)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            visibility = GONE
         }
         private val menu = button(Color.TRANSPARENT, palette.ink).apply {
             text = "⋮"
@@ -213,6 +230,18 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             chevron(palette.blue)
             setOnClickListener { onStream(address) }
         }
+        val export = column().apply {
+            background = shape(palette.background, 14)
+            visibility = GONE
+        }
+        private val exportTitle = button(Color.TRANSPARENT, palette.ink).apply {
+            setText(R.string.export_title)
+            chevron(palette.blue)
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setOnClickListener { onExport(address) }
+        }
+        val exports get() = bound?.exports == true
         private var bound: Camera? = null
         private var name = ""
         private var highlighted = false
@@ -223,7 +252,9 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 addView(column().apply {
                     addView(title)
                     addView(lastConnection)
+                    addView(clock)
                 }, LayoutParams(0, -2, 1f))
+                addView(live, LayoutParams(dp(32), dp(48)))
                 addView(launch, LayoutParams(dp(32), dp(48)))
                 addView(menu, LayoutParams(dp(48), -2))
             })
@@ -246,14 +277,28 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 }, LayoutParams(0, -1, 1f).apply { marginEnd = dp(4) })
                 addView(remote, LayoutParams(0, -1, 3f).apply { marginStart = dp(4) })
             }, spaced(10))
+            export.addView(exportTitle, LayoutParams(-1, -2))
+            root.addView(export, spaced(8))
         }
 
         fun bindStream() {
+            showLive()
             if (!streamAction.update(supportsStream, streamStatus)) return
             stream.visibility = if (streamAction.visible) VISIBLE else GONE
             streamState.show(streamAction.status.orEmpty())
             describeStreamState()
             ViewCompat.setStateDescription(stream, streamAction.status)
+        }
+
+        /** This app knows its own stream. From another app only the camera's mode is known, and only in a remote session. */
+        private fun showLive() {
+            val streaming = streamLive(address)
+            val shown = streaming || bound?.liveMode == true
+            live.visibility = if (shown) VISIBLE else GONE
+            if (!shown) return
+            live.setColorFilter(if (streaming) palette.shutter else palette.blue)
+            live.tooltipText = context.getString(if (streaming) R.string.library_on_air else R.string.library_live)
+            live.contentDescription = "${live.tooltipText}: $name"
         }
 
         private fun describeStreamState() {
@@ -284,6 +329,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 remote.contentDescription = context.getString(R.string.library_open_remote, name)
                 files.contentDescription = context.getString(R.string.library_open_files, name)
                 stream.contentDescription = context.getString(R.string.rtmp_title, name)
+                exportTitle.contentDescription = "${exportTitle.text}: $name"
                 describeStreamState()
             }
             if (old?.remembered != row.remembered) {
@@ -295,6 +341,8 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 !sameReadings(old, row)) {
                 showMeasurements(row, old == null || old.phase != row.phase)
             }
+            if (old == null || old.clock != row.clock) showClock(row)
+            if (old?.exports != row.exports) export.visibility = if (row.exports) VISIBLE else GONE
             if (old?.connectOnLaunch != row.connectOnLaunch) {
                 launch.visibility = if (row.connectOnLaunch) VISIBLE else GONE
             }
@@ -337,7 +385,18 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
         }
 
         fun refreshDates() {
-            bound?.let { showMeasurements(it, rebuild = true) }
+            bound?.let {
+                showMeasurements(it, rebuild = true)
+                showClock(it)
+            }
+        }
+
+        private fun showClock(row: Camera) {
+            val state = row.clock
+            clock.setTextColor(if (state?.accepted == false) palette.warning else palette.muted)
+            clock.icon(R.drawable.ic_reading_time, 15)
+            clock.show(if (state == null) "" else context.getString(
+                if (state.accepted) R.string.clock_set else R.string.clock_missed, context.readingTime(state.at, renderedDay)))
         }
 
         private fun showMeasurements(row: Camera, rebuild: Boolean) {

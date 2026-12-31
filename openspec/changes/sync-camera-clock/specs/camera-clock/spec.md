@@ -20,3 +20,18 @@ An active Files session SHALL request the phone time and timezone on connect and
 #### Scenario: Remote support
 - **WHEN** the camera does not acknowledge SetTime over Remote
 - **THEN** do not send repeated unsupported requests or report GPS writes as clock synchronization
+
+### Requirement: Show whether the camera took the time
+The camera card SHALL show when the camera last confirmed the phone time. A request alone MUST NOT count as a confirmation.
+
+#### Scenario: Confirmed
+- **WHEN** the camera answers a time request with success
+- **THEN** the card shows that the clock is set and the time of the answer
+
+#### Scenario: Missing or refused
+- **WHEN** a request on connect gets no answer or a refusal and the last confirmation is more than a day older
+- **THEN** the card warns that the time is not confirmed and asks to check the date on the camera
+
+#### Scenario: Single lost answer
+- **WHEN** a request gets no answer within a day of a confirmation
+- **THEN** the card keeps showing the last confirmation

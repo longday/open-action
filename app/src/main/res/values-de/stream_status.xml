@@ -16,4 +16,6 @@
     <string name="stream_stop_check">Die Kamera hat den Stoppbefehl bestätigt, kann sich aber erneut verbinden. Prüfe an der Kamera, ob der Stream beendet ist.</string>
     <string name="stream_stop_unconfirmed">Stopp nicht bestätigt. Prüfe die Kamera: Der Stream läuft möglicherweise noch.</string>
     <string name="stream_disconnected">Kameraverbindung getrennt.</string>
+    <string name="stream_space">Frei auf der Kamera: %1$s</string>
+    <string name="stream_recorded">Aufnahme auf der Kamera: %1$s</string>
 </resources>

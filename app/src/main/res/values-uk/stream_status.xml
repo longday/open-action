@@ -16,4 +16,6 @@
     <string name="stream_stop_check">Камера прийняла команду зупинки, але може підключитися знову. Перевірте на камері, чи ефір завершено.</string>
     <string name="stream_stop_unconfirmed">Зупинку не підтверджено. Перевірте камеру: ефір може тривати.</string>
     <string name="stream_disconnected">Камера від’єдналася.</string>
+    <string name="stream_space">Вільно на камері: %1$s</string>
+    <string name="stream_recorded">Запис на камеру: %1$s</string>
 </resources>

@@ -10,6 +10,8 @@ import android.net.wifi.WifiManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import io.longday.openaction.cameraPrefs
+import io.longday.openaction.core.SavedCameras
 import io.longday.openaction.R
 import io.longday.openaction.ble.Brand
 import io.longday.openaction.ble.CameraModel
@@ -481,7 +483,10 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                         // This is the only place in the app that decides which of the two it is.
                         val c: MediaSession =
                             if (m.isDrone) DroneSession(::logLine, m.datalinkPort, serial())
-                            else CameraSession(::logLine, m.datalinkPort, m.tcpPoke)
+                            else CameraSession(::logLine, m.datalinkPort, m.tcpPoke).apply {
+                                val saved = SavedCameras(host.activity.cameraPrefs)
+                                onClock = offload.address?.let { address -> { accepted -> saved.clockAnswered(address, accepted) } }
+                            }
                         c.onStatus = { s -> host.main.post { if (generationCurrent(gen)) onCameraStatus(s) } }
                         c.onFetchProgress = { fp ->
                             // Camera and drone both report 50 after registration, before listing.

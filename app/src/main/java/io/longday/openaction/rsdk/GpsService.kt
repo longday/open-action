@@ -368,6 +368,8 @@ class GpsService : Service() {
                 if (peer.address == peers.selectedAddress) publishSelected()
             }
 
+            override fun onClock(accepted: Boolean) = SavedCameras(cameraPrefs).clockAnswered(peer.address, accepted)
+
             override fun onDisconnected() = linkLost(peer, key, "Bluetooth disconnected")
 
             override fun onSilent(switchedOff: Boolean) {
@@ -574,6 +576,9 @@ class GpsService : Service() {
         internal fun recording() = links.recording(android.os.SystemClock.elapsedRealtime())
         internal fun recording(address: String) =
             links.recording(peers[address]?.value?.key, android.os.SystemClock.elapsedRealtime())
+
+        internal fun liveMode(address: String) =
+            links.liveMode(peers[address]?.value?.key, android.os.SystemClock.elapsedRealtime())
 
         // Handler delays pause in deep sleep; elapsed report age does not.
         internal fun expireStaleReadings() {

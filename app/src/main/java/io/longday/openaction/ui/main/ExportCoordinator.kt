@@ -81,11 +81,11 @@ internal class ExportCoordinator(
             if (source?.lost == true) lease.close() else ParkedCamera.keep(lease)
         }
         source = opened
-        ExportService.start(host.activity, scenario, opened, gps.remoteFor(address))
+        ExportService.start(host.activity, scenario, opened, address, gps.remoteFor(address))
         allowRemote()
         // Bluetooth is released here. The session keeps the camera's Wi-Fi awake.
         nav.showSelector()
-        ExportActivity.open(host.activity, null)
+        ExportActivity.open(host.activity, address)
         return true
     }
 

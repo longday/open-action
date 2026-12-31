@@ -13,4 +13,7 @@
     <string name="library_live">Emisión en directo</string>
     <string name="library_uvc_live">Emisión UVC en directo</string>
     <string name="library_tracking">Seguimiento</string>
+    <string name="clock_set">Reloj de la cámara ajustado · %1$s</string>
+    <string name="clock_missed">La cámara no confirmó la hora · %1$s. Comprueba su fecha antes de grabar.</string>
+    <string name="library_on_air">En directo</string>
 </resources>

@@ -34,6 +34,9 @@ class CameraSession(
     tcpPoke: Boolean = true,
 ) : DumlSession(log, port, tcpPoke, isDrone = false) {
 
+    /** Whether the camera accepted the phone's time. Called on a worker thread for every answer, and with false when the first request got none. */
+    @Volatile internal var onClock: ((Boolean) -> Unit)? = null
+
     private val host: SessionHost = object : SessionHost {
         override val log get() = this@CameraSession.log
         override val playbackReported get() = this@CameraSession.playbackReported
@@ -372,7 +375,10 @@ class CameraSession(
 
     /** Scan datagrams for DUML status frames (SOF 0x55; cmd set/id at header offsets 9/10) and decode. */
     private fun parseStatus(datagrams: List<ByteArray>) {
-        StatusFrames.forEachFrame(datagrams, ::applyStatusFrame)
+        StatusFrames.forEachFrame(datagrams) { set, id, p ->
+            if (set == 0x00 && id == 0x6a) p.firstOrNull()?.let { onClock?.invoke(it.toInt() == 0) }
+            else applyStatusFrame(set, id, p)
+        }
         emitStatusIfChanged()
     }
 
@@ -389,6 +395,7 @@ class CameraSession(
         // SetTime has a one-byte result; a successful reply may start with 00 01.
         val status = findReply(replies, 0x00, 0x6a)?.firstOrNull()?.toInt()?.and(0xff)
         log("datalink: clock response=${status ?: "unknown"}")
+        onClock?.invoke(status == 0)
     }
 
     private val clock = CameraClock()

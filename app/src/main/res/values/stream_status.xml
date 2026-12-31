@@ -16,4 +16,6 @@
     <string name="stream_stop_check">Camera acknowledged Stop but may reconnect. Check the camera to make sure the stream has ended.</string>
     <string name="stream_stop_unconfirmed">Stop not confirmed. Check the camera: it may still be streaming.</string>
     <string name="stream_disconnected">Camera disconnected.</string>
+    <string name="stream_space">Free on the camera: %1$s</string>
+    <string name="stream_recorded">Recording on the camera: %1$s</string>
 </resources>

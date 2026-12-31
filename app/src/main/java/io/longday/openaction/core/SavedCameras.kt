@@ -11,6 +11,7 @@ import io.longday.openaction.rsdk.CameraReadings
  */
 class SavedCameras(private val prefs: SharedPreferences) {
     data class Entry(val mac: String, val name: String, val modelId: Int)
+    internal data class Clock(val at: Long, val accepted: Boolean)
 
     fun all(): List<Entry> =
         SavedCameraOrder.apply(
@@ -47,6 +48,13 @@ class SavedCameras(private val prefs: SharedPreferences) {
     internal fun lastConnection(mac: String, readings: Collection<CameraReadings.Reading>): Long? =
         connectionTime(prefs.getLong(remoteKey(mac), 0L), prefs.getLong(tsKey(mac), 0L), readings)
 
+    internal fun clockAnswered(mac: String, accepted: Boolean) {
+        prefs.edit { putLong(clockKey(mac, accepted), System.currentTimeMillis()) }
+    }
+
+    internal fun clock(mac: String): Clock? =
+        clock(prefs.getLong(clockKey(mac, true), 0L), prefs.getLong(clockKey(mac, false), 0L))
+
     // Keep the advertised name intact for model detection and later alias resets.
     internal fun alias(mac: String): String? = prefs.getString("camera_alias_$mac", null)
 
@@ -71,6 +79,8 @@ class SavedCameras(private val prefs: SharedPreferences) {
             putStringSet(KEY, next)
             remove(tsKey(mac))
             remove(remoteKey(mac))
+            remove(clockKey(mac, true))
+            remove(clockKey(mac, false))
             remove("camera_alias_$mac")
             putString(ORDER, order.joinToString(","))
         }
@@ -84,7 +94,17 @@ class SavedCameras(private val prefs: SharedPreferences) {
     private fun tsKey(mac: String) = "cam_ts_$mac"
     private fun remoteKey(mac: String) = "remote_ts_${mac.uppercase(java.util.Locale.ROOT)}"
 
+    private fun clockKey(mac: String, accepted: Boolean) =
+        "clock_${if (accepted) "set" else "missed"}_${mac.uppercase(java.util.Locale.ROOT)}"
+
     companion object {
+        /** One lost answer says nothing about a clock that was right a few hours ago. */
+        internal fun clock(set: Long, missed: Long): Clock? = when {
+            missed - set > CLOCK_TRUST_MS -> Clock(missed, false)
+            set > 0 -> Clock(set, true)
+            else -> null
+        }
+        private const val CLOCK_TRUST_MS = 24 * 60 * 60_000L
         internal fun connectionTime(remote: Long, gallery: Long, readings: Collection<CameraReadings.Reading>): Long? {
             // Older versions dated gallery sessions only. A later reading proves that date is stale.
             if (remote == 0L && readings.any { it.at > gallery }) return null

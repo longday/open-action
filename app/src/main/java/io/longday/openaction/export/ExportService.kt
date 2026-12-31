@@ -476,11 +476,12 @@ internal class ExportService : Service() {
         val holdsCamera get() = current.value.phase !in setOf(Phase.OFF, Phase.PROCESSING)
 
         /** Takes over [source] and closes it on the main thread. [remote] gets the camera when it starts to record. */
-        fun start(context: Context, scenario: Scenario, source: ExportSource, remote: Remote? = null) {
+        fun start(context: Context, scenario: Scenario, source: ExportSource, camera: String?, remote: Remote? = null) {
             check(!active)
             handoff = Handoff(scenario, source, remote)
             remote?.let { GpsService.standBy(context, it.camera, it.cadence) }
-            begin(context, ExportState(Phase.READING, System.currentTimeMillis(), scenario = scenario.name, usb = source is UsbSource))
+            begin(context, ExportState(Phase.READING, System.currentTimeMillis(), scenario = scenario.name,
+                usb = source is UsbSource, camera = camera))
         }
 
         /** Processes originals that an earlier run left in the inbox. */
