@@ -25,6 +25,10 @@ The phone SHALL request one vibration at the first fresh confirmation of recordi
 - **WHEN** the last confirming camera stops recording, reports pre-recording or unknown status, loses its link, stops sending fresh reports, or the service ends
 - **THEN** no more pulses are requested until new live recording confirmation arrives
 
+#### Scenario: Late report
+- **WHEN** the camera sends other data but its recording state is missing for 2 seconds
+- **THEN** the phone asks for the state again, and a pulse that has begun is not cut short
+
 #### Scenario: Unconfirmed command
 - **WHEN** the user requests recording or reconnects with only a historical reading
 - **THEN** no reminder starts from that event alone

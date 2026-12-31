@@ -21,9 +21,12 @@ internal class RecordingPulse {
 
     fun update(now: Long, report: Long?, settings: PulseSettings, vibrate: (Int) -> Unit, cancel: () -> Unit): Long? {
         if (!settings.enabled || report == null || now - report !in 0L..CameraLinks.NUMERIC_FRESH_MS) {
-            if (now < pulseEnd) cancel()
+            // A late report does not cut a pulse short.
+            if (now < pulseEnd && (!settings.enabled || report == null)) {
+                cancel()
+                pulseEnd = 0L
+            }
             lastStart = null
-            pulseEnd = 0L
             return null
         }
         val last = lastStart

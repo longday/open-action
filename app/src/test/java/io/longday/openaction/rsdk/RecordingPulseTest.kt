@@ -74,6 +74,27 @@ class RecordingPulseTest {
         assertEquals(listOf(0L to 1500, 1500L to 80, 3900L to 80), pulses)
     }
 
+    @Test fun lateReportDoesNotCutAPulseShort() {
+        links.open(a, Unit)
+        links.get(a)!!.markConnected()
+        report(a, 0)
+        tick(0)
+        report(a, 2000)
+        tick(3000)
+        tick(5950)
+        assertEquals(6000L, tick(5990))
+        tick(6000)
+        assertNull(tick(6001))
+        assertEquals(0, cancelled)
+        report(a, 6050)
+        tick(6050)
+        tick(6100)
+        assertEquals(listOf(0L to 100, 3000L to 100, 6000L to 100, 6100L to 100), pulses)
+        report(a, 6150, 0)
+        tick(6150)
+        assertEquals(1, cancelled)
+    }
+
     @Test fun validateBothFieldsBeforeSaving() {
         for (bad in listOf("", "0", "-1", "2147483648", "1.5")) {
             assertNull(PulseSettings.parse(true, bad, "3"))

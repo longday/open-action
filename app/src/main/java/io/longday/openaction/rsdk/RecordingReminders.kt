@@ -72,18 +72,20 @@ internal class RecordingReminders(context: Context, private val main: Handler, p
     fun refresh() {
         if (closed || motor == null) return
         val now = SystemClock.elapsedRealtime()
-        val next = schedule.update(now, links.latestRecordingMs(), settings, play, cancel)
-        if (next != null) awake.acquire(next - now + AWAKE_MARGIN_MS) else ended()
+        val report = links.latestRecordingMs()
+        val next = schedule.update(now, report, settings, play, cancel)
+        if (next != null) awake.acquire(next - now + AWAKE_MARGIN_MS)
+        else ended(if (report == null) "no recording" else "last report ${now - report} ms ago")
         if (deadline == next) return
         if (deadline != null) main.removeCallbacks(this)
         deadline = next
         if (next != null) main.postDelayed(this, next - now)
     }
 
-    private fun ended() {
+    private fun ended(reason: String) {
         if (awake.isHeld) awake.release()
         if (pulses == 0) return
-        log("Vibration: ended after $pulses pulses, longest gap $longestGap ms")
+        log("Vibration: ended ($reason) after $pulses pulses, longest gap $longestGap ms")
         pulses = 0
         longestGap = 0L
     }
@@ -92,7 +94,7 @@ internal class RecordingReminders(context: Context, private val main: Handler, p
         main.removeCallbacks(this)
         deadline = null
         schedule.update(SystemClock.elapsedRealtime(), null, settings, play, cancel)
-        ended()
+        ended("no link")
     }
 
     fun close() {

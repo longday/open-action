@@ -35,6 +35,19 @@ class StatusFeedTest {
         assertTrue(feed.silent)
     }
 
+    @Test fun textModeDoesNotHideAMissingRecordingState() {
+        val feed = StatusFeed()
+        feed.received(1000, numeric = true)
+        for (time in 2000L..20_000L step 1000) {
+            feed.received(time, numeric = false)
+            if (time > 3000) assertTrue(feed.needsPoll(time + 100))
+            feed.stalled(time + 100, true)
+            assertFalse(feed.silent)
+        }
+        feed.received(21_000, numeric = true)
+        assertFalse(feed.needsPoll(22_000))
+    }
+
     @Test fun sleepingPhoneOrTextOnlySessionDoesNotMakeTheCameraSilent() {
         val feed = StatusFeed()
         feed.received(1000, numeric = true)
