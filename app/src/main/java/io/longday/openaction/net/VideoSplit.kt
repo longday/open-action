@@ -124,6 +124,8 @@ internal object VideoSplit {
                 }
             }
             checkpoint()
+            RecordingTime.restore(input, first, if (trim != null) startUs.coerceAtLeast(0) else 0)
+            if (second != null) RecordingTime.restore(input, second, splitUs)
             return if (trim != null) LocalVideo.Result.Trimmed(startUs.coerceAtLeast(0), endUs ?: durationUs)
             else LocalVideo.Result.Split(splitUs)
         } finally {
