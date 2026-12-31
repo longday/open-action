@@ -396,6 +396,7 @@ internal class RemoteDashboardCoordinator(
         }
         view.renderScanStatus(if (phase == GpsSyncState.Phase.STOPPED) scan.status else null, missing)
         scan.updateWatch(navigation.watchTargets(watchTargets), continuous = remoteAddress != null)
+        if (host.isForeground) GpsService.prepareSearch(host.activity, settings.selectedGpsCadence())
     }
 
     fun releaseBinding() {

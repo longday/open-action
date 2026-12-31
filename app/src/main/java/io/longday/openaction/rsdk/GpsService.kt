@@ -33,6 +33,7 @@ import io.longday.openaction.core.SavedCameras
 import io.longday.openaction.core.BatteryHistory
 import io.longday.openaction.core.BatterySeries
 import io.longday.openaction.core.describeFailure
+import io.longday.openaction.export.ExportService
 import io.longday.openaction.net.ParkedCamera
 import io.longday.openaction.rsdk.GpsSyncState.Failure
 import io.longday.openaction.rsdk.GpsSyncState.FailureKind
@@ -87,6 +88,9 @@ class GpsService : Service() {
 
     // One foreground service and location subscription; one independent BLE link per camera.
     private var started = false
+    /** In the foreground without a link, looking for a camera. */
+    private var search: CameraSearch? = null
+    private var foreground = false
     private val phoneBatteryTick = object : Runnable {
         override fun run() {
             if (!started) return
@@ -193,11 +197,12 @@ class GpsService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             peers.values.forEach { LaunchReconnect.disconnected(it.address) }
+            if (!started && screenChanged != null) declined = true
             stop()
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_END_STANDBY) {
-            if (!started) stop()
+            if (!started) idle()
             return START_NOT_STICKY
         }
         val auto = intent?.action == ACTION_LAUNCH
@@ -226,14 +231,19 @@ class GpsService : Service() {
             if (!started) stopSelf()
             return START_NOT_STICKY
         }
-        if (started && intent.action == ACTION_STANDBY) return START_NOT_STICKY
+        val waiting = when (intent.action) {
+            ACTION_STANDBY -> R.string.gps_notif_standby
+            ACTION_SEARCH -> R.string.gps_notif_search
+            else -> null
+        }
+        if (started && waiting != null) return START_NOT_STICKY
         if (!started) {
             val wanted = GpsCadence.fromStored(intent.getIntExtra(EXTRA_GPS_RATE, 1))
             locationDenied = wanted != GpsCadence.OFF && !locationGranted(this)
             gpsCadence = if (locationDenied) GpsCadence.OFF else wanted
             cameraName = requested.first().name
             try {
-                startForegroundCompat(buildNotification(standby = intent.action == ACTION_STANDBY))
+                startForegroundCompat(buildNotification(waiting))
             } catch (e: SecurityException) {
                 FileLog.failure("GPS sync: foreground permission", e)
                 GpsSyncState.reportFailure(Failure(FailureKind.FOREGROUND_DENIED))
@@ -246,7 +256,10 @@ class GpsService : Service() {
                 return START_NOT_STICKY
             }
         }
-        if (intent.action == ACTION_STANDBY) return START_NOT_STICKY
+        foreground = true
+        if (intent.action == ACTION_SEARCH) idle()
+        if (waiting != null) return START_NOT_STICKY
+        endSearch()
         val added = mutableListOf<RemotePeers.Peer<Session>>()
         for ((address, name, model) in requested) {
             if (peers.select(address)) continue
@@ -409,6 +422,7 @@ class GpsService : Service() {
         log("Remote: slot ${peer.slot}, $reason")
         val now = SystemClock.elapsedRealtime()
         if (session.sleep.pending(key)) {
+            LaunchReconnect.presence.rest(peer.address)
             removePeer(peer.address)
             return
         }
@@ -502,7 +516,51 @@ class GpsService : Service() {
     private fun removePeer(address: String) {
         val peer = peers.remove(address) ?: return
         dispose(peer.value)
-        if (peers.isEmpty) stop() else publishSelected()
+        if (peers.isEmpty) idle() else publishSelected()
+    }
+
+    /**
+     * Stays in the foreground without a link while there are cameras to look for: on screen the app looks for them,
+     * without it [search] does. Android gives no location to a service that enters the foreground on a locked phone.
+     */
+    private fun idle() {
+        endSearch()
+        val targets = searchTargets(this)
+        if (!foreground || targets.isEmpty() || declined) return stop()
+        started = false
+        reminders.reset()
+        main.removeCallbacks(pushTick)
+        main.removeCallbacks(phoneBatteryTick)
+        releaseLocation()
+        cameraName = targets.first().name
+        screenChanged = ::onScreenChanged
+        if (!screenVisible) search(targets)
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIF_ID, buildNotification(R.string.gps_notif_search))
+        GpsSyncState.set(GpsSyncState.Phase.STOPPED)
+    }
+
+    private fun search(targets: List<RemoteCameraTarget>) {
+        search = CameraSearch(this, targets.mapTo(mutableSetOf()) { it.address }, ::log,
+            busy = { ExportService.holdsCamera || ParkedCamera.held },
+            found = { address ->
+                LaunchReconnect.presence.clear(address)
+                onStartCommand(launchIntent(this, targets.filter { it.address == address }, gpsCadence), 0, 0)
+            },
+            expired = {
+                log("Remote: background search ended")
+                stop()
+            }).also { it.start() }
+    }
+
+    private fun endSearch() {
+        search?.stop()
+        search = null
+    }
+
+    /** [free] means that nothing in the app uses the camera. */
+    private fun onScreenChanged(free: Boolean) {
+        if (started || ExportService.holdsCamera) return
+        if (screenVisible || free) idle() else stop()
     }
 
     private fun publishSelected() {
@@ -654,6 +712,7 @@ class GpsService : Service() {
                 session.timeout = null
                 if (session.sleep.silent(key, SystemClock.elapsedRealtime())) {
                     log("Remote: no fresh status after sleep request; closing this link")
+                    LaunchReconnect.presence.rest(key.address)
                     removePeer(key.address)
                 } else {
                     session.sleep.clear(key)
@@ -723,7 +782,8 @@ class GpsService : Service() {
         return !loc.hasAccuracy() || loc.accuracy < 50f
     }
 
-    private fun buildNotification(standby: Boolean = false): Notification {
+    /** [waiting] is the text while there is no link. */
+    private fun buildNotification(waiting: Int? = null): Notification {
         val status = links.get(currentKey)?.freshNumeric(SystemClock.elapsedRealtime())
         val mode = modeInfo?.label ?: status?.modeName
             ?: when {
@@ -744,11 +804,11 @@ class GpsService : Service() {
             else -> R.string.gps_notif_not_healthy
         })
         return remoteNotification(cameraName, when {
-            !standby -> getString(R.string.gps_notif_text, mode, rec, gps)
+            waiting == null -> getString(R.string.gps_notif_text, mode, rec, gps)
             // Also without the location permission.
-            gpsCadence == GpsCadence.OFF -> getString(R.string.gps_notif_standby_no_gps)
-            else -> getString(R.string.gps_notif_standby)
-        })
+            waiting == R.string.gps_notif_standby && gpsCadence == GpsCadence.OFF -> getString(R.string.gps_notif_standby_no_gps)
+            else -> getString(waiting)
+        }, searching = waiting == R.string.gps_notif_search)
     }
 
     private fun updateNotification() {
@@ -773,6 +833,9 @@ class GpsService : Service() {
 
     private fun stop() {
         started = false
+        foreground = false
+        screenChanged = null
+        endSearch()
         reminders.reset()
         peers.values.forEach { peers.remove(it.address)?.let { p -> dispose(p.value) } }
         GpsSyncState.set(GpsSyncState.Phase.STOPPED) // service ending → UI unlocks
@@ -787,6 +850,8 @@ class GpsService : Service() {
         reminders.close()
         val wasStarted = started
         started = false
+        screenChanged = null
+        endSearch()
         peers.values.forEach { peers.remove(it.address)?.let { p -> dispose(p.value) } }
         main.removeCallbacks(pushTick)
         main.removeCallbacks(phoneBatteryTick)
@@ -811,6 +876,7 @@ class GpsService : Service() {
         private const val EXTRA_GPS_RATE = "gps_rate"
         private const val ACTION_LAUNCH = "io.longday.openaction.REMOTE_LAUNCH"
         private const val ACTION_STANDBY = "io.longday.openaction.REMOTE_STANDBY"
+        private const val ACTION_SEARCH = "io.longday.openaction.REMOTE_SEARCH"
         private const val ACTION_END_STANDBY = "io.longday.openaction.REMOTE_END_STANDBY"
         private const val EXTRA_ADDRESSES = "addresses"
         private const val EXTRA_NAMES = "names"
@@ -846,13 +912,57 @@ class GpsService : Service() {
         }
 
         internal fun startOnLaunch(ctx: Context, peers: List<RemoteCameraTarget>, cadence: GpsCadence): Boolean =
-            startService(ctx) {
-                Intent(ctx, GpsService::class.java).setAction(ACTION_LAUNCH)
-                    .putStringArrayListExtra(EXTRA_ADDRESSES, ArrayList(peers.map { it.address }))
-                    .putStringArrayListExtra(EXTRA_NAMES, ArrayList(peers.map { it.name }))
-                    .putExtra(EXTRA_MODELS, peers.map { it.modelId ?: 0 }.toIntArray())
-                    .putExtra(EXTRA_GPS_RATE, cadence.hertz)
-            }
+            startService(ctx) { launchIntent(ctx, peers, cadence) }
+
+        private fun launchIntent(ctx: Context, peers: List<RemoteCameraTarget>, cadence: GpsCadence) =
+            Intent(ctx, GpsService::class.java).setAction(ACTION_LAUNCH)
+                .putStringArrayListExtra(EXTRA_ADDRESSES, ArrayList(peers.map { it.address }))
+                .putStringArrayListExtra(EXTRA_NAMES, ArrayList(peers.map { it.name }))
+                .putExtra(EXTRA_MODELS, peers.map { it.modelId ?: 0 }.toIntArray())
+                .putExtra(EXTRA_GPS_RATE, cadence.hertz)
+
+        private var screenVisible = false
+        /** Set while the service waits without a link. */
+        private var screenChanged: ((free: Boolean) -> Unit)? = null
+        /** The owner stopped looking from the notification. Holds until the app is opened again. */
+        private var declined = false
+
+        /** Cameras with Auto-connect. One that never connected to Remote would ask for approval on its own. */
+        private fun searchTargets(ctx: Context): List<RemoteCameraTarget> {
+            val saved = SavedCameras(ctx.cameraPrefs)
+            val entries = saved.all()
+            return LaunchReconnect.targets(entries.map { it.mac }, LaunchReconnect.enabled(ctx))
+                .filter { LaunchReconnect.presence.searchable(it) && saved.remoteKnown(it) }
+                .map { address ->
+                    val entry = entries.first { it.mac.equals(address, true) }
+                    RemoteCameraTarget(address, saved.alias(entry.mac) ?: entry.name, entry.modelId)
+                }
+        }
+
+        internal fun screenShown() {
+            screenVisible = true
+            declined = false
+            screenChanged?.invoke(true)
+        }
+
+        internal fun screenHidden(free: Boolean) {
+            screenVisible = false
+            screenChanged?.invoke(free)
+        }
+
+        /** Enters the foreground while the app is on screen, to look for the cameras once it is not. */
+        internal fun prepareSearch(ctx: Context, cadence: GpsCadence) {
+            if (screenChanged != null || !screenVisible || declined || GpsSyncState.locked || ExportService.holdsCamera) return
+            val camera = searchTargets(ctx).firstOrNull() ?: return
+            if (ctx.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled != true) return
+            runCatching {
+                ctx.startForegroundService(Intent(ctx, GpsService::class.java).setAction(ACTION_SEARCH)
+                    .putExtra(EXTRA_MAC, camera.address).putExtra(EXTRA_NAME, camera.name).putExtra(EXTRA_GPS_RATE, cadence.hertz))
+            }.onFailure { FileLog.failure("GPS sync: prepare background search", it) }
+        }
+
+        /** The owner closes the app: nothing may start again. */
+        internal fun closing() { declined = true }
 
         internal fun start(ctx: Context, camera: RemoteCameraTarget, cadence: GpsCadence): Boolean =
             startService(ctx) {

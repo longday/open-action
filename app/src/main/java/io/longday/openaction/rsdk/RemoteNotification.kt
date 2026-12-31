@@ -9,7 +9,7 @@ import androidx.core.app.NotificationCompat
 import io.longday.openaction.R
 import io.longday.openaction.ui.MainActivity
 
-internal fun GpsService.remoteNotification(cameraName: String, text: String): Notification {
+internal fun GpsService.remoteNotification(cameraName: String, text: String, searching: Boolean): Notification {
     // Match the task's original filter (launcher or camera shortcut) without replaying extras.
     // A mismatched MAIN intent can stack a second MainActivity above the video editor.
     val mainActivity = ComponentName(this, MainActivity::class.java)
@@ -31,6 +31,6 @@ internal fun GpsService.remoteNotification(cameraName: String, text: String): No
         .setContentText(text)
         .setContentIntent(open)
         .setOngoing(true)
-        .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.dashboard_disconnect_all), stop)
+        .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(if (searching) R.string.gps_notif_search_stop else R.string.dashboard_disconnect_all), stop)
         .build()
 }

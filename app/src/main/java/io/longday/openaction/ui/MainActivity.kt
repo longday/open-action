@@ -232,6 +232,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             scan.onDestroy()
             stream.shutdown {
                 closingApp = true
+                GpsService.closing()
                 stopService(Intent(this, GpsService::class.java))
                 download.closeApp { finishAndRemoveTask() }
             }
@@ -478,11 +479,14 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
 
     override fun onStart() {
         super.onStart()
+        GpsService.screenShown()
         main.post(dashboardBatteryTick)
         gps.attach()
     }
 
     override fun onStop() {
+        val using = busySnapshot().copy(foreground = true, uiAlive = true, scanning = false, scanPending = false)
+        GpsService.screenHidden(free = streamPage == null && !using.blocksDiscovery())
         main.removeCallbacks(dashboardBatteryTick)
         dashboard.releaseBinding()
         super.onStop()

@@ -68,6 +68,8 @@
     <string name="notif_channel_gps">GPS 同步</string>
     <string name="gps_notif_standby">相机开始录制时将连接并发送 GPS</string>
     <string name="gps_notif_standby_no_gps">相机开始录制时将连接，但不发送 GPS</string>
+    <string name="gps_notif_search">等待相机开机</string>
+    <string name="gps_notif_search_stop">停止搜索</string>
     <string name="gps_notif_text">模式 - %1$s - 录制 - %2$s - GPS：%3$s</string>
     <string name="gps_notif_connecting">连接中…</string>
     <string name="gps_notif_rec_yes">是</string>

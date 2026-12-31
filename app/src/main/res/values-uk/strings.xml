@@ -68,6 +68,8 @@
     <string name="notif_channel_gps">Синхронізація GPS</string>
     <string name="gps_notif_standby">Підключиться й передасть GPS, якщо камера почне запис</string>
     <string name="gps_notif_standby_no_gps">Підключиться без GPS, якщо камера почне запис</string>
+    <string name="gps_notif_search">Чекає, коли камеру ввімкнуть</string>
+    <string name="gps_notif_search_stop">Не шукати</string>
     <string name="gps_notif_text">Режим - %1$s - Запис - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">підключення…</string>
     <string name="gps_notif_rec_yes">так</string>

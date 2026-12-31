@@ -38,6 +38,19 @@ class LaunchReconnectTest {
         assertEquals(0L, recovery.watchDelayMs(setOf(a), 5_101L))
     }
 
+    @Test fun backgroundSearchLeavesDisconnectedAndSleepingCamerasAlone() {
+        val presence = LaunchReconnect.Presence()
+        assertTrue(presence.searchable(a))
+        presence.hold(a)
+        assertFalse(presence.searchable(a))
+        presence.sleep(a)
+        assertTrue(presence.searchable(a))
+        presence.rest(a)
+        assertFalse(presence.searchable(a))
+        presence.clear(a)
+        assertTrue(presence.searchable(a))
+    }
+
     @Test fun onlyFreshSightingsCanStartAnIdleConnection() {
         val presence = LaunchReconnect.Presence()
         assertEquals(emptyList<String>(), presence.complete(listOf(a), setOf(b)))
