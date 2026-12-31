@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="log_folder">Protokollordner: %1$s</string>
+    <string name="log_folder_none">Protokollordner wählen</string>
+    <string name="log_folder_failed">Der Protokollordner lässt sich nicht öffnen. Bitte erneut wählen</string>
+</resources>

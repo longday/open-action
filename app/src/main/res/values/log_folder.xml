@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="log_folder">Log folder: %1$s</string>
+    <string name="log_folder_none">Choose a log folder</string>
+    <string name="log_folder_failed">The log folder does not open. Choose it again</string>
+</resources>

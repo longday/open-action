@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="log_folder">日志文件夹：%1$s</string>
+    <string name="log_folder_none">选择日志文件夹</string>
+    <string name="log_folder_failed">无法打开日志文件夹，请重新选择</string>
+</resources>

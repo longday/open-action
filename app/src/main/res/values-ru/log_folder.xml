@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="log_folder">Папка журнала: %1$s</string>
+    <string name="log_folder_none">Выбрать папку журнала</string>
+    <string name="log_folder_failed">Папка журнала не открывается. Выберите её снова</string>
+</resources>

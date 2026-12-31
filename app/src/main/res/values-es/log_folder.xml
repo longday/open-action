@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="log_folder">Carpeta de registros: %1$s</string>
+    <string name="log_folder_none">Elegir carpeta de registros</string>
+    <string name="log_folder_failed">La carpeta de registros no se abre. Elígela de nuevo</string>
+</resources>

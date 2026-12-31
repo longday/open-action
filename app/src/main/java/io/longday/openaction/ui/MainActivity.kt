@@ -71,6 +71,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private lateinit var download: DownloadCoordinator
     private lateinit var export: ExportCoordinator
     private lateinit var access: PhoneAccessController
+    private lateinit var logs: LogExportController
     private var updates: UpdateController? = null
     private var closingApp = false
 
@@ -308,7 +309,11 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 renderStatus = connection::renderGalleryStatus,
                 unreachable = wifi::reportUnreachable,
             ), storage, creationHooks.pageAuto, views.loadMoreSpinner)
-        LogExportController(this, remoteView.saveLogs)
+        logs = LogExportController(this, remoteView.saveLogs, remoteView::renderLogFolder)
+        remoteView.onLogFolder = logs::chooseFolder
+        // The folder opens after the start, so its state is known only by now.
+        val openSettings = remoteView.onSettings
+        remoteView.onSettings = { logs.refresh(); openSettings() }
         access = PhoneAccessController(this, remoteView, settings::selectedGpsCadence)
         if (Updates.available(this)) updates = UpdateController(this, remoteView) {
             dashboard.resting && streamPage == null && !stream.holdsLink && !transfer.running &&
@@ -437,6 +442,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         dashboard.renderGuide()
         settings.resume()
         access.refresh()
+        logs.refresh()
         DownloadService.takeDelivery(this)?.let(::openPreparation)
     }
 

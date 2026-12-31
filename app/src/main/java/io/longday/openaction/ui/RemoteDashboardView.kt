@@ -117,6 +117,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val gestureSwitch = option(R.string.dashboard_enable_gestures)
     val searchAfterRestart = option(R.string.search_after_restart)
     val saveLogs = option(R.string.save_logs)
+    private val logFolder = navigation(R.string.log_folder_none).apply { bindControl { onLogFolder() } }
+    var onLogFolder: () -> Unit = {}
+    fun renderLogFolder(text: String) { logFolder.text = text }
     /** Hidden unless the app updates itself. */
     val updates = column().apply { isVisible = false }
     val updateCheck = option(R.string.update_auto_check)
@@ -499,6 +502,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             bindControl { onAccess() }
         }, spaced())
         preferences.addView(saveLogs, spaced())
+        preferences.addView(logFolder, spaced())
         preferences.addView(navigation(R.string.log_title).apply {
             bindControl { onLog() }
         }, spaced())
@@ -633,6 +637,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         gestureSwitch.isEnabled = !value
         searchAfterRestart.isEnabled = !value
         saveLogs.isEnabled = !value
+        logFolder.isEnabled = !value
         onLockChanged()
     }
 

@@ -41,7 +41,7 @@ Files are saved to `Open Action` inside `Movies`, `Pictures` or `Download`, or t
 
 **App settings** → **Updates** checks this repository's releases for a newer version when the app starts, and can download it by itself on networks without a data limit. Both can be turned off. The app offers to install a downloaded version at the next start; Android asks you to confirm. Copies installed from a store do not show these settings and make no such requests.
 
-**App settings** → **Log** shows what the app has done since it started, updated live. The most recent 5,000 lines are kept in memory, so it works even with **Save logs** off.
+**App settings** → **Log** shows what the app has done since it started, updated live. The most recent 5,000 lines are kept in memory, so it works even with **Save logs** off. When you turn **Save logs** on, choose a folder once: from then on the app writes there by itself, one file per day, and never deletes anything in it. Without a folder it writes to its own folder.
 
 Use **Video tools** in **My cameras** to pick a tool and then a local MP4. Trim one interval, split it at the next video keyframe into two audio/video files, or save a copy with a visible location from a synchronized Action 6 GPS track. Trim expands to surrounding keyframes; leave the end blank to keep the rest. Trimmed and split files omit camera telemetry. Copies go to `Movies/Open Action`; originals are unchanged. Other apps with access to that folder can read or back up the location.
 

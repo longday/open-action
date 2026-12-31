@@ -11,6 +11,7 @@ import java.io.Writer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.concurrent.thread
 
 /**
  * Process-wide "Save logs" file writer, shared by the UI and the background services.
@@ -20,7 +21,8 @@ import java.util.Locale
  * R-SDK/GPS lines have to keep landing in the file after the UI is gone. Every write is flushed, so
  * whatever happened is on disk even if the process is later killed.
  *
- * Files: `<externalFilesDir>/logs/open_action_<yyyyMMdd_HHmmss>.log`, newest 5 kept. Pull with
+ * Files: one per day in the folder the owner chose, see [LogFolder]. Without it, or when it does not open:
+ * `<externalFilesDir>/logs/open_action_<yyyyMMdd_HHmmss>.log`, newest 5 kept. Pull with
  * `adb pull /sdcard/Android/data/io.longday.openaction/files/logs/`.
  *
  * Never write coordinates or credentials here — this file is meant to be shared around.
@@ -36,13 +38,21 @@ object FileLog {
     private val lock = Any()
     private var writer: Writer? = null
     private var file: File? = null
+    private var app: Context? = null
+    /** Set while logging is on, also while the file opens. */
+    private var session: Any? = null
+    /** The day of the open file in the chosen folder. */
+    private var folderDay: String? = null
+
+    /** The chosen folder did not open, so the log goes to the app's own folder. */
+    @Volatile var folderFailed = false
+        private set
 
     fun logsDir(ctx: Context): File = File(ctx.getExternalFilesDir(null), "logs").apply { mkdirs() }
 
-    /** True while a log file is open. */
-    fun isOn(): Boolean = synchronized(lock) { writer != null }
+    fun isOn(): Boolean = synchronized(lock) { session != null }
 
-    /** The file currently (or most recently) being written, or null if none this process. */
+    /** The file currently (or most recently) being written in the app's own folder, or null if none this process. */
     fun currentFile(): File? = synchronized(lock) { file }
 
     /** Open a session log if the user's "Save logs" toggle is on. Idempotent + safe from any thread. */
@@ -51,23 +61,64 @@ object FileLog {
         if (on) start(ctx)
     }
 
-    /** Open a new timestamped session log, pruning to the [KEEP] newest. No-op if already open. */
+    /** Open the log. No-op if already open. */
     fun start(ctx: Context) {
         synchronized(lock) {
-            if (writer != null) return
-            runCatching {
-                val dir = logsDir(ctx)
-                dir.listFiles { f -> f.isFile && f.name.endsWith(".log") }
-                    ?.sortedByDescending { it.lastModified() }?.drop(KEEP - 1)?.forEach { it.delete() }
-                val name = "open_action_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.log"
-                val f = File(dir, name)
-                file = f
-                writer = BufferedWriter(FileWriter(f, true))
-                writeLocked("=== saving logs to ${f.absolutePath} ===")
-                writeLocked(environmentLine(ctx))
-            }.onFailure { Log.e("Open Action", "FileLog.start failed", it) }
+            if (session != null) return
+            app = ctx.applicationContext
+            open(ctx.applicationContext)
         }
     }
+
+    private fun open(ctx: Context) {
+        val current = Any()
+        session = current
+        folderDay = null
+        folderFailed = false
+        val folder = LogFolder.chosen(ctx) ?: return openOwn(ctx)
+        file = null
+        val from = written
+        val day = time("yyyyMMdd")
+        thread(name = "log-open") {
+            val opened = runCatching { LogFolder.open(ctx.contentResolver, folder, day) }
+            synchronized(lock) {
+                if (session !== current) {
+                    opened.getOrNull()?.let { runCatching { it.close() } }
+                    return@thread
+                }
+                opened.onSuccess {
+                    folderDay = day
+                    writer = it
+                    append("[${time("HH:mm:ss.SSS")}] === ${environmentLine(ctx)} ===")
+                }.onFailure {
+                    folderFailed = true
+                    openOwn(ctx)
+                    failure("Logs: open the chosen folder", it)
+                }
+                // Lines that came while the file was opening, except those just written.
+                if (opened.isSuccess) since(from).first.forEach(::append)
+            }
+        }
+    }
+
+    /** A new timestamped session log, pruning to the [KEEP] newest. */
+    private fun openOwn(ctx: Context) {
+        runCatching {
+            val dir = logsDir(ctx)
+            dir.listFiles { f -> f.isFile && f.name.endsWith(".log") }
+                ?.sortedByDescending { it.lastModified() }?.drop(KEEP - 1)?.forEach { it.delete() }
+            val f = File(dir, "open_action_${time("yyyyMMdd_HHmmss")}.log")
+            file = f
+            writer = BufferedWriter(FileWriter(f, true))
+            writeLocked("=== saving logs to ${f.absolutePath} ===")
+            writeLocked(environmentLine(ctx))
+        }.onFailure {
+            session = null
+            Log.e("Open Action", "FileLog.start failed", it)
+        }
+    }
+
+    private fun time(pattern: String) = SimpleDateFormat(pattern, Locale.US).format(Date())
 
     /**
      * Which build and which Android produced the log, so a tester's log is not read against the wrong
@@ -83,6 +134,9 @@ object FileLog {
 
     fun stop() {
         synchronized(lock) {
+            session = null
+            folderDay = null
+            folderFailed = false
             val w = writer ?: return
             writer = null
             runCatching { w.flush(); w.close() }
@@ -106,10 +160,21 @@ object FileLog {
     }
 
     private fun writeLocked(s: String) {
-        val line = "[${SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())}] $s"
+        val now = time("yyyyMMdd HH:mm:ss.SSS")
+        val ctx = app
+        if (ctx != null && folderDay.let { it != null && !now.startsWith(it) }) {
+            writer?.let { runCatching { it.close() } }
+            writer = null
+            open(ctx)
+        }
+        val line = "[${now.substringAfter(' ')}] $s"
         if (recent.size == RECENT) recent.removeFirst()
         recent.addLast(line)
         written++
+        append(line)
+    }
+
+    private fun append(line: String) {
         val w = writer ?: return
         runCatching { w.write("$line\n"); w.flush() }
     }

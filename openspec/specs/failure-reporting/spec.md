@@ -150,3 +150,14 @@ Every failure message introduced for these paths SHALL exist in the default Engl
 #### Scenario: Lint runs on the resources
 - **WHEN** Android lint checks the resources
 - **THEN** it reports no missing translation for the new messages
+
+### Requirement: Log folder of the owner's choice
+While Save logs is on, the app SHALL write the log to the folder the owner chose, one file per day, also from background work and after a restart of the app, without asking again. It MUST NOT delete anything there. Without a chosen folder, or when it does not open, the log SHALL go to the app's own folder, and App settings MUST say that the chosen one does not open.
+
+#### Scenario: App starts again
+- **WHEN** the app or its background work starts on the same day with Save logs on
+- **THEN** new lines are appended to that day's file in the chosen folder
+
+#### Scenario: Folder is gone
+- **WHEN** the chosen folder was deleted
+- **THEN** the log goes to the app's own folder, and App settings asks to choose a folder again
