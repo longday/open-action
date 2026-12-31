@@ -26,12 +26,16 @@
                 <LinearLayout style="@style/Widget.OpenAction.Panel"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                     android:layout_marginBottom="0dp" android:layout_marginEnd="8dp" android:paddingVertical="12dp">
-                    <TextView android:id="@+id/exportNeededLabel"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
-                    <TextView android:id="@+id/exportNeeded"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.OpenAction.Title" />
+                    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                        <TextView android:id="@+id/exportNeededLabel"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                    </FrameLayout>
+                    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                        <TextView android:id="@+id/exportNeeded"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.OpenAction.Title" />
+                    </FrameLayout>
                     <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
                         <TextView android:id="@+id/exportTemporary"
                             android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -91,8 +95,13 @@
                 <Button android:id="@+id/exportCancel" style="@style/Widget.OpenAction.Button.Tonal"
                     android:layout_width="wrap_content" android:layout_height="match_parent"
                     android:layout_marginEnd="8dp" android:text="@string/cancel" />
-                <Button android:id="@+id/exportConfirm" style="@style/Widget.OpenAction.Button"
-                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+                <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+                    <!-- Keeps the height of the longest text. -->
+                    <Button android:id="@+id/exportConfirmAll" style="@style/Widget.OpenAction.Button"
+                        android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="invisible" />
+                    <Button android:id="@+id/exportConfirm" style="@style/Widget.OpenAction.Button"
+                        android:layout_width="match_parent" android:layout_height="match_parent" />
+                </FrameLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

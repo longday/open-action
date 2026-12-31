@@ -142,15 +142,16 @@ class ExportActivity : AppCompatActivity() {
     private fun showPlan(plan: ExportPlan) {
         text(R.id.exportFound).text = getString(R.string.export_listed, plan.clips.size, plan.fresh.size)
         text(R.id.exportRoom).text = size(maxOf(plan.room, 0))
-        val largest = plan.temporary(plan.clips)
-        reserve(R.id.exportTemporary, listOfNotNull(if (largest > 0) getString(R.string.export_temporary, size(largest)) else null))
+        text(R.id.exportConfirmAll).text = getString(R.string.export_confirm, plan.clips.size)
+        reserve(R.id.exportNeededLabel, listOf(getString(R.string.export_needed, plan.clips.size, plan.clips.size)))
+        reserve(R.id.exportNeeded, sizesUpTo(plan.clips.sumOf { it.bytes }), R.style.TextAppearance_OpenAction_Title)
+        reserve(R.id.exportTemporary, sizesUpTo(plan.temporary(plan.clips)).map { getString(R.string.export_temporary, it) })
         val proposal = plan.proposal()
         val missing = plan.needed(plan.clips) - plan.room
-        reserve(R.id.exportNotice, listOfNotNull(
-            if (missing > 0) getString(R.string.export_over_selected, size(missing)) else null,
+        reserve(R.id.exportNotice, (sizesUpTo(missing).map { getString(R.string.export_over_selected, it) } + listOfNotNull(
             if (plan.exported.isNotEmpty()) getString(R.string.export_again) else null,
             waitingNotice(plan, proposal, proposal),
-        ).map(::notice).ifEmpty { listOf(notice(null)) }.filter(String::isNotEmpty))
+        )).map(::notice).ifEmpty { listOf(notice(null)) }.filter(String::isNotEmpty))
         if (plan.picked == null) {
             plan.picked = plan.proposal().mapTo(HashSet()) { it.location }
             // The filter of an earlier run would hide files without a reason.
@@ -160,17 +161,21 @@ class ExportActivity : AppCompatActivity() {
     }
 
     /** Keeps room for the tallest of [texts], so the list below does not move while files are chosen. */
-    private fun reserve(id: Int, texts: List<String>) {
+    private fun reserve(id: Int, texts: List<String>, appearance: Int = R.style.TextAppearance_OpenAction_Hint) {
         val shown = text(id)
         val frame = shown.parent as FrameLayout
         frame.removeAllViews()
         frame.addView(shown)
         for (text in texts) frame.addView(MaterialTextView(this).apply {
-            setTextAppearance(R.style.TextAppearance_OpenAction_Hint)
+            setTextAppearance(appearance)
             this.text = text
             visibility = View.INVISIBLE
         })
     }
+
+    /** The longest ways to write a size up to [bytes]: "999 MB" is longer than "12 GB". */
+    private fun sizesUpTo(bytes: Long) =
+        if (bytes <= 0) emptyList() else listOf(bytes, 999_000_000_000, 999_000_000).filter { it <= bytes }.map(::size)
 
     private fun notice(message: String?) =
         listOfNotNull(if (incomplete) getString(R.string.export_incomplete) else null, message).joinToString("\n")
