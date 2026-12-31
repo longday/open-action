@@ -61,15 +61,12 @@ internal class CameraListCoordinator(
         routes.renderDashboard()
     }
 
-    /** [release] ends the remote connection of the camera. */
-    fun onDelete(r: CamRow, release: () -> Unit) {
+    /** [release] ends the stream or remote connection of the camera, then continues. */
+    fun onDelete(r: CamRow, release: (() -> Unit) -> Unit) {
         AlertDialog.Builder(host.activity)
             .setTitle(host.activity.getString(R.string.delete_camera_title, r.name ?: r.model.name))
             .setMessage(R.string.delete_camera_message)
-            .setPositiveButton(R.string.delete) { _, _ ->
-                if (r.mac.uppercase(Locale.ROOT) in GpsSyncState.peers) release()
-                forgetCamera(r)
-            }
+            .setPositiveButton(R.string.delete) { _, _ -> release { forgetCamera(r) } }
             .setNegativeButton(R.string.cancel, null)
             .show()
             .getButton(AlertDialog.BUTTON_POSITIVE)

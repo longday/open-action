@@ -28,7 +28,12 @@ internal class RemoteDashboardCoordinator(
     private val stream: RtmpCoordinator,
     private val startScan: () -> Unit,
 ) {
-    private val menu = DashboardCameraMenu(host, cameras, wake) { dashboardRemote?.disconnect(it) }
+    private val menu = DashboardCameraMenu(host, cameras, wake) { address, released ->
+        if (stream.holds(address)) stream.stop(released) else {
+            if (address in GpsSyncState.peers) dashboardRemote?.disconnect(address)
+            released()
+        }
+    }
     private val recoveryRefresh = Runnable { refreshLibrary() }
     private var dashboard: RemoteDashboardView? = null
     private val navigation = LibraryNavigation()

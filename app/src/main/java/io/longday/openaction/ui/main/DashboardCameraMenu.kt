@@ -13,7 +13,7 @@ internal class DashboardCameraMenu(
     private val host: MainHost,
     private val cameras: CameraListCoordinator,
     private val wake: CameraWakeController,
-    private val disconnect: (String) -> Unit,
+    private val release: (String, () -> Unit) -> Unit,
 ) {
     fun manage(id: String): Boolean {
         val row = cameras.rows.firstOrNull { it.mac == id && it.saved } ?: return false
@@ -28,7 +28,7 @@ internal class DashboardCameraMenu(
         if (index > 0) actions += R.string.dashboard_move_earlier to { move(-1) }
         if (index < saved.lastIndex) actions += R.string.dashboard_move_later to { move(1) }
         if (wake.wakeAvailable(id)) actions += R.string.wake_try to { wake.tryWakeCamera(id) }
-        actions += R.string.dashboard_forget_camera to { cameras.onDelete(row) { disconnect(id.uppercase(Locale.ROOT)) } }
+        actions += R.string.dashboard_forget_camera to { cameras.onDelete(row) { release(id.uppercase(Locale.ROOT), it) } }
         AlertDialog.Builder(host.activity).setTitle(row.name ?: row.model.name)
             .setItems(actions.map { host.activity.getString(it.first) }.toTypedArray()) { _, i ->
                 actions[i].second()

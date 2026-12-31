@@ -83,11 +83,17 @@ A saved camera that supports the GPS-sync remote link SHALL stay selectable in t
 - **THEN** the existing "remote unavailable for this camera" message is shown regardless of availability
 
 ### Requirement: Actions available while out of range
-The card menu of a saved camera SHALL offer reorder, wake and removal whatever its availability. Removing a camera with a remote connection SHALL first end that connection; when the connection cannot be ended the camera SHALL stay saved and the app SHALL say so.
+The card menu of a saved camera SHALL offer reorder, wake and removal whatever its availability. Removing a camera with a remote connection or a livestream SHALL first end it; when that is not confirmed the camera SHALL stay saved and the app SHALL say so.
 
 #### Scenario: Remove a connected camera
 - **WHEN** the user confirms removal of a connected or connecting camera
 - **THEN** the remote connection ends and the camera leaves the library
+
+#### Scenario: Remove a streaming camera
+- **WHEN** the user confirms removal of the camera that streams
+- **THEN** the app stops the stream and removes the camera once the camera confirms
+- **AND** an unconfirmed stop keeps the camera saved and shows the reason
+- **AND** removing another camera leaves the stream running
 
 #### Scenario: Delete works out of range
 - **WHEN** the user deletes a NOT_FOUND saved camera through the card menu

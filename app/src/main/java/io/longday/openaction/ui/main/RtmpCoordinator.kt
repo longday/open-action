@@ -61,9 +61,13 @@ internal class RtmpCoordinator(
         stop()
     }
 
+    /** [onStopped] runs only when the camera confirms that it no longer streams. */
     fun stop(onStopped: (() -> Unit)? = null) {
         val current = rtmp ?: return
-        if (stopping) return
+        if (stopping) {
+            if (onStopped != null) afterStop = onStopped
+            return
+        }
         stopping = true
         afterStop = onStopped
         startup?.cancel(SystemClock.elapsedRealtime())
@@ -78,6 +82,7 @@ internal class RtmpCoordinator(
     var rtmpStreaming = false
         private set
     private var readings = StreamReadings()
+    fun holds(address: String) = holdsLink && rtmpRow?.mac.equals(address, true)
     fun liveFor(address: String) = rtmpStreaming && !stopping && rtmpRow?.mac.equals(address, true)
     fun readingsFor(address: String) = readings.takeIf { liveFor(address) }
     private var rtmpHost = ""
