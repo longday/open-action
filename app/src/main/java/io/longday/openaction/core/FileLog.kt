@@ -1,7 +1,9 @@
 package io.longday.openaction.core
 
+import android.app.ActivityManager
 import android.os.Build
 import android.util.Log
+import androidx.core.content.edit
 import io.longday.openaction.cameraPrefs
 import android.content.Context
 import java.io.BufferedWriter
@@ -29,6 +31,7 @@ import kotlin.concurrent.thread
  */
 object FileLog {
     private const val KEY_ENABLED = "save_logs"
+    private const val KEY_EXIT = "logged_exit"
     private const val KEEP = 5
     private const val RECENT = 5000
 
@@ -67,7 +70,22 @@ object FileLog {
             if (session != null) return
             app = ctx.applicationContext
             open(ctx.applicationContext)
+            writeExits(ctx)
         }
+    }
+
+    /** The app cannot log its own killing, but Android keeps the times and the reasons. Each is written once. */
+    private fun writeExits(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 30) return
+        runCatching {
+            val prefs = ctx.cameraPrefs
+            val seen = prefs.getLong(KEY_EXIT, 0L)
+            val exits = ctx.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 0)
+                .filter { it.timestamp > seen }.sortedBy { it.timestamp }
+            val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+            for (exit in exits) writeLocked("Process ended at ${format.format(Date(exit.timestamp))}: $exit")
+            exits.lastOrNull()?.let { prefs.edit { putLong(KEY_EXIT, it.timestamp) } }
+        }.onFailure { failure("Logs: read exit reasons", it) }
     }
 
     private fun open(ctx: Context) {

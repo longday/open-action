@@ -161,3 +161,10 @@ While Save logs is on, the app SHALL write the log to the folder the owner chose
 #### Scenario: Folder is gone
 - **WHEN** the chosen folder was deleted
 - **THEN** the log goes to the app's own folder, and App settings asks to choose a folder again
+
+### Requirement: Reasons of earlier process ends
+When a log starts, the app SHALL write when and why Android ended its earlier processes, as far as Android reports it. Each end SHALL be written once.
+
+#### Scenario: The phone ends the app in the background
+- **WHEN** the phone ends the app and the app starts again with logs on
+- **THEN** the log names the time and the reason of that end
