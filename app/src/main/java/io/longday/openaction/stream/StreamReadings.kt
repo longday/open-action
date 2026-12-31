@@ -8,6 +8,8 @@ internal data class StreamReadings(
     val freeMb: Long? = null,
     /** Length of the recording on the camera, or null when it does not record. */
     val recordedS: Int? = null,
+    /** The camera reports its active store: the storage message no longer decides. */
+    val statusSeen: Boolean = false,
 ) {
     fun observe(frame: DjiMessage): StreamReadings {
         val p = frame.payload
@@ -19,8 +21,13 @@ internal data class StreamReadings(
             }
             // MEDIA_PROTOCOL.md §18. A store without capacity is not mounted.
             frame.cmdSet == 0x02 && frame.cmdId == 0x80 && p.size >= 31 -> copy(
-                freeMb = if (u32(p, 5) in STORE_MB && u32(p, 9) <= u32(p, 5)) u32(p, 9) else freeMb,
+                freeMb = free(p, 5) ?: freeMb,
                 recordedS = if (p[0].toInt() and 0xC0 == 0x80) (p[29].toInt() and 0xFF) or ((p[30].toInt() and 0xFF) shl 8) else null,
+                statusSeen = true,
+            )
+            // MEDIA_PROTOCOL.md §19. Action 6 sends only this one during a stream: the card, else the built-in store.
+            !statusSeen && frame.cmdSet == 0x02 && frame.cmdId == 0xDC && p.size >= 22 -> copy(
+                freeMb = free(p, 6) ?: (if (p.size >= 32) free(p, 24) else null) ?: freeMb,
             )
             else -> this
         }
@@ -28,6 +35,9 @@ internal data class StreamReadings(
 
     private companion object {
         val STORE_MB = 1L..50_000_000L
+
+        /** Total, then free. */
+        fun free(p: ByteArray, at: Int) = u32(p, at + 4).takeIf { u32(p, at) in STORE_MB && it <= u32(p, at) }
 
         fun u32(p: ByteArray, at: Int) = (0..3).fold(0L) { value, i -> value or ((p[at + i].toLong() and 0xFF) shl (8 * i)) }
     }

@@ -39,6 +39,8 @@
 
 ## 4. Camera state while live
 
-- [ ] 4.1 Show charge, free space and recording length from the camera's own messages. Check on Action 6 which messages arrive during a stream and that the values match its screen.
+- [x] 4.1 Show charge, free space and recording length from the camera's own messages. Check on Action 6 which messages arrive during a stream and that the values match its screen.
+  - Samsung + Action 6, two LAN-only streams: `0x02/0x80` never arrived, so the recording length stays hidden. `0x02/0xDC` repeats about twice a second and its free space matched Remote. The battery message matched too.
 - [ ] 4.3 Mark a live stream on the camera card. Check a stream of this app and one started by another app on Action 6.
-- [ ] 4.2 Find out on Action 6 whether recording can be started and stopped during a stream without ending it or losing Stop. Add the button only if it can. Leave out mode changes and sleep: they end the stream.
+- [x] 4.2 Find out on Action 6 whether recording can be started and stopped during a stream without ending it or losing Stop. Add the button only if it can. Leave out mode changes and sleep: they end the stream.
+  - Result: no button. During a live Action 6 stream `0x02/0x02` to the camera (`0x01`) got no reply for either start or stop, and free space did not change. In the second run the receiver that handles the stream (`0x08`) answered `e0`, not supported, to stop while the stream was being set up; start was not tried there. Both streams and their normal Stop survived.

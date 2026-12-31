@@ -48,7 +48,7 @@ The card SHALL show a mark while this app's stream is live. While Remote is conn
 - **THEN** the card shows the mark of live mode
 
 ### Requirement: Camera state while live
-While live, the stream screen SHALL show the charge, free space and length of the recording on the camera, taken only from messages the camera sends by itself. A value that was not received MUST stay hidden. The app MUST NOT send requests for these values.
+While live, the stream screen SHALL show the charge, free space and length of the recording on the camera, taken only from messages the camera sends by itself. Free space SHALL come from the storage message when the camera sends no status message. A value that was not received MUST stay hidden. The app MUST NOT send requests for these values.
 
 #### Scenario: Camera records during the stream
 - **WHEN** the camera reports an active recording
