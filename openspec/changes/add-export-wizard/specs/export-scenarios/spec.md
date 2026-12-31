@@ -64,11 +64,18 @@ The app SHALL read recordings through the camera's own Wi-Fi or through storage 
 - **THEN** the app explains how to enable USB mode and starts nothing
 
 ### Requirement: Plan before transfer
-Before copying, the app SHALL list all recordings on the camera and state for each whether it was exported, and show the number of new ones, the size of the selection, the space left under the limit and, apart from the size, the space that processing needs for a while. If not everything fits, it MUST propose the oldest new recordings that fit together and state what remains. The owner SHALL be able to show all, new or exported recordings, to select or clear every shown recording without changing the others, and to change single ones, but MUST NOT be able to start one that does not fit.
+Before copying, the app SHALL list all recordings on the camera and state for each whether it was exported, and show the number of new ones, the size of the selection, the space left under the limit and, apart from the size, the space that processing needs for a while. If not everything fits, it MUST propose the oldest new recordings that fit together and state what remains.
 
 #### Scenario: Everything does not fit
 - **WHEN** new recordings need more space than the limit allows
 - **THEN** the app proposes a set that fits, including the processing reserve, and shows the remainder
+
+#### Scenario: One recording is too large
+- **WHEN** no recording fits
+- **THEN** the app shows how much space must be freed
+
+### Requirement: Choice of recordings
+The owner SHALL be able to show all, new or exported recordings, to select or clear every shown recording without changing the others, and to change single ones, but MUST NOT be able to start one that does not fit.
 
 #### Scenario: Export again
 - **WHEN** the owner selects a recording that was already exported
@@ -77,10 +84,6 @@ Before copying, the app SHALL list all recordings on the camera and state for ea
 #### Scenario: Nothing is new
 - **WHEN** every recording on the camera was exported
 - **THEN** the app proposes nothing and still lets the owner select
-
-#### Scenario: One recording is too large
-- **WHEN** no recording fits
-- **THEN** the app shows how much space must be freed
 
 ### Requirement: Verified exports only
 A recording SHALL count as exported only through a record written after its complete original was verified on the phone. A file with the same name MUST NOT count. A record MUST match the camera's file by path, exact size and sampled content; otherwise the recording SHALL be offered as new. The record SHALL survive removal of the phone original and apply to both connections.
@@ -109,7 +112,14 @@ The app SHALL publish and verify each complete original before it removes that r
 - **THEN** transfer pauses before crossing the limit and continues after space is freed
 
 ### Requirement: Processing during the transfer
-Processing of an original SHALL start once that original is completely moved and verified, while the next ones are still copied. Originals SHALL be processed one at a time and MUST NOT stop the transfer unless the storage limit is reached. Processing MUST NOT need the camera. Each original is tagged with its GPS position if tagging is on and a position is present, cut to the part limit if splitting is on, and written to the output folder. A file that needs none of this SHALL be published directly. The phone original MUST be removed only after all its results are complete and checked.
+Processing of an original SHALL start once that original is completely moved and verified, while the next ones are still copied. Originals SHALL be processed one at a time and MUST NOT stop the transfer unless the storage limit is reached. Processing MUST NOT need the camera.
+
+#### Scenario: Processing is slower than the transfer
+- **WHEN** several originals arrive while one is processed
+- **THEN** the transfer goes on and the originals wait for their turn
+
+### Requirement: Results of processing
+Each original SHALL be tagged with its GPS position if tagging is on and a position is present, cut to the part limit if splitting is on, and written to the output folder. A file that needs none of this SHALL be published directly. The phone original MUST be removed only after all its results are complete and checked.
 
 #### Scenario: Estimate a missing location
 - **WHEN** estimation is on, a video or part has no live GPS, and the nearest verified fixes before and after it, also from other recordings of the run, are no farther apart than the scenario's distance
@@ -122,10 +132,6 @@ Processing of an original SHALL start once that original is completely moved and
 #### Scenario: The later fix is not on the phone yet
 - **WHEN** a video without GPS follows a known fix
 - **THEN** it waits while later files are processed, and after a lost connection it waits for the next run
-
-#### Scenario: Processing is slower than the transfer
-- **WHEN** several originals arrive while one is processed
-- **THEN** the transfer goes on and the originals wait for their turn
 
 #### Scenario: Processing fails
 - **WHEN** a result cannot be written
