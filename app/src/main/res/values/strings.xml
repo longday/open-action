@@ -7,7 +7,7 @@
     <!-- Common buttons -->
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
-    <string name="rename_camera">Rename in this app</string>
+    <string name="rename_camera">Rename card (app)</string>
     <string name="reset_camera_name">Reset name</string>
     <string name="delete">Delete</string>
     <string name="share">Share</string>

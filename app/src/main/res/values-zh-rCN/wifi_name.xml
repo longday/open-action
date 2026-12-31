@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="wifi_name_rename">重命名相机 Wi-Fi</string>
+    <string name="wifi_name_rename">重命名相机 (Wi-Fi)</string>
     <string name="wifi_name_about">更改相机创建的网络名称，密码保持不变。手机和电脑会将其视为新网络。遥控会断开几秒钟。</string>
     <string name="wifi_name_letters">仅限拉丁字母、数字、“-”和“_”</string>
     <string name="wifi_name_changing">正在更改名称…</string>

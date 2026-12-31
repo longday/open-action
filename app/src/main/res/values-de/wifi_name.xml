@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="wifi_name_rename">WLAN der Kamera umbenennen</string>
+    <string name="wifi_name_rename">Kamera umbenennen (WLAN)</string>
     <string name="wifi_name_about">Ändert den Namen des Netzwerks, das die Kamera erstellt. Das Passwort bleibt gleich. Telefone und Computer sehen es als neues Netzwerk. Die Fernbedienung wird für einige Sekunden getrennt.</string>
     <string name="wifi_name_letters">Nur lateinische Buchstaben, Ziffern, „-“ und „_“</string>
     <string name="wifi_name_changing">Name wird geändert…</string>

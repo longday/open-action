@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="wifi_name_rename">Rename camera Wi-Fi</string>
+    <string name="wifi_name_rename">Rename camera (Wi-Fi)</string>
     <string name="wifi_name_about">Changes the name of the network that the camera creates. The password stays the same. Phones and computers will see it as a new network. Remote disconnects for a few seconds.</string>
     <string name="wifi_name_letters">Latin letters, digits, “-” and “_” only</string>
     <string name="wifi_name_changing">Changing the name…</string>

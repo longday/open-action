@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="wifi_name_rename">Переименовать Wi-Fi камеры</string>
+    <string name="wifi_name_rename">Переименовать камеру (Wi-Fi)</string>
     <string name="wifi_name_about">Меняет имя сети, которую создаёт камера. Пароль останется прежним. Телефоны и компьютеры увидят её как новую сеть. Пульт отключится на несколько секунд.</string>
     <string name="wifi_name_letters">Только латинские буквы, цифры, «-» и «_»</string>
     <string name="wifi_name_changing">Меняем имя…</string>

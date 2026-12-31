@@ -7,7 +7,7 @@
     <!-- Common buttons -->
     <string name="cancel">Cancelar</string>
     <string name="save">Guardar</string>
-    <string name="rename_camera">Cambiar nombre en la app</string>
+    <string name="rename_camera">Cambiar nombre de la tarjeta (app)</string>
     <string name="reset_camera_name">Restablecer nombre</string>
     <string name="delete">Eliminar</string>
     <string name="share">Compartir</string>
