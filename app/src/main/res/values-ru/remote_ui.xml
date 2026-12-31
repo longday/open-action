@@ -130,7 +130,7 @@
     <string name="back_to_cameras">К списку камер</string>
     <string name="notif_channel_gps">Передача GPS</string>
     <string name="save">Сохранить</string>
-    <string name="rename_camera">Переименовать камеру</string>
+    <string name="rename_camera">Переименовать в приложении</string>
     <string name="reset_camera_name">Сбросить имя</string>
     <string name="delete">Удалить</string>
     <string name="no">Нет</string>

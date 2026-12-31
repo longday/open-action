@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wifi_name_rename">Перейменувати Wi-Fi камери</string>
+    <string name="wifi_name_about">Змінює назву мережі, яку створює камера. Пароль залишиться тим самим. Телефони й комп’ютери побачать її як нову мережу. Пульт від’єднається на кілька секунд.</string>
+    <string name="wifi_name_letters">Лише латинські літери, цифри, «-» та «_»</string>
+    <string name="wifi_name_changing">Змінюємо назву…</string>
+    <string name="wifi_name_changed">Wi-Fi камери тепер називається «%1$s»</string>
+    <string name="wifi_name_refused">Камера не прийняла цю назву.</string>
+    <string name="wifi_name_no_link">Не вдалося під’єднатися до камери. Увімкніть її та піднесіть ближче.</string>
+    <string name="wifi_name_unconfirmed">Не вдалося підтвердити нову назву. Перевірте її на камері: налаштування → бездротове підключення.</string>
+</resources>

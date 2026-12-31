@@ -40,6 +40,8 @@ data class CameraModel(
     val livestream: Boolean = false,
     /** Export scenarios are offered only where this list and file protocol was checked. */
     val export: Boolean = false,
+    /** The camera took a new name for its Wi-Fi network over Bluetooth, checked on this model. */
+    val wifiRename: Boolean = false,
     // False only on the generic fallback: neither the advert id nor the name matched a known model.
     val recognized: Boolean = true,
 ) {
@@ -91,7 +93,7 @@ data class CameraModel(
             // 360 stays unverified: only ever scanned, never a successful offload — and its files are
             // 360-format (need Mimo to view), so it's parked regardless of transport.
             0x0017 to CameraModel("Osmo 360", wpa3 = true, rsdkDeviceId = 0xFF66),
-            0x0018 to CameraModel("Osmo Action 6", verified = true, rsdkDeviceId = 0xFF55, livestream = true, export = true),
+            0x0018 to CameraModel("Osmo Action 6", verified = true, rsdkDeviceId = 0xFF55, livestream = true, export = true, wifiRename = true),
             ID_OSMO_NANO to CameraModel("Osmo Nano", verified = true),
             // It DOES broadcast mfr data. This said otherwise, copied from the reverse-engineered
             // Pocket 3 BLE library in reference/, which states it in four places. Our own captures say

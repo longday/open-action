@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wifi_name_rename">重命名相机 Wi-Fi</string>
+    <string name="wifi_name_about">更改相机创建的网络名称，密码保持不变。手机和电脑会将其视为新网络。遥控会断开几秒钟。</string>
+    <string name="wifi_name_letters">仅限拉丁字母、数字、“-”和“_”</string>
+    <string name="wifi_name_changing">正在更改名称…</string>
+    <string name="wifi_name_changed">相机 Wi-Fi 现名为“%1$s”</string>
+    <string name="wifi_name_refused">相机拒绝了此名称。</string>
+    <string name="wifi_name_no_link">无法连接相机。请打开相机并靠近手机。</string>
+    <string name="wifi_name_unconfirmed">无法确认新名称。请在相机上查看：设置 → 无线连接。</string>
+</resources>

@@ -62,6 +62,15 @@ class SavedCameras(private val prefs: SharedPreferences) {
         prefs.edit { putString("camera_alias_$mac", name?.trim()?.ifEmpty { null }) }
     }
 
+    /** The network has a new name. Unlike [save], this is not a connection. */
+    internal fun wifiRenamed(mac: String, name: String) {
+        val old = all().firstOrNull { it.mac == mac } ?: return
+        prefs.edit {
+            putStringSet(KEY, prefs.getStringSet(KEY, emptySet()).orEmpty()
+                .filterNot { it.substringBefore('|') == mac }.toSet() + "$mac|$name|${old.modelId}")
+        }
+    }
+
     internal fun move(mac: String, delta: Int): Boolean {
         val moved = SavedCameraOrder.move(all().map { it.mac }, mac, delta) ?: return false
         prefs.edit { putString(ORDER, moved.joinToString(",")) }

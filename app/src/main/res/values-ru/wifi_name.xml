@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wifi_name_rename">Переименовать Wi-Fi камеры</string>
+    <string name="wifi_name_about">Меняет имя сети, которую создаёт камера. Пароль останется прежним. Телефоны и компьютеры увидят её как новую сеть. Пульт отключится на несколько секунд.</string>
+    <string name="wifi_name_letters">Только латинские буквы, цифры, «-» и «_»</string>
+    <string name="wifi_name_changing">Меняем имя…</string>
+    <string name="wifi_name_changed">Wi-Fi камеры теперь называется «%1$s»</string>
+    <string name="wifi_name_refused">Камера не приняла это имя.</string>
+    <string name="wifi_name_no_link">Не удалось подключиться к камере. Включите её и поднесите ближе.</string>
+    <string name="wifi_name_unconfirmed">Не удалось подтвердить новое имя. Проверьте его на камере: настройки → беспроводное подключение.</string>
+</resources>

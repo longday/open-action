@@ -1028,6 +1028,8 @@ quick presses instead).
 - Response: `[status:1][PackString ssid]`
 - DUML example: <https://b3yond.d3vl.com/duml/#550d0433020700a04007077472>
 
+- SetWifiSsid is `0x07` / `0x08` with `[PackString ssid]` and answers `[status:1]`. Action 6 answered `00` and returned the same name afterwards.
+
 ### 25. GetWifiPassword
 - Cmd Set / ID: `0x07` / `0x0e`  ·  App → WiFi(`0x07`)  ·  BLE  ·  empty payload
 - Response: `[status:1][PackString passphrase]`

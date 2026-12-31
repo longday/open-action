@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wifi_name_rename">WLAN der Kamera umbenennen</string>
+    <string name="wifi_name_about">Ändert den Namen des Netzwerks, das die Kamera erstellt. Das Passwort bleibt gleich. Telefone und Computer sehen es als neues Netzwerk. Die Fernbedienung wird für einige Sekunden getrennt.</string>
+    <string name="wifi_name_letters">Nur lateinische Buchstaben, Ziffern, „-“ und „_“</string>
+    <string name="wifi_name_changing">Name wird geändert…</string>
+    <string name="wifi_name_changed">Das WLAN der Kamera heißt jetzt „%1$s“</string>
+    <string name="wifi_name_refused">Die Kamera hat diesen Namen abgelehnt.</string>
+    <string name="wifi_name_no_link">Keine Verbindung zur Kamera. Schalte sie ein und bringe sie näher.</string>
+    <string name="wifi_name_unconfirmed">Der neue Name konnte nicht bestätigt werden. Prüfe ihn an der Kamera: Einstellungen → Drahtlose Verbindung.</string>
+</resources>

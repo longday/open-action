@@ -28,7 +28,8 @@ internal class RemoteDashboardCoordinator(
     private val stream: RtmpCoordinator,
     private val startScan: () -> Unit,
 ) {
-    private val menu = DashboardCameraMenu(host, cameras, wake) { address, released ->
+    val wifiName = WifiNameController(host, cameras, gps)
+    private val menu = DashboardCameraMenu(host, cameras, wake, wifiName) { address, released ->
         if (stream.holds(address)) stream.stop(released) else {
             if (address in GpsSyncState.peers) dashboardRemote?.disconnect(address)
             released()
@@ -99,6 +100,7 @@ internal class RemoteDashboardCoordinator(
     }
 
     fun destroy() {
+        wifiName.close()
         host.main.removeCallbacks(positionTick)
         host.main.removeCallbacks(pendingTimeout)
         host.main.removeCallbacks(recoveryRefresh)

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wifi_name_rename">Cambiar nombre del Wi-Fi de la cámara</string>
+    <string name="wifi_name_about">Cambia el nombre de la red que crea la cámara. La contraseña sigue siendo la misma. Los teléfonos y ordenadores la verán como una red nueva. El mando se desconecta unos segundos.</string>
+    <string name="wifi_name_letters">Solo letras latinas, cifras, «-» y «_»</string>
+    <string name="wifi_name_changing">Cambiando el nombre…</string>
+    <string name="wifi_name_changed">El Wi-Fi de la cámara ahora se llama «%1$s»</string>
+    <string name="wifi_name_refused">La cámara rechazó este nombre.</string>
+    <string name="wifi_name_no_link">No se pudo conectar con la cámara. Enciéndela y acércala.</string>
+    <string name="wifi_name_unconfirmed">No se pudo confirmar el nombre nuevo. Compruébalo en la cámara: ajustes → conexión inalámbrica.</string>
+</resources>

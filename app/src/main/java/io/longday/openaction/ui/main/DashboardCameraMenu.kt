@@ -13,6 +13,7 @@ internal class DashboardCameraMenu(
     private val host: MainHost,
     private val cameras: CameraListCoordinator,
     private val wake: CameraWakeController,
+    private val wifiName: WifiNameController,
     private val release: (String, () -> Unit) -> Unit,
 ) {
     fun manage(id: String): Boolean {
@@ -22,6 +23,7 @@ internal class DashboardCameraMenu(
         if (index < 0) return false
         val actions = mutableListOf<Pair<Int, () -> Unit>>()
         actions += R.string.rename_camera to { rename(id, row.name ?: row.model.name) }
+        if (row.model.wifiRename) actions += R.string.wifi_name_rename to { wifiName.edit(row) }
         fun move(delta: Int) {
             if (cameras.saved.move(id, delta)) cameras.rebuild()
         }
