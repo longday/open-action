@@ -17,7 +17,7 @@
     <string name="clock_missed">Камера не підтвердила час · %1$s. Перевірте на ній дату перед зйомкою.</string>
     <string name="library_on_air">В ефірі</string>
     <string name="files_browse">Переглянути й вибрати</string>
-    <string name="files_browse_about">Відкриє файли камери через Wi-Fi. Їх можна переглянути та завантажити потрібні.</string>
-    <string name="files_export_about">Перенесе нові записи за вашим сценарієм, через Wi-Fi або USB. Може додати місце, розділити довгі відео та звільнити камеру.</string>
+    <string name="files_browse_about">Перегляд файлів камери через Wi-Fi і завантаження потрібних. Налаштування сценарію експорту тут не діють.</string>
+    <string name="files_export_about">Переносить нові записи за вашим сценарієм, через Wi-Fi або USB. Додає координати, розрізає довгі відео й видаляє записи з камери, якщо це ввімкнено в сценарії.</string>
     <string name="library_contribute">Долучитися до проєкту · GitHub</string>
 </resources>

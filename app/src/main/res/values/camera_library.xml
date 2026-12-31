@@ -17,7 +17,7 @@
     <string name="clock_missed">The camera did not confirm the time · %1$s. Check its date before recording.</string>
     <string name="library_on_air">Live now</string>
     <string name="files_browse">View and choose</string>
-    <string name="files_browse_about">Opens the files on the camera over Wi-Fi. View them and download the ones you need.</string>
-    <string name="files_export_about">Moves new recordings by your scenario over Wi-Fi or USB. Can add the location, split long videos and free the camera.</string>
+    <string name="files_browse_about">View the camera’s files over Wi-Fi and download the ones you need. Export scenario settings do not apply here.</string>
+    <string name="files_export_about">Moves new recordings by your scenario over Wi-Fi or USB. Adds the location, splits long videos and deletes recordings from the camera, if this is on in the scenario.</string>
     <string name="library_contribute">Contribute on GitHub</string>
 </resources>
