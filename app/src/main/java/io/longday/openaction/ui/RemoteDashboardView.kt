@@ -50,7 +50,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val connectOnLaunch: Boolean = false, val freshFields: Set<Field> = emptySet(),
         val readings: Map<Field, CameraReadings.Reading> = emptyMap(),
         val recovery: CameraLibraryView.Recovery? = null, val lastConnection: Long? = null,
-        val phaseSince: Long, val recording: Boolean = false, val clock: SavedCameras.Clock? = null,
+        val recording: Boolean = false, val clock: SavedCameras.Clock? = null,
         val exports: Boolean = false, val liveMode: Boolean = false)
     private val palette = DashboardPalette.forMode(AppearanceSettings.dark(resources.configuration))
     val surfaceColor get() = palette.background
@@ -295,6 +295,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     var onSettings: () -> Unit = {}
     var onMore: () -> Unit = {}
     var onLocalVideo: () -> Unit = {}
+    var onContribute: () -> Unit = {}
     var onCloseApp: () -> Unit = {}
     var onShutter: (Boolean) -> Unit = {}
     var onDisconnect: () -> Unit = {}
@@ -321,13 +322,12 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
 
     private fun placeExport() {
-        val slot = library.exportSlot(exportCamera)
-        val target = slot ?: exportPanel
-        if (exportDetails.parent !== target) {
+        val placed = library.placeExport(exportDetails, exportCamera)
+        if (!placed && exportDetails.parent !== exportPanel) {
             (exportDetails.parent as? ViewGroup)?.removeView(exportDetails)
-            target.addView(exportDetails)
+            exportPanel.addView(exportDetails)
         }
-        exportPanel.isVisible = slot == null && (exportDetails.isVisible || !library.exports)
+        exportPanel.isVisible = !placed && (exportDetails.isVisible || !library.exports)
     }
 
     fun renderGuide(offer: Boolean) { guideCard.visibility = if (offer) View.VISIBLE else View.GONE }
@@ -357,9 +357,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         touchLock.setOnLongClickListener { setTouchLocked(!controlsLocked); true }
 
         body.addView(capture)
-        connection.addView(retry, LayoutParams(dp(48), dp(48)))
+        connection.addAction(retry, LayoutParams(dp(48), dp(48)))
         retry.bindControl { onRetry() }
-        connection.statistics.bindControl { lastSelected?.let(library.onConnections) }
+        connection.bindControl { lastSelected?.let(library.onConnections) }
         statusColumn.apply {
             gravity = Gravity.CENTER
             setPadding(dp(6), 0, dp(6), dp(8))
@@ -423,6 +423,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }, spaced())
         discovery.addView(navigation(R.string.library_settings).apply {
             bindControl { onSettings() }
+        }, spaced())
+        discovery.addView(navigation(R.string.library_contribute).apply {
+            bindControl { onContribute() }
         }, spaced())
         discovery.addView(button(context.getString(R.string.library_close_app), panel, ink).apply {
             bindControl { onCloseApp() }
@@ -726,9 +729,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             Page.REMOTE -> camera?.label ?: GpsSyncState.cameraName?.takeIf { selected.equals(GpsSyncState.selectedAddress, true) }
                 ?: context.getString(R.string.the_camera)
         }
-        if (session && selected != null) {
-            val since = camera?.phaseSince ?: GpsSyncState.durations.since(selected, android.os.SystemClock.elapsedRealtime())
-            connection.bind(phase, since, identity)
+        if (session) {
+            connection.bind(phase, identity)
         }
         val lines = if (session) 1 else 3
         if (title.maxLines != lines) title.maxLines = lines

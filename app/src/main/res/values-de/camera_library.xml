@@ -16,4 +16,8 @@
     <string name="clock_set">Kamerauhr gestellt · %1$s</string>
     <string name="clock_missed">Die Kamera hat die Uhrzeit nicht bestätigt · %1$s. Prüfe vor der Aufnahme ihr Datum.</string>
     <string name="library_on_air">Jetzt live</string>
+    <string name="files_browse">Ansehen und auswählen</string>
+    <string name="files_browse_about">Öffnet die Dateien der Kamera über WLAN. Du kannst sie ansehen und einzelne herunterladen.</string>
+    <string name="files_export_about">Überträgt neue Aufnahmen nach deinem Szenario über WLAN oder USB. Kann den Ort hinzufügen, lange Videos teilen und die Kamera leeren.</string>
+    <string name="library_contribute">Am Projekt mitwirken · GitHub</string>
 </resources>

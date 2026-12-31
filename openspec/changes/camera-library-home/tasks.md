@@ -51,3 +51,11 @@
 - [x] 7.5 Show displacement in metres from the first sent fix of each observed recording, excluding unknown starts.
 - [x] 7.6 Keep a continuous filtered scan on offline Remote. Connect on first eligible sighting, preserve manual holds, and verify transitions to background, active link and the periodic library watch.
 - [x] 7.7 Suppress automatic approval loops and describe the current automatic connection menu in Quick guide.
+
+## 8. Clearer cards and charts
+
+- [x] 8.1 Reduce the connection strip to the state and an arrow. Move the elapsed time and Disconnect to the connection details. Check both on an emulator.
+- [x] 8.2 Redraw the charge, free space and connection history with axes, periods as buttons and values under the finger. Test the axis steps. Check seeded data on an emulator.
+- [x] 8.3 Offer viewing and export behind Files. Explain the video tools before the video is picked. Add a link to the project page.
+- [x] 8.4 Move auto-connect to the connection details and add opening Remote at launch. Check launch, Back and return from the background on an emulator.
+- [ ] 8.5 Check the charts, Disconnect and Files with Action 6.

@@ -7,7 +7,7 @@ Help users identify a camera, inspect its last measurements and enter its remote
 ## ADDED Requirements
 
 ### Requirement: Camera library home
-The ordinary launch screen SHALL show My cameras, Add, a vertical list of full-width camera cards and an App settings entry. It MUST NOT display disconnected remote tools, duplicate battery tiles or a global Files picker.
+The ordinary launch screen SHALL show My cameras, Add, a vertical list of full-width camera cards, an App settings entry and a link to the project page. It MUST NOT display disconnected remote tools, duplicate battery tiles or a global Files picker.
 
 #### Scenario: Launch with saved cameras
 - **WHEN** the user launches normally with two saved cameras
@@ -61,26 +61,41 @@ Each saved card SHALL show its local name, connection status with text and an ic
 
 #### Scenario: Observe connection duration
 - **WHEN** a card reports a connection state
-- **THEN** its status strip shows the elapsed time since the app first observed that state for that camera
-- **AND** only a state transition resets the timer during the process lifetime, not telemetry, selection or navigation
+- **THEN** its status strip shows the state and an arrow, and opens the connection details
+- **AND** the details show how long an active or starting connection has lasted, and only a state transition resets that time
 
 #### Scenario: See that a camera records
 - **WHEN** a connected camera, selected or not, reports that it records
-- **THEN** its card shows a recording icon in the reserved slot of the status strip, without changing the size or position of anything else
+- **THEN** its card shows a recording icon beside the camera name, without changing the size or position of anything else
 - **AND** the icon disappears when the camera stops recording, its recording state becomes unknown or the link is lost
 
 #### Scenario: Follow the connection on Remote
 - **WHEN** the user opens Remote for a camera
-- **THEN** the same connection state, elapsed time and history action SHALL appear immediately above the battery tiles without restarting the clock
+- **THEN** the same connection strip SHALL appear immediately above the battery tiles
 - **AND** the camera name, Back and lock controls SHALL be vertically centered on one row
 - **AND** the history action SHALL respect the remote touch lock and show only the selected camera's sessions
 
 #### Scenario: Inspect connection history
-- **WHEN** the user opens statistics beside a camera timer
+- **WHEN** the user taps the connection strip of a camera
 - **THEN** the library SHALL show that camera's confirmed remote sessions, their start, end or ongoing state and duration, and total time within the selected battery-history period
 - **AND** a reconnect starts a separate session, excluding the gap
 - **AND** sessions survive restart without counting time after the last recorded observation of an interrupted session
 - **AND** opening history does not connect to or select another camera
+- **AND** while a connection exists or is being made, Disconnect in the same place ends it for that camera only
+
+#### Scenario: Set up the launch
+- **WHEN** the user opens the connection details of a saved camera that supports Remote
+- **THEN** they contain switches for auto-connect and for opening its Remote at launch
+- **AND** at most two cameras auto-connect and at most one opens its Remote
+- **AND** a new start opens that Remote at once, even while the camera is off, unless another action asked for the camera
+- **AND** Back shows the library, which stays until the user opens a camera or starts the app again
+
+#### Scenario: Read a history chart
+- **WHEN** the user opens the history of charge, free space or connections
+- **THEN** it shows the latest value and its change or the connected time, a chart with labeled time and value axes, and all five periods
+- **AND** a touch on a charge or space chart shows the measurement at that time
+- **AND** a period without measurements between two sessions looks different from measured values
+- **AND** a week of connections shows one row per day
 
 #### Scenario: Reach primary controls with the right thumb
 - **WHEN** the library displays a camera card
@@ -98,7 +113,7 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **WHEN** the user taps battery or storage on a saved camera while another remote is selected
 - **THEN** the corresponding history opens for the tapped camera without connecting or switching the remote
 - **AND** the latest reading shows local time for today and local date plus time for earlier days
-- **AND** the menu offers applicable rename, launch reconnect, ordering, wake and forget actions without requiring a long press
+- **AND** the menu offers applicable rename, ordering, wake and forget actions without requiring a long press
 
 ### Requirement: Addressed camera actions
 Remote and Files MUST address the chosen camera by identity, not by display name, list position or scan result order. Opening a card action MUST NOT start a capture, automatic download or implicit disconnect.
@@ -111,7 +126,7 @@ Remote and Files MUST address the chosen camera by identity, not by display name
 
 #### Scenario: Stay with the open camera
 - **WHEN** an open remote loses its link, including after Sleep or Disconnect
-- **THEN** it SHALL retain that camera across recreation until the user leaves, show its offline timer and history, and allow manual retry
+- **THEN** it SHALL retain that camera across recreation until the user leaves, show its offline state and history, and allow manual retry
 - **AND** the screen SHALL keep its shape: recording panel, capture settings and actions stay in place, unavailable actions are blocked, and the last readings and sent position are shown dimmed
 - **AND** a link lost while recording SHALL keep the last timer dimmed, without claiming that the camera still records
 - **AND** it SHALL NOT show another camera's live data or direct actions to another camera
@@ -123,7 +138,7 @@ Remote and Files MUST address the chosen camera by identity, not by display name
 - **AND** without a current position the last one shown for this camera SHALL stay dimmed and SHALL NOT be stored, missing measured accuracy SHALL NOT be presented as a measurement, and coordinates SHALL NOT be logged
 
 #### Scenario: Browse files directly
-- **WHEN** the user taps Files with the link available
+- **WHEN** the user taps Files, picks viewing if the camera also supports export, and the link is available
 - **THEN** the app locates only that camera, preserves pairing and Wi-Fi consent and opens its gallery without another camera picker
 - **AND** Back from the gallery returns to the library, respecting transfer safeguards
 

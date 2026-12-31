@@ -146,7 +146,8 @@ internal class Updates(private val context: Context) {
     }
 
     companion object {
-        const val PAGE = "https://github.com/longday/open-action/releases"
+        const val PROJECT = "https://github.com/longday/open-action"
+        const val PAGE = "$PROJECT/releases"
         private const val LATEST = "https://api.github.com/repos/longday/open-action/releases/latest"
 
         fun available(context: Context): Boolean {

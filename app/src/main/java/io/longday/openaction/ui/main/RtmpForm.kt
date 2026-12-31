@@ -26,7 +26,7 @@ import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.duml.OsmoCommands
 import io.longday.openaction.ui.AppearanceSettings
 import io.longday.openaction.ui.CamRow
-import java.text.NumberFormat
+import io.longday.openaction.ui.freeSpace
 
 internal class RtmpForm(
     private val host: MainHost,
@@ -216,18 +216,11 @@ internal class RtmpForm(
         val current = stream.readingsFor(camera.mac)
         val lines = listOfNotNull(
             current?.battery?.let { context.getString(R.string.rtmp_battery, it) },
-            current?.freeMb?.let { context.getString(R.string.stream_space, space(it)) },
+            current?.freeMb?.let { context.getString(R.string.stream_space, context.freeSpace(it)) },
             current?.recordedS?.let { context.getString(R.string.stream_recorded, DateUtils.formatElapsedTime(it.toLong())) },
         ).joinToString("\n")
         if (readings.text.toString() != lines) readings.text = lines
         readings.isVisible = lines.isNotEmpty()
-    }
-
-    /** The same units as on the camera's own screen and card. */
-    private fun space(mb: Long): String {
-        val format = NumberFormat.getNumberInstance(resources.configuration.locales[0]).apply { maximumFractionDigits = 1 }
-        return if (mb < 1024) context.getString(R.string.dashboard_sd_mb, format.format(mb))
-            else context.getString(R.string.library_sd_gb, format.format(mb / 1024.0))
     }
 
     fun hideKeyboard() = WindowInsetsControllerCompat(host.activity.window, this).hide(WindowInsetsCompat.Type.ime())

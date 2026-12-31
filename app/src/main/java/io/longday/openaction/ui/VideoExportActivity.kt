@@ -40,6 +40,13 @@ import java.text.NumberFormat
 import kotlin.coroutines.coroutineContext
 
 class VideoExportActivity : AppCompatActivity() {
+    /** What the owner wants from a video on the phone. Files from the gallery come without a choice. */
+    internal enum class Tool(val title: Int, val text: Int) {
+        TRIM(R.string.video_trim_mode, R.string.video_trim_about),
+        SPLIT(R.string.video_split_mode, R.string.video_split_about),
+        LOCATION(R.string.video_location_mode, R.string.video_location_about),
+    }
+
     private val model by viewModels<VideoExportModel>()
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         if (tree != null) model.chooseFolder(tree)
@@ -54,7 +61,11 @@ class VideoExportActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-        findViewById<MaterialToolbar>(R.id.exportToolbar).setNavigationOnClickListener { finish() }
+        val tool = intent.getStringExtra(TOOL)?.let(Tool::valueOf)
+        findViewById<MaterialToolbar>(R.id.exportToolbar).apply {
+            setNavigationOnClickListener { finish() }
+            tool?.let { setTitle(it.title) }
+        }
         val input = findViewById<TextInputLayout>(R.id.splitInput)
         val seconds = findViewById<TextView>(R.id.splitSeconds)
         val status = findViewById<TextView>(R.id.exportStatus)
@@ -72,7 +83,10 @@ class VideoExportActivity : AppCompatActivity() {
             save.setText(if (trim) R.string.video_trim_save else R.string.video_split)
         }
         modes.addOnButtonCheckedListener { _, id, checked -> if (checked) showMode(id == R.id.trimMode) }
-        showMode(false)
+        modes.isVisible = tool == null
+        findViewById<View>(R.id.cutDivider).isVisible = tool == null
+        if (tool == Tool.TRIM) modes.check(R.id.trimMode)
+        showMode(tool == Tool.TRIM)
         val folder = findViewById<TextView>(R.id.exportFolder)
         val whole = findViewById<TextView>(R.id.exportLocation)
         val all = findViewById<View>(R.id.exportAll)
@@ -103,6 +117,7 @@ class VideoExportActivity : AppCompatActivity() {
             }
         }
         cancel.setOnClickListener { model.cancel() }
+        val locates = tool == null || tool == Tool.LOCATION
         model.state.observe(this) { state ->
             val item = model.item
             val target = model.folder
@@ -113,9 +128,9 @@ class VideoExportActivity : AppCompatActivity() {
             folder.text = target?.let { getString(R.string.prep_target, DocumentsContract.getTreeDocumentId(it).substringAfterLast('/')) }
                 ?: getString(R.string.prep_folder)
             findViewById<View>(R.id.exportNotice).isVisible = model.fromGallery || target != null
-            findViewById<View>(R.id.exportCuts).isVisible = video != null && !choosing
-            findViewById<View>(R.id.exportLocationHint).isVisible = !model.fromGallery && target == null
-            whole.isVisible = !choosing
+            findViewById<View>(R.id.exportCuts).isVisible = video != null && !choosing && tool != Tool.LOCATION
+            findViewById<View>(R.id.exportLocationHint).isVisible = !model.fromGallery && target == null && locates
+            whole.isVisible = !choosing && locates
             whole.setText(if (target == null) R.string.video_location else R.string.prep_save)
             all.isVisible = target != null && model.remaining > 1
             if (state.completed > 0) {
@@ -150,6 +165,10 @@ class VideoExportActivity : AppCompatActivity() {
     }
 
     private fun formatSeconds(us: Long) = NumberFormat.getNumberInstance().format(us / 1_000_000.0)
+
+    companion object {
+        const val TOOL = "video_tool"
+    }
 }
 
 internal class VideoExportModel : ViewModel() {

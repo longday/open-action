@@ -21,4 +21,9 @@
     <string name="video_trim_save">Guardar fragmento</string>
     <string name="video_invalid_range">El inicio debe preceder al fin y ambos deben estar dentro del vídeo.</string>
     <string name="video_trim_saved">Se guardó el intervalo %1$s–%2$s s en Movies/Open Action.</string>
+    <string name="video_location_mode">Añadir ubicación</string>
+    <string name="video_trim_about">Conserva un fragmento. Sirve para quitar el principio y el final.</string>
+    <string name="video_split_about">Convierte un vídeo en dos. Sirve si hay dos escenas o el archivo es demasiado grande.</string>
+    <string name="video_location_about">Guarda una copia con el lugar de grabación para que lo muestren la galería y los mapas. Necesita una grabación de Action 6 hecha con GPS.</string>
+    <string name="video_tools_note">El original no cambia. Elige una herramienta y luego un vídeo.</string>
 </resources>

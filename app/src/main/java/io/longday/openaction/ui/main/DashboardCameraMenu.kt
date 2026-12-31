@@ -6,7 +6,6 @@ import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.doAfterTextChanged
 import io.longday.openaction.R
-import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.CameraShortcuts
 import java.util.Locale
@@ -28,17 +27,6 @@ internal class DashboardCameraMenu(
         }
         if (index > 0) actions += R.string.dashboard_move_earlier to { move(-1) }
         if (index < saved.lastIndex) actions += R.string.dashboard_move_later to { move(1) }
-        if (row.model.gpsSync) {
-            val label = if (LaunchReconnect.address(id) in LaunchReconnect.enabled(host.activity))
-                R.string.dashboard_reconnect_disable else R.string.dashboard_reconnect_enable
-            actions += label to {
-                val updated = LaunchReconnect.toggle(host.activity, id)
-                if (updated) cameras.rebuild()
-                host.toast(host.activity.getString(if (!updated) R.string.dashboard_camera_limit
-                    else if (LaunchReconnect.address(id) in LaunchReconnect.enabled(host.activity))
-                        R.string.dashboard_reconnect_enable_done else R.string.dashboard_reconnect_disable_done))
-            }
-        }
         if (wake.wakeAvailable(id)) actions += R.string.wake_try to { wake.tryWakeCamera(id) }
         if (id.uppercase(Locale.ROOT) !in GpsSyncState.peers) {
             actions += R.string.dashboard_forget_camera to { cameras.onDelete(row) }

@@ -1,24 +1,15 @@
 <resources>
     <string name="sd_history_title">Free space on SD card</string>
-    <string name="sd_history_latest">Last reading: %1$s at %2$s</string>
-    <string name="sd_history_single">One reading so far</string>
-    <string name="sd_history_range">Change: %1$s\nMinimum: %2$s\nMaximum: %3$s</string>
     <string name="sd_history_unavailable">Storage history unavailable</string>
     <string name="connection_history_title">Connection history</string>
     <string name="connection_history_empty">No connections in this period</string>
     <string name="connection_history_error">Connection history unavailable</string>
-    <string name="connection_history_total">Connected in period: %1$s\nSessions: %2$d</string>
     <string name="connection_history_now">now</string>
     <string name="connection_history_interrupted">Interrupted · last confirmed time</string>
     <string name="battery_history_title">Battery history</string>
     <string name="battery_history_phone">Phone</string>
-    <string name="battery_history_one_min">1 minute</string>
-    <string name="battery_history_five_min">5 minutes</string>
-    <string name="battery_history_hour">1 hour</string>
-    <string name="battery_history_day">24 hours</string>
-    <string name="battery_history_week">7 days</string>
     <string name="battery_history_empty">No readings in this period</string>
     <string name="battery_history_unavailable">Battery history is unavailable</string>
-    <string name="battery_history_latest">Last reading: %1$d%% at %2$s</string>
-    <string name="battery_history_percent" translatable="false">%1$d%%</string>
+    <string name="chart_change">%1$s in this period</string>
+    <string name="connection_history_summary">Connected in this period · sessions: %1$d</string>
 </resources>

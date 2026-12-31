@@ -21,4 +21,9 @@
     <string name="video_trim_save">保存片段</string>
     <string name="video_invalid_range">开始时间须早于结束时间，且都在视频范围内。</string>
     <string name="video_trim_saved">已将 %1$s–%2$s 秒的片段保存到 Movies/Open Action。</string>
+    <string name="video_location_mode">添加拍摄位置</string>
+    <string name="video_trim_about">保留一个片段。适合去掉开头和结尾的多余部分。</string>
+    <string name="video_split_about">将一个视频分成两个。适合包含两个场景或文件过大的情况。</string>
+    <string name="video_location_about">保存带有拍摄位置的副本，让相册和地图能够显示。需要 Action 6 开启 GPS 拍摄的视频。</string>
+    <string name="video_tools_note">原文件不会改变。先选择工具，再选择视频。</string>
 </resources>

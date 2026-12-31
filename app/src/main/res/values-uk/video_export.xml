@@ -21,4 +21,9 @@
     <string name="video_trim_save">Зберегти фрагмент</string>
     <string name="video_invalid_range">Початок має передувати кінцю, обидві позначки — у межах відео.</string>
     <string name="video_trim_saved">Фрагмент %1$s–%2$s с збережено в Movies/Open Action.</string>
+    <string name="video_location_mode">Додати місце зйомки</string>
+    <string name="video_trim_about">Залишить один фрагмент. Підходить, щоб прибрати зайве на початку та в кінці.</string>
+    <string name="video_split_about">Зробить з одного відео два. Підходить, якщо в записі два сюжети або файл завеликий.</string>
+    <string name="video_location_about">Збереже копію з місцем зйомки, щоб його бачили галерея та карти. Потрібен запис з Action 6, зроблений з GPS.</string>
+    <string name="video_tools_note">Оригінал не зміниться. Виберіть інструмент, потім відео.</string>
 </resources>

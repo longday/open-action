@@ -14,7 +14,7 @@ internal object BatterySeries {
 
     /** Null is an explicit disconnect marker, not a zero reading. */
     data class Point(val at: Long, val level: Int?)
-    fun chart(rows: Sequence<Point>, end: Long, window: Long, columns: Int = 240): List<List<Point>> {
+    fun chart(rows: Sequence<Point>, end: Long, window: Long, columns: Int = 240, valid: IntRange = 0..100): List<List<Point>> {
         require(window > 0 && columns > 0)
         val start = end - window
         val span = maxOf(1, window / columns)
@@ -34,7 +34,7 @@ internal object BatterySeries {
                 split()
                 continue
             }
-            if (row.level !in 0..100) continue
+            if (row.level !in valid) continue
             if (last?.let { row.at - it > GAP || row.at < it } == true) split()
             val next = (row.at - start) / span
             if (next == bucket) segment[segment.lastIndex] = row else segment += row

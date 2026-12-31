@@ -15,6 +15,8 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import android.content.ActivityNotFoundException
+import androidx.core.net.toUri
 import io.longday.openaction.R
 import io.longday.openaction.camera.CameraSession
 import io.longday.openaction.core.BatteryHistory
@@ -46,10 +48,12 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private val scan = ScanCoordinator(this)
     private val wifi = WifiDatalinkFlow(this)
     private val wake = CameraWakeController(this)
+    /** Survives the video picker together with the activity's state. */
+    private var videoTool: String? = null
     private val pickVideo = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
         val uri = result.data?.data
-        if (uri?.scheme == "content") startActivity(Intent(this, VideoExportActivity::class.java).setData(uri))
+        if (uri?.scheme == "content") startActivity(Intent(this, VideoExportActivity::class.java).setData(uri).putExtra(VideoExportActivity.TOOL, videoTool))
         else toast(getString(R.string.video_export_failed))
     }
 
@@ -223,6 +227,13 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         remoteView.library.streamLive = stream::liveFor
         remoteView.library.onExport = { ExportActivity.open(this, it) }
         remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }
+        remoteView.onContribute = {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Updates.PROJECT.toUri()))
+            } catch (_: ActivityNotFoundException) {
+                toast(Updates.PROJECT)
+            }
+        }
         remoteView.onCloseApp = {
             // Unlike Home or Back, explicit exit also ends the foreground remote session.
             scan.onDestroy()
@@ -233,10 +244,15 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             }
         }
         remoteView.onLocalVideo = {
-            pickVideo.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "video/mp4"
-                putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+            showChoices(this, getString(R.string.video_tools), R.string.video_tools_note, VideoExportActivity.Tool.entries.map { tool ->
+                Choice(tool.title, tool.text) {
+                    videoTool = tool.name
+                    pickVideo.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "video/mp4"
+                        putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+                    })
+                }
             })
         }
         remoteView.onMore = {
@@ -290,6 +306,12 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             if (GpsSyncState.locked && filesBlocker() == null) {
                 gps.offerRelease(R.string.library_disconnect_offer) { openFiles(address, justReleased = true) }
             } else openFiles(address)
+        }
+        remoteView.library.onChooseFiles = { address, name ->
+            showChoices(this, name, null, listOf(
+                Choice(R.string.files_browse, R.string.files_browse_about) { remoteView.library.onFiles(address) },
+                Choice(R.string.export_title, R.string.files_export_about) { ExportActivity.open(this, address) },
+            ))
         }
         export.openFiles = ::openFiles
         gallery.bind(views.gallery, http, this, connection, transfer, GalleryCoordinator.Events(
@@ -367,6 +389,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         }
         appearance.updateMainSystemBars(views.root, dashboard.surfaceColor)
         dashboard.restore(savedInstanceState)
+        videoTool = savedInstanceState?.getString(VideoExportActivity.TOOL)
         cameras.rebuild()
         // Keep the launcher App Shortcuts in sync with the current paired-camera set on every launch.
         CameraShortcuts.refresh(this)
@@ -376,12 +399,17 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         if (shortcutMac != null) { scan.armShortcut(shortcutMac); logLine("shortcut: connect to $shortcutMac") }
         when {
             shortcutMac != null -> main.postDelayed({ scan.start(select = true) }, 300)
-            !creationHooks.hookDriving -> dashboard.render()
+            !creationHooks.hookDriving -> {
+                if (savedInstanceState == null && !intent.hasExtra(ExportActivity.SCENARIO)) dashboard.openOnLaunch()
+                dashboard.render()
+            }
         }
         // The radios' state is ready only after the screen has resumed.
         if (savedInstanceState == null) main.postDelayed({
             // A camera shortcut or an export has its own screen.
-            if (!export.request(intent) && shortcutMac == null && !creationHooks.hookDriving) updates?.onLaunch()
+            if (!export.request(intent) && shortcutMac == null && !creationHooks.hookDriving) {
+                if (dashboard.resting) updates?.onLaunch() else dashboard.onHome = { updates?.onLaunch() }
+            }
         }, 300)
     }
 
@@ -462,6 +490,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         dashboard.save(outState)
         gps.save(outState)
         super.onSaveInstanceState(outState)
+        outState.putString(VideoExportActivity.TOOL, videoTool)
     }
 
     override fun onStart() {

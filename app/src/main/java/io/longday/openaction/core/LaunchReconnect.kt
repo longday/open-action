@@ -8,6 +8,7 @@ import java.util.Locale
 internal object LaunchReconnect {
     const val LIMIT = 2
     private const val KEY = "remote_launch_addresses"
+    private const val OPENED = "remote_opened_address"
     val processMarker: String = java.util.UUID.randomUUID().toString()
     private val addressPattern = Regex("([0-9A-F]{2}:){5}[0-9A-F]{2}")
 
@@ -31,6 +32,10 @@ internal object LaunchReconnect {
     private fun prefs(context: Context) = context.getSharedPreferences("open_action", Context.MODE_PRIVATE)
     fun enabled(context: Context): Set<String> = prefs(context).getStringSet(KEY, null).orEmpty().toSet()
 
+    /** The camera whose Remote opens when the app starts. */
+    fun opened(context: Context): String? = prefs(context).getString(OPENED, null)
+    fun open(context: Context, address: String?) = prefs(context).edit { putString(OPENED, address) }
+
     fun toggle(context: Context, raw: String): Boolean {
         val next = toggled(enabled(context), raw) ?: return false
         prefs(context).edit { putStringSet(KEY, next) }
@@ -46,6 +51,7 @@ internal object LaunchReconnect {
         val old = enabled(context)
         val next = old.filterNot { address(it) in remove }.toSet()
         if (old != next) prefs(context).edit { putStringSet(KEY, next) }
+        if (opened(context) in remove) open(context, null)
         remove.forEach {
             recovery.clear(it)
             presence.clear(it)

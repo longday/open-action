@@ -1,10 +1,12 @@
 package io.longday.openaction.ui.main
 
 import android.content.Context
+import android.os.SystemClock
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.core.view.isVisible
+import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.R
 import io.longday.openaction.ble.CapabilityHints
 import io.longday.openaction.core.BatterySeries
@@ -17,6 +19,7 @@ import io.longday.openaction.rsdk.ShootingMode
 import io.longday.openaction.ui.HistoryKind
 import io.longday.openaction.ui.PhoneLeanDialog
 import io.longday.openaction.ui.RemoteDashboardView
+import io.longday.openaction.ui.HistoryLink
 import io.longday.openaction.ui.showHistoryDialog
 import java.util.Locale
 
@@ -40,13 +43,30 @@ internal class SettingsDialogs(
     fun showStorageHistory(address: String) =
         cameraHistory(address, BatterySeries.storage(address), HistoryKind.STORAGE)
 
-    fun showConnectionHistory(address: String) =
-        cameraHistory(address, BatterySeries.camera(address), HistoryKind.CONNECTIONS)
+    fun showConnectionHistory(address: String) {
+        val peer = address.uppercase(Locale.ROOT)
+        cameraHistory(address, BatterySeries.camera(address), HistoryKind.CONNECTIONS, HistoryLink(
+            phase = { GpsSyncState.peers[peer] ?: GpsSyncState.Phase.STOPPED },
+            since = { GpsSyncState.durations.since(peer, SystemClock.elapsedRealtime()) },
+            options = if (roster.rows.none { it.saved && it.model.gpsSync && it.mac.equals(address, true) }) emptyList() else listOf(
+                HistoryLink.Option(R.string.camera_auto_connect, { peer in LaunchReconnect.enabled(host.activity) }) {
+                    if (LaunchReconnect.toggle(host.activity, peer)) renderDashboard()
+                    else host.toast(host.activity.getString(R.string.dashboard_camera_limit))
+                },
+                HistoryLink.Option(R.string.camera_open_remote, { peer == LaunchReconnect.opened(host.activity) }) { on ->
+                    LaunchReconnect.open(host.activity, peer.takeIf { on })
+                },
+            ),
+            disconnect = {
+                if (remoteBinder()?.disconnect(peer) != true) host.toast(host.activity.getString(R.string.remote_not_sent))
+            },
+        ))
+    }
 
-    private fun cameraHistory(address: String, key: String, kind: HistoryKind) {
+    private fun cameraHistory(address: String, key: String, kind: HistoryKind, link: HistoryLink? = null) {
         val row = roster.rows.firstOrNull { it.mac.equals(address, ignoreCase = true) }
         val name = row?.name ?: row?.model?.name ?: host.activity.getString(R.string.the_camera)
-        showHistoryDialog(host.activity, listOf(key to name), key, kind)
+        showHistoryDialog(host.activity, listOf(key to name), key, kind, link)
     }
 
     fun selectedGpsCadence() = GpsCadence.fromStored(

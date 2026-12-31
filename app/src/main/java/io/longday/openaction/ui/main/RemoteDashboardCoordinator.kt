@@ -1,5 +1,6 @@
 package io.longday.openaction.ui.main
 
+import io.longday.openaction.export.ExportService
 import io.longday.openaction.cameraPrefs
 import android.os.SystemClock
 import android.view.View
@@ -53,10 +54,15 @@ internal class RemoteDashboardCoordinator(
         if (navigation.page == Page.REMOTE && saved.getBoolean("library_locked")) dashboard?.setTouchLocked(true)
     }
 
+    /** Runs once, on the first return to the library. */
+    var onHome: (() -> Unit)? = null
+
     fun home() {
         host.main.removeCallbacks(pendingTimeout)
         navigation.home()
         render()
+        onHome?.invoke()
+        onHome = null
     }
 
     fun back(): Boolean {
@@ -69,6 +75,16 @@ internal class RemoteDashboardCoordinator(
         return true
     }
 
+
+    /** Only a new start opens Remote. After Back the library stays. */
+    fun openOnLaunch() {
+        val address = LaunchReconnect.opened(host.activity) ?: return
+        val row = cameras.rows.firstOrNull { it.saved && it.model.gpsSync && it.mac.equals(address, true) } ?: return
+        if (ExportService.holdsCamera || DownloadService.active != null || stream.holdsLink) return
+        if (!GpsSyncState.locked) navigation.restore(false, row.mac)
+        // Without the camera among the connected ones this would start a second connection by itself.
+        else if (address in GpsSyncState.peers) host.main.post { if (host.isUiAlive) onCameraTapped(row.mac) }
+    }
 
     fun showRemote(address: String) {
         navigation.remote(address)
@@ -342,7 +358,6 @@ internal class RemoteDashboardCoordinator(
                 peerPhases[address], it.availability, enabled,
                 dashboardRemote?.freshFields(address).orEmpty(),
                 readings, action, if (inLibrary) cameras.saved.lastConnection(it.mac, readings.values) else null,
-                GpsSyncState.durations.since(address, now),
                 dashboardRemote?.recording(address) == true, if (inLibrary) cameras.saved.clock(it.mac) else null,
                 it.saved && it.model.export, dashboardRemote?.liveMode(address) == true)
         },

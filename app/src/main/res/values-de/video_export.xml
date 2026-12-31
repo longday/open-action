@@ -21,4 +21,9 @@
     <string name="video_trim_save">Clip speichern</string>
     <string name="video_invalid_range">Beide Marken müssen im Video liegen, der Anfang vor dem Ende.</string>
     <string name="video_trim_saved">%1$s–%2$s s in Movies/Open Action gespeichert.</string>
+    <string name="video_location_mode">Ort hinzufügen</string>
+    <string name="video_trim_about">Behält einen Abschnitt. Geeignet, um Anfang und Ende zu entfernen.</string>
+    <string name="video_split_about">Macht aus einem Video zwei. Geeignet bei zwei Szenen oder einer zu großen Datei.</string>
+    <string name="video_location_about">Speichert eine Kopie mit dem Aufnahmeort, damit Galerie und Karten ihn zeigen. Benötigt eine Action-6-Aufnahme mit GPS.</string>
+    <string name="video_tools_note">Das Original bleibt unverändert. Wähle ein Werkzeug, dann ein Video.</string>
 </resources>

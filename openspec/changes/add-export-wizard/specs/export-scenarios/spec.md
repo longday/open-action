@@ -173,7 +173,7 @@ Over Wi-Fi the app SHALL read the camera's whole file list before it plans the e
 - **THEN** the plan and the result say that the list is incomplete, and no file is deleted from the camera
 
 ### Requirement: Export in My cameras
-Export SHALL open from the card of a saved camera that supports it. While a run goes on, the card of its camera SHALL show everything that the export screen shows about the run, and SHALL allow to stop it. Without a run it SHALL show at most the result of the last run. A separate card below the cameras SHALL appear only when no saved camera supports export, or for a run whose camera is unknown.
+Files on the card of a saved camera that supports export SHALL offer viewing the files or exporting them. While a run goes on, the card of its camera SHALL show everything that the export screen shows about the run, and SHALL allow to stop it. Without a run it SHALL show at most the result of the last run. A separate card below the cameras SHALL appear only when no saved camera supports export, or for a run whose camera is unknown.
 
 #### Scenario: Run in progress
 - **WHEN** the owner opens My cameras during a run

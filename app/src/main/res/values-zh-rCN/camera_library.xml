@@ -16,4 +16,8 @@
     <string name="clock_set">相机时间已校准 · %1$s</string>
     <string name="clock_missed">相机未确认时间 · %1$s。拍摄前请检查相机日期。</string>
     <string name="library_on_air">正在直播</string>
+    <string name="files_browse">查看并选择</string>
+    <string name="files_browse_about">通过 Wi-Fi 打开相机文件，可查看并下载所需文件。</string>
+    <string name="files_export_about">按您的方案通过 Wi-Fi 或 USB 传输新录像。可添加位置、分割长视频并释放相机空间。</string>
+    <string name="library_contribute">参与项目 · GitHub</string>
 </resources>

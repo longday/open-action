@@ -21,4 +21,9 @@
     <string name="video_trim_save">Save clip</string>
     <string name="video_invalid_range">Enter a start before the end, both within the video.</string>
     <string name="video_trim_saved">Saved %1$s–%2$s s in Movies/Open Action.</string>
+    <string name="video_location_mode">Add location</string>
+    <string name="video_trim_about">Keeps one part of a video. Use it to cut the start and the end.</string>
+    <string name="video_split_about">Makes two videos out of one. Use it when a recording has two scenes or the file is too large.</string>
+    <string name="video_location_about">Saves a copy with the place of recording, so that galleries and maps show it. Needs an Action 6 recording made with GPS.</string>
+    <string name="video_tools_note">The original stays unchanged. Pick a tool, then a video.</string>
 </resources>

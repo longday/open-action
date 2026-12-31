@@ -16,4 +16,8 @@
     <string name="clock_set">Reloj de la cámara ajustado · %1$s</string>
     <string name="clock_missed">La cámara no confirmó la hora · %1$s. Comprueba su fecha antes de grabar.</string>
     <string name="library_on_air">En directo</string>
+    <string name="files_browse">Ver y elegir</string>
+    <string name="files_browse_about">Abre los archivos de la cámara por Wi-Fi. Puedes verlos y descargar los que necesites.</string>
+    <string name="files_export_about">Transfiere las grabaciones nuevas según tu escenario por Wi-Fi o USB. Puede añadir la ubicación, dividir vídeos largos y liberar la cámara.</string>
+    <string name="library_contribute">Contribuir al proyecto · GitHub</string>
 </resources>

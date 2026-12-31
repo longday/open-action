@@ -612,10 +612,13 @@ class GpsService : Service() {
                 if (target.key?.let(::sleepPending) == true) target.copy(key = null) else target
             }, start, RsdkController::requestRecording, onError = { FileLog.failure("Remote: group recording", it) })
 
-        internal fun disconnectSelected(expectedAddress: String): Boolean {
-            if (expectedAddress != peers.selectedAddress) return false
-            LaunchReconnect.disconnected(expectedAddress)
-            removePeer(expectedAddress)
+        internal fun disconnectSelected(expectedAddress: String): Boolean =
+            expectedAddress == peers.selectedAddress && disconnect(expectedAddress)
+
+        internal fun disconnect(address: String): Boolean {
+            if (peers[address] == null) return false
+            LaunchReconnect.disconnected(address)
+            removePeer(address)
             return true
         }
 

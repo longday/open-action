@@ -12,6 +12,7 @@ import android.graphics.drawable.RippleDrawable
 import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -39,6 +40,12 @@ internal fun Context.readingTime(at: Long, today: LocalDate = LocalDate.now()): 
     val time = DateFormat.getTimeFormat(this).format(date)
     return if (date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate() == today) time
         else "${DateFormat.getDateFormat(this).format(date)} $time"
+}
+
+/** Free space in the units of the camera's own screen. */
+internal fun Context.freeSpace(mb: Long): String {
+    val number = NumberFormat.getNumberInstance(resources.configuration.locales[0]).apply { maximumFractionDigits = 1 }
+    return if (mb < 1024) getString(R.string.dashboard_sd_mb, number.format(mb)) else getString(R.string.library_sd_gb, number.format(mb / 1024.0))
 }
 
 /** Null is the live group. Match the precision of the displayed observation times. */
@@ -84,6 +91,8 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
     var supportsStream: (String) -> Boolean = { false }
     var streamLive: (String) -> Boolean = { false }
     var onExport: (String) -> Unit = {}
+    /** Files of a camera that also exports: the owner chooses between both. */
+    var onChooseFiles: (address: String, name: String) -> Unit = { _, _ -> }
     var onBattery: (String) -> Unit = {}
     var onStorage: (String) -> Unit = {}
     var onConnections: (String) -> Unit = {}
@@ -92,7 +101,6 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
     private val palette = DashboardPalette.forMode(AppearanceSettings.dark(resources.configuration))
     private val locale = resources.configuration.locales[0]
     private val numbers = NumberFormat.getIntegerInstance(locale)
-    private val gigabytes = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }
     private val cards = mutableMapOf<String, Card>()
     private var previous: List<Camera> = emptyList()
     private var previousSelection: String? = null
@@ -129,11 +137,16 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
 
     val exports get() = cards.values.any { it.exports }
 
-    /** Where the card of [camera] shows an export. An unknown camera can only be the single one that exports. */
-    fun exportSlot(camera: String?): LinearLayout? {
+    /** Shows a run in the card of [camera], if it has one. An unknown camera can only be the single one that exports. */
+    fun placeExport(details: View, camera: String?): Boolean {
         val able = cards.values.filter { it.exports }
         val card = if (camera == null) able.singleOrNull() else able.firstOrNull { it.root.tag.toString().equals(camera, true) }
-        return card?.export
+        if (card != null && details.parent !== card.export) {
+            (details.parent as? ViewGroup)?.removeView(details)
+            card.export.addView(details)
+        }
+        cards.values.forEach { it.export.visibility = if (it === card && details.visibility == VISIBLE) VISIBLE else GONE }
+        return card != null
     }
 
     fun render(rows: List<Camera>, selected: String?) {
@@ -172,7 +185,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
         private val lastConnection = timeLabel()
         private val clock = timeLabel()
         private val statusRow = ConnectionStrip(context, palette).apply {
-            statistics.setOnClickListener { onConnections(address) }
+            setOnClickListener { onConnections(address) }
         }
         private val detail = label(13f, palette.muted).apply {
             // TalkBack reads this line with the camera name.
@@ -215,12 +228,14 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
         private val recording = ImageView(context).apply {
             setImageResource(R.drawable.ic_recording)
             setColorFilter(palette.shutter)
-            scaleType = ImageView.ScaleType.CENTER
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
             visibility = GONE
             tooltipText = context.getString(R.string.remote_recording)
         }
         private val remote = action(R.string.library_remote, palette.blue, palette.onBlue) { onRemote(address) }
-        private val files = action(R.string.library_files, palette.selected, palette.blue) { onFiles(address) }
+        private val files = action(R.string.library_files, palette.selected, palette.blue) {
+            if (exports) onChooseFiles(address, bound?.label.orEmpty()) else onFiles(address)
+        }
         private val streamAction = LibraryStreamAction(address)
         private val stream = action(R.string.rtmp_tile, palette.selected, palette.blue) { onStream(address) }.apply {
             visibility = GONE
@@ -254,16 +269,15 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                     addView(lastConnection)
                     addView(clock)
                 }, LayoutParams(0, -2, 1f))
+                addView(recording, LayoutParams(dp(32), dp(48)))
                 addView(live, LayoutParams(dp(32), dp(48)))
                 addView(launch, LayoutParams(dp(32), dp(48)))
                 addView(menu, LayoutParams(dp(48), -2))
             })
-            // The slot stays reserved, so the timer and history do not move when an action or the recording icon appears.
-            statusRow.addView(FrameLayout(context).apply {
-                addView(retry)
-                addView(wake)
-                addView(recording, FrameLayout.LayoutParams(-1, -1))
-            }, LayoutParams(dp(48), dp(48)))
+            statusRow.addAction(FrameLayout(context).apply {
+                addView(retry, FrameLayout.LayoutParams(dp(48), -1))
+                addView(wake, FrameLayout.LayoutParams(dp(48), -1))
+            }, LayoutParams(-2, dp(48)))
             root.addView(statusRow, spaced(4))
             root.addView(detail, spaced(6))
             root.addView(pair(battery.root, space.root), spaced(10))
@@ -342,7 +356,6 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 showMeasurements(row, old == null || old.phase != row.phase)
             }
             if (old == null || old.clock != row.clock) showClock(row)
-            if (old?.exports != row.exports) export.visibility = if (row.exports) VISIBLE else GONE
             if (old?.connectOnLaunch != row.connectOnLaunch) {
                 launch.visibility = if (row.connectOnLaunch) VISIBLE else GONE
             }
@@ -351,7 +364,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 wake.visibility = if (row.recovery == Recovery.WAKE) VISIBLE else GONE
             }
             if (old?.recording != row.recording) recording.visibility = if (row.recording) VISIBLE else GONE
-            statusRow.bind(row.phase, row.phaseSince, name)
+            statusRow.bind(row.phase, name)
             if (old != null && old.phase == row.phase && old.remembered == row.remembered &&
                 old.availability == row.availability && old.compatible == row.compatible) return
             val offline = row.phase == null || row.phase == Phase.STOPPED
@@ -404,10 +417,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             val current = groups[null].orEmpty()
             val charge = row.readings[Field.BATTERY]?.value?.toIntOrNull()?.takeIf { it in 0..100 }
                 ?.let { context.getString(R.string.dashboard_percent, it) }
-            val free = row.readings[Field.SPACE]?.value?.toLongOrNull()?.takeIf { it >= 0 }?.let { mb ->
-                if (mb < 1024) context.getString(R.string.dashboard_sd_mb, numbers.format(mb))
-                else context.getString(R.string.library_sd_gb, gigabytes.format(mb / 1024.0))
-            }
+            val free = row.readings[Field.SPACE]?.value?.toLongOrNull()?.takeIf { it >= 0 }?.let(context::freeSpace)
             val connected = row.lastConnection
             val at = connected ?: groups.keys.filterNotNull().maxOrNull()?.times(60_000L)
             val heading = if (connected == null) R.string.camera_history else R.string.library_last_connected
