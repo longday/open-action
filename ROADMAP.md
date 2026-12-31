@@ -105,3 +105,12 @@ Just after media is downloaded, stateless. When app is restarted, and camera con
 ### 23. Better camera disconnection flow
 
 Works great on osmo nano but xtra just prompts to go back to cameras or input password
+
+### 24. Set the camera timecode
+
+We want the timecode to match the camera clock after every connection. On an Action 6 it falls behind by
+about 3.6 seconds an hour at 47.952 fps, and setting the clock does not move it.
+
+**Blockers:** no known command sets it. Resume when DJI publishes one: watch
+[Osmo-GPS-Controller-Demo #13](https://github.com/dji-sdk/Osmo-GPS-Controller-Demo/issues/13). Until then the
+app does not write timecode, neither to the camera nor to exported videos.
