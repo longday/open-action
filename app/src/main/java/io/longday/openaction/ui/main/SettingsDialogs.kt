@@ -43,10 +43,11 @@ internal class SettingsDialogs(
     fun showStorageHistory(address: String) =
         cameraHistory(address, BatterySeries.storage(address), HistoryKind.STORAGE)
 
-    fun showConnectionHistory(address: String) {
+    fun showConnectionHistory(address: String, onAir: () -> Boolean) {
         val peer = address.uppercase(Locale.ROOT)
         cameraHistory(address, BatterySeries.camera(address), HistoryKind.CONNECTIONS, HistoryLink(
             phase = { GpsSyncState.peers[peer] ?: GpsSyncState.Phase.STOPPED },
+            onAir = onAir,
             since = { GpsSyncState.durations.since(peer, SystemClock.elapsedRealtime()) },
             options = if (roster.rows.none { it.saved && it.model.gpsSync && it.mac.equals(address, true) }) emptyList() else listOf(
                 HistoryLink.Option(R.string.camera_auto_connect, R.drawable.ic_auto_connect, { peer in LaunchReconnect.enabled(host.activity) }) {

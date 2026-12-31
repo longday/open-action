@@ -785,7 +785,7 @@ first. Burst/interval completes on its own. Empty payload → `e3`; sent in a vi
 Not a toggle: `[01]` while recording answers `df`. Drive start/stop off the recording bit.
 
 On an Action 6 that streams over RTMP, receiver `0x01` does not answer this command on the Bluetooth link
-and `0x02/0x80` is not pushed. Receiver `0x08` answered `e0` to `[00]` during stream setup. [`0x02/0xDC`](#19-sd--storage) still is.
+and `0x02/0x80` is not pushed. Receiver `0x08` answers `e0` to both `[01]` and `[00]` while live. [`0x02/0xDC`](#19-sd--storage) still is.
 
 ### 13. Set work mode
 - Cmd Set / ID: `0x02` / `0x02`  ·  App → Camera(`0x01`)  ·  `cmd_type 0x40`  ·  payload `[mode:u8]`, `0`–`3` (`[04]` → `df`)

@@ -15,6 +15,4 @@
     <!-- Status-pill semantic indicators (battery / storage). Fixed hues (not brand accent), with a
          -night variant for contrast on dark surfaces. -->
     <color name="osmo_warn">#E0A83E</color>
-
-    <!-- The LIVE tag on a streaming camera's row: a bright red under white text, both themes. -->
 </resources>

@@ -15,7 +15,7 @@
     <string name="library_tracking">Отслеживание</string>
     <string name="clock_set">Часы камеры сверены · %1$s</string>
     <string name="clock_missed">Камера не подтвердила время · %1$s. Проверьте на ней дату перед съёмкой.</string>
-    <string name="library_on_air">Идёт эфир</string>
+    <string name="library_on_air">В эфире</string>
     <string name="files_browse">Посмотреть и выбрать</string>
     <string name="files_browse_about">Откроет файлы камеры по Wi-Fi. Их можно посмотреть и скачать нужные.</string>
     <string name="files_export_about">Перенесёт новые записи по вашему сценарию, по Wi-Fi или USB. Может добавить место, разделить длинные видео и освободить камеру.</string>

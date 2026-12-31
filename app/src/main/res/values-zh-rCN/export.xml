@@ -28,6 +28,7 @@
     <string name="export_delete">从相机删除</string>
     <string name="export_delete_hint">每个文件在手机上的副本通过检查之后。</string>
     <string name="export_delete_confirm">唯一的副本将保存在手机上。如果添加位置、分割视频或使用自选文件夹，则仅保留处理好的文件。</string>
+    <string name="export_delete_parts">长视频不会保留完整文件，只保留分段。</string>
     <string name="export_delete_accept">转移后删除</string>
     <string name="export_bad_part">请输入至少 0.1 GB 的大小。</string>
     <string name="export_remove">删除方案</string>

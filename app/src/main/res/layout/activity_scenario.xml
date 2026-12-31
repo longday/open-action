@@ -137,6 +137,10 @@
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="8dp" android:text="@string/export_delete_hint"
                     android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                <TextView android:id="@+id/scenarioPartsOnly"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/export_delete_parts"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" android:textColor="@color/panel_warning" />
                 <LinearLayout android:id="@+id/scenarioDeletePreviewsField" android:orientation="vertical"
                     android:layout_width="match_parent" android:layout_height="wrap_content">
                     <com.google.android.material.materialswitch.MaterialSwitch

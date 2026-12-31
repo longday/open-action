@@ -726,7 +726,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
                 ?: context.getString(R.string.the_camera)
         }
         if (session) {
-            connection.bind(phase, identity, camera?.connectOnLaunch == true, camera?.opensAtLaunch == true)
+            connection.bind(phase, selected?.let(library.streamPhase), identity, camera?.connectOnLaunch == true, camera?.opensAtLaunch == true)
         }
         val lines = if (session) 1 else 3
         if (title.maxLines != lines) title.maxLines = lines

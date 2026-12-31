@@ -37,7 +37,7 @@ The app SHALL offer one dashboard-style screen from the card and the discovery s
 - **THEN** the app releases the session, clears its status and resumes camera discovery
 
 ### Requirement: Live mark on the camera card
-The card SHALL show a mark while this app's stream is live. While Remote is connected it SHALL also show a different mark when the camera reports live mode, because that alone does not prove that a stream is running.
+The card SHALL show a mark while this app's stream is live. While Remote is connected it SHALL also show a different mark when the camera reports live mode, because that alone does not prove that a stream is running. The connection strip and its details SHALL say that the camera is live while this app streams from it, instead of not connected.
 
 #### Scenario: Stream of this app
 - **WHEN** the stream goes live and later ends

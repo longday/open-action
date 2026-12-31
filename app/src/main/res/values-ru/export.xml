@@ -28,6 +28,7 @@
     <string name="export_delete">Удалять с камеры</string>
     <string name="export_delete_hint">Каждый файл, после проверки его копии на телефоне.</string>
     <string name="export_delete_confirm">Единственная копия останется на телефоне. Если добавляются координаты, видео разрезается или выбрана своя папка, останутся только готовые файлы.</string>
+    <string name="export_delete_parts">Целых длинных видео не останется, только части.</string>
     <string name="export_delete_accept">Удалять после переноса</string>
     <string name="export_bad_part">Укажите размер не меньше 0,1 ГБ.</string>
     <string name="export_remove">Удалить сценарий</string>

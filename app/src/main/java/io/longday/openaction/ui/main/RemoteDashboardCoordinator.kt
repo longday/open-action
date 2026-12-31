@@ -235,7 +235,9 @@ internal class RemoteDashboardCoordinator(
             }
             view.library.onBattery = { settings.showBatteryHistory(it) }
             view.library.onStorage = settings::showStorageHistory
-            view.library.onConnections = settings::showConnectionHistory
+            view.library.onConnections = { address ->
+                settings.showConnectionHistory(address) { stream.phaseFor(address) == GpsSyncState.Phase.ACTIVE }
+            }
             view.library.onMenu = { id -> scan.cancelFiles(); menu.manage(id) }
             view.onGpsSettings = { settings.chooseGpsCadence() }
             view.onModePress = { openDialog ->

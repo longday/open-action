@@ -28,6 +28,7 @@
     <string name="export_delete">Видаляти з камери</string>
     <string name="export_delete_hint">Кожен файл, після перевірки його копії на телефоні.</string>
     <string name="export_delete_confirm">Єдина копія залишиться на телефоні. Якщо додаються координати, відео розрізається або вибрано власну папку, залишаться лише готові файли.</string>
+    <string name="export_delete_parts">Цілих довгих відео не залишиться, лише частини.</string>
     <string name="export_delete_accept">Видаляти після перенесення</string>
     <string name="export_bad_part">Укажіть розмір не менше 0,1 ГБ.</string>
     <string name="export_remove">Видалити сценарій</string>

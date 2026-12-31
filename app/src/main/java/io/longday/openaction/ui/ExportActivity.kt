@@ -262,6 +262,7 @@ class ExportActivity : AppCompatActivity() {
             row.findViewById<TextView>(R.id.scenarioName).text = scenario.name.ifEmpty { getString(R.string.export_scenario) }
             row.findViewById<TextView>(R.id.scenarioSummary).text = summary(scenario)
             row.findViewById<View>(R.id.scenarioDeletes).isVisible = scenario.deletes
+            row.findViewById<View>(R.id.scenarioPartsOnly).isVisible = scenario.deletes && scenario.partBytes != null
             row.findViewById<View>(R.id.scenarioWifi).setOnClickListener { start(scenario, overUsb = false) }
             row.findViewById<View>(R.id.scenarioUsb).setOnClickListener { start(scenario, overUsb = true) }
             row.findViewById<View>(R.id.scenarioEdit).setOnClickListener { ScenarioActivity.open(this, scenario.id) }

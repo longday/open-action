@@ -216,7 +216,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         }
         remoteView.library.supportsStream = { cameraRow(it)?.model?.livestream == true }
         remoteView.library.streamStatus = stream::statusFor
-        remoteView.library.streamLive = stream::liveFor
+        remoteView.library.streamPhase = stream::phaseFor
         remoteView.library.onExport = { ExportActivity.open(this, it) }
         remoteView.library.onStream = { address -> cameraRow(address)?.let(::openStream) }
         remoteView.onContribute = {

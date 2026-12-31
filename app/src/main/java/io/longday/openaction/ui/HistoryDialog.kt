@@ -47,7 +47,7 @@ internal fun showHistoryDialog(context: Context, sources: List<Pair<String, Stri
 
 /** The remote connection of the camera whose history is shown. */
 internal class HistoryLink(
-    val phase: () -> Phase, val since: () -> Long, val options: List<Option>, val disconnect: () -> Unit,
+    val phase: () -> Phase, val onAir: () -> Boolean, val since: () -> Long, val options: List<Option>, val disconnect: () -> Unit,
 ) {
     /** [set] can refuse, so the switch shows [isOn] afterwards. */
     class Option(val title: Int, val icon: Int, val isOn: () -> Boolean, val set: (Boolean) -> Unit)
@@ -168,11 +168,12 @@ private class HistoryDialog(
     private fun showLink() {
         val phase = link?.phase?.invoke() ?: return
         val live = phase != Phase.STOPPED
-        state.setText(ConnectionStrip.label(phase))
-        state.setTextColor(when (phase) {
-            Phase.ACTIVE -> palette.onConnected
-            Phase.STOPPED -> palette.muted
-            else -> palette.blue
+        val onAir = !live && link.onAir()
+        state.setText(if (onAir) R.string.library_on_air else ConnectionStrip.label(phase))
+        state.setTextColor(when {
+            onAir || phase == Phase.ACTIVE -> palette.onConnected
+            live -> palette.blue
+            else -> palette.muted
         })
         elapsed.isVisible = live
         disconnect.isVisible = live

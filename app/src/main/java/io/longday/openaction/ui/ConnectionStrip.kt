@@ -45,6 +45,7 @@ internal class ConnectionStrip(context: Context, private val palette: DashboardP
     private var name: String? = null
     private var autoConnect = false
     private var opensAtLaunch = false
+    private var onAir = false
 
     init {
         gravity = Gravity.CENTER_VERTICAL
@@ -57,9 +58,13 @@ internal class ConnectionStrip(context: Context, private val palette: DashboardP
     /** Beside the state, so that its appearance does not move the marks. */
     fun addAction(view: View, params: LayoutParams) = addView(view, 1, params)
 
-    fun bind(state: Phase?, cameraName: String, autoConnect: Boolean, opensAtLaunch: Boolean) {
-        val next = state ?: Phase.STOPPED
-        if (next == phase && name == cameraName && autoConnect == this.autoConnect && opensAtLaunch == this.opensAtLaunch) return
+    /** [stream] is the phase of this app's own stream, which takes the place of the remote connection. */
+    fun bind(state: Phase?, stream: Phase?, cameraName: String, autoConnect: Boolean, opensAtLaunch: Boolean) {
+        val next = stream ?: state ?: Phase.STOPPED
+        val onAir = stream == Phase.ACTIVE
+        if (next == phase && onAir == this.onAir && name == cameraName && autoConnect == this.autoConnect &&
+            opensAtLaunch == this.opensAtLaunch) return
+        this.onAir = onAir
         this.autoConnect = autoConnect
         this.opensAtLaunch = opensAtLaunch
         phase = next
@@ -70,7 +75,7 @@ internal class ConnectionStrip(context: Context, private val palette: DashboardP
             Phase.ACTIVE -> {
                 fill.setColor(palette.connected)
                 ink = palette.onConnected
-                icon = R.drawable.ic_check
+                icon = if (onAir) R.drawable.ic_livestream else R.drawable.ic_check
             }
             Phase.STARTING, Phase.RECONNECTING -> {
                 fill.setColor(palette.selected)
@@ -83,7 +88,7 @@ internal class ConnectionStrip(context: Context, private val palette: DashboardP
                 icon = R.drawable.ic_link_off
             }
         }
-        status.setText(label(next))
+        status.setText(if (onAir) R.string.library_on_air else label(next))
         status.setTextColor(ink)
         for (view in listOf(arrow, connects, opens)) view.setColorFilter(ink)
         connects.visibility = if (autoConnect) VISIBLE else GONE

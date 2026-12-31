@@ -1,6 +1,7 @@
 package io.longday.openaction.ui.main
 
 import android.os.SystemClock
+import io.longday.openaction.rsdk.GpsSyncState.Phase
 import io.longday.openaction.cameraPrefs
 import io.longday.openaction.R
 import io.longday.openaction.ble.CameraModel
@@ -83,6 +84,12 @@ internal class RtmpCoordinator(
         private set
     private var readings = StreamReadings()
     fun holds(address: String) = holdsLink && rtmpRow?.mac.equals(address, true)
+    /** Live until the stop is confirmed or given up. */
+    fun phaseFor(address: String): Phase? = when {
+        !holds(address) -> null
+        rtmpStreaming -> Phase.ACTIVE
+        else -> Phase.STARTING
+    }
     fun liveFor(address: String) = rtmpStreaming && !stopping && rtmpRow?.mac.equals(address, true)
     fun readingsFor(address: String) = readings.takeIf { liveFor(address) }
     private var rtmpHost = ""

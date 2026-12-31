@@ -17,6 +17,10 @@
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="4dp" android:text="@string/export_sum_delete"
         android:textAppearance="@style/TextAppearance.OpenAction.Hint" android:textColor="@color/panel_warning" />
+    <TextView android:id="@+id/scenarioPartsOnly"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:text="@string/export_delete_parts"
+        android:textAppearance="@style/TextAppearance.OpenAction.Hint" android:textColor="@color/panel_warning" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="12dp" android:baselineAligned="false">
         <Button android:id="@+id/scenarioWifi" style="@style/Widget.OpenAction.Button"

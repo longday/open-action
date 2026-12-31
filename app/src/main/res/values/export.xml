@@ -28,6 +28,7 @@
     <string name="export_delete">Delete from camera</string>
     <string name="export_delete_hint">Each file, after its copy on the phone is checked.</string>
     <string name="export_delete_confirm">The phone will hold the only copy. If location, splitting or your own folder is used, only the finished files remain.</string>
+    <string name="export_delete_parts">Long videos will not stay whole, only their parts.</string>
     <string name="export_delete_accept">Delete after moving</string>
     <string name="export_bad_part">Enter a size of at least 0.1 GB.</string>
     <string name="export_remove">Delete scenario</string>

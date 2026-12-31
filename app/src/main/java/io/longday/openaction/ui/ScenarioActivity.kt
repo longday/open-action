@@ -60,6 +60,7 @@ class ScenarioActivity : AppCompatActivity() {
                 Scenario.Files.BOTH -> R.string.export_files_both_hint
             })
             findViewById<View>(R.id.scenarioPartField).isVisible = split.isChecked
+            findViewById<View>(R.id.scenarioPartsOnly).isVisible = split.isChecked && delete.isChecked
             findViewById<View>(R.id.scenarioGapField).isVisible = gps.isChecked
             findViewById<View>(R.id.scenarioMetersField).isVisible = gap.isChecked
         }
@@ -82,7 +83,8 @@ class ScenarioActivity : AppCompatActivity() {
             if (delete.isChecked) {
                 delete.isChecked = false
                 AlertDialog.Builder(this).setTitle(R.string.export_delete)
-                    .setMessage(R.string.export_delete_confirm)
+                    .setMessage(listOfNotNull(R.string.export_delete_confirm, R.string.export_delete_parts.takeIf { split.isChecked })
+                        .joinToString("\n\n", transform = ::getString))
                     .setPositiveButton(R.string.export_delete_accept) { _, _ -> delete.isChecked = true }
                     .setNegativeButton(R.string.cancel, null).show()
             }

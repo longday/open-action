@@ -25,6 +25,10 @@ The app SHALL let the owner create, edit, delete and start named scenarios. A sc
 - **WHEN** the owner sets 3.95 GB, with a point or a comma
 - **THEN** no part is larger than 3,950,000,000 bytes
 
+#### Scenario: Only parts remain
+- **WHEN** removal from the camera and splitting are both on
+- **THEN** the scenario and its card warn that long videos stay only as parts
+
 #### Scenario: Unavailable folder
 - **WHEN** access to the output folder is gone
 - **THEN** the run does not start and the app asks for the folder

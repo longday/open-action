@@ -89,7 +89,8 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
     var onStream: (String) -> Unit = {}
     var streamStatus: (String) -> String? = { null }
     var supportsStream: (String) -> Boolean = { false }
-    var streamLive: (String) -> Boolean = { false }
+    /** Null when this app does not stream from the camera. */
+    var streamPhase: (String) -> Phase? = { null }
     var onExport: (String) -> Unit = {}
     /** Files of a camera that also exports: the owner chooses between both. */
     var onChooseFiles: (address: String, name: String) -> Unit = { _, _ -> }
@@ -291,6 +292,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
 
         fun bindStream() {
             showLive()
+            bound?.let { statusRow.bind(it.phase, streamPhase(address), name, it.connectOnLaunch, it.opensAtLaunch) }
             if (!streamAction.update(supportsStream, streamStatus)) return
             stream.visibility = if (streamAction.visible) VISIBLE else GONE
             streamState.show(streamAction.status.orEmpty())
@@ -300,7 +302,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
 
         /** This app knows its own stream. From another app only the camera's mode is known, and only in a remote session. */
         private fun showLive() {
-            val streaming = streamLive(address)
+            val streaming = streamPhase(address) == Phase.ACTIVE
             val shown = streaming || bound?.liveMode == true
             live.visibility = if (shown) VISIBLE else GONE
             if (!shown) return
@@ -354,7 +356,6 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 wake.visibility = if (row.recovery == Recovery.WAKE) VISIBLE else GONE
             }
             if (old?.recording != row.recording) recording.visibility = if (row.recording) VISIBLE else GONE
-            statusRow.bind(row.phase, name, row.connectOnLaunch, row.opensAtLaunch)
             if (old != null && old.phase == row.phase && old.remembered == row.remembered &&
                 old.availability == row.availability && old.compatible == row.compatible) return
             val offline = row.phase == null || row.phase == Phase.STOPPED

@@ -28,6 +28,7 @@
     <string name="export_delete">Eliminar de la cámara</string>
     <string name="export_delete_hint">Cada archivo, después de comprobar su copia en el teléfono.</string>
     <string name="export_delete_confirm">La única copia quedará en el teléfono. Si se añade la ubicación, se divide el vídeo o se usa tu propia carpeta, solo quedarán los archivos terminados.</string>
+    <string name="export_delete_parts">Los vídeos largos no quedarán enteros, solo sus partes.</string>
     <string name="export_delete_accept">Eliminar tras pasar</string>
     <string name="export_bad_part">Introduce un tamaño de al menos 0,1 GB.</string>
     <string name="export_remove">Eliminar el escenario</string>

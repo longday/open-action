@@ -28,6 +28,7 @@
     <string name="export_delete">Von der Kamera löschen</string>
     <string name="export_delete_hint">Jede Datei, nachdem ihre Kopie auf dem Telefon geprüft wurde.</string>
     <string name="export_delete_confirm">Die einzige Kopie liegt dann auf dem Telefon. Mit GPS-Position, Teilung oder eigenem Ordner bleiben nur die fertigen Dateien.</string>
+    <string name="export_delete_parts">Lange Videos bleiben nicht ganz erhalten, nur ihre Teile.</string>
     <string name="export_delete_accept">Nach Übertragung löschen</string>
     <string name="export_bad_part">Größe von mindestens 0,1 GB eingeben.</string>
     <string name="export_remove">Szenario löschen</string>
