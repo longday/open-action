@@ -15,6 +15,6 @@
 
 ## Publication
 
-- GitHub Actions publishes. Never wait for it to verify or deliver a build.
-- Pushing any `v*` tag publishes a release, previews included. Do it only when the owner asks for a release, by the steps in `README.md`.
+- Release every new app version on GitHub without asking, as soon as it is checked, on the owner's phone and in `main`. Follow the steps in `README.md`. Pushing any `v*` tag publishes a release, previews included.
+- GitHub Actions only publishes. Never wait for it to verify or deliver a build, and never hold other work for it. If it fails, fix it.
 - The in-app updater needs both a newer `versionName` and a higher `versionCode` than the installed copy. A version already delivered locally is not offered again when it is published later.
