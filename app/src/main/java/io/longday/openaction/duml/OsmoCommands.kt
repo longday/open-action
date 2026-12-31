@@ -42,6 +42,16 @@ object OsmoCommands {
         return DjiMessage(TARGET_APP_TO_WIFI, id, TYPE_CONNECT_WIFI, payload).encode()
     }
 
+    /**
+     * The camera sends some messages as requests (flags 0x40) and drops a phone that leaves them unanswered
+     * for ~6 s. The answer swaps the addresses and echoes the id and payload, except for the device info query.
+     */
+    fun answer(request: DjiMessage): ByteArray {
+        val target = ((request.target and 0xFF) shl 8) or ((request.target shr 8) and 0xFF)
+        val payload = if (request.cmdSet == 0x00 && request.cmdId == 0x81) APP_DEVICE_INFO else request.payload
+        return DjiMessage(target, request.id, (request.type and 0xFFFF00) or 0xC0, payload).encode()
+    }
+
     /** Generic request to the WiFi subsystem (CmdSet 0x07) with an arbitrary cmdId + payload. */
     fun wifiQuery(cmdId: Int, payload: ByteArray = ByteArray(0), id: Int = 0x8000): ByteArray {
         val type = 0x40 or (0x07 shl 8) or (cmdId shl 16)

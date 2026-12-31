@@ -1,7 +1,10 @@
 package io.longday.openaction.camera
 
+import android.os.SystemClock
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.net.DumlSession
+import java.io.IOException
+import java.util.TimeZone
 
 /**
  * A media session with an **Osmo camera** — registration, the CompositePack media list (`0x00/0x26`)
@@ -106,7 +109,7 @@ class CameraSession(
         tx.close()
         val ready = try {
             openAndRegister(ip) && current()
-        } catch (e: java.io.IOException) {
+        } catch (e: IOException) {
             log("datalink: rejoin failed (${e.javaClass.simpleName})")
             false
         }
@@ -335,7 +338,7 @@ class CameraSession(
                     if (playback.held && tick % 33 == 0)
                         playback.reassert()
                     inline.dispatchNext()
-                    if (keepAliveOn && playback.held && clock.due(android.os.SystemClock.elapsedRealtime())) {
+                    if (keepAliveOn && playback.held && clock.due(SystemClock.elapsedRealtime())) {
                         sendTime()
                     }
                 }
@@ -401,9 +404,9 @@ class CameraSession(
     private val clock = CameraClock()
 
     private fun sendTime() {
-        clock.requested(android.os.SystemClock.elapsedRealtime())
+        clock.requested(SystemClock.elapsedRealtime())
         val nowMs = System.currentTimeMillis()
-        val tz = java.util.TimeZone.getDefault()
+        val tz = TimeZone.getDefault()
         val nowSec = nowMs / 1000L
         val offMin = tz.getOffset(nowMs) / 60000                  // signed minutes east of UTC
         // Receiver 0x28 = (id 1 << 5) | type 0x08 — the system/RTC subsystem (same one 0x00/0x99

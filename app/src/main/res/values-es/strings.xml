@@ -182,7 +182,6 @@
     <string name="delete_failed">Error al eliminar (0x%1$04x)</string>
 
     <!-- Download progress -->
-    <string name="overall_progress_bytes">Total: 0/%1$d — %2$s</string>
     <plurals name="overall_progress_files">
         <item quantity="one">Total: %1$d/%2$d archivo</item>
         <item quantity="many">Total: %1$d/%2$d archivos</item>

@@ -1,5 +1,8 @@
 package io.longday.openaction.camera
 
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.ConcurrentLinkedQueue
+
 internal class InlineCommandQueue(
     private val link: SessionHost,
     private val stepTransfer: (ListTransfer, Int, ByteArray, Int) -> Boolean,
@@ -19,7 +22,7 @@ internal class InlineCommandQueue(
         val internalTransfer: ListTransfer? = null, // set with it: the last prime frame is the internal query, and the
                                                     // page is over when this transfer is released
     ) {
-        val blob = java.io.ByteArrayOutputStream()   // raw datagrams for a stream query
+        val blob = ByteArrayOutputStream()   // raw datagrams for a stream query
         @Volatile var reply: ByteArray? = null
         @Volatile var done = false
         var ticks = 0; var lastCount = -1; var stable = 0
@@ -27,7 +30,7 @@ internal class InlineCommandQueue(
         var internalAskedAt = -1            // the tick the internal query went out, and where its frames
         var internalFrom = 0                // start in [blob]
     }
-    private val cmdQueue = java.util.concurrent.ConcurrentLinkedQueue<PendingCmd>()
+    private val cmdQueue = ConcurrentLinkedQueue<PendingCmd>()
     @Volatile private var awaitingCmd: PendingCmd? = null   // in flight, session-thread owned
 
     /**

@@ -1,5 +1,6 @@
 package io.longday.openaction.camera
 
+import io.longday.openaction.core.CameraFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,7 +33,7 @@ class ManifestFuzzTest {
     )
 
     /** A file that would be offered for deletion whose handle the fit does not vouch for. */
-    private fun unsafe(files: List<io.longday.openaction.core.CameraFile>) =
+    private fun unsafe(files: List<CameraFile>) =
         files.filter { it.deletable && it.cmdHandle != 0L && it.handle != it.cmdHandle }
 
     @Test fun `every truncation decodes without throwing or producing an unsafe handle`() {

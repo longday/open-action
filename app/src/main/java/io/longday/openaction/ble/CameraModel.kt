@@ -1,5 +1,7 @@
 package io.longday.openaction.ble
 
+import java.util.Collections
+
 /**
  * Per-model camera capabilities, keyed on the BLE manufacturer model id (payload byte 0, see BleAdvert).
  *
@@ -130,7 +132,7 @@ data class CameraModel(
             ID_MAVIC_3 to CameraModel("Mavic 3", datalinkPort = 9003, tcpPoke = false, isDrone = true, verified = true),
         )
 
-        val known: Collection<CameraModel> = java.util.Collections.unmodifiableCollection(BY_ID.values)
+        val known: Collection<CameraModel> = Collections.unmodifiableCollection(BY_ID.values)
 
         /**
          * Xtra's shell-company product names for the DJI models they rebadge.

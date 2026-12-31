@@ -1,5 +1,6 @@
 package io.longday.openaction.stream
 
+import io.longday.openaction.duml.DjiCrc
 import io.longday.openaction.duml.DjiMessage
 
 /**
@@ -27,7 +28,7 @@ internal class DumlReassembler {
             }
             if (off + len > buf.size) {
                 // Only a valid incomplete header may hold up subsequent frames.
-                val crc = io.longday.openaction.duml.DjiCrc.computeCrc8(buf.copyOfRange(off, off + 3))
+                val crc = DjiCrc.computeCrc8(buf.copyOfRange(off, off + 3))
                 if (crc == (buf[off + 3].toInt() and 0xFF)) break
                 off++
                 continue

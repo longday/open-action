@@ -1,5 +1,6 @@
 package io.longday.openaction.camera
 
+import io.longday.openaction.core.CameraFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -91,7 +92,7 @@ class Op3LiveCardTest {
     fun `the favourite flag tracks the camera on both videos and stills`() {
         val before = decode("op3_9_pano.bin").associateBy { it.name }
         val after = decode("op3_9_stars_moved.bin").associateBy { it.name }
-        fun starOf(m: Map<String, io.longday.openaction.core.CameraFile>, n: String) =
+        fun starOf(m: Map<String, CameraFile>, n: String) =
             m.entries.first { it.key.contains(n) }.value.starred
 
         assertTrue("0001 was favourited", starOf(before, "_0001_D"))

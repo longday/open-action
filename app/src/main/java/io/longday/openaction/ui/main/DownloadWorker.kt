@@ -9,6 +9,7 @@ import io.longday.openaction.net.DownloadFailureReason
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.net.MediaDownloader
 import io.longday.openaction.net.MediaDownloader.Result as DownloadResult
+import java.lang.ref.WeakReference
 import java.util.UUID
 import java.util.concurrent.Executors
 
@@ -26,10 +27,10 @@ internal class DownloadWorker(
         fun progress(worker: DownloadWorker)
         fun retired(worker: DownloadWorker)
     }
-    private var screen = java.lang.ref.WeakReference<Observer>(null)
+    private var screen = WeakReference<Observer>(null)
     var observer: Observer?
         get() = screen.get()
-        set(value) { screen = java.lang.ref.WeakReference(value) }
+        set(value) { screen = WeakReference(value) }
     var lease: AutoCloseable? = null
     val control = TransferControl(UUID.randomUUID().toString())
     val journal = DownloadJournal(context, source)

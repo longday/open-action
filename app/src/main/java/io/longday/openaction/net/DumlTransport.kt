@@ -5,6 +5,7 @@ import io.longday.openaction.duml.DjiMessage
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.SocketTimeoutException
 import kotlin.random.Random
 
 /**
@@ -260,7 +261,7 @@ class DumlTransport(
                     peerCursor = (data[10].toInt() and 0xFF) or ((data[11].toInt() and 0xFF) shl 8)
                     peerDownloadCursor = (data[18].toInt() and 0xFF) or ((data[19].toInt() and 0xFF) shl 8)
                 }
-            } catch (_: java.net.SocketTimeoutException) {
+            } catch (_: SocketTimeoutException) {
                 // keep polling until the deadline
             } catch (_: Exception) {
                 break

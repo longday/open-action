@@ -1,11 +1,12 @@
 package io.longday.openaction.ui.main
 
 import android.content.Context
+import android.util.Log
 import io.longday.openaction.R
 import io.longday.openaction.core.FileLog
 
 internal fun logLine(s: String) {
-    android.util.Log.i("Open Action", s) // always to logcat (adb logcat)
+    Log.i("Open Action", s) // always to logcat (adb logcat)
     FileLog.write(s)                 // ...and to the file when "Save logs" is on
 }
 

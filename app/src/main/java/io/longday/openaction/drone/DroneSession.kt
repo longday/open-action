@@ -1,9 +1,13 @@
 package io.longday.openaction.drone
 
 import io.longday.openaction.core.CameraFile
+import io.longday.openaction.core.FileLog
+import io.longday.openaction.core.ManifestHex
 import io.longday.openaction.duml.DjiCrc
 import io.longday.openaction.duml.DjiMessage
 import io.longday.openaction.net.DumlSession
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
  * A media session with a DJI **drone** (Mavic 3 family) over QuickTransfer WiFi. See
@@ -133,7 +137,7 @@ class DroneSession(
         val seq = querySeq.also { querySeq = (it + 1) and 0xFFFF }
         val chunks = LinkedHashMap<Int, DroneManifest.Chunk>()
         val heard = LinkedHashMap<Int, Int>()     // set<<8|cmd -> count, so a dead query is diagnosable
-        val blob = java.io.ByteArrayOutputStream()
+        val blob = ByteArrayOutputStream()
         var acked = false
         var wentAhead = false
         rxByType.clear()
@@ -225,11 +229,11 @@ class DroneSession(
      * to itself, and a log too big to send is a log nobody sends.
      */
     private fun dumpCatalogue(blob: ByteArray) {
-        if (!io.longday.openaction.core.FileLog.isOn()) {
+        if (!FileLog.isOn()) {
             log("datalink: turn on \"Save logs\" and reconnect to capture the layout")
             return
         }
-        io.longday.openaction.core.ManifestHex.dump(log, blob, CATALOGUE_DUMP_MAX_BYTES, "CATALOGUE")
+        ManifestHex.dump(log, blob, CATALOGUE_DUMP_MAX_BYTES, "CATALOGUE")
     }
 
     /**
@@ -253,7 +257,7 @@ class DroneSession(
 
     private class DroneJob(val work: () -> Unit) { @Volatile var done = false }
 
-    private val droneJobs = java.util.concurrent.ConcurrentLinkedQueue<DroneJob>()
+    private val droneJobs = ConcurrentLinkedQueue<DroneJob>()
 
     /**
      * Run [work] on the drone keep-alive thread and wait for it.
@@ -298,7 +302,7 @@ class DroneSession(
         val ran = onDroneThread(8_000) {
             sendDuml(set, cmd, payload, receiverType = 0x01, receiverId = 0)
             log("datalink: drone $label 0x%02x/0x%02x sent".format(set, cmd))
-            val rx = java.io.ByteArrayOutputStream()
+            val rx = ByteArrayOutputStream()
             val deadline = System.nanoTime() + 5_000_000_000L
             while (System.nanoTime() < deadline && status == null) {
                 dronePump(200, rx)   // keeps the uplink/beacon alive while we wait
@@ -526,7 +530,7 @@ class DroneSession(
      * way, and the challenge supplies the serial when the beacon didn't.
      */
     private fun droneSessionOpen(): Boolean {
-        val sink = java.io.ByteArrayOutputStream()
+        val sink = ByteArrayOutputStream()
         // Fast path: a Mavic 3 beacons its serial unprompted, so give it a moment to. [dronePump]
         // latches per-datagram, which also fixes a straddle bug in the old probe loop — it rescanned
         // whole datagrams concatenated *with their headers*, so a beacon spanning a packet boundary
@@ -753,7 +757,7 @@ class DroneSession(
      */
     private fun dronePump(
         ms: Long,
-        sink: java.io.ByteArrayOutputStream? = null,
+        sink: ByteArrayOutputStream? = null,
         manifestStream: Boolean = false,
     ) {
         val deadline = System.nanoTime() + ms * 1_000_000

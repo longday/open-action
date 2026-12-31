@@ -3,6 +3,7 @@ package io.longday.openaction.core
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.longday.openaction.rsdk.CameraReadings
+import java.util.Locale
 
 /**
  * Cameras the user has onboarded (paired + connected at least once). Persisted in the camera
@@ -16,7 +17,7 @@ class SavedCameras(private val prefs: SharedPreferences) {
     fun all(): List<Entry> =
         SavedCameraOrder.apply(
             prefs.getStringSet(KEY, emptySet()).orEmpty().mapNotNull(::parse)
-                .sortedWith(compareBy({ it.name.lowercase(java.util.Locale.ROOT) }, { it.mac })),
+                .sortedWith(compareBy({ it.name.lowercase(Locale.ROOT) }, { it.mac })),
             prefs.getString(ORDER, "").orEmpty(),
         )
 
@@ -101,10 +102,10 @@ class SavedCameras(private val prefs: SharedPreferences) {
     }
 
     private fun tsKey(mac: String) = "cam_ts_$mac"
-    private fun remoteKey(mac: String) = "remote_ts_${mac.uppercase(java.util.Locale.ROOT)}"
+    private fun remoteKey(mac: String) = "remote_ts_${mac.uppercase(Locale.ROOT)}"
 
     private fun clockKey(mac: String, accepted: Boolean) =
-        "clock_${if (accepted) "set" else "missed"}_${mac.uppercase(java.util.Locale.ROOT)}"
+        "clock_${if (accepted) "set" else "missed"}_${mac.uppercase(Locale.ROOT)}"
 
     companion object {
         /** One lost answer says nothing about a clock that was right a few hours ago. */

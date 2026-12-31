@@ -2,7 +2,6 @@ package io.longday.openaction.ui.main
 
 import android.content.Context
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
 import android.text.TextUtils
 import android.view.Gravity
@@ -15,6 +14,8 @@ import io.longday.openaction.stream.StreamStartup
 import io.longday.openaction.stream.StreamStartup.State
 import io.longday.openaction.stream.StreamStep
 import io.longday.openaction.ui.AppearanceSettings
+import io.longday.openaction.ui.dp
+import io.longday.openaction.ui.rounded
 import java.text.NumberFormat
 
 internal class StreamStartupPanel(context: Context) : LinearLayout(context) {
@@ -38,14 +39,10 @@ internal class StreamStartupPanel(context: Context) : LinearLayout(context) {
     init {
         orientation = VERTICAL
         visibility = GONE
-        background = GradientDrawable().apply {
-            setColor(this@StreamStartupPanel.colors.panel)
-            cornerRadius = dp(16).toFloat()
-        }
+        background = rounded(colors.panel, 16)
         setPadding(dp(10), dp(6), dp(10), dp(6))
     }
 
-    private fun dp(size: Int) = (size * resources.displayMetrics.density + .5f).toInt()
     private fun cell() = TextView(context).apply {
         textSize = 13f
         setTextColor(colors.muted)

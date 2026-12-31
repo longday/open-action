@@ -12,7 +12,9 @@ import io.longday.openaction.core.FileStep
 import io.longday.openaction.core.MediaSession
 import io.longday.openaction.export.ExportService
 import io.longday.openaction.net.CameraLease
+import io.longday.openaction.net.Highlights
 import io.longday.openaction.net.ParkedCamera
+import io.longday.openaction.net.PreviewNav
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.CameraShortcuts
 import io.longday.openaction.ui.StatusPillView
@@ -155,7 +157,7 @@ internal class ConnectionCoordinator(
         val link = datalink ?: return null
         val lease = wifi.detachTransfer(link, onLost) ?: return null
         datalink = null
-        io.longday.openaction.net.Highlights.provider = null
+        Highlights.provider = null
         return lease
     }
 
@@ -190,7 +192,6 @@ internal class ConnectionCoordinator(
 
     fun closeSession() {
         steps.finish(false)
-        pairing.stopKeepalive()
         datalink?.close()
     }
 
@@ -236,9 +237,8 @@ internal class ConnectionCoordinator(
     }
 
     private fun releaseConnection() {
-        pairing.stopKeepalive()
-        io.longday.openaction.net.Highlights.provider = null
-        io.longday.openaction.net.PreviewNav.clear()
+        Highlights.provider = null
+        PreviewNav.clear()
         wifi.closePending()
         datalink?.close(); datalink = null
         wifi.release()

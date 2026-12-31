@@ -1,11 +1,13 @@
 package io.longday.openaction.ui.main
 
+import android.content.DialogInterface
 import android.content.res.ColorStateList
 import android.net.Uri
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.longday.openaction.R
@@ -275,14 +277,14 @@ internal class DownloadCoordinator(
     }
 
     // The AP may outlive the old activity; never start discovery or a second camera session here.
-    private var returnDialog: androidx.appcompat.app.AlertDialog? = null
+    private var returnDialog: AlertDialog? = null
 
     fun reattach() {
         val current = DownloadService.active ?: return
         if (current.observer != null || current.control.cancelled) return
         current.observer = this
         transfer.begin()
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(host.activity)
+        val dialog = AlertDialog.Builder(host.activity)
             .setTitle(R.string.transfer_channel)
             .setMessage("")
             .setCancelable(false)
@@ -291,7 +293,7 @@ internal class DownloadCoordinator(
                 current.action(current.control.id, TransferControl.Action.CANCEL)
             }.show()
         returnDialog = dialog
-        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
             current.action(current.control.id, if (current.control.paused) TransferControl.Action.RESUME
                 else TransferControl.Action.PAUSE)
         }
@@ -350,7 +352,7 @@ internal class DownloadCoordinator(
             val bytes = activity.getString(R.string.file_progress, worker.percent,
                 fmtBytes(activity, worker.bytes), fmtBytes(activity, worker.total))
             dialog.setMessage("$position\n${worker.name}\n$bytes")
-            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setText(
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setText(
                 if (worker.control.paused) R.string.transfer_resume else R.string.transfer_pause)
             return
         }

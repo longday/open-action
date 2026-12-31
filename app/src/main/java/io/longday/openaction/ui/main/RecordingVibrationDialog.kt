@@ -2,6 +2,7 @@ package io.longday.openaction.ui.main
 
 import android.content.Context
 import android.text.InputType
+import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -29,7 +30,7 @@ internal fun showRecordingVibration(context: Context) {
     panel.addView(enabled)
     fun field(label: Int, value: Int): EditText {
         val input = EditText(panel.context).apply {
-            id = android.view.View.generateViewId()
+            id = View.generateViewId()
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(String.format(resources.configuration.locales[0], "%d", value))
             setSelectAllOnFocus(true)

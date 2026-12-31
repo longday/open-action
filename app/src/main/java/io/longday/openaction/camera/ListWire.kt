@@ -1,6 +1,8 @@
 package io.longday.openaction.camera
 
 import io.longday.openaction.net.DumlTransport.Companion.hex
+import java.io.ByteArrayOutputStream
+import java.util.SortedMap
 
 internal object ListWire {
     // Request counters we put at byte 4 of each 0x00/0x26, echoed back at sub-header byte 4 of every
@@ -73,7 +75,7 @@ internal object ListWire {
         // record whose path straddles a frame boundary gets those 10 bytes injected mid-path
         // (e.g. "DCIM/DJI_" + "J….001/…") and silently drops from the grid. Concatenate in arrival
         // order (not seq-sorted): on multi-page lists the seq counter restarts per page.
-        val out = java.io.ByteArrayOutputStream()
+        val out = ByteArrayOutputStream()
         var i = 0
         while (i + 13 <= raw.size) {
             if ((raw[i].toInt() and 0xFF) != 0x55) { i++; continue }
@@ -176,7 +178,7 @@ internal object ListWire {
     }
 
     /** `0x00/0x27` reply frames in [raw] by request counter, then by `4A` subtype (0x04 start · 0x01 data · 0x03 end). */
-    fun chunkTally(raw: ByteArray): java.util.SortedMap<Int, MutableMap<Int, Int>> {
+    fun chunkTally(raw: ByteArray): SortedMap<Int, MutableMap<Int, Int>> {
         val tally = sortedMapOf<Int, MutableMap<Int, Int>>()
         var i = 0
         while (i + 13 <= raw.size) {

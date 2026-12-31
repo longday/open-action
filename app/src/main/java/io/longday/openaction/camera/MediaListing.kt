@@ -3,8 +3,10 @@ package io.longday.openaction.camera
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.net.DumlTransport.Companion.hex
 import io.longday.openaction.net.DumlTransport.Companion.u32le
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 
-internal class IncompleteListing : java.io.IOException("Camera file list incomplete or unanswered")
+internal class IncompleteListing : IOException("Camera file list incomplete or unanswered")
 
 internal class MediaListing(
     private val host: SessionHost,
@@ -93,7 +95,7 @@ internal class MediaListing(
         // Byte-identical to the proven newest-page blob (PaginationTest pins it); built through ListWire.listCmd
         // so a debug page size reaches the first page too.
         host.sendDuml(0x00, 0x26, ListWire.listCmd(ListWire.SD_QUERY_CTR, Pagination.NEWEST_SD, state.pageSize()), receiverType = 0x01, receiverId = 0)
-        val blob = java.io.ByteArrayOutputStream()
+        val blob = ByteArrayOutputStream()
         state.storeEnded.clear(); state.unansweredPages = 0
         var observedPaths = 0
         collectPage(blob, Pagination.NEWEST_INTERNAL, batches = 15, sdHold = true, internalHold = true) { batch, count, changed ->
@@ -119,7 +121,7 @@ internal class MediaListing(
      * internal release and the end of the page on batch 3, as it always was.
      */
     private fun collectPage(
-        blob: java.io.ByteArrayOutputStream, internalCursor: Long, batches: Int,
+        blob: ByteArrayOutputStream, internalCursor: Long, batches: Int,
         sdHold: Boolean, internalHold: Boolean, perBatch: (batch: Int, count: Int, changed: Boolean) -> Unit = { _, _, _ -> },
     ) {
         val sd = ListTransfer.byBatch(ListWire.SD_QUERY_CTR, sdHold)
@@ -186,7 +188,7 @@ internal class MediaListing(
      * over — by then several seconds have gone by, which is the whole point. Costs one query, and only
      * on a camera that returned an empty SD slice (which is also the genuine no-card case).
      */
-    private fun retrySdIfNotReady(blob: java.io.ByteArrayOutputStream): ByteArray {
+    private fun retrySdIfNotReady(blob: ByteArrayOutputStream): ByteArray {
         val first = blob.toByteArray()
         if (ListWire.manifestBytes(first, requestCtr = ListWire.SD_QUERY_CTR).isNotEmpty()) return first
         host.log("datalink: SD store answered empty — re-asking once (it may not have been mounted yet)")
@@ -262,7 +264,7 @@ internal class MediaListing(
         if (!host.openAndRegister(ip, subscribe = false)) { host.log("datalink: next-page open FAILED"); return emptyList() }
         host.sendDuml(0x02, 0x0c, SessionFrames.PLAYBACK_ENTER, receiverType = 0x01, receiverId = 0)     // enter playback
         for (b in 0 until 2) { host.recvAll(250); host.sendAck() }
-        val blob = java.io.ByteArrayOutputStream()
+        val blob = ByteArrayOutputStream()
         host.sendDuml(0x00, 0x26, ListWire.listCmd(ListWire.SD_QUERY_CTR, state.sdCursor, state.pageSize()), receiverType = 0x01, receiverId = 0)
         collectPage(blob, state.internalCursor, batches = 14, sdHold = state.holds(Pagination.SD_STORE), internalHold = state.holds(Pagination.INTERNAL_STORE))
         val page = state.collectStores(blob.toByteArray())
@@ -322,7 +324,7 @@ internal class MediaListing(
         if (!host.openAndRegister(ip, subscribe = false)) { host.log("datalink: group-expand open FAILED"); return emptyList() }
         host.sendDuml(0x02, 0x0c, SessionFrames.PLAYBACK_ENTER, receiverType = 0x01, receiverId = 0)     // enter playback
         for (b in 0 until 2) { host.recvAll(250); host.sendAck() }
-        val blob = java.io.ByteArrayOutputStream()
+        val blob = ByteArrayOutputStream()
         host.sendDuml(0x00, 0x26, ListWire.groupCmd(1, handle, GROUP_EXPAND_LIMIT), receiverType = 0x01, receiverId = 0)
         var lastCount = -1; var stable = 0
         for (batch in 0 until 10) {

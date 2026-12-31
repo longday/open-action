@@ -1,6 +1,8 @@
 package io.longday.openaction.camera
 
 import io.longday.openaction.core.CameraFile
+import io.longday.openaction.core.FileLog
+import io.longday.openaction.core.ManifestHex
 import io.longday.openaction.net.DumlTransport.Companion.u32le
 
 internal class ManifestDecoder(private val log: (String) -> Unit) {
@@ -230,7 +232,7 @@ internal class ManifestDecoder(private val log: (String) -> Unit) {
         // 256 KiB ring buffer ended up 61% hex with only 39 of our lines left in it, and the whole
         // session — connect, storage pushes, the manifest summary — had already been evicted by the
         // time anyone went looking. Logging off means no dump, which is also the right default.
-        if (!io.longday.openaction.core.FileLog.isOn()) return
+        if (!FileLog.isOn()) return
         if (budgeted) {
             if (dumpBudgetBytes <= 0) return
             if (bytes.size > dumpBudgetBytes) {
@@ -250,6 +252,6 @@ internal class ManifestDecoder(private val log: (String) -> Unit) {
         val shown = minOf(bytes.size, DUMP_MAX_BYTES)
         // The declared size must be what is actually dumped: tools/hexdump_to_bin.py verifies the
         // recovered length against it and drops the block on a mismatch. Total goes after it.
-        io.longday.openaction.core.ManifestHex.dump({ log(it) }, bytes, shown)
+        ManifestHex.dump({ log(it) }, bytes, shown)
     }
 }

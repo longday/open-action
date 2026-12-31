@@ -1,5 +1,9 @@
 package io.longday.openaction.ui.main
 
+import android.animation.Animator
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.view.animation.AccelerateDecelerateInterpolator
 import io.longday.openaction.cameraPrefs
 import android.bluetooth.BluetoothDevice
 import android.content.Intent
@@ -138,15 +142,15 @@ internal class OffloadDialogs(
      * Held so [dismissPairingApproval] can cancel it — an infinite animator on a detached view keeps
      * the view (and this Activity) reachable, and would otherwise outlive the dialog.
      */
-    private var powerBlink: android.animation.Animator? = null
+    private var powerBlink: Animator? = null
 
     private fun startPowerBlink(target: View) {
         powerBlink?.cancel()
-        powerBlink = android.animation.ObjectAnimator.ofFloat(target, View.ALPHA, 1f, 0.15f).apply {
+        powerBlink = ObjectAnimator.ofFloat(target, View.ALPHA, 1f, 0.15f).apply {
             duration = 900
-            repeatMode = android.animation.ValueAnimator.REVERSE
-            repeatCount = android.animation.ValueAnimator.INFINITE
-            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
             start()
         }
     }

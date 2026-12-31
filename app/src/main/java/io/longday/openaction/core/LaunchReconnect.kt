@@ -3,13 +3,14 @@ package io.longday.openaction.core
 import android.content.Context
 import androidx.core.content.edit
 import java.util.Locale
+import java.util.UUID
 
 /** The launch set is opt-in, independent of the selected card or last-used camera. */
 internal object LaunchReconnect {
     const val LIMIT = 2
     private const val KEY = "remote_launch_addresses"
     private const val OPENED = "remote_opened_address"
-    val processMarker: String = java.util.UUID.randomUUID().toString()
+    val processMarker: String = UUID.randomUUID().toString()
     private val addressPattern = Regex("([0-9A-F]{2}:){5}[0-9A-F]{2}")
 
     fun address(raw: String) = raw.uppercase(Locale.ROOT).takeIf(addressPattern::matches)

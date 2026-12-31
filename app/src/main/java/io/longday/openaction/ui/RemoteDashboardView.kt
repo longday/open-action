@@ -2,10 +2,11 @@ package io.longday.openaction.ui
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
+import android.os.SystemClock
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
@@ -13,6 +14,11 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.widget.Button
+import android.widget.ImageView
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.appcompat.widget.AppCompatButton
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import android.view.ViewGroup
 import io.longday.openaction.core.SavedCameras
@@ -40,6 +46,7 @@ import io.longday.openaction.export.ExportState
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.rsdk.SwitchAvailability
 import io.longday.openaction.ui.RemoteDashboardControls.Inputs
+import java.text.NumberFormat
 import java.util.IdentityHashMap
 import java.util.Locale
 
@@ -154,7 +161,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
     private val phoneBattery = text(17f, ink, true)
     private var shutterLabel = 0
-    private val shutter = object : androidx.appcompat.widget.AppCompatButton(context) {
+    private val shutter = object : AppCompatButton(context) {
         private var pressedAction = 0
         private var pressedCamera: String? = null
 
@@ -187,7 +194,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val showStop = Runnable { stop.visibility = View.VISIBLE }
     private val sleep = button(context.getString(R.string.dashboard_sleep_title), panel, ink)
     private val disconnect = button(context.getString(R.string.remote_disconnect), panel, ink)
-    private val retry = android.widget.ImageButton(context).apply {
+    private val retry = ImageButton(context).apply {
         background = RippleDrawable(ColorStateList.valueOf(palette.ripple), null, null)
         setImageResource(R.drawable.ic_retry_connection)
         setColorFilter(palette.warning)
@@ -207,7 +214,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val scanHint = text(13f, muted, false)
     private val scanAction = button("", palette.blue, palette.onBlue)
     private val scanStatusCard = column().apply {
-        background = shape(panel, 14)
+        background = rounded(panel, 14)
         setPadding(dp(12), dp(12), dp(12), dp(12))
         addView(scanProgress, LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         addView(scanMessage)
@@ -233,7 +240,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         addView(groupStart, LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
         addView(groupStop, LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
     }
-    private val liveBackground = shape(panel, 18)
+    private val liveBackground = rounded(panel, 18)
     private val shutterRow = object : FrameLayout(context) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val side = (MeasureSpec.getSize(widthMeasureSpec) - dp(76)) / 2 - dp(12)
@@ -274,7 +281,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
     private val guideCard = column().apply {
         visibility = View.GONE
-        background = shape(panel, 14)
+        background = rounded(panel, 14)
         setPadding(dp(12), dp(12), dp(12), dp(4))
         addView(text(14f, ink, true).apply { setText(R.string.guide_offer) })
         addView(strip().apply {
@@ -406,7 +413,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         // Below the cameras, so that its appearance does not move them.
         discovery.addView(scanStatusCard, spaced())
         discovery.addView(exportPanel.apply {
-            background = shape(panel, 18)
+            background = rounded(panel, 18)
             // The shadow belongs to the whole card. On the title it would fall on the details.
             elevation = dp(2).toFloat()
             addView(navigation(R.string.export_title).apply {
@@ -510,7 +517,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
 
     /** Without a current position the last one of this camera stays, muted. */
     fun renderPosition(sent: GpsPosition?) {
-        val current = sent?.takeIf { it.current(android.os.SystemClock.elapsedRealtime()) }
+        val current = sent?.takeIf { it.current(SystemClock.elapsedRealtime()) }
         if (current != null) lastPosition = lastSelected to current
         val position = current ?: lastPosition?.takeIf { it.first == lastSelected }?.second
         val label = if (position == null) context.getString(R.string.recording_gps_unavailable) else {
@@ -786,7 +793,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         } else last(Field.FORMAT)?.takeIf { liveMode == null } ?: unknown
         shootingDetails.setTextColor(if (details == null && !(connected && controls.photoMode)) palette.stale else ink)
         sdRemaining.showReading(camera, Field.SPACE, state.sdRemainingMb?.takeIf { connected && it >= 0 }) {
-            context.getString(R.string.dashboard_sd_mb, java.text.NumberFormat.getIntegerInstance().format(it))
+            context.getString(R.string.dashboard_sd_mb, NumberFormat.getIntegerInstance().format(it))
         }
         val livePhotos = state.remainingPhotos?.takeIf { connected }?.toLong()
         val liveSeconds = state.remainingRecordingSeconds?.takeIf { connected }?.toLong()
@@ -794,7 +801,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val photosLeft = livePhotos ?: if (lastLeft && photoMode) last(Field.PHOTOS)?.toLongOrNull() else null
         val secondsLeft = liveSeconds ?: if (lastLeft && !photoMode) last(Field.TIME_LEFT)?.toLongOrNull() else null
         val remainingText = photosLeft?.let {
-            context.getString(R.string.dashboard_photos_remaining, java.text.NumberFormat.getIntegerInstance().format(it))
+            context.getString(R.string.dashboard_photos_remaining, NumberFormat.getIntegerInstance().format(it))
         } ?: secondsLeft?.let {
             val time = String.format(Locale.ROOT, "%d:%02d:%02d", it / 3600, it / 60 % 60, it % 60)
             context.getString(R.string.dashboard_time_remaining, time)
@@ -859,11 +866,9 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private fun percent(value: Int?): String =
         value?.takeIf { it in 0..100 }?.let { context.getString(R.string.dashboard_percent,it) }
             ?: context.getString(R.string.dashboard_unavailable)
-    private fun dp(n: Int) = (n * resources.displayMetrics.density + .5f).toInt()
     private fun strip() = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private fun column() = LinearLayout(context).apply { orientation = VERTICAL }
-    private fun shape(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
-    private fun actionShape(color: Int, radius: Int) = RippleDrawable(ColorStateList.valueOf(palette.ripple),shape(color,radius),null)
+    private fun actionShape(color: Int, radius: Int) = pressable(palette.ripple, color, radius)
     private fun spaced() = LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
 
     private fun option(label: Int) = SwitchCompat(context).apply {
@@ -877,7 +882,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
 
     private fun tile(title: Int, value: TextView, action: Int? = null) = strip().apply {
-        background = if (action == null) shape(panel, 14) else actionShape(panel, 14)
+        background = if (action == null) rounded(panel, 14) else actionShape(panel, 14)
         setPadding(dp(12), dp(10), dp(12), dp(11))
         minimumHeight = dp(56)
         addView(column().apply {
@@ -886,13 +891,13 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }, LayoutParams(0, -2, 1f))
         if (action != null) {
             isFocusable = true
-            addView(android.widget.ImageView(context).apply {
+            addView(ImageView(context).apply {
                 setImageResource(R.drawable.ic_remote_chevron)
                 imageTintList = ColorStateList.valueOf(palette.blue)
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             })
             ViewCompat.replaceAccessibilityAction(this,
-                androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                 context.getString(action)) { view, _ -> view.performClick() }
         }
     }
@@ -903,8 +908,8 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         if (bold) setTypeface(typeface,Typeface.BOLD)
     }
     private fun shutterShape(stop: Boolean, photo: Boolean): RippleDrawable {
-        val ring = shape(palette.shutterGap, 38).apply { setStroke(dp(3), palette.shutterRing) }
-        val center = shape(if (photo) android.graphics.Color.WHITE else palette.shutter, if (stop) 6 else 30)
+        val ring = rounded(palette.shutterGap, 38).apply { setStroke(dp(3), palette.shutterRing) }
+        val center = rounded(if (photo) Color.WHITE else palette.shutter, if (stop) 6 else 30)
         val inset = dp(if (stop) 22 else 8)
         val face = LayerDrawable(arrayOf(ring, center)).apply {
             paddingMode = LayerDrawable.PADDING_MODE_STACK
@@ -924,13 +929,13 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
 
     private fun navigation(label: Int) = button(context.getString(label), panel, ink).apply {
-        val icon = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.ic_remote_chevron)?.mutate()
+        val icon = AppCompatResources.getDrawable(context, R.drawable.ic_remote_chevron)?.mutate()
         icon?.setTint(palette.blue)
         setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, icon, null)
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
         setPadding(dp(12), dp(8), dp(12), dp(8))
     }
-    private fun button(label: String, color: Int, content: Int) = android.widget.Button(context).apply {
+    private fun button(label: String, color: Int, content: Int) = Button(context).apply {
         text = label
         isAllCaps = false
         isSingleLine = false

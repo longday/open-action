@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.net.Uri
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import android.os.Bundle
@@ -21,15 +23,19 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.VideoView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import io.longday.openaction.R
 import io.longday.openaction.camera.PathAddressing
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.EmbeddedJpeg
-import io.longday.openaction.core.ShootingDetails
+import io.longday.openaction.core.VideoFormats
+import io.longday.openaction.net.MediaDownloader
 import io.longday.openaction.net.PreviewNav
 import io.longday.openaction.core.TrimRange
 import io.longday.openaction.core.previewCandidates
@@ -61,7 +67,7 @@ class MediaPreviewActivity : AppCompatActivity() {
     private var photoZoom: PhotoZoom? = null
     private lateinit var savedActions: View
     /** Uri of the current item's saved copy, or null when it isn't in the gallery yet. */
-    private var savedUri: android.net.Uri? = null
+    private var savedUri: Uri? = null
     private lateinit var spinner: ProgressBar
     private lateinit var statusText: TextView
     private lateinit var topInfo: TextView
@@ -77,7 +83,6 @@ class MediaPreviewActivity : AppCompatActivity() {
     private lateinit var btnPlay: ImageButton
     private lateinit var btnRew: ImageButton
     private lateinit var btnFf: ImageButton
-    private var scrubbing = false
 
     // Frame capture: pull the full-res frame at the paused position off the camera as a JPEG.
     private lateinit var btnCapture: ImageButton
@@ -110,15 +115,7 @@ class MediaPreviewActivity : AppCompatActivity() {
     private lateinit var burstStrip: View
     private val imageLoader by lazy { ImageLoader(http) { logLine(it) } }
 
-    // Scrub preview: the frame under the thumb, floated above the seek bar during a drag.
-    private lateinit var previewRoot: View
-    private lateinit var scrubPreview: View
-    private lateinit var scrubImage: ImageView
-    private lateinit var scrubTime: TextView
-    private val scrubFrames by lazy { ScrubFrames { logLine(it) } }
-
-    /** Newest status-bar/cutout inset, kept so the floating scrub bubble can clamp against it. */
-    private var topInsetPx = 0
+    private lateinit var scrub: ScrubPreview
 
     override fun onCreate(savedInstanceState: Bundle?) {
         delegate.localNightMode = AppearanceSettings.mode(AppearanceSettings.read(this))
@@ -129,16 +126,18 @@ class MediaPreviewActivity : AppCompatActivity() {
         // devices, where the bars are opaque and used to need window.statusBarColor, and goes fully
         // transparent over the black window background from 35 on, where those setters are ignored.
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
+            statusBarStyle = SystemBarStyle.dark(Color.BLACK),
+            navigationBarStyle = SystemBarStyle.dark(Color.BLACK),
         )
         setContentView(R.layout.activity_preview)
 
         // The media itself is meant to run full-bleed under the bars; only the overlays get inset. The
         // insets are ADDED to each overlay's own layout padding, and the base padding is captured once
         // so re-dispatches (rotation, IME, bar show/hide) don't accumulate.
-        previewRoot = findViewById(android.R.id.content)
+        val previewRoot = findViewById<View>(android.R.id.content)
         topInfo = findViewById(R.id.topInfo)
+        seekBar = findViewById(R.id.seekBar)
+        scrub = ScrubPreview(this, seekBar) { logLine(it) }
         savedActions = findViewById(R.id.savedActions)
         controls = findViewById(R.id.controls)
         topInfo.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, _ ->
@@ -147,12 +146,12 @@ class MediaPreviewActivity : AppCompatActivity() {
         val basePadding = listOf(topInfo, controls).associateWith {
             intArrayOf(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom)
         }
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(previewRoot) { _, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(previewRoot) { _, insets ->
             val bars = insets.getInsets(
-                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
-                    androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout()
             )
-            topInsetPx = bars.top
+            scrub.topInset = bars.top
             for ((v, base) in basePadding) {
                 val top = if (v === controls) 0 else bars.top
                 val bottom = if (v === controls) bars.bottom else 0
@@ -180,7 +179,6 @@ class MediaPreviewActivity : AppCompatActivity() {
         btnMarkOut = findViewById(R.id.btnMarkOut)
         trimRow = findViewById(R.id.trimRow)
         trimHint = findViewById(R.id.trimHint)
-        seekBar = findViewById(R.id.seekBar)
         seekBar.setMarkColor(ContextCompat.getColor(this, R.color.osmo_accent))
         txtCur = findViewById(R.id.txtCur)
         txtTotal = findViewById(R.id.txtTotal)
@@ -191,9 +189,6 @@ class MediaPreviewActivity : AppCompatActivity() {
         captureSpinner = findViewById(R.id.captureSpinner)
         burstRow = findViewById(R.id.burstRow)
         burstStrip = findViewById(R.id.burstStrip)
-        scrubPreview = findViewById(R.id.scrubPreview)
-        scrubImage = findViewById(R.id.scrubImage)
-        scrubTime = findViewById(R.id.scrubTime)
 
         // One-time wiring; the media itself is (re)loaded per item in loadCurrent().
         setupTrimListeners()
@@ -207,7 +202,7 @@ class MediaPreviewActivity : AppCompatActivity() {
             if (queued) offerSidecar() else dropSidecar()
         }
 
-        navItems = io.longday.openaction.net.PreviewNav.items
+        navItems = PreviewNav.items
         navIndex = intent.getIntExtra(EXTRA_POSITION, -1)
         file = navItems.getOrNull(navIndex) ?: fileFromExtras()
         if (file.path.isEmpty()) { finish(); return }
@@ -268,8 +263,8 @@ class MediaPreviewActivity : AppCompatActivity() {
         burstRow.removeAllViews(); burstStrip.visibility = View.GONE
         main.removeCallbacks(highlightsRunnable)
         seekBar.marks = emptyList()
-        scrubFrames.close()
-        hideScrubPreview()
+        scrub.close()
+        scrub.hide()
         runCatching { videoView.stopPlayback() }
         main.removeCallbacks(tick)
         loadCurrent()
@@ -277,8 +272,8 @@ class MediaPreviewActivity : AppCompatActivity() {
 
     /** Load whatever [file] currently points at — queue/trim state comes live from the grid (PreviewNav). */
     private fun loadCurrent() {
-        queued = io.longday.openaction.net.PreviewNav.isQueued?.invoke(file.path) ?: false
-        val t = io.longday.openaction.net.PreviewNav.trimFor?.invoke(file.path)
+        queued = PreviewNav.isQueued?.invoke(file.path) ?: false
+        val t = PreviewNav.trimFor?.invoke(file.path)
         trimStartMs = t?.startMs ?: -1L; trimEndMs = t?.endMs ?: -1L
         resTag = null
 
@@ -315,7 +310,7 @@ class MediaPreviewActivity : AppCompatActivity() {
     private fun commitQueue() {
         val member = if (groupPaths.isNotEmpty()) groupMember(selectedFrame) else null
         val trim = if (hasTrim()) TrimRange(trimStartMs, trimEndMs) else null
-        io.longday.openaction.net.PreviewNav.setQueued?.invoke(file.path, queued, trim, member)
+        PreviewNav.setQueued?.invoke(file.path, queued, trim, member)
     }
 
     /**
@@ -352,11 +347,11 @@ class MediaPreviewActivity : AppCompatActivity() {
             if (len < 0) return@Thread                    // no companion file on the card
             main.post {
                 if (!queued) return@post                  // user de-queued while the HEAD was in flight
-                androidx.appcompat.app.AlertDialog.Builder(this)
+                AlertDialog.Builder(this)
                     .setTitle(R.string.sidecar_title)
                     .setMessage(getString(R.string.sidecar_msg, sc.ext, humanSize(len)))
                     .setPositiveButton(android.R.string.yes) { _, _ ->
-                        io.longday.openaction.net.PreviewNav.setQueued
+                        PreviewNav.setQueued
                             ?.invoke(sc.path, true, null, sc.copy(sizeBytes = len))
                         Toast.makeText(this, getString(R.string.sidecar_added, sc.ext), Toast.LENGTH_SHORT).show()
                     }
@@ -369,7 +364,7 @@ class MediaPreviewActivity : AppCompatActivity() {
     /** Drop a companion when its parent is de-queued — silent, and a no-op if it was never added. */
     private fun dropSidecar() {
         val sc = shownFile().sidecarCandidate() ?: return
-        io.longday.openaction.net.PreviewNav.setQueued?.invoke(sc.path, false, null, null)
+        PreviewNav.setQueued?.invoke(sc.path, false, null, null)
     }
 
     private fun humanSize(b: Long): String = when {
@@ -416,8 +411,8 @@ class MediaPreviewActivity : AppCompatActivity() {
     private fun switchChapter() {
         trimStartMs = -1L; trimEndMs = -1L
         updateTrimUi()
-        scrubFrames.close()
-        hideScrubPreview()
+        scrub.close()
+        scrub.hide()
         main.removeCallbacks(tick)
         runCatching { videoView.stopPlayback() }
         spinner.visibility = ProgressBar.VISIBLE
@@ -450,7 +445,7 @@ class MediaPreviewActivity : AppCompatActivity() {
 
     // Cache against the actual source, including storage and the selected burst member.
     private val downloadedCache = HashMap<String, Boolean>()
-    private val savedUriCache = HashMap<String, android.net.Uri?>()
+    private val savedUriCache = HashMap<String, Uri?>()
 
     /** The item the download button acts on: the selected group member, or the single file. */
     private fun currentCheckFile(): CameraFile = shownFile()
@@ -467,7 +462,7 @@ class MediaPreviewActivity : AppCompatActivity() {
             Thread {
                 // One query answers both questions — the row's existence grays out Download, and its id
                 // is the Uri that Share/Edit hand to the other app.
-                val uri = io.longday.openaction.net.MediaDownloader.downloadedUri(this, f, camera)
+                val uri = MediaDownloader.downloadedUri(this, f, camera)
                 main.post {
                     downloadedCache[name] = uri != null
                     savedUriCache[name] = uri
@@ -495,7 +490,7 @@ class MediaPreviewActivity : AppCompatActivity() {
      */
     private fun sendSavedCopy(action: String) {
         val uri = savedUri ?: return
-        val mime = io.longday.openaction.net.MediaDownloader.mimeOf(currentCheckFile())
+        val mime = MediaDownloader.mimeOf(currentCheckFile())
         val intent = Intent(action).apply {
             if (action == Intent.ACTION_SEND) {
                 type = mime
@@ -542,17 +537,13 @@ class MediaPreviewActivity : AppCompatActivity() {
             override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
                 if (!fromUser) return
                 txtCur.text = mmss(progress.toLong())
-                showScrubPreview(progress)
-                main.removeCallbacks(scrubRefine)
-                main.postDelayed(scrubRefine, 140)   // sharpen only once the thumb settles
+                scrub.moveTo(progress)
             }
             override fun onStartTrackingTouch(sb: SeekBar) {
-                scrubbing = true
-                showScrubPreview(sb.progress)
+                scrub.begin(sb.progress)
             }
             override fun onStopTrackingTouch(sb: SeekBar) {
-                scrubbing = false
-                hideScrubPreview()
+                scrub.end()
                 seekToMs(sb.progress.toLong())
             }
         })
@@ -585,10 +576,8 @@ class MediaPreviewActivity : AppCompatActivity() {
     private fun Button.showMark(bracket: String, ms: Long) {
         val time = if (ms >= 0) mmss(ms) else null
         text = if (time == null) bracket else "$bracket $time"
-        androidx.core.view.ViewCompat.setStateDescription(this, time)
+        ViewCompat.setStateDescription(this, time)
     }
-
-    private fun mmss(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
 
     private fun togglePlay() {
         if (videoView.isPlaying) videoView.pause() else videoView.start()
@@ -661,7 +650,7 @@ class MediaPreviewActivity : AppCompatActivity() {
     /** Keep the scrubber + current-time in sync while playing (skipped while the user is dragging). */
     private val tick = object : Runnable {
         override fun run() {
-            if (!scrubbing && !isFinishing) {
+            if (!scrub.dragging && !isFinishing) {
                 seekBar.progress = videoView.currentPosition
                 txtCur.text = mmss(videoView.currentPosition.toLong())
             }
@@ -682,7 +671,7 @@ class MediaPreviewActivity : AppCompatActivity() {
             val worker = Thread.currentThread()
             main.post {
                 if (detailsWorker !== worker || source !== PreviewNav.shooting || isFinishing || isDestroyed) return@post
-                shooting = formatShootingDetails(result)
+                shooting = result.text(this)
                 renderTop()
             }
         }.also { it.start() }
@@ -695,25 +684,6 @@ class MediaPreviewActivity : AppCompatActivity() {
         shooting = null
         renderTop()
         if (file.isVideo) main.postDelayed(detailsRequest, 350)
-    }
-
-    private fun formatShootingDetails(value: ShootingDetails): String {
-        val locale = resources.configuration.locales[0]
-        val number = java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 3 }
-        val units = android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.NARROW)
-        return buildList {
-            value.iso?.let { add("ISO $it") }
-            value.shutterSeconds?.let { seconds ->
-                val inverse = 1.0 / seconds
-                val reciprocal = seconds < 1 && kotlin.math.abs(inverse - kotlin.math.round(inverse)) < 0.01
-                val amount = if (reciprocal) kotlin.math.round(inverse) else seconds
-                val time = units.format(android.icu.util.Measure(amount, android.icu.util.MeasureUnit.SECOND))
-                add(if (reciprocal) "1/$time" else time)
-            }
-            value.fNumber?.let { add("f/${number.format(it)}") }
-            value.exposureBiasEv?.let { add("${number.format(it)} EV") }
-            value.focalLengthMm?.let { add(units.format(android.icu.util.Measure(it, android.icu.util.MeasureUnit.MILLIMETER))) }
-        }.joinToString("  ·  ")
     }
 
     /** id · date · <resolution>·<fps> — the 4-digit media ID (seq), not the raw filename. */
@@ -742,77 +712,6 @@ class MediaPreviewActivity : AppCompatActivity() {
         main.postDelayed(highlightsRunnable, 400)
     }
 
-    /**
-     * Start decoding preview frames for the clip we're actually streaming (see [ScrubFrames]): a
-     * coarse grid up front so the bubble is never empty, then sharper frames on demand as the thumb
-     * settles. Short clips get none — the whole thing fits in a flick of the bar.
-     *
-     * Deliberately *after* the player is prepared, and delayed on top of that, so the extra decoder
-     * isn't competing with the player's initial buffering for the camera's link.
-     */
-    private fun startScrubFrames(streamPath: String) {
-        scrubFrames.close()
-        val durMs = videoView.duration.toLong()
-        if (durMs < MIN_SCRUB_MS) return
-        val at = navIndex
-        val cellW = scrubImage.layoutParams.width
-        val cellH = scrubImage.layoutParams.height
-        main.postDelayed({
-            if (isFinishing || navIndex != at) return@postDelayed
-            scrubFrames.open("http://$ip$streamPath", cellW, cellH) { ms, bmp ->
-                // Only the frame for where the thumb *is* right now — anything else has been
-                // overtaken by the drag, and the grid arriving mid-playback isn't shown at all.
-                if (scrubbing && ms == seekBar.progress.toLong()) showScrubFrame(bmp)
-            }
-            scrubFrames.prefetch(durMs, SCRUB_GRID_CELLS)
-        }, 600)
-    }
-
-    /** Float the bubble over the seekbar thumb at [posMs] with the closest frame we have so far. */
-    private fun showScrubPreview(posMs: Int) {
-        scrubTime.text = mmss(posMs.toLong())
-        showScrubFrame(scrubFrames.nearest(posMs.toLong()))
-        scrubPreview.visibility = View.VISIBLE
-        positionScrubPreview(posMs)
-    }
-
-    /** Null (nothing decoded yet, or the source never opened) collapses the bubble to a time chip
-     *  rather than leaving an empty grey rectangle hanging over the bar. */
-    private fun showScrubFrame(bmp: Bitmap?) {
-        scrubImage.setImageBitmap(bmp)
-        scrubImage.visibility = if (bmp != null) View.VISIBLE else View.GONE
-    }
-
-    private fun hideScrubPreview() {
-        main.removeCallbacks(scrubRefine)
-        scrubPreview.visibility = View.GONE
-        scrubImage.setImageBitmap(null)
-    }
-
-    /** Centre the bubble on the seekbar thumb, clamped inside the screen, sitting just above the bar.
-     *  Measured against the root because the bar is nested a few layouts deep in the bottom overlay. */
-    private fun positionScrubPreview(posMs: Int) {
-        val bar = IntArray(2).also { seekBar.getLocationInWindow(it) }
-        val root = IntArray(2).also { previewRoot.getLocationInWindow(it) }
-        val track = seekBar.width - seekBar.paddingLeft - seekBar.paddingRight
-        val frac = if (seekBar.max > 0) posMs.toFloat() / seekBar.max else 0f
-        val thumbX = bar[0] - root[0] + seekBar.paddingLeft + track * frac
-
-        if (scrubPreview.width == 0) scrubPreview.measure(0, 0)   // first show, never laid out yet
-        val w = scrubPreview.width.takeIf { it > 0 } ?: scrubPreview.measuredWidth
-        val h = scrubPreview.height.takeIf { it > 0 } ?: scrubPreview.measuredHeight
-        val margin = 8 * resources.displayMetrics.density
-        val maxX = (previewRoot.width - w - margin).coerceAtLeast(margin)
-        scrubPreview.translationX = (thumbX - w / 2f).coerceIn(margin, maxX)
-        // Floor at the status-bar inset, not at 0: the root runs edge-to-edge, so a bubble pushed to
-        // the top of the window (short screen, tall bubble) would otherwise land under the clock.
-        scrubPreview.translationY =
-            (bar[1] - root[1] - h - margin).coerceAtLeast(topInsetPx.toFloat())
-    }
-
-    /** Once the thumb stops moving, pull the keyframe actually under it (debounced from the drag). */
-    private val scrubRefine = Runnable { if (scrubbing) scrubFrames.request(seekBar.progress.toLong()) }
-
     private fun seekToMs(ms: Long) {
         val t = ms.toInt()
         videoView.seekTo(t)
@@ -824,7 +723,7 @@ class MediaPreviewActivity : AppCompatActivity() {
         // Resolution comes straight from the manifest (res-index enum, marker-1) — no moov, and the name
         // is a lookup, never arithmetic (see VideoFormats). A size with no name shows "?"; add the code
         // to resolutionForIndex, and its name to VideoFormats, when a new one is seen.
-        resTag = io.longday.openaction.core.VideoFormats.label(file.resolution)
+        resTag = VideoFormats.label(file.resolution)
         renderTop()                                       // onCreate already drew the top bar
         // Try the low-res proxy first (listed .LRF/.LRV, or a derived .XRF sidecar the Xtra/Action 5
         // Pro doesn't list), falling back through to the full-res file. See CameraFile.previewCandidates.
@@ -854,7 +753,7 @@ class MediaPreviewActivity : AppCompatActivity() {
             updatePlayIcon()
             main.removeCallbacks(tick)
             main.post(tick)
-            startScrubFrames(path)   // the candidate that actually opened, so previews match the stream
+            scrub.open("http://$ip$path", videoView.duration.toLong())   // the candidate that actually opened, so previews match the stream
         }
         videoView.setOnErrorListener { _, what, extra ->
             logLine("preview ERROR what=$what extra=$extra (candidate ${streamIdx + 1}/${streamCandidates.size}: $path)")
@@ -903,7 +802,7 @@ class MediaPreviewActivity : AppCompatActivity() {
             main.post {
                 if (isFinishing || isDestroyed || frame != selectedFrame || navIndex != at) return@post
                 if (resTag == null) resTag = resolution
-                shooting = if (source === PreviewNav.shooting) details?.let(::formatShootingDetails) else null
+                shooting = if (source === PreviewNav.shooting) details?.text(this) else null
                 renderTop()
                 if (bmp != null) {
                     photoView.setImageBitmap(bmp)
@@ -934,16 +833,11 @@ class MediaPreviewActivity : AppCompatActivity() {
         main.removeCallbacks(tick)
         main.removeCallbacks(highlightsRunnable)
         runCatching { videoView.stopPlayback() }
-        scrubFrames.close()
+        scrub.close()
         imageLoader.shutdown()
     }
 
     companion object {
-        /** Below this the whole clip fits in a flick of the bar, so a scrub preview earns nothing. */
-        private const val MIN_SCRUB_MS = 6_000L
-        /** Coarse grid decoded up front — enough that any thumb position has a frame within a few
-         *  percent of the clip, without a long stall on the camera's link before the first drag. */
-        private const val SCRUB_GRID_CELLS = 12
         /** How long the ✓ stays on the capture button after a frame is saved. */
         private const val CAPTURE_OK_MS = 1_200L
 

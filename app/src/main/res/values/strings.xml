@@ -179,7 +179,6 @@
     <string name="delete_failed">Delete failed (0x%1$04x)</string>
 
     <!-- Download progress -->
-    <string name="overall_progress_bytes">Overall: 0/%1$d — %2$s</string>
     <plurals name="overall_progress_files">
         <item quantity="one">Overall: %1$d/%2$d file</item>
         <item quantity="other">Overall: %1$d/%2$d files</item>

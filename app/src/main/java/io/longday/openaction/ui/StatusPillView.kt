@@ -2,6 +2,7 @@ package io.longday.openaction.ui
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.text.TextUtils
 import android.util.AttributeSet
@@ -68,7 +69,7 @@ class StatusPillView @JvmOverloads constructor(
      */
     fun render(name: String, connection: String, s: CameraStatus, showPower: Boolean, connected: Boolean) {
         // Keep the connection visible even when the full telemetry card would crowd out the grid.
-        val compact = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val compact = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val vertical = dp(if (compact) 6 else 12)
         setPadding(dp(14), if (compact) 0 else vertical, dp(14), vertical)
         (nameView.parent as View).visibility = if (compact) GONE else VISIBLE

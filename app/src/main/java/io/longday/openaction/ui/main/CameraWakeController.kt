@@ -1,5 +1,6 @@
 package io.longday.openaction.ui.main
 
+import android.os.SystemClock
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import io.longday.openaction.R
@@ -26,7 +27,7 @@ internal class CameraWakeController(private val host: MainHost) {
     fun cancel() = wakeAdvertiser.cancel()
 
     fun wakeAvailable(address: String): Boolean {
-        val ready = CameraWake.recentSleep.ready(address, android.os.SystemClock.elapsedRealtime())
+        val ready = CameraWake.recentSleep.ready(address, SystemClock.elapsedRealtime())
         return !busy(ready).blocksWake()
     }
 

@@ -1,6 +1,9 @@
 package io.longday.openaction.core
 
 import io.longday.openaction.dcf.DcfIndex
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * One media item, as the app models it regardless of which device listed it.
@@ -154,7 +157,7 @@ data class CameraFile(
      */
     val ymd: String get() = timestamp.takeIf { it.length >= 8 }?.substring(0, 8)
         ?: mtimeEpoch.takeIf { it > 0 }?.let {
-            java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date(it * 1000L))
+            SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(it * 1000L))
         } ?: ""
 
     /** 3-digit burst/interval sub-index (`…_0286_D_001.JPG` → 1), or 0 if this isn't a group frame. */
@@ -171,8 +174,8 @@ data class CameraFile(
     val dateTaken: String get() = timestamp.takeIf { it.length == 14 }?.let {
         "${it.substring(0, 4)}-${it.substring(4, 6)}-${it.substring(6, 8)} ${it.substring(8, 10)}:${it.substring(10, 12)}"
     } ?: mtimeEpoch.takeIf { it > 0 }?.let {
-        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
-            .format(java.util.Date(it * 1000L))
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+            .format(Date(it * 1000L))
     } ?: ""
 
     val isVideo: Boolean get() = ext in setOf("MP4", "MOV", "OSV", "INSV", "LRF", "LRV", "XRF")

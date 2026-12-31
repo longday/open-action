@@ -1,6 +1,7 @@
 package io.longday.openaction.camera
 
 import io.longday.openaction.net.DumlTransport.Companion.le32
+import java.io.ByteArrayOutputStream
 internal class MediaOps(private val host: SessionHost) {
     /**
      * Pull a video's highlight / moment marks (side-button presses) — DUML **0x02/0xff**, RE'd from an
@@ -214,7 +215,7 @@ internal class MediaOps(private val host: SessionHost) {
         if (!host.openAndRegister(ip, subscribe = false)) { host.log("datalink: favorite — fresh session open FAILED"); return false }
         host.sendDuml(0x02, 0x0c, SessionFrames.PLAYBACK_ENTER, receiverType = 0x01, receiverId = 0)   // enter playback mode
         host.recvAll(200)
-        val b = java.io.ByteArrayOutputStream()
+        val b = ByteArrayOutputStream()
         b.write(byteArrayOf(0x01, 0x01))
         b.write(le32(handle.toInt()))
         b.write(le32(favCounter++))

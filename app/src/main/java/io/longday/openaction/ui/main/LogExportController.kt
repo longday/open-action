@@ -1,10 +1,17 @@
 package io.longday.openaction.ui.main
 
+import android.content.Intent
+import android.util.Log
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.FileProvider
 import io.longday.openaction.cameraPrefs
 import android.widget.CompoundButton
 import androidx.core.content.edit
 import io.longday.openaction.R
 import io.longday.openaction.core.FileLog
+import java.io.File
+import java.util.zip.GZIPOutputStream
 
 internal class LogExportController(
     private val host: MainHost,
@@ -34,8 +41,8 @@ internal class LogExportController(
 
     private fun stopFileLogging() = FileLog.stop()
 
-    private fun offerToShareLogs(log: java.io.File) {
-        androidx.appcompat.app.AlertDialog.Builder(host.activity)
+    private fun offerToShareLogs(log: File) {
+        AlertDialog.Builder(host.activity)
             .setTitle(R.string.share_logs_title)
             .setMessage(log.name)
             .setPositiveButton(R.string.share) { _, _ -> shareLogGzipped(log) }
@@ -44,25 +51,25 @@ internal class LogExportController(
     }
 
     /** gzip the log into external cache and hand a content:// URI to the system share sheet. */
-    private fun shareLogGzipped(log: java.io.File) {
+    private fun shareLogGzipped(log: File) {
         runCatching {
-            val dir = java.io.File(host.activity.externalCacheDir, "shared_logs").apply { mkdirs() }
-            val gz = java.io.File(dir, log.name + ".gz")
-            java.util.zip.GZIPOutputStream(gz.outputStream().buffered()).use { out ->
+            val dir = File(host.activity.externalCacheDir, "shared_logs").apply { mkdirs() }
+            val gz = File(dir, log.name + ".gz")
+            GZIPOutputStream(gz.outputStream().buffered()).use { out ->
                 log.inputStream().buffered().use { it.copyTo(out) }
             }
-            val uri = androidx.core.content.FileProvider.getUriForFile(
+            val uri = FileProvider.getUriForFile(
                 host.activity, "${host.activity.packageName}.fileprovider", gz)
-            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            val send = Intent(Intent.ACTION_SEND).apply {
                 type = "application/gzip"
-                putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                putExtra(android.content.Intent.EXTRA_SUBJECT, host.activity.getString(R.string.logs_email_subject, log.name))
-                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, host.activity.getString(R.string.logs_email_subject, log.name))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            host.activity.startActivity(android.content.Intent.createChooser(send, host.activity.getString(R.string.share_logs_chooser)))
+            host.activity.startActivity(Intent.createChooser(send, host.activity.getString(R.string.share_logs_chooser)))
         }.onFailure {
-            android.util.Log.e("Open Action", "shareLogGzipped failed", it)
-            android.widget.Toast.makeText(host.activity, host.activity.getString(R.string.share_logs_failed, it.message), android.widget.Toast.LENGTH_LONG).show()
+            Log.e("Open Action", "shareLogGzipped failed", it)
+            Toast.makeText(host.activity, host.activity.getString(R.string.share_logs_failed, it.message), Toast.LENGTH_LONG).show()
         }
     }
 }

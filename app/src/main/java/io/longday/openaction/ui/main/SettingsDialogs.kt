@@ -11,6 +11,7 @@ import io.longday.openaction.R
 import io.longday.openaction.ble.CapabilityHints
 import io.longday.openaction.core.BatterySeries
 import io.longday.openaction.core.FirstRunGuide
+import io.longday.openaction.core.PhoneLean
 import io.longday.openaction.rsdk.CameraLinks
 import io.longday.openaction.rsdk.GpsCadence
 import io.longday.openaction.rsdk.GpsService
@@ -171,7 +172,7 @@ internal class SettingsDialogs(
             .setPositiveButton(android.R.string.ok, null).show()
     }
 
-    private val phoneLean = io.longday.openaction.core.PhoneLean()
+    private val phoneLean = PhoneLean()
     private var phoneLeanDialog: PhoneLeanDialog? = null
 
     fun showPhoneLean() {

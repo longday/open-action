@@ -1,5 +1,6 @@
 package io.longday.openaction.dcf
 
+import java.util.Calendar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -63,14 +64,14 @@ class DcfIndexTest {
     fun `mtime is a FAT date-time, not unix seconds`() {
         // Ground truth: DJI_0555 was recorded 2026-07-12 and its raw field is 0x5CECB9FB. Read as a
         // unix timestamp that lands in 2019 and every file looks seven years old.
-        val cal = java.util.Calendar.getInstance()
+        val cal = Calendar.getInstance()
         cal.timeInMillis = DcfIndex.fatToEpoch(0x5CECB9FBL) * 1000L
-        assertEquals(2026, cal.get(java.util.Calendar.YEAR))
-        assertEquals(7, cal.get(java.util.Calendar.MONTH) + 1)
-        assertEquals(12, cal.get(java.util.Calendar.DAY_OF_MONTH))
-        assertEquals(23, cal.get(java.util.Calendar.HOUR_OF_DAY))
-        assertEquals(15, cal.get(java.util.Calendar.MINUTE))
-        assertEquals(54, cal.get(java.util.Calendar.SECOND))   // FAT stores seconds/2
+        assertEquals(2026, cal.get(Calendar.YEAR))
+        assertEquals(7, cal.get(Calendar.MONTH) + 1)
+        assertEquals(12, cal.get(Calendar.DAY_OF_MONTH))
+        assertEquals(23, cal.get(Calendar.HOUR_OF_DAY))
+        assertEquals(15, cal.get(Calendar.MINUTE))
+        assertEquals(54, cal.get(Calendar.SECOND))   // FAT stores seconds/2
     }
 
     @Test

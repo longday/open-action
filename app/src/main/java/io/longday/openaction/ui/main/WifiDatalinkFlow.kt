@@ -23,10 +23,13 @@ import io.longday.openaction.core.CameraStatus
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.core.MediaSession
 import io.longday.openaction.drone.DroneSession
+import io.longday.openaction.duml.OsmoCommands
 import io.longday.openaction.net.ApJoiner
 import io.longday.openaction.net.BindFailure
 import io.longday.openaction.net.CameraLease
+import io.longday.openaction.net.Highlights
 import io.longday.openaction.ui.main.OffloadState.JoinAction
+import java.util.concurrent.atomic.AtomicInteger
 
 internal class WifiDatalinkFlow(private val host: MainHost) {
     private var apJoiner: ApJoiner? = null
@@ -46,7 +49,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
      * A worker compares this on completion and drops its result if it has been superseded. Atomic
      * because it is touched from the main thread and the ConnectivityManager callback.
      */
-    private val datalinkGen = java.util.concurrent.atomic.AtomicInteger(0)
+    private val datalinkGen = AtomicInteger(0)
 
     /** The session a worker is building. Published *before* the fetch so teardown can close it. */
     @Volatile private var pendingSession: MediaSession? = null
@@ -167,7 +170,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
             if (superseded(gen, dl)) return@post
             pendingSession = null
             publish(dl)
-            io.longday.openaction.net.Highlights.provider = { h -> dl.getHighlights(h) }
+            Highlights.provider = { h -> dl.getHighlights(h) }
             // Debug-only nojoin bypasses the network request; require the camera handshake.
             if (hooks.noJoin && reached && apJoiner == null) offload.network.bound(offload.network.begin())
             events.mediaListed(fixed, reached)
@@ -204,7 +207,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
         if (offload.offloadPass.isEmpty()) {
             logLine("OFFLOAD: no BLE creds — falling back to ConnectToWiFi(0x07/47)")
             gatt()?.writeCommand(
-                io.longday.openaction.duml.OsmoCommands.connectWifi(offload.offloadSsid, offload.offloadPass)
+                OsmoCommands.connectWifi(offload.offloadSsid, offload.offloadPass)
             )
         } else {
             logLine("OFFLOAD: paired -> AP up via the session sequence (0x00/0x2b + 0x53/0x10)")
@@ -240,7 +243,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
      *  join fails silently otherwise), routing the user to enable it and resuming here. */
     private fun promptWifiConsent(ssid: String, pass: String) {
         if (!host.isUiAlive) return
-        val wifi = host.activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+        val wifi = host.activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         if (wifi != null && !wifi.isWifiEnabled) {
             val owner = offload.network
             dialogs.promptEnableWifi {
@@ -342,7 +345,7 @@ internal class WifiDatalinkFlow(private val host: MainHost) {
                 return
             }
             // The camera may have withdrawn its AP while the phone radio was off.
-            gatt()?.writeCommand(io.longday.openaction.duml.OsmoCommands.session5310())
+            gatt()?.writeCommand(OsmoCommands.session5310())
             host.main.postDelayed({
                 if (host.isUiAlive && camera.request === request) join(request)
             }, radioToken, 3000)

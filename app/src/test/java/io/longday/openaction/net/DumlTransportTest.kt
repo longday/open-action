@@ -1,5 +1,6 @@
 package io.longday.openaction.net
 
+import io.longday.openaction.duml.DjiCrc
 import io.longday.openaction.duml.DjiMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -110,10 +111,10 @@ class DumlTransportTest {
     private fun longFrame(set: Int, cmd: Int, payload: ByteArray): ByteArray {
         val len = 13 + payload.size
         val head = byteArrayOf(0x55, (len and 0xFF).toByte(), (((len shr 8) and 0x03) or (1 shl 2)).toByte())
-        val body = head + byteArrayOf(io.longday.openaction.duml.DjiCrc.computeCrc8(head).toByte()) +
+        val body = head + byteArrayOf(DjiCrc.computeCrc8(head).toByte()) +
             byteArrayOf(0x02, 0x07, 0x0A, 0x00) +                                  // target, id
             byteArrayOf(0x40, set.toByte(), cmd.toByte()) + payload                // type (flags|set|cmd)
-        val crc = io.longday.openaction.duml.DjiCrc.computeCrc16(body)
+        val crc = DjiCrc.computeCrc16(body)
         return body + byteArrayOf((crc and 0xFF).toByte(), ((crc shr 8) and 0xFF).toByte())
     }
 

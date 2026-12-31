@@ -20,13 +20,6 @@ class ByteReader(private val data: ByteArray) {
         return lo or (hi shl 8)
     }
 
-    fun readUInt16Be(): Int {
-        checkRemaining(2)
-        val hi = data[pos++].toInt() and 0xFF
-        val lo = data[pos++].toInt() and 0xFF
-        return (hi shl 8) or lo
-    }
-
     fun readUInt24Le(): Int {
         checkRemaining(3)
         val b0 = data[pos++].toInt() and 0xFF

@@ -1,5 +1,6 @@
 package io.longday.openaction.rsdk
 
+import android.os.SystemClock
 import io.longday.openaction.camera.CameraClock
 import io.longday.openaction.cameraPrefs
 import android.bluetooth.BluetoothDevice
@@ -169,7 +170,7 @@ class RsdkController internal constructor(
             write = { g.writeCommand(it, "Remote: clock setup") },
             ready = { result ->
                 clock = null
-                if (result == 0) clockSchedule.requested(android.os.SystemClock.elapsedRealtime())
+                if (result == 0) clockSchedule.requested(SystemClock.elapsedRealtime())
                 listener.onLog("Remote: clock response=${result ?: "unconfirmed"}")
                 listener.onClock(result == 0)
                 startControl()
@@ -230,12 +231,12 @@ class RsdkController internal constructor(
                 f.isResponse && f.payload.size == 1 ->
                 listener.onLog("Remote: power mode response code=${f.payload[0].toInt() and 0xff}")
             f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH ->
-                status?.also { feed.received(android.os.SystemClock.elapsedRealtime(), numeric = true) }
+                status?.also { feed.received(SystemClock.elapsedRealtime(), numeric = true) }
                     ?.let { main.post { listener.onStatus(it) } }
                     ?: listener.onLog("R-SDK: status push too short to decode (${f.payload.size}B)")
             // Some Action 6 sessions report only text mode. This does not confirm recording.
             f.cmdSet == RsdkProtocol.SET_CAMERA && f.cmdId == RsdkProtocol.ID_STATUS_PUSH_NEW ->
-                RsdkProtocol.parseNewCameraStatus(f.payload)?.also { feed.received(android.os.SystemClock.elapsedRealtime(), numeric = false) }
+                RsdkProtocol.parseNewCameraStatus(f.payload)?.also { feed.received(SystemClock.elapsedRealtime(), numeric = false) }
                     ?.let { main.post { listener.onModeInfo(it) } }
                     ?: listener.onLog("R-SDK: new status push not in the documented shape (${f.payload.size}B)")
             // Anything else the camera volunteers: we asked for a subscription and this is what came
@@ -283,7 +284,7 @@ class RsdkController internal constructor(
     private val statusPoll = object : Runnable {
         override fun run() {
             if (!connected) return
-            val now = android.os.SystemClock.elapsedRealtime()
+            val now = SystemClock.elapsedRealtime()
             if (feed.needsPoll(now)) {
                 if (feed.silent) {
                     disconnect()

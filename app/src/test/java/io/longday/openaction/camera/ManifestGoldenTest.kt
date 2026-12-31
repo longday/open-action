@@ -1,5 +1,6 @@
 package io.longday.openaction.camera
 
+import io.longday.openaction.core.CameraFile
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -36,7 +37,7 @@ class ManifestGoldenTest {
             .readBytes().decodeToString().trimEnd('\n').split("\n")
 
     /** One canonical, stable line per record — every field the UI reads, sorted by name. */
-    private fun canon(files: List<io.longday.openaction.core.CameraFile>) = files.map {
+    private fun canon(files: List<CameraFile>) = files.map {
         "%s|%s|%08x|%08x|%d|%s|%s|%d|%b|%d|%d|%b".format(
             it.name, it.ext, it.handle, it.cmdHandle, it.sizeBytes, it.resolution ?: "",
             it.resLabel ?: "", it.durationSec, it.starred, it.mediaType, it.group, it.deletable)

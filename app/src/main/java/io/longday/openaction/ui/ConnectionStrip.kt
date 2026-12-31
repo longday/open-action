@@ -18,7 +18,6 @@ import io.longday.openaction.rsdk.GpsSyncState.Phase
 
 /** The state of the remote connection and what the app does with it by itself. A tap opens the details. */
 internal class ConnectionStrip(context: Context, private val palette: DashboardPalette) : LinearLayout(context) {
-    private fun dp(value: Int) = (value * resources.displayMetrics.density + .5f).toInt()
     private val status = TextView(context).apply {
         textSize = 16f
         setTypeface(typeface, Typeface.BOLD)

@@ -2,6 +2,8 @@ package io.longday.openaction.camera
 
 import io.longday.openaction.net.DumlTransport.Companion.hex
 import io.longday.openaction.net.DumlTransport.Companion.le32
+import java.io.ByteArrayOutputStream
+import java.util.TimeZone
 
 internal object SessionFrames {
     /**
@@ -66,11 +68,11 @@ internal object SessionFrames {
         return b
     }
 
-    fun setTimePayload(nowMs: Long, tz: java.util.TimeZone): ByteArray {
+    fun setTimePayload(nowMs: Long, tz: TimeZone): ByteArray {
         val nowSec = nowMs / 1000L
         val offMin = tz.getOffset(nowMs) / 60000                  // signed minutes east of UTC
         val tzId = tz.id.toByteArray(Charsets.US_ASCII)
-        val b = java.io.ByteArrayOutputStream()
+        val b = ByteArrayOutputStream()
         b.write(0x01); b.write(0x00)
         for (k in 0 until 8) b.write(((nowSec ushr (k * 8)) and 0xFF).toInt())   // unix seconds, u64-LE
         b.write(offMin and 0xFF); b.write((offMin shr 8) and 0xFF)              // UTC offset (min), u16-LE

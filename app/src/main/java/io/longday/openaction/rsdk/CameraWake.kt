@@ -1,5 +1,8 @@
 package io.longday.openaction.rsdk
 
+import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.content.edit
 import java.util.Locale
 
@@ -71,10 +74,10 @@ internal object CameraWake {
     var recentSleep = RecentSleep()
         private set
 
-    fun initialize(context: android.content.Context) {
-        val boot = android.provider.Settings.Global.getInt(context.contentResolver,
-            android.provider.Settings.Global.BOOT_COUNT, -1)
-        val prefs = context.getSharedPreferences("camera_sleep", android.content.Context.MODE_PRIVATE)
+    fun initialize(context: Context) {
+        val boot = Settings.Global.getInt(context.contentResolver,
+            Settings.Global.BOOT_COUNT, -1)
+        val prefs = context.getSharedPreferences("camera_sleep", Context.MODE_PRIVATE)
         recentSleep = RecentSleep { queued ->
             prefs.edit {
                 clear()
@@ -83,6 +86,6 @@ internal object CameraWake {
                     queued.forEach { (address, at) -> putLong(address, at) }
                 }
             }
-        }.apply { restore(prefs.all, boot, android.os.SystemClock.elapsedRealtime()) }
+        }.apply { restore(prefs.all, boot, SystemClock.elapsedRealtime()) }
     }
 }

@@ -2,6 +2,7 @@ package io.longday.openaction.camera
 
 import io.longday.openaction.net.DumlTransport.Companion.le32
 import io.longday.openaction.net.DumlTransport.Companion.u32le
+import java.io.ByteArrayOutputStream
 
 internal object MediaCommands {
     /** 0x02/0xff request: `40 2f 00 01 0b 00 00 00 [handle:u32-LE] 00 00`. */
@@ -35,7 +36,7 @@ internal object MediaCommands {
      * Verified against Mimo↔Nano, `n=1` only. Multi-handle deletes are still inferred: the UI deletes
      * one file at a time, so that path has never been exercised on hardware.
      */
-    internal fun deletePayload(handles: List<Long>, counter: Int): ByteArray = java.io.ByteArrayOutputStream().apply {
+    internal fun deletePayload(handles: List<Long>, counter: Int): ByteArray = ByteArrayOutputStream().apply {
         write(handles.size and 0xFF)
         for (h in handles) write(le32(h.toInt()))
         write(le32(counter)); write(0x00); write(le32(handles.size)); write(byteArrayOf(0x01, 0x01, 0x00, 0x00))
@@ -48,7 +49,7 @@ internal object MediaCommands {
      * increments per request within a session rather than being a constant.
      */
     internal fun favoritePayload(handle: Long, counter: Int, on: Boolean): ByteArray =
-        java.io.ByteArrayOutputStream().apply {
+        ByteArrayOutputStream().apply {
             write(byteArrayOf(0x01, 0x01)); write(le32(handle.toInt())); write(le32(counter))
             write(0x00); write(if (on) 0x01 else 0x00); write(byteArrayOf(0x00, 0x00, 0x00))
         }.toByteArray()

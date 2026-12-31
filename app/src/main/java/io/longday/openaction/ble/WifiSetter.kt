@@ -110,10 +110,7 @@ internal class WifiSetter(
 
     private fun receive(frame: DjiMessage) {
         if (frame.flags == 0x40) {
-            // The camera drops a phone that leaves its requests unanswered.
-            val target = ((frame.target and 0xFF) shl 8) or ((frame.target shr 8) and 0xFF)
-            val payload = if (frame.cmdSet == 0x00 && frame.cmdId == 0x81) OsmoCommands.APP_DEVICE_INFO else frame.payload
-            gatt?.writeCommand(DjiMessage(target, frame.id, (frame.type and 0xFFFF00) or 0xC0, payload).encode())
+            gatt?.writeCommand(OsmoCommands.answer(frame))
             if (step == Step.PAIR && frame.cmdSet == WIFI && frame.cmdId == APPROVED) go(Step.SET)
             return
         }

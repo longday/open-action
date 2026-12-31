@@ -17,11 +17,6 @@ class ByteWriter {
         buffer.add(((value shr 8) and 0xFF).toByte())
     }
 
-    fun writeUInt16Be(value: Int) {
-        buffer.add(((value shr 8) and 0xFF).toByte())
-        buffer.add((value and 0xFF).toByte())
-    }
-
     fun writeUInt24Le(value: Int) {
         buffer.add((value and 0xFF).toByte())
         buffer.add(((value shr 8) and 0xFF).toByte())

@@ -1,6 +1,7 @@
 package io.longday.openaction.ui
 
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.TouchDelegate
@@ -9,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
@@ -212,7 +214,7 @@ class MediaGridAdapter(
                 else View.IMPORTANT_FOR_ACCESSIBILITY_NO
             itemView.touchDelegate = if (selectable) {
                 val w = itemView.width
-                val bounds = android.graphics.Rect(w / 2, 0, w, itemView.height / 2)
+                val bounds = Rect(w / 2, 0, w, itemView.height / 2)
                 TouchDelegate(bounds, check)
             } else null
         }
@@ -243,7 +245,7 @@ class MediaGridAdapter(
             updateCheckTarget()
             // The scissors survive async metadata updates because they're a compound drawable.
             if (selected[path] != null) {
-                val d = androidx.core.content.ContextCompat.getDrawable(name.context, R.drawable.ic_trimmed)!!.mutate()
+                val d = ContextCompat.getDrawable(name.context, R.drawable.ic_trimmed)!!.mutate()
                 val s = (13 * name.resources.displayMetrics.density).toInt()
                 d.setBounds(0, 0, s, s)
                 name.setCompoundDrawablesRelative(d, null, null, null)

@@ -16,6 +16,7 @@ import io.longday.openaction.export.ExportService
 import io.longday.openaction.export.ExportStore
 import io.longday.openaction.export.Scenario
 import io.longday.openaction.export.UsbSource
+import io.longday.openaction.net.ParkedCamera
 
 /** Finds the camera's drives, asks for access to them and starts the export. Create it with the activity. */
 internal class UsbAccess(private val activity: AppCompatActivity) {
@@ -96,7 +97,7 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
 
     private fun open(scenario: Scenario) {
         if (ExportService.active) return
-        io.longday.openaction.net.ParkedCamera.close()
+        ParkedCamera.close()
         val trees = resolver.persistedUriPermissions
             .filter { it.isReadPermission && (it.isWritePermission || !scenario.deletes) && DocumentsContract.isTreeUri(it.uri) }.map { it.uri }
         val granted = selected.map { drive ->

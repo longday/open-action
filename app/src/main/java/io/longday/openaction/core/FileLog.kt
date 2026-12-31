@@ -1,5 +1,7 @@
 package io.longday.openaction.core
 
+import android.os.Build
+import android.util.Log
 import io.longday.openaction.cameraPrefs
 import android.content.Context
 import java.io.BufferedWriter
@@ -63,7 +65,7 @@ object FileLog {
                 writer = BufferedWriter(FileWriter(f, true))
                 writeLocked("=== saving logs to ${f.absolutePath} ===")
                 writeLocked(environmentLine(ctx))
-            }.onFailure { android.util.Log.e("Open Action", "FileLog.start failed", it) }
+            }.onFailure { Log.e("Open Action", "FileLog.start failed", it) }
         }
     }
 
@@ -76,7 +78,7 @@ object FileLog {
             val p = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
             "${p.versionName} (${p.longVersionCode})"
         }.getOrDefault("?")
-        return "app $app · Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})"
+        return "app $app · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
     }
 
     fun stop() {
@@ -90,7 +92,7 @@ object FileLog {
     fun failure(operation: String, cause: Throwable) = warning(describeFailure(operation, cause))
 
     internal fun warning(line: String) {
-        android.util.Log.w("Open Action", line)
+        Log.w("Open Action", line)
         write(line)
     }
 

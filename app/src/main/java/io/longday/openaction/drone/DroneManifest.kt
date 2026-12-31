@@ -2,6 +2,7 @@ package io.longday.openaction.drone
 
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.dcf.DcfRecords
+import java.io.ByteArrayOutputStream
 
 /**
  * The DJI **drone** wire format for media listing — a different payload inside the *same*
@@ -94,7 +95,7 @@ object DroneManifest {
     fun assemble(chunks: List<Chunk>): ByteArray {
         val byIndex = sortedMapOf<Int, ByteArray>()
         for (c in chunks) byIndex.putIfAbsent(c.index, c.data)
-        val out = java.io.ByteArrayOutputStream()
+        val out = ByteArrayOutputStream()
         var next = 0
         for ((index, d) in byIndex) {
             if (index != next++) break
@@ -197,7 +198,7 @@ object DroneManifest {
         return p
     }
 
-    private fun le32(out: java.io.ByteArrayOutputStream, v: Long) {
+    private fun le32(out: ByteArrayOutputStream, v: Long) {
         out.write((v and 0xFF).toInt()); out.write(((v shr 8) and 0xFF).toInt())
         out.write(((v shr 16) and 0xFF).toInt()); out.write(((v shr 24) and 0xFF).toInt())
     }
@@ -210,7 +211,7 @@ object DroneManifest {
      * against a Mavic 3 capture (files 603 and 604 favourited in DJI Fly, 2026-08-22).
      */
     fun favouriteCmd(fileIndex: Long, counter: Int, on: Boolean): ByteArray =
-        java.io.ByteArrayOutputStream().apply {
+        ByteArrayOutputStream().apply {
             write(0x01); write(0x01); le32(this, fileIndex); le32(this, counter.toLong())
             write(0x00); write(if (on) 0x01 else 0x00); write(0x00); write(0x00); write(0x00)
         }.toByteArray()
@@ -224,7 +225,7 @@ object DroneManifest {
      * three files (600, 601, 602) in one command. **Irreversible.**
      */
     fun deleteCmd(indices: List<Long>, counter: Int): ByteArray =
-        java.io.ByteArrayOutputStream().apply {
+        ByteArrayOutputStream().apply {
             write(indices.size and 0xFF)
             for (idx in indices) le32(this, idx)
             le32(this, counter.toLong()); write(0x00); le32(this, indices.size.toLong())

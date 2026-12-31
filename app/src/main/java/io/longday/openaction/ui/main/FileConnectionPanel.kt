@@ -2,8 +2,8 @@ package io.longday.openaction.ui.main
 
 import android.content.res.ColorStateList
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.CheckBox
@@ -22,6 +22,8 @@ import io.longday.openaction.core.FileConnectionTiming
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.core.StepTimes
 import io.longday.openaction.ui.AppearanceSettings
+import io.longday.openaction.ui.dp
+import io.longday.openaction.ui.rounded
 import java.text.NumberFormat
 
 internal class FileConnectionPanel(private val host: MainHost) {
@@ -40,17 +42,13 @@ internal class FileConnectionPanel(private val host: MainHost) {
     val running get() = attempt != null
     val searching get() = attempt?.current == FileStep.SEARCH
 
-    private fun dp(size: Int) = (size * context.resources.displayMetrics.density + .5f).toInt()
+    private fun dp(size: Int) = context.dp(size)
     private fun duration(ms: Long?) = if (ms == null) "—" else number.format(ms / 1000.0)
     private fun line() = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(4), 0, dp(8), 0)
     }
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
-    }
-    private val highlight = rounded(palette.selected, 10)
+    private val highlight = context.rounded(palette.selected, 10)
     private fun indicator(color: Int) = LinearProgressIndicator(context).apply {
         trackThickness = dp(5)
         trackCornerRadius = dp(3)
@@ -71,7 +69,7 @@ internal class FileConnectionPanel(private val host: MainHost) {
         if (bold) it.setTypeface(null, Typeface.BOLD)
         if (weight == 1f) {
             it.maxLines = 1
-            it.setAutoSizeTextTypeUniformWithConfiguration(10, if (bold) 12 else 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            it.setAutoSizeTextTypeUniformWithConfiguration(10, if (bold) 12 else 13, 1, TypedValue.COMPLEX_UNIT_SP)
         }
         addView(it, LinearLayout.LayoutParams(0, -2, weight))
     }
@@ -112,7 +110,7 @@ internal class FileConnectionPanel(private val host: MainHost) {
     private fun build() {
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(palette.panel, 16)
+            background = context.rounded(palette.panel, 16)
             setPadding(dp(4), dp(4), dp(4), dp(2))
         }
         fun separator() = content.addView(View(context).apply { setBackgroundColor(palette.ripple) },

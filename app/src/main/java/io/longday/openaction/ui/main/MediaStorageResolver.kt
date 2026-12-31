@@ -3,6 +3,7 @@ package io.longday.openaction.ui.main
 import io.longday.openaction.ble.CameraModel
 import io.longday.openaction.camera.PathAddressing
 import io.longday.openaction.core.CameraFile
+import io.longday.openaction.core.StorageRules
 import io.longday.openaction.net.HttpClient
 
 internal class MediaStorageResolver(private val http: HttpClient, private val model: () -> CameraModel) {
@@ -44,7 +45,7 @@ internal class MediaStorageResolver(private val http: HttpClient, private val mo
         // below this line runs for such a file — no handle bit, no HEAD.
         if (f.storageKnown) return f.storage
         // Guess the mount from the record handle's store bit, then confirm with one HEAD (cached per bit).
-        val bit = io.longday.openaction.core.StorageRules.mountGuess(false, f.handle, f.cmdHandle)
+        val bit = StorageRules.mountGuess(false, f.handle, f.cmdHandle)
             ?: return probeStorage(f)
         return storageForBit.getOrPut(bit) {
             val other = 1 - bit

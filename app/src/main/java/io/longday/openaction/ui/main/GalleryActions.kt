@@ -4,6 +4,7 @@ import androidx.appcompat.app.AlertDialog
 import io.longday.openaction.R
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.MediaSession
+import java.util.concurrent.Executors
 
 internal class GalleryActions(
     private val host: MainHost,
@@ -18,7 +19,7 @@ internal class GalleryActions(
     // session underneath the other three, and the result was `handshake FAILED`, a 51-byte garbage
     // manifest, a grid emptied to 0 files and a dead session — from four deletes the camera had accepted.
     // Serialized, they queue behind each other instead.
-    private val cmdExec = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val cmdExec = Executors.newSingleThreadExecutor()
 
     /**
      * Long-press a cell → an actions dialog: **Favorite/Unfavorite** (DUML 0x02/0xbf) and, when the file

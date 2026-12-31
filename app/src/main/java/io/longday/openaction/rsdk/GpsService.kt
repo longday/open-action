@@ -1,17 +1,17 @@
 package io.longday.openaction.rsdk
 
+import android.bluetooth.BluetoothDevice
+import android.os.Binder
+import android.os.SystemClock
 import io.longday.openaction.camera.CameraClock
 import io.longday.openaction.cameraPrefs
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -25,7 +25,6 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.longday.openaction.R
 import io.longday.openaction.core.FileLog
@@ -34,11 +33,11 @@ import io.longday.openaction.core.SavedCameras
 import io.longday.openaction.core.BatteryHistory
 import io.longday.openaction.core.BatterySeries
 import io.longday.openaction.core.describeFailure
+import io.longday.openaction.net.ParkedCamera
 import io.longday.openaction.rsdk.GpsSyncState.Failure
 import io.longday.openaction.rsdk.GpsSyncState.FailureKind
-import io.longday.openaction.ui.MainActivity
 import java.util.Calendar
-import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -55,7 +54,7 @@ class GpsService : Service() {
     private val links = CameraLinks<RsdkController>()
     private lateinit var reminders: RecordingReminders
     private class Session(
-        val device: android.bluetooth.BluetoothDevice, val name: String, val slot: Int, val modelId: Int?,
+        val device: BluetoothDevice, val name: String, val slot: Int, val modelId: Int?,
         val launch: LaunchReconnect.Recovery.Attempt?,
     ) {
         val retry = ReconnectSession()
@@ -113,7 +112,7 @@ class GpsService : Service() {
 
     // Location UTC and the phone wall clock can disagree even for a newly delivered fix.
     private fun fixAgeMs(loc: Location) =
-        android.os.SystemClock.elapsedRealtime() - loc.elapsedRealtimeNanos / 1_000_000L
+        SystemClock.elapsedRealtime() - loc.elapsedRealtimeNanos / 1_000_000L
 
     // The cadence limits packet attempts, not the phone GNSS or the camera track rate.
     private val pushTick = object : Runnable {
@@ -135,7 +134,7 @@ class GpsService : Service() {
                     val ok = transport.sendGps(buildGpsFrame(transport, loc, position))
                     session.sentPosition = if (ok) position else null
                     pushes++
-                    val now = android.os.SystemClock.elapsedRealtime()
+                    val now = SystemClock.elapsedRealtime()
                     if (now - lastHealthLog >= 15_000) {
                         lastHealthLog = now
                         log("GPS: attempts=$pushes fixAge=${fixAgeMs(loc)}ms " +
@@ -154,7 +153,7 @@ class GpsService : Service() {
             loc.hasAccuracy() && cur.hasAccuracy() && loc.accuracy > 3f * cur.accuracy
         ) return@LocationListener
         latest = loc
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = SystemClock.elapsedRealtime()
         if (now - lastHealthUpdate >= 1_000) {
             lastHealthUpdate = now
             updateNotification()
@@ -325,7 +324,7 @@ class GpsService : Service() {
 
             override fun onConnected() {
                 val current = link() ?: return
-                if (!session.retry.connected(token, android.os.SystemClock.elapsedRealtime())) return
+                if (!session.retry.connected(token, SystemClock.elapsedRealtime())) return
                 current.markConnected()
                 reminders.refresh()
                 BatteryHistory.connected(this@GpsService, peer.address)
@@ -342,7 +341,7 @@ class GpsService : Service() {
 
             override fun onStatus(status: RsdkProtocol.CameraStatus) {
                 val current = link() ?: return
-                val now = android.os.SystemClock.elapsedRealtime()
+                val now = SystemClock.elapsedRealtime()
                 val recordingChanged = current.observeNumeric(status, now)
                 reminders.refresh()
                 session.sleep.observe(key, now)
@@ -363,7 +362,7 @@ class GpsService : Service() {
             override fun onModeInfo(info: RsdkProtocol.ModeInfo) {
                 val current = link() ?: return
                 current.text = info
-                session.sleep.observe(key, android.os.SystemClock.elapsedRealtime())
+                session.sleep.observe(key, SystemClock.elapsedRealtime())
                 session.readings?.mode(info)
                 if (peer.address == peers.selectedAddress) publishSelected()
             }
@@ -376,7 +375,7 @@ class GpsService : Service() {
                 link() ?: return
                 log("Remote: slot ${peer.slot}, camera ${if (switchedOff) "switched off" else "stopped answering"}; closing this link")
                 LaunchReconnect.switchedOff(peer.address)
-                CameraWake.recentSleep.mark(peer.address, session.modelId, android.os.SystemClock.elapsedRealtime())
+                CameraWake.recentSleep.mark(peer.address, session.modelId, SystemClock.elapsedRealtime())
                 GpsSyncState.reportFailure(Failure(FailureKind.LINK_LOST, session.name))
                 removePeer(peer.address)
             }
@@ -389,7 +388,7 @@ class GpsService : Service() {
         } else null
         val transport = RsdkController(
             this, listener, cameraSlot = peer.slot, retrySetup = !retry,
-            clockSchedule = clock?.takeIf { it.due(android.os.SystemClock.elapsedRealtime()) },
+            clockSchedule = clock?.takeIf { it.due(SystemClock.elapsedRealtime()) },
             answerWithinMs = AUTO_ANSWER_MS.takeIf { session.launch != null && SavedCameras(cameraPrefs).remoteKnown(peer.address) },
         )
         links.open(key, transport)
@@ -408,7 +407,7 @@ class GpsService : Service() {
         if (!started || peers[peer.address] !== peer || key !== session.key ||
             !session.retry.isCurrent(key.generation)) return
         log("Remote: slot ${peer.slot}, $reason")
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = SystemClock.elapsedRealtime()
         if (session.sleep.pending(key)) {
             removePeer(peer.address)
             return
@@ -454,7 +453,7 @@ class GpsService : Service() {
             override fun run() {
                 val link = links.get(key) ?: return
                 val at = link.numericAtMs ?: return
-                val remaining = at + CameraLinks.NUMERIC_FRESH_MS + 1 - android.os.SystemClock.elapsedRealtime()
+                val remaining = at + CameraLinks.NUMERIC_FRESH_MS + 1 - SystemClock.elapsedRealtime()
                 if (remaining > 0) {
                     main.postDelayed(this, remaining)
                     return
@@ -512,7 +511,7 @@ class GpsService : Service() {
         GpsSyncState.setSelected(
             selected.value.phase, cameraName, selected.address,
             peers.values.associate { it.address to it.value.phase },
-            links.get(currentKey)?.telemetry(android.os.SystemClock.elapsedRealtime()) ?: GpsSyncState.RemoteStatus(),
+            links.get(currentKey)?.telemetry(SystemClock.elapsedRealtime()) ?: GpsSyncState.RemoteStatus(),
         )
         updateNotification()
     }
@@ -527,7 +526,7 @@ class GpsService : Service() {
     private fun logTimeZoneOnce() {
         if (tzLogged) return
         tzLogged = true
-        val tz = java.util.TimeZone.getDefault()
+        val tz = TimeZone.getDefault()
         val offMin = tz.getOffset(System.currentTimeMillis()) / 60000
         log("GPS: stamping local wall-clock at UTC%+03d:%02d; protocol has no timezone field"
             .format(offMin / 60, kotlin.math.abs(offMin % 60)))
@@ -569,20 +568,20 @@ class GpsService : Service() {
     private var cameraName = ""
     override fun onBind(intent: Intent?): IBinder = binder
 
-    inner class RemoteBinder : android.os.Binder() {
+    inner class RemoteBinder : Binder() {
         internal fun effectiveGpsCadence(): GpsCadence = gpsCadence
 
         /** Whether any connected camera records, not only the selected one. */
-        internal fun recording() = links.recording(android.os.SystemClock.elapsedRealtime())
+        internal fun recording() = links.recording(SystemClock.elapsedRealtime())
         internal fun recording(address: String) =
-            links.recording(peers[address]?.value?.key, android.os.SystemClock.elapsedRealtime())
+            links.recording(peers[address]?.value?.key, SystemClock.elapsedRealtime())
 
         internal fun liveMode(address: String) =
-            links.liveMode(peers[address]?.value?.key, android.os.SystemClock.elapsedRealtime())
+            links.liveMode(peers[address]?.value?.key, SystemClock.elapsedRealtime())
 
         // Handler delays pause in deep sleep; elapsed report age does not.
         internal fun expireStaleReadings() {
-            val now = android.os.SystemClock.elapsedRealtime()
+            val now = SystemClock.elapsedRealtime()
             for (peer in peers.values) {
                 val session = peer.value
                 val expiry = session.numericExpiry ?: continue
@@ -644,16 +643,16 @@ class GpsService : Service() {
         internal fun requestSleep(key: CameraLinks.Key): Boolean {
             if (key !== currentKey || sleepPending(key)) return false
             val link = links.ready(key) ?: return false
-            if (!SleepIntent.canRequest(link, android.os.SystemClock.elapsedRealtime())) return false
+            if (!SleepIntent.canRequest(link, SystemClock.elapsedRealtime())) return false
             val session = peers[key.address]?.value ?: return false
             if (!attempt("sleep") { link.transport.requestSleep() }) return false
-            val queuedAt = android.os.SystemClock.elapsedRealtime()
+            val queuedAt = SystemClock.elapsedRealtime()
             session.sleep.markQueued(key, queuedAt)
             CameraWake.recentSleep.mark(key.address, session.modelId, queuedAt)
             session.timeout = Runnable {
                 if (session.key !== key || !session.sleep.pending(key)) return@Runnable
                 session.timeout = null
-                if (session.sleep.silent(key, android.os.SystemClock.elapsedRealtime())) {
+                if (session.sleep.silent(key, SystemClock.elapsedRealtime())) {
                     log("Remote: no fresh status after sleep request; closing this link")
                     removePeer(key.address)
                 } else {
@@ -679,14 +678,14 @@ class GpsService : Service() {
         internal fun canRequestHighlight(key: CameraLinks.Key?): Boolean =
             key != null && !sleepPending(key) && HighlightDispatch.eligible(
                 links, key, currentKey, peers[key.address]?.value?.modelId,
-                android.os.SystemClock.elapsedRealtime(),
+                SystemClock.elapsedRealtime(),
             )
 
         internal fun requestHighlight(key: CameraLinks.Key): Boolean {
             if (sleepPending(key)) return false
             return HighlightDispatch.sendOnce(
                 links, key, currentKey, peers[key.address]?.value?.modelId,
-                android.os.SystemClock.elapsedRealtime(), RsdkController::requestHighlight,
+                SystemClock.elapsedRealtime(), RsdkController::requestHighlight,
                 onError = { FileLog.failure("Remote: highlight", it) },
             )
         }
@@ -701,7 +700,7 @@ class GpsService : Service() {
             if (key == null || key !== currentKey) return ModeSwitchState.noLink
             val session = peers[key.address]?.value ?: return ModeSwitchState.noLink
             return ShootingMode.switchState(links.ready(key), session.sleep, session.modelId,
-                android.os.SystemClock.elapsedRealtime())
+                SystemClock.elapsedRealtime())
         }
 
         internal fun modeChoices(key: CameraLinks.Key?): List<ShootingMode> = modeAvailability(key).choices
@@ -725,7 +724,7 @@ class GpsService : Service() {
     }
 
     private fun buildNotification(standby: Boolean = false): Notification {
-        val status = links.get(currentKey)?.freshNumeric(android.os.SystemClock.elapsedRealtime())
+        val status = links.get(currentKey)?.freshNumeric(SystemClock.elapsedRealtime())
         val mode = modeInfo?.label ?: status?.modeName
             ?: when {
                 connected -> "—"
@@ -744,34 +743,12 @@ class GpsService : Service() {
             gpsHealthy() -> R.string.gps_notif_healthy
             else -> R.string.gps_notif_not_healthy
         })
-        // Match the task's original filter (launcher or camera shortcut) without replaying extras.
-        // A mismatched MAIN intent can stack a second MainActivity above the video editor.
-        val mainActivity = ComponentName(this, MainActivity::class.java)
-        val task = getSystemService(ActivityManager::class.java).appTasks
-            .firstNotNullOfOrNull { it.taskInfo.baseIntent.takeIf { base -> base.component == mainActivity } }
-        val open = PendingIntent.getActivity(
-            this, 1,
-            (task?.cloneFilter() ?: Intent.makeMainActivity(mainActivity))
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val stop = PendingIntent.getService(
-            this, 0, Intent(this, GpsService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle(getString(R.string.dashboard_link_title, cameraName))
-            .setContentText(when {
-                !standby -> getString(R.string.gps_notif_text, mode, rec, gps)
-                // Also without the location permission.
-                gpsCadence == GpsCadence.OFF -> getString(R.string.gps_notif_standby_no_gps)
-                else -> getString(R.string.gps_notif_standby)
-            })
-            .setContentIntent(open)
-            .setOngoing(true)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.dashboard_disconnect_all), stop)
-            .build()
+        return remoteNotification(cameraName, when {
+            !standby -> getString(R.string.gps_notif_text, mode, rec, gps)
+            // Also without the location permission.
+            gpsCadence == GpsCadence.OFF -> getString(R.string.gps_notif_standby_no_gps)
+            else -> getString(R.string.gps_notif_standby)
+        })
     }
 
     private fun updateNotification() {
@@ -821,7 +798,7 @@ class GpsService : Service() {
     companion object {
         // A manual disconnect can recreate the service within seconds. Keep per-camera timing.
         private val remoteClocks = mutableMapOf<String, CameraClock>()
-        private const val CHANNEL = "gps_sync"
+        internal const val CHANNEL = "gps_sync"
         private const val NOTIF_ID = 42
         /** Tighter bound for the notification's "gps: healthy" readout. */
         private const val HEALTH_MAX_AGE_MS = 6_000L
@@ -863,7 +840,7 @@ class GpsService : Service() {
 
         private inline fun startService(ctx: Context, intent: () -> Intent): Boolean {
             CameraProbe.cancel()
-            io.longday.openaction.net.ParkedCamera.close()
+            ParkedCamera.close()
             return runCatching { ctx.startForegroundService(intent()) }
                 .onFailure { FileLog.failure("GPS sync: start service", it) }.isSuccess
         }

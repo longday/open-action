@@ -1,5 +1,12 @@
 package io.longday.openaction.ui.main
 
+import android.content.ComponentName
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.BatteryManager
+import android.os.Bundle
+import android.os.IBinder
+import androidx.lifecycle.Lifecycle
 import io.longday.openaction.export.ExportService
 import io.longday.openaction.cameraPrefs
 import android.os.SystemClock
@@ -15,8 +22,10 @@ import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.rsdk.ModeSwitchState
 import io.longday.openaction.rsdk.CameraReadings
+import io.longday.openaction.ui.LogActivity
 import io.longday.openaction.ui.main.LibraryNavigation.Page
 import io.longday.openaction.ui.RemoteDashboardView
+import java.util.Locale
 
 internal class RemoteDashboardCoordinator(
     private val host: MainHost,
@@ -46,7 +55,7 @@ internal class RemoteDashboardCoordinator(
         }
     }
 
-    fun save(out: android.os.Bundle) {
+    fun save(out: Bundle) {
         out.putBoolean("library_settings", navigation.page == Page.SETTINGS)
         if (navigation.page == Page.REMOTE) {
             out.putString("library_remote", navigation.requested)
@@ -54,7 +63,7 @@ internal class RemoteDashboardCoordinator(
         }
     }
 
-    fun restore(saved: android.os.Bundle?) {
+    fun restore(saved: Bundle?) {
         if (saved == null) return
         navigation.restore(saved.getBoolean("library_settings"), saved.getString("library_remote"))
         if (navigation.page == Page.REMOTE && saved.getBoolean("library_locked")) dashboard?.setTouchLocked(true)
@@ -146,14 +155,14 @@ internal class RemoteDashboardCoordinator(
         refreshAtMs = null
     }
 
-    private val dashboardConnection = object : android.content.ServiceConnection {
-        override fun onServiceConnected(name: android.content.ComponentName, service: android.os.IBinder) {
+    private val dashboardConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, service: IBinder) {
             dashboardRemote = service as? GpsService.RemoteBinder
             dashboardRemote?.expireStaleReadings()
             dashboardRemote?.modeListeners?.add(modeChanged)
             render()
         }
-        override fun onServiceDisconnected(name: android.content.ComponentName) {
+        override fun onServiceDisconnected(name: ComponentName) {
             clearRemote()
             render()
         }
@@ -180,7 +189,7 @@ internal class RemoteDashboardCoordinator(
     fun setup(root: LinearLayout): RemoteDashboardView =
         RemoteDashboardView(host.activity).also { view ->
             dashboard = view
-            root.addView(view, 0, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+            root.addView(view, 0, LinearLayout.LayoutParams(-1, 0, 1f))
             settings.configureDashboardOptions(view)
             view.onLockChanged = { render() }
             view.onBatteryHistory = { phone -> settings.showBatteryHistory(if (phone) null else remoteAddress) }
@@ -188,7 +197,7 @@ internal class RemoteDashboardCoordinator(
             view.onStorageHistory = settings::showStorageHistory
             view.onLog = {
                 host.activity.startActivity(
-                    android.content.Intent(host.activity, io.longday.openaction.ui.LogActivity::class.java))
+                    Intent(host.activity, LogActivity::class.java))
             }
             view.onGuide = { settings.showQuickGuide(view) }
             view.onGuideSkip = { settings.dismissFirstRunGuide(view) }
@@ -271,7 +280,7 @@ internal class RemoteDashboardCoordinator(
             return
         }
         if (GpsSyncState.locked) {
-            if (GpsSyncState.peers.size >= 2 && selected.mac.uppercase(java.util.Locale.ROOT) !in GpsSyncState.peers) {
+            if (GpsSyncState.peers.size >= 2 && selected.mac.uppercase(Locale.ROOT) !in GpsSyncState.peers) {
                 host.toast(host.activity.getString(R.string.dashboard_camera_limit))
                 return
             }
@@ -281,10 +290,10 @@ internal class RemoteDashboardCoordinator(
             ) {
                 host.toast(host.activity.getString(R.string.remote_not_sent))
             } else {
-                LaunchReconnect.recovery.clear(selected.mac.uppercase(java.util.Locale.ROOT))
+                LaunchReconnect.recovery.clear(selected.mac.uppercase(Locale.ROOT))
                 showRemote(selected.mac)
                 if (selected.availability == Availability.NOT_FOUND &&
-                    selected.mac.uppercase(java.util.Locale.ROOT) !in GpsSyncState.peers) {
+                    selected.mac.uppercase(Locale.ROOT) !in GpsSyncState.peers) {
                     host.toast(host.activity.getString(R.string.saved_camera_trying_anyway, selected.name ?: selected.mac))
                 }
             }
@@ -321,7 +330,7 @@ internal class RemoteDashboardCoordinator(
         val pending = scan.pendingFiles ?: navigation.requested?.takeIf { navigation.page == Page.LIBRARY }
         view.showPage(navigation.page, cameras.rows.firstOrNull { it.mac.equals(pending, true) }?.let { it.name ?: it.model.name })
         val newlyKnown = cameras.rows.filter {
-            !it.saved && peerPhases[it.mac.uppercase(java.util.Locale.ROOT)] == GpsSyncState.Phase.ACTIVE
+            !it.saved && peerPhases[it.mac.uppercase(Locale.ROOT)] == GpsSyncState.Phase.ACTIVE
         }
         newlyKnown.forEach {
             cameras.saved.save(it.mac, it.name ?: it.model.name, scan.modelIdFor(it.mac))
@@ -331,12 +340,12 @@ internal class RemoteDashboardCoordinator(
             return
         }
         if (GpsSyncState.locked) {
-            if (!dashboardBinding && host.activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-                dashboardBinding = host.activity.bindService(android.content.Intent(host.activity, GpsService::class.java), dashboardConnection, 0)
+            if (!dashboardBinding && host.activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                dashboardBinding = host.activity.bindService(Intent(host.activity, GpsService::class.java), dashboardConnection, 0)
             }
         } else releaseBinding()
-        val phone = host.activity.getSystemService(android.os.BatteryManager::class.java)
-            ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val phone = host.activity.getSystemService(BatteryManager::class.java)
+            ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val displayed = remoteAddress ?: selection
         val otherPeer = remoteAddress != null && !navigation.matchesRemote(selection)
         val displayPhase = if (otherPeer) GpsSyncState.Phase.STOPPED else phase
@@ -353,7 +362,7 @@ internal class RemoteDashboardCoordinator(
         var refreshAt = Long.MAX_VALUE
         val now = SystemClock.elapsedRealtime()
         view.render(cameras.rows.map {
-            val address = it.mac.uppercase(java.util.Locale.ROOT)
+            val address = it.mac.uppercase(Locale.ROOT)
             val enabled = it.saved && it.model.gpsSync && address in launchTargets
             if (enabled) watchTargets.add(address)
             val action = if (enabled && navigation.page == Page.LIBRARY) {

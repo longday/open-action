@@ -4,12 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.text.format.DateFormat
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -242,7 +240,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             setOnClickListener { onStream(address) }
         }
         val export = column().apply {
-            background = shape(palette.background, 14)
+            background = rounded(palette.background, 14)
             visibility = GONE
         }
         private val exportTitle = button(Color.TRANSPARENT, palette.ink).apply {
@@ -319,7 +317,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             val old = bound
             if (old == null || highlighted != selected) {
                 highlighted = selected
-                root.background = shape(palette.panel, 20).apply {
+                root.background = rounded(palette.panel, 20).apply {
                     if (selected) setStroke(dp(1), palette.blue)
                 }
             }
@@ -545,7 +543,6 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
         return context.getString(resource)
     }
 
-    private fun dp(value: Int) = (value * resources.displayMetrics.density + .5f).toInt()
     private fun spaced(top: Int) = LayoutParams(-1, -2).apply { topMargin = dp(top) }
     private fun column() = LinearLayout(context).apply { orientation = VERTICAL }
     private fun pair(first: View, second: View) = LinearLayout(context).apply {
@@ -568,11 +565,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
         visibility = if (message.isEmpty()) GONE else VISIBLE
         if (text != message) text = message
     }
-    private fun shape(color: Int, radius: Int) = GradientDrawable().apply {
-        cornerRadius = dp(radius).toFloat()
-        setColor(color)
-    }
-    private fun ripple(color: Int) = RippleDrawable(ColorStateList.valueOf(palette.ripple), shape(color, 14), null)
+    private fun ripple(color: Int) = pressable(palette.ripple, color, 14)
     private fun TextView.chevron(color: Int) {
         val arrow = AppCompatResources.getDrawable(context, R.drawable.ic_remote_chevron)?.mutate()
         arrow?.setTint(color)
@@ -601,7 +594,7 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 val width = right - left - paddingLeft - paddingRight
                 val fit = preferred * (width - dp(1)) / labelWidth
                 val size = fit.coerceAtMost(preferred).coerceAtLeast(dp(12).toFloat())
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
                 textScaleX = (fit / size).takeIf { it in .85f..1f } ?: 1f
             }
         }

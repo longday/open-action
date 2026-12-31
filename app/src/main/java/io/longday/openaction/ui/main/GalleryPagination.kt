@@ -1,5 +1,6 @@
 package io.longday.openaction.ui.main
 
+import android.view.MotionEvent
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import io.longday.openaction.ui.MediaGridAdapter
@@ -39,8 +40,8 @@ internal class GalleryPagination(
         }
         grid.setOnTouchListener { _, ev ->
             when (ev.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> { lastY = ev.y; pull = 0f }
-                android.view.MotionEvent.ACTION_MOVE -> {
+                MotionEvent.ACTION_DOWN -> { lastY = ev.y; pull = 0f }
+                MotionEvent.ACTION_MOVE -> {
                     val dy = lastY - ev.y; lastY = ev.y
                     val more = session.datalink()?.moreAvailable == true
                     if (!loadingMore && more && !grid.canScrollVertically(1) && dy > 0f)
@@ -49,7 +50,7 @@ internal class GalleryPagination(
                         pull = (pull + dy).coerceAtLeast(0f)
                     render()
                 }
-                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     if (!loadingMore && pull >= armPx) loadMorePages()
                     else if (!loadingMore) spinner.animate().alpha(0f).setDuration(150)
                         .withEndAction { spinner.visibility = View.GONE }.start()

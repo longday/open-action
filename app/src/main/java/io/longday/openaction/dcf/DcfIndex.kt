@@ -1,5 +1,7 @@
 package io.longday.openaction.dcf
 
+import java.util.Calendar
+
 /**
  * The **DCF** addressing scheme — how DJI hardware that has no filename in its manifest names and
  * locates media instead.
@@ -83,7 +85,7 @@ object DcfIndex {
         val month = (date shr 5) and 0x0F
         val day = date and 0x1F
         if (month !in 1..12 || day !in 1..31 || year !in 1980..2200) return 0L
-        val cal = java.util.Calendar.getInstance()
+        val cal = Calendar.getInstance()
         cal.clear()
         cal.set(year, month - 1, day, time shr 11, (time shr 5) and 0x3F, (time and 0x1F) * 2)
         return cal.timeInMillis / 1000L

@@ -186,7 +186,6 @@
     <string name="delete_failed">Не вдалося видалити (0x%1$04x)</string>
 
     <!-- Download progress -->
-    <string name="overall_progress_bytes">Загалом: 0/%1$d — %2$s</string>
     <plurals name="overall_progress_files">
         <item quantity="one">Загалом: %1$d з %2$d файлу</item>
         <item quantity="few">Загалом: %1$d з %2$d файлів</item>

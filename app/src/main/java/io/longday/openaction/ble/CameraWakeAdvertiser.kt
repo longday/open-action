@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.core.content.ContextCompat
 import io.longday.openaction.core.FileLog
 import io.longday.openaction.rsdk.CameraWake
@@ -105,7 +106,7 @@ internal class CameraWakeAdvertiser(private val context: Context) {
 
     private fun log(reason: String) {
         val line = "Wake: $reason"
-        android.util.Log.i("Open Action", line)
+        Log.i("Open Action", line)
         FileLog.write(line)
     }
 }

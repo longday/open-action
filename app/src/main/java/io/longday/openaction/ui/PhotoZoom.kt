@@ -1,5 +1,6 @@
 package io.longday.openaction.ui
 
+import android.graphics.Matrix
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
@@ -51,7 +52,7 @@ class PhotoZoom(private val view: ImageView) {
     fun reset() {
         zoom = 1f; panX = 0f; panY = 0f; panning = false
         view.scaleType = ImageView.ScaleType.FIT_CENTER
-        view.imageMatrix = android.graphics.Matrix()
+        view.imageMatrix = Matrix()
     }
 
     /** Double-tap: jump to [DOUBLE_TAP] about the tapped point, or back to fit if already zoomed. */
@@ -118,7 +119,7 @@ class PhotoZoom(private val view: ImageView) {
         panY = if (h <= vh) (vh - h) / 2f else panY.coerceIn(vh - h, 0f)
 
         view.scaleType = ImageView.ScaleType.MATRIX
-        view.imageMatrix = android.graphics.Matrix().apply {
+        view.imageMatrix = Matrix().apply {
             setScale(s, s)
             postTranslate(panX, panY)
         }

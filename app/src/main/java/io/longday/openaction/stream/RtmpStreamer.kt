@@ -273,14 +273,8 @@ internal class RtmpStreamer(
         val frames = reassembler.feed(raw)
         for (f in frames) {
             observe(f)
-            // The camera sends some messages as REQUESTS (flags 0x40) and drops us (~6 s) if we
-            // don't answer. Same auto-reply MainActivity uses on the media path.
             if (f.flags == 0x40) {
-                val respTarget = ((f.target and 0xFF) shl 8) or ((f.target shr 8) and 0xFF)
-                val respType = (f.type and 0xFFFF00) or 0xC0
-                val respPayload = if (f.cmdSet == 0x00 && f.cmdId == 0x81)
-                    OsmoCommands.APP_DEVICE_INFO else f.payload
-                gatt?.writeCommand(DjiMessage(respTarget, f.id, respType, respPayload).encode())
+                gatt?.writeCommand(OsmoCommands.answer(f))
                 if (commands.mayBeSending && f.receiverWarning()) {
                     listener.onLog("RTMP: receiver warning observing=${commands.observing}")
                     commands.receiverWarning()

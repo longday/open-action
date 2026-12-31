@@ -1,11 +1,9 @@
 package io.longday.openaction.ui
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -45,13 +43,10 @@ internal class PanelSheet(private val context: Context) {
         dialog.show()
     }
 
-    fun dp(n: Int) = (n * context.resources.displayMetrics.density + .5f).toInt()
+    fun dp(n: Int) = context.dp(n)
     fun spaced(top: Int) = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) }
-    fun shape(color: Int, radius: Int) = GradientDrawable().apply {
-        cornerRadius = dp(radius).toFloat()
-        setColor(color)
-    }
-    fun pressable(color: Int, radius: Int) = RippleDrawable(ColorStateList.valueOf(palette.ripple), shape(color, radius), null)
+    fun shape(color: Int, radius: Int) = context.rounded(color, radius)
+    fun pressable(color: Int, radius: Int) = context.pressable(palette.ripple, color, radius)
     fun label(size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
         textSize = size
         setTextColor(color)

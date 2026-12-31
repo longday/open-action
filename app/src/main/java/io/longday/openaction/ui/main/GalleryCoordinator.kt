@@ -1,8 +1,12 @@
 package io.longday.openaction.ui.main
 
 import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Rect
+import android.net.Uri
 import android.view.View
 import android.widget.LinearLayout
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.updateLayoutParams
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.recyclerview.widget.GridLayoutManager
@@ -16,9 +20,13 @@ import io.longday.openaction.core.TrimRange
 import io.longday.openaction.net.HttpClient
 import io.longday.openaction.net.ImageLoader
 import io.longday.openaction.net.MetaLoader
+import io.longday.openaction.net.PreviewNav
+import io.longday.openaction.net.PreviewShootingDetails
 import io.longday.openaction.ui.AppearanceSettings
 import io.longday.openaction.ui.MediaGridAdapter
 import io.longday.openaction.ui.MediaPreviewActivity
+import java.io.IOException
+import java.util.UUID
 
 internal interface GalleryQueue {
     val listed: Boolean
@@ -36,7 +44,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
     class Events(
         val queueChanged: () -> Unit,
         val restore: (DownloadJournal.Snapshot) -> Unit,
-        val prepared: (ArrayList<android.net.Uri>) -> Unit,
+        val prepared: (ArrayList<Uri>) -> Unit,
         val mediaListed: () -> Unit,
         val renderStatus: () -> Unit,
         val unreachable: () -> Unit,
@@ -103,7 +111,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
                         val members = if (dl == null || leads.isEmpty()) emptyList() else files
                             .filter { it.isBurst && it.path in leads }.flatMap { dl.expandBurstGroup(it) }
                         journal.restore(if (members.isEmpty()) files else files + members)
-                    } catch (_: java.io.IOException) {
+                    } catch (_: IOException) {
                         return@read
                     } catch (_: SecurityException) {
                         return@read
@@ -115,7 +123,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
                     host.main.post offer@{
                         if (!current() || !host.isForeground) return@offer
                         offered = true
-                        androidx.appcompat.app.AlertDialog.Builder(host.activity)
+                        AlertDialog.Builder(host.activity)
                             .setMessage(R.string.transfer_recover)
                             .setNegativeButton(R.string.cancel) { _, _ -> DownloadWorker.io.execute { journal.clear() } }
                             .setPositiveButton(R.string.transfer_resume) { _, _ ->
@@ -198,7 +206,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         fabDelete.rippleColor = ripple
     }
 
-    private val anonymousSource = java.util.UUID.randomUUID().toString()
+    private val anonymousSource = UUID.randomUUID().toString()
     override val cameraSource get() = session.address ?: anonymousSource
     override val listed get() = adapter != null
     override fun selectedCount() = adapter?.selectedCount() ?: 0
@@ -222,7 +230,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
     // In landscape, stacking both progress bars above the actions can leave less than one grid cell.
     private fun arrangeFooter() {
         val footer = host.activity.requireViewById<LinearLayout>(R.id.galleryFooter)
-        val landscape = grid.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val landscape = grid.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         footer.orientation = if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         for (i in 0 until footer.childCount) {
             footer.getChildAt(i).updateLayoutParams<LinearLayout.LayoutParams> {
@@ -298,12 +306,12 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         adapter = ad
         ad.onQueueChanged = { events.queueChanged() }
         // Bridge the live queue into the preview so swiping between items toggles it directly (see PreviewNav).
-        io.longday.openaction.net.PreviewNav.originalSaved = downloadedOriginals::contains
-        io.longday.openaction.net.PreviewNav.shooting = io.longday.openaction.net.PreviewShootingDetails(
+        PreviewNav.originalSaved = downloadedOriginals::contains
+        PreviewNav.shooting = PreviewShootingDetails(
             session.modelId, loader.jpegHeads, http::getRange)
-        io.longday.openaction.net.PreviewNav.isQueued = { p -> ad.isQueuedPath(p) }
-        io.longday.openaction.net.PreviewNav.trimFor = { p -> ad.trimForPath(p) }
-        io.longday.openaction.net.PreviewNav.setQueued = { p, q, t, m -> ad.setQueuedByPath(p, q, t, m) }
+        PreviewNav.isQueued = { p -> ad.isQueuedPath(p) }
+        PreviewNav.trimFor = { p -> ad.trimForPath(p) }
+        PreviewNav.setQueued = { p, q, t, m -> ad.setQueuedByPath(p, q, t, m) }
         val lm = GridLayoutManager(host.activity, gridCols)
         // Reads the mutable gridCols so rotation can re-span without rebuilding the adapter (see
         // onConfigurationChanged) — headers span the full row at whatever the current column count is.
@@ -323,7 +331,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
 
     /** 3 columns portrait, 6 landscape — matches the old GridView numColumns. */
     private fun gridColumns() =
-        if (host.activity.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 6 else 3
+        if (host.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 6 else 3
 
     // Only one spacing decoration is ever attached; re-created if the column count changes.
     private var gridSpacer: RecyclerView.ItemDecoration? = null
@@ -333,7 +341,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
         gridSpacer?.let { grid.removeItemDecoration(it) }
         val gap = (host.activity.resources.displayMetrics.density * 3f).toInt()   // 3dp per edge → ~6dp between cells
         val dec = object : RecyclerView.ItemDecoration() {
-            override fun getItemOffsets(outRect: android.graphics.Rect, view: View,
+            override fun getItemOffsets(outRect: Rect, view: View,
                                         parent: RecyclerView, state: RecyclerView.State) {
                 val pos = parent.getChildAdapterPosition(view)
                 if (pos != RecyclerView.NO_POSITION && adapter?.isHeader(pos) == true) {
@@ -403,7 +411,7 @@ internal class GalleryCoordinator(private val host: MainHost) : GalleryQueue {
     private fun launchPreview(f: CameraFile, group: List<CameraFile>) {
         val ad = adapter ?: return
         // Hand the preview the current filtered list + the tapped item's index so it can swipe prev/next.
-        io.longday.openaction.net.PreviewNav.items = ad.visibleFiles()
+        PreviewNav.items = ad.visibleFiles()
         val startIndex = ad.visibleIndexOf(f.path)
         previewLauncher.launch(MediaPreviewActivity.intent(
             host.activity, "192.168.2.1", f, startIndex, ad.isQueuedPath(f.path), ad.trimForPath(f.path), group, cameraSource))

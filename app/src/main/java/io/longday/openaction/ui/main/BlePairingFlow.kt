@@ -6,7 +6,11 @@ import io.longday.openaction.ble.CameraModel
 import io.longday.openaction.ble.GattClient
 import io.longday.openaction.core.FileStep
 import io.longday.openaction.drone.DronePairing
+import io.longday.openaction.drone.DroneSerial
 import io.longday.openaction.duml.DjiMessage
+import io.longday.openaction.duml.DjiPairMessagePayload
+import io.longday.openaction.duml.OsmoCommands
+import java.util.UUID
 
 internal class BlePairingFlow(
     private val host: MainHost,
@@ -44,35 +48,6 @@ internal class BlePairingFlow(
     // Telemetry flood control: log each distinct DUML (flags/set/cmd) once, then every 25th.
     private val typeCounts = HashMap<Int, Int>()
 
-    // BLE keepalive: the Nano drops an idle paired link after ~5-6s, so we ping it ~1 Hz.
-    private var keepaliveOn = false
-    private val keepalive = object : Runnable {
-        override fun run() {
-            // Mimo keeps the paired link alive with 0x00/0x2b `01 01` roughly every 0.5-1 s (HCI
-            // snoop), not by re-sending SetPairingPIN as we used to — re-pairing every tick is both
-            // noisier and, on a sleeping camera, part of what got us dropped.
-            currentGatt()?.writeKeepalive(
-                io.longday.openaction.duml.OsmoCommands.sessionPing(
-                    io.longday.openaction.duml.OsmoCommands.SESSION_KEEPALIVE
-                )
-            )
-            host.main.postDelayed(this, 1000)
-        }
-    }
-
-    private fun startKeepalive() {
-        if (keepaliveOn) return
-        keepaliveOn = true
-        logLine("keepalive: started (0x00/0x2b every 1s, Mimo-style)")
-        host.main.postDelayed(keepalive, 1000)
-    }
-
-    fun stopKeepalive() {
-        if (!keepaliveOn) return
-        keepaliveOn = false
-        host.main.removeCallbacks(keepalive)
-    }
-
     /**
      * The identity half of SetPairingPIN: DJI Fly's for a drone, the generic one for a camera. Both
      * call sites (first write + retry) must agree — a device keys its remembered approval on this
@@ -80,7 +55,7 @@ internal class BlePairingFlow(
      */
     private fun pairIdentity(): String =
         if (offload.model.isDrone) DronePairing.identifier(host.activity.cameraPrefs)
-        else io.longday.openaction.duml.DjiPairMessagePayload.DEFAULT_IDENTIFIER
+        else DjiPairMessagePayload.DEFAULT_IDENTIFIER
 
     /**
      * Paired — fetch the camera's WiFi SSID + passphrase over BLE (0x07/0x07, 0x07/0x0e) so no manual
@@ -104,7 +79,7 @@ internal class BlePairingFlow(
         // one also races the pairing-approval ACK. Order + spacing mirror the Mimo HCI snoop:
         //   0x53/0x10 -> (creds) 0x07/0x07 -> 0x07/0x0e
         // 0x53/0x10 is the one that matters: the camera answers 01 00 00 00 and wakes.
-        val c = io.longday.openaction.duml.OsmoCommands
+        val c = OsmoCommands
         postDelayed({ currentGatt()?.writeCommand(c.session5310()); logLine("sent 0x53/0x10 (wake)") }, 100)
         if (offload.model.isDrone) DronePairing.sendBleSetup(
             write = { f -> currentGatt()?.writeCommand(f) },
@@ -155,13 +130,13 @@ internal class BlePairingFlow(
         // sleeping camera (HCI snoop). Pairing follows a beat later so the two writes don't collide
         // on fff5 (write-without-response drops back-to-back frames).
         val woke = gatt.writeCommand(
-            io.longday.openaction.duml.OsmoCommands.sessionPing(
-                io.longday.openaction.duml.OsmoCommands.SESSION_WAKE
+            OsmoCommands.sessionPing(
+                OsmoCommands.SESSION_WAKE
             )
         )
         logLine("READY — sent session wake 0x00/0x2b[04 00] ok=$woke")
         postDelayed({
-            val frame = io.longday.openaction.duml.OsmoCommands.setPairingPin(pairPin, identifier = pairIdentity())
+            val frame = OsmoCommands.setPairingPin(pairPin, identifier = pairIdentity())
             val ok = currentGatt()?.writeCommand(frame) ?: false
             logLine("sent SetPairingPIN ok=$ok")
         }, 120)
@@ -176,24 +151,16 @@ internal class BlePairingFlow(
                     // fall back to the camera default, so a dropped first write silently re-paired a
                     // drone under the wrong identity — and, for the rotation test, quietly undid it.
                     currentGatt()?.writeCommand(
-                        io.longday.openaction.duml.OsmoCommands.setPairingPin(pairPin, identifier = pairIdentity())
+                        OsmoCommands.setPairingPin(pairPin, identifier = pairIdentity())
                     )
                 }
             }, delay)
         }
     }
 
-    override fun onNotification(sourceChar: java.util.UUID, raw: ByteArray, parsed: DjiMessage?) {
-        // The camera sends some messages as REQUESTS (flags=0x40) and drops us (~6s) if we don't
-        // answer. Auto-reply with a matching response (flags=0xC0, swapped target, echoed id, a
-        // single 0x00 "ok" byte). This is what keeps the paired BLE session alive.
+    override fun onNotification(sourceChar: UUID, raw: ByteArray, parsed: DjiMessage?) {
         if (parsed != null && parsed.flags == 0x40) {
-            val respTarget = ((parsed.target and 0xFF) shl 8) or ((parsed.target shr 8) and 0xFF)
-            val respType = (parsed.type and 0xFFFF00) or 0xC0
-            val respPayload = if (parsed.cmdSet == 0x00 && parsed.cmdId == 0x81)
-                io.longday.openaction.duml.OsmoCommands.APP_DEVICE_INFO else parsed.payload
-            val resp = DjiMessage(respTarget, parsed.id, respType, respPayload).encode()
-            val ok = currentGatt()?.writeCommand(resp) ?: false
+            val ok = currentGatt()?.writeCommand(OsmoCommands.answer(parsed)) ?: false
             val rk = (parsed.cmdSet shl 8) or parsed.cmdId
             if (offload.reqSeen.add(rk)) {
                 logLine("REQ <- 0x%02x/%02x (flags40) -> responded ok=%s".format(parsed.cmdSet, parsed.cmdId, ok))
@@ -279,7 +246,7 @@ internal class BlePairingFlow(
         // A drone tunnels its identity beacon inside 0x51/0x01 — and sends it over BLE too, long before
         // its AP exists. Reading the serial here means the datalink never has to hunt for one.
         if (parsed != null && parsed.cmdSet == 0x51 && parsed.cmdId == 0x01 && bleDroneSerial == null) {
-            io.longday.openaction.drone.DroneSerial.inTunnelFrame(parsed.payload)?.let { (s, tag) ->
+            DroneSerial.inTunnelFrame(parsed.payload)?.let { (s, tag) ->
                 bleDroneSerial = s to tag
                 logLine("drone serial received over BLE")
             }
@@ -302,7 +269,6 @@ internal class BlePairingFlow(
 
     override fun onDisconnected() {
         offload.connecting = false
-        stopKeepalive()
         offload.lastPairStatus = -99
         dialogs.dismissPairingApproval()
         if (!host.isUiAlive) return
@@ -316,5 +282,5 @@ internal class BlePairingFlow(
 
     override fun onLog(s: String) = logLine(s)
 
-    private fun short(u: java.util.UUID) = u.toString().substring(4, 8)
+    private fun short(u: UUID) = u.toString().substring(4, 8)
 }

@@ -317,7 +317,7 @@ class DjiLocationCopyTest {
         val bytes = movie(sample(), sample(time = "00:00:01")) + box("free", ByteArray(32))
         val source = temp.newFile().apply { writeBytes(bytes) }
         val target = temp.newFile()
-        java.io.RandomAccessFile(source, "rw").use { input ->
+        RandomAccessFile(source, "rw").use { input ->
             target.outputStream().use { out ->
                 var prefixSize = 0L
                 assertThrows(IOException::class.java) {

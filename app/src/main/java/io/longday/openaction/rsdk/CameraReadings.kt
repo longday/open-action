@@ -2,6 +2,7 @@ package io.longday.openaction.rsdk
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import java.util.EnumSet
 import java.util.Locale
 
 /** Only measurements belong here. Recording state, elapsed time and command readiness are live-only. */
@@ -13,9 +14,9 @@ internal class CameraReadings(private val prefs: SharedPreferences, address: Str
     private val samples = linkedMapOf<Field, Reading>()
     var freshFields = emptySet<Field>()
         private set
-    private val numericFields = java.util.EnumSet.noneOf(Field::class.java)
-    private val textFields = java.util.EnumSet.noneOf(Field::class.java)
-    private val current = java.util.EnumSet.noneOf(Field::class.java)
+    private val numericFields = EnumSet.noneOf(Field::class.java)
+    private val textFields = EnumSet.noneOf(Field::class.java)
+    private val current = EnumSet.noneOf(Field::class.java)
 
     private fun updateFreshFields() {
         current.clear()

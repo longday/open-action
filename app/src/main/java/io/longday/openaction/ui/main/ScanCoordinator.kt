@@ -452,7 +452,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
             .setPositiveButton(R.string.turn_on) { _, _ ->
                 if (requests.current !== request) return@setPositiveButton
                 requests.await(Gate.BLUETOOTH)
-                runCatching { enableBtLauncher.launch(android.content.Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
+                runCatching { enableBtLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
                     .onFailure {
                         logLine("BT enable request failed (${it.javaClass.simpleName}) — opening settings.")
                         runCatching { enableBtLauncher.launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
