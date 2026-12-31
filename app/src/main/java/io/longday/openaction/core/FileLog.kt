@@ -70,11 +70,10 @@ object FileLog {
             if (session != null) return
             app = ctx.applicationContext
             open(ctx.applicationContext)
-            writeExits(ctx)
         }
     }
 
-    /** The app cannot log its own killing, but Android keeps the times and the reasons. Each is written once. */
+    /** The app cannot log its own killing, but Android keeps the times and the reasons. Each is written once, into an open file. */
     private fun writeExits(ctx: Context) {
         if (Build.VERSION.SDK_INT < 30) return
         runCatching {
@@ -104,17 +103,20 @@ object FileLog {
                     opened.getOrNull()?.let { runCatching { it.close() } }
                     return@thread
                 }
+                // Lines that came while the file was opening.
+                val pending = since(from).first
                 opened.onSuccess {
                     folderDay = day
                     writer = it
                     append("[${time("HH:mm:ss.SSS")}] === ${environmentLine(ctx)} ===")
+                    pending.forEach(::append)
+                    writeExits(ctx)
                 }.onFailure {
                     folderFailed = true
                     openOwn(ctx)
+                    pending.forEach(::append)
                     failure("Logs: open the chosen folder", it)
                 }
-                // Lines that came while the file was opening, except those just written.
-                if (opened.isSuccess) since(from).first.forEach(::append)
             }
         }
     }
@@ -130,6 +132,7 @@ object FileLog {
             writer = BufferedWriter(FileWriter(f, true))
             writeLocked("=== saving logs to ${f.absolutePath} ===")
             writeLocked(environmentLine(ctx))
+            writeExits(ctx)
         }.onFailure {
             session = null
             Log.e("Open Action", "FileLog.start failed", it)
