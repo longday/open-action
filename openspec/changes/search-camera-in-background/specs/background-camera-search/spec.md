@@ -21,11 +21,26 @@ While the app is not on screen, it SHALL look for cameras with Auto-connect that
 - **THEN** the connection started in the background requests no location
 
 ### Requirement: Search without opening the app
-The search SHALL start after an app update and after a phone restart, and SHALL wait for Bluetooth when it is off. Android gives no location to such a start, so the notification MUST say that the app has to be opened to send GPS. Opening the app SHALL add the location to a connection already made.
+The search SHALL start after an app update, and after a phone restart only when the owner turned that on in App settings, where it is off by default. It SHALL wait for Bluetooth when it is off. Android gives no location to such a start, so the notification MUST say that the app has to be opened to send GPS. Opening the app SHALL add the location to a connection already made.
 
 #### Scenario: Camera switched on after an update
 - **WHEN** the app was updated and not opened, and the owner switches the camera on
 - **THEN** Remote connects without the location, and the notification asks to open the app
+
+#### Scenario: Phone restarted
+- **WHEN** the phone restarts and the owner did not turn the option on
+- **THEN** no search starts until the app is opened
+
+### Requirement: Permissions for a locked phone
+App settings SHALL list nearby devices, precise location, notifications and unrestricted battery use, and on Xiaomi phones also Autostart and the battery saver, each with its state. A missing one MUST have a button that asks for it or opens the place to allow it. When the phone does not tell the state, the app MUST say so. While a camera has Auto-connect, My cameras SHALL name what is missing until it is allowed or the owner declines.
+
+#### Scenario: Battery use is restricted
+- **WHEN** a camera has Auto-connect and the phone restricts battery use of the app
+- **THEN** My cameras asks to check the permissions, and the button there leads to the system question
+
+#### Scenario: Permission refused for good
+- **WHEN** Android no longer shows its question
+- **THEN** the button opens the app's page in the phone's settings
 
 ### Requirement: Owner's decisions stay in force
 The search MUST NOT look for a camera that the owner disconnected or sent to sleep, and MUST NOT take a camera that Files, an export or a stream uses. Closing the app from its menu SHALL end the search.

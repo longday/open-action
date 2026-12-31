@@ -356,6 +356,7 @@ internal class RemoteDashboardCoordinator(
         view.renderGpsSetting(settings.gpsCadenceLabel(dashboardRemote?.effectiveGpsCadence() ?: settings.selectedGpsCadence()))
         // Association alone grants no watch slot. Both pairing paths share this foreground BLE watch.
         val launchTargets = LaunchReconnect.enabled(host.activity)
+        view.renderAccess(launchTargets.isNotEmpty())
         val opened = LaunchReconnect.opened(host.activity)
         val watchTargets = mutableSetOf<String>()
         host.main.removeCallbacks(recoveryRefresh)

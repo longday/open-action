@@ -70,6 +70,7 @@
     <string name="gps_notif_search">Waiting for the camera to be switched on</string>
     <string name="gps_notif_search_no_gps">Waiting for the camera. Open the app once to send GPS</string>
     <string name="gps_notif_open_app">open the app to send</string>
+    <string name="search_after_restart">Look for the camera after a phone restart</string>
     <string name="gps_notif_search_stop">Stop searching</string>
     <string name="gps_notif_text">Mode - %1$s - Rec - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">connecting…</string>

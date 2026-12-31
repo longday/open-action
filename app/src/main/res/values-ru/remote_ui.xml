@@ -77,6 +77,7 @@
     <string name="gps_notif_search">Ждёт, когда камеру включат</string>
     <string name="gps_notif_search_no_gps">Ждёт камеру. Чтобы передавать GPS, откройте приложение</string>
     <string name="gps_notif_open_app">откройте приложение</string>
+    <string name="search_after_restart">Искать камеру после перезагрузки телефона</string>
     <string name="gps_notif_search_stop">Не искать</string>
     <string name="gps_notif_text">Режим: %1$s · Запись: %2$s · GPS: %3$s</string>
     <string name="gps_notif_connecting">Подключение…</string>

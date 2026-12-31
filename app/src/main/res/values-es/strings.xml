@@ -71,6 +71,7 @@
     <string name="gps_notif_search">Espera a que se encienda la cámara</string>
     <string name="gps_notif_search_no_gps">Espera a la cámara. Abre la app para enviar el GPS</string>
     <string name="gps_notif_open_app">abre la app</string>
+    <string name="search_after_restart">Buscar la cámara al reiniciar el teléfono</string>
     <string name="gps_notif_search_stop">Dejar de buscar</string>
     <string name="gps_notif_text">Modo - %1$s - Grab - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">conectando…</string>

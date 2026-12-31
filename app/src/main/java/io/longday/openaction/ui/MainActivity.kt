@@ -70,6 +70,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private lateinit var gps: GpsSyncCoordinator
     private lateinit var download: DownloadCoordinator
     private lateinit var export: ExportCoordinator
+    private lateinit var access: PhoneAccessController
     private var updates: UpdateController? = null
     private var closingApp = false
 
@@ -308,6 +309,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 unreachable = wifi::reportUnreachable,
             ), storage, creationHooks.pageAuto, views.loadMoreSpinner)
         LogExportController(this, remoteView.saveLogs)
+        access = PhoneAccessController(this, remoteView, settings::selectedGpsCadence)
         if (Updates.available(this)) updates = UpdateController(this, remoteView) {
             dashboard.resting && streamPage == null && !stream.holdsLink && !transfer.running &&
                 DownloadService.active == null && !ExportService.active && GpsSyncState.remoteStatus.recording != true
@@ -434,6 +436,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         dashboard.render()
         dashboard.renderGuide()
         settings.resume()
+        access.refresh()
         DownloadService.takeDelivery(this)?.let(::openPreparation)
     }
 
@@ -449,6 +452,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         if (!::views.isInitialized) return super.onDestroy()
         dashboard.destroy()
         settings.dismiss()
+        access.dismiss()
         updates?.dismiss()
         download.detach(connection)
         wifi.invalidate()

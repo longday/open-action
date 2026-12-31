@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="access_title">Permisos</string>
+    <string name="access_note">Para que la cámara se conecte y reciba el GPS con el teléfono bloqueado.</string>
+    <string name="access_offer">Con el teléfono bloqueado, la cámara puede no conectarse o quedarse sin GPS. Comprueba: %1$s</string>
+    <string name="access_check">Comprobar</string>
+    <string name="access_skip">Ahora no</string>
+    <string name="access_granted">Permitido</string>
+    <string name="access_missing">No permitido</string>
+    <string name="access_unknown">El teléfono no lo indica. Compruébalo tú</string>
+    <string name="access_allow">Permitir</string>
+    <string name="access_open">Abrir ajustes</string>
+    <string name="access_open_failed">No se pudieron abrir los ajustes</string>
+    <string name="access_bluetooth">Dispositivos cercanos</string>
+    <string name="access_bluetooth_why">Para encontrar la cámara y conectarse por Bluetooth.</string>
+    <string name="access_location">Ubicación precisa</string>
+    <string name="access_location_why">Para enviar el GPS a la cámara. Elige Precisa.</string>
+    <string name="access_notifications">Notificaciones</string>
+    <string name="access_notifications_why">Para ver que la app busca la cámara y detener la búsqueda.</string>
+    <string name="access_battery">Batería sin restricciones</string>
+    <string name="access_battery_why">Si no, el teléfono puede detener la búsqueda con la pantalla bloqueada.</string>
+    <string name="access_autostart">Inicio automático</string>
+    <string name="access_autostart_why">Xiaomi: permite reanudar la búsqueda si el sistema cierra la app.</string>
+    <string name="access_saver">Ahorro de batería</string>
+    <string name="access_saver_why">Xiaomi: elige «Sin restricciones» para Open Action.</string>
+</resources>

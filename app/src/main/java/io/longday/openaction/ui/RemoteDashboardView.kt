@@ -115,6 +115,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
     private val keepAwakeSwitch = option(R.string.dashboard_keep_awake)
     private val gestureSwitch = option(R.string.dashboard_enable_gestures)
+    val searchAfterRestart = option(R.string.search_after_restart)
     val saveLogs = option(R.string.save_logs)
     /** Hidden unless the app updates itself. */
     val updates = column().apply { isVisible = false }
@@ -293,6 +294,30 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             }, LayoutParams(-2, -2).apply { marginStart = dp(5) })
         }, LayoutParams(-1, -2).apply { topMargin = dp(6) })
     }
+    private val accessText = text(14f, ink, true)
+    private val accessCard = column().apply {
+        visibility = View.GONE
+        background = rounded(panel, 14)
+        setPadding(dp(12), dp(12), dp(12), dp(4))
+        addView(accessText)
+        addView(strip().apply {
+            addView(button(context.getString(R.string.access_check), palette.blue, palette.onBlue).apply {
+                bindControl { onAccess() }
+            }, LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
+            addView(button(context.getString(R.string.access_skip), panel, ink).apply {
+                bindControl { onAccessLater() }
+            }, LayoutParams(-2, -2).apply { marginStart = dp(5) })
+        }, LayoutParams(-1, -2).apply { topMargin = dp(6) })
+    }
+    private var needsAccess = false
+    /** Names of the permissions to ask for. */
+    var missingAccess: String? = null
+        set(value) {
+            field = value
+            renderAccess(needsAccess)
+        }
+    var onAccess: () -> Unit = {}
+    var onAccessLater: () -> Unit = {}
     private var lastSelected: String? = null
 
     var onScan: () -> Unit = {}
@@ -333,6 +358,14 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
             exportPanel.addView(exportDetails)
         }
         exportPanel.isVisible = !placed && (exportDetails.isVisible || !library.exports)
+    }
+
+    /** [needed] while a camera connects on its own. */
+    fun renderAccess(needed: Boolean) {
+        needsAccess = needed
+        val missing = missingAccess
+        accessCard.isVisible = needed && missing != null && !guideCard.isVisible
+        if (missing != null) accessText.text = context.getString(R.string.access_offer, missing)
     }
 
     fun renderGuide(offer: Boolean) { guideCard.visibility = if (offer) View.VISIBLE else View.GONE }
@@ -407,6 +440,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
 
         body.addView(discovery)
         discovery.addView(guideCard, spaced())
+        discovery.addView(accessCard, spaced())
         discovery.addView(pending, spaced())
         discovery.addView(empty, spaced())
         discovery.addView(library)
@@ -460,6 +494,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         preferences.addView(recordingHaptics, spaced())
         preferences.addView(settingsGps, spaced())
         settingsGps.bindControl(RemoteControl.GPS_SETTINGS) { onGpsSettings() }
+        preferences.addView(searchAfterRestart, spaced())
+        preferences.addView(navigation(R.string.access_title).apply {
+            bindControl { onAccess() }
+        }, spaced())
         preferences.addView(saveLogs, spaced())
         preferences.addView(navigation(R.string.log_title).apply {
             bindControl { onLog() }
@@ -593,6 +631,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         unlockHint.isVisible = value && capture.isVisible
         keepAwakeSwitch.isEnabled = !value
         gestureSwitch.isEnabled = !value
+        searchAfterRestart.isEnabled = !value
         saveLogs.isEnabled = !value
         onLockChanged()
     }

@@ -71,6 +71,7 @@
     <string name="gps_notif_search">等待相机开机</string>
     <string name="gps_notif_search_no_gps">等待相机。打开一次应用即可发送 GPS</string>
     <string name="gps_notif_open_app">请打开应用</string>
+    <string name="search_after_restart">手机重启后搜索相机</string>
     <string name="gps_notif_search_stop">停止搜索</string>
     <string name="gps_notif_text">模式 - %1$s - 录制 - %2$s - GPS：%3$s</string>
     <string name="gps_notif_connecting">连接中…</string>

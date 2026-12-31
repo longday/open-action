@@ -16,6 +16,7 @@ import io.longday.openaction.rsdk.CameraLinks
 import io.longday.openaction.rsdk.GpsCadence
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.GpsSyncState
+import io.longday.openaction.rsdk.SearchStarter
 import io.longday.openaction.rsdk.ShootingMode
 import io.longday.openaction.ui.HistoryKind
 import io.longday.openaction.ui.PhoneLeanDialog
@@ -141,6 +142,10 @@ internal class SettingsDialogs(
     fun configureDashboardOptions(view: RemoteDashboardView) {
         view.bindRecordingHaptics { showRecordingVibration(host.activity) }
         val prefs = host.activity.getSharedPreferences("open_action", Context.MODE_PRIVATE)
+        view.searchAfterRestart.isChecked = prefs.getBoolean(SearchStarter.AFTER_RESTART, false)
+        view.searchAfterRestart.setOnCheckedChangeListener { _, checked ->
+            prefs.edit { putBoolean(SearchStarter.AFTER_RESTART, checked) }
+        }
         view.configureOptions(
             keepAwake = prefs.getBoolean("keep_awake", false),
             gestures = prefs.getBoolean("remote_gestures", false),

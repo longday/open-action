@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="access_title">Дозволи</string>
+    <string name="access_note">Потрібні, щоб камера підключалася й отримувала GPS, коли телефон заблоковано.</string>
+    <string name="access_offer">Коли телефон заблоковано, камера може не підключитися або залишитися без GPS. Перевірте: %1$s</string>
+    <string name="access_check">Перевірити</string>
+    <string name="access_skip">Не зараз</string>
+    <string name="access_granted">Дозволено</string>
+    <string name="access_missing">Не дозволено</string>
+    <string name="access_unknown">Телефон не повідомляє, перевірте самі</string>
+    <string name="access_allow">Дозволити</string>
+    <string name="access_open">Відкрити налаштування</string>
+    <string name="access_open_failed">Не вдалося відкрити налаштування</string>
+    <string name="access_bluetooth">Пристрої поблизу</string>
+    <string name="access_bluetooth_why">Щоб знаходити камеру й підключатися до неї через Bluetooth.</string>
+    <string name="access_location">Точна геолокація</string>
+    <string name="access_location_why">Щоб передавати камері GPS. Виберіть «Точно».</string>
+    <string name="access_notifications">Сповіщення</string>
+    <string name="access_notifications_why">Щоб бачити, що застосунок шукає камеру, і зупиняти пошук.</string>
+    <string name="access_battery">Батарея без обмежень</string>
+    <string name="access_battery_why">Інакше телефон може зупинити пошук, коли екран заблоковано.</string>
+    <string name="access_autostart">Автозапуск</string>
+    <string name="access_autostart_why">Xiaomi: дає змогу відновити пошук, якщо система закрила застосунок.</string>
+    <string name="access_saver">Заощадження заряду</string>
+    <string name="access_saver_why">Xiaomi: виберіть для Open Action «Без обмежень».</string>
+</resources>
