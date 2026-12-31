@@ -78,6 +78,9 @@ class GpsService : Service() {
     private var locationManager: LocationManager? = null
     private var gpsCadence = GpsCadence.ONE
     private var locationDenied = false
+    /** Entered the foreground without the app on screen, so Android gives no location until the app is opened. */
+    private var unattended = false
+    private var wantedCadence = GpsCadence.ONE
     private var lastHealthUpdate = 0L
     private var lastHealthLog = 0L
 
@@ -203,11 +206,13 @@ class GpsService : Service() {
         }
         if (intent?.action == ACTION_END_STANDBY) {
             if (!started) idle()
-            return START_NOT_STICKY
+            return restart()
         }
         val auto = intent?.action == ACTION_LAUNCH
-        if (auto && started) return START_NOT_STICKY
+        if (auto && started) return restart()
         if (intent == null) {
+            // Android restarts the service after ending the process.
+            if (!started) unattendedIntent(this)?.let { return onStartCommand(it, flags, startId) }
             if (!started) stopSelf()
             return START_NOT_STICKY
         }
@@ -226,7 +231,8 @@ class GpsService : Service() {
             if (!started) stopSelf()
             return START_NOT_STICKY
         }
-        if (!bluetoothReady(this)) {
+        // The search waits for Bluetooth.
+        if (if (intent.action == ACTION_SEARCH) !bluetoothAllowed(this) else !bluetoothReady(this)) {
             GpsSyncState.reportFailure(Failure(FailureKind.BLUETOOTH_UNAVAILABLE))
             if (!started) stopSelf()
             return START_NOT_STICKY
@@ -236,11 +242,12 @@ class GpsService : Service() {
             ACTION_SEARCH -> R.string.gps_notif_search
             else -> null
         }
-        if (started && waiting != null) return START_NOT_STICKY
+        if (started && waiting != null) return restart()
         if (!started) {
-            val wanted = GpsCadence.fromStored(intent.getIntExtra(EXTRA_GPS_RATE, 1))
-            locationDenied = wanted != GpsCadence.OFF && !locationGranted(this)
-            gpsCadence = if (locationDenied) GpsCadence.OFF else wanted
+            wantedCadence = GpsCadence.fromStored(intent.getIntExtra(EXTRA_GPS_RATE, 1))
+            unattended = intent.getBooleanExtra(EXTRA_UNATTENDED, false)
+            locationDenied = wantedCadence != GpsCadence.OFF && (unattended || !locationGranted(this))
+            gpsCadence = if (locationDenied) GpsCadence.OFF else wantedCadence
             cameraName = requested.first().name
             try {
                 startForegroundCompat(buildNotification(waiting))
@@ -258,7 +265,7 @@ class GpsService : Service() {
         }
         foreground = true
         if (intent.action == ACTION_SEARCH) idle()
-        if (waiting != null) return START_NOT_STICKY
+        if (waiting != null) return restart()
         endSearch()
         val added = mutableListOf<RemotePeers.Peer<Session>>()
         for ((address, name, model) in requested) {
@@ -280,20 +287,42 @@ class GpsService : Service() {
         }
         if (!started) {
             started = true
+            screenChanged = ::onScreenChanged
             phoneBatteryTick.run()
             startLocation()
         }
         if (auto) peers.select(peers.values.first().address)
         publishSelected()
         for (peer in added) connect(peer, peer.value.retry.begin(), retry = false)
-        return START_NOT_STICKY
+        return restart()
+    }
+
+    private fun restart() = if (foreground) START_STICKY else START_NOT_STICKY
+
+    /** The app is on screen now, so a connection made without it can send the location. */
+    private fun gainLocation() {
+        if (!unattended || wantedCadence == GpsCadence.OFF || !locationGranted(this)) return
+        gpsCadence = wantedCadence
+        locationDenied = false
+        unattended = false
+        runCatching { startForegroundCompat(buildNotification()) }.onFailure {
+            FileLog.failure("GPS sync: add location", it)
+            gpsCadence = GpsCadence.OFF
+            locationDenied = true
+            unattended = true
+            return
+        }
+        startLocation()
+        updateNotification()
     }
 
     @SuppressLint("MissingPermission")
     private fun startLocation() {
         if (locationDenied) {
-            log("GPS: location permission denied")
-            GpsSyncState.reportFailure(Failure(FailureKind.LOCATION_UNAVAILABLE))
+            if (unattended) log("GPS: no location until the app is opened") else {
+                log("GPS: location permission denied")
+                GpsSyncState.reportFailure(Failure(FailureKind.LOCATION_UNAVAILABLE))
+            }
         }
         // Subscribe to EVERY provider we can, not just GPS: on many devices GPS_PROVIDER delivers
         // sparsely (or not at all once backgrounded), which used to leave us pushing the seeded
@@ -544,7 +573,8 @@ class GpsService : Service() {
             busy = { ExportService.holdsCamera || ParkedCamera.held },
             found = { address ->
                 LaunchReconnect.presence.clear(address)
-                onStartCommand(launchIntent(this, targets.filter { it.address == address }, gpsCadence), 0, 0)
+                onStartCommand(launchIntent(this, targets.filter { it.address == address }, wantedCadence)
+                    .putExtra(EXTRA_UNATTENDED, unattended), 0, 0)
             }).also { it.start() }
     }
 
@@ -555,6 +585,7 @@ class GpsService : Service() {
 
     /** [free] means that nothing in the app uses the camera. */
     private fun onScreenChanged(free: Boolean) {
+        if (started && screenVisible) gainLocation()
         if (started || ExportService.holdsCamera) return
         if (screenVisible || free) idle() else stop()
     }
@@ -793,7 +824,9 @@ class GpsService : Service() {
             status?.recording == false -> R.string.gps_notif_rec_no
             else -> R.string.dashboard_unavailable
         })
+        val withoutLocation = unattended && locationDenied
         val gps = getString(when {
+            withoutLocation -> R.string.gps_notif_open_app
             locationDenied -> R.string.gps_notif_not_healthy
             gpsCadence == GpsCadence.OFF -> R.string.dashboard_gps_off
             gpsHealthy() -> R.string.gps_notif_healthy
@@ -803,6 +836,7 @@ class GpsService : Service() {
             waiting == null -> getString(R.string.gps_notif_text, mode, rec, gps)
             // Also without the location permission.
             waiting == R.string.gps_notif_standby && gpsCadence == GpsCadence.OFF -> getString(R.string.gps_notif_standby_no_gps)
+            waiting == R.string.gps_notif_search && withoutLocation -> getString(R.string.gps_notif_search_no_gps)
             else -> getString(waiting)
         }, searching = waiting == R.string.gps_notif_search)
     }
@@ -874,6 +908,7 @@ class GpsService : Service() {
         private const val ACTION_STANDBY = "io.longday.openaction.REMOTE_STANDBY"
         private const val ACTION_SEARCH = "io.longday.openaction.REMOTE_SEARCH"
         private const val ACTION_END_STANDBY = "io.longday.openaction.REMOTE_END_STANDBY"
+        private const val EXTRA_UNATTENDED = "unattended"
         private const val EXTRA_ADDRESSES = "addresses"
         private const val EXTRA_NAMES = "names"
         private const val EXTRA_MODELS = "models"
@@ -882,13 +917,18 @@ class GpsService : Service() {
         internal fun locationGranted(ctx: Context): Boolean =
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-        @SuppressLint("MissingPermission")
-        internal fun bluetoothReady(ctx: Context): Boolean {
+        private fun bluetoothAllowed(ctx: Context): Boolean {
             if (Build.VERSION.SDK_INT >= 31 && ContextCompat.checkSelfPermission(
                     ctx, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
                 FileLog.warning("GPS sync: Bluetooth connect permission denied")
                 return false
             }
+            return true
+        }
+
+        @SuppressLint("MissingPermission")
+        internal fun bluetoothReady(ctx: Context): Boolean {
+            if (!bluetoothAllowed(ctx)) return false
             return runCatching {
                 val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter
                 when {
@@ -950,15 +990,33 @@ class GpsService : Service() {
 
         /** Enters the foreground while the app is on screen, to look for the cameras once it is not. */
         internal fun prepareSearch(ctx: Context, cadence: GpsCadence) {
+            if (GpsSyncState.locked) screenChanged?.invoke(true)
             val wanted = cadence to locationGranted(ctx)
             if ((screenChanged != null && prepared == wanted) || !screenVisible || declined || GpsSyncState.locked || ExportService.holdsCamera) return
-            val camera = searchTargets(ctx).firstOrNull() ?: return
-            if (ctx.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled != true) return
+            val intent = searchIntent(ctx, cadence) ?: return
             runCatching {
-                ctx.startForegroundService(Intent(ctx, GpsService::class.java).setAction(ACTION_SEARCH)
-                    .putExtra(EXTRA_MAC, camera.address).putExtra(EXTRA_NAME, camera.name).putExtra(EXTRA_GPS_RATE, cadence.hertz))
+                ctx.startForegroundService(intent)
                 prepared = wanted
             }.onFailure { FileLog.failure("GPS sync: prepare background search", it) }
+        }
+
+        private fun searchIntent(ctx: Context, cadence: GpsCadence): Intent? {
+            if (!bluetoothAllowed(ctx)) return null
+            val camera = searchTargets(ctx).firstOrNull() ?: return null
+            return Intent(ctx, GpsService::class.java).setAction(ACTION_SEARCH)
+                .putExtra(EXTRA_MAC, camera.address).putExtra(EXTRA_NAME, camera.name).putExtra(EXTRA_GPS_RATE, cadence.hertz)
+        }
+
+        private fun unattendedIntent(ctx: Context): Intent? =
+            searchIntent(ctx, GpsCadence.fromStored(ctx.getSharedPreferences("open_action", Context.MODE_PRIVATE).getInt("gps_rate", 1)))
+                ?.putExtra(EXTRA_UNATTENDED, true)
+
+        /** Looks for the cameras before the app is opened. */
+        internal fun searchUnattended(ctx: Context) {
+            if (screenVisible || screenChanged != null || GpsSyncState.locked) return
+            val intent = unattendedIntent(ctx) ?: return
+            runCatching { ctx.startForegroundService(intent) }
+                .onFailure { FileLog.failure("GPS sync: search without the app", it) }
         }
 
         /** The owner closes the app: nothing may start again. */

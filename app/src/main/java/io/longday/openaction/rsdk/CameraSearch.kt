@@ -1,13 +1,18 @@
 package io.longday.openaction.rsdk
 
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanSettings
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import io.longday.openaction.ble.OsmoScanner
 
 /** When to look for a camera without a screen. Uses elapsed time, which includes deep sleep. */
@@ -54,13 +59,23 @@ internal class CameraSearch(
         }
     }
 
+    // A pending renewal does not run while the phone sleeps.
+    private val bluetooth = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_ON) scan()
+        }
+    }
+
     fun start() {
         log("Remote: looking for the camera in the background")
+        ContextCompat.registerReceiver(context, bluetooth, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_EXPORTED)
         renew.run()
     }
 
     fun stop() {
         main.removeCallbacks(renew)
+        context.unregisterReceiver(bluetooth)
         scanner?.stop()
         scanner = null
         CameraProbe.cancel()
