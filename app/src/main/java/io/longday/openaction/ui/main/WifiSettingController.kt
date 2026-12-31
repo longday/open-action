@@ -2,7 +2,6 @@ package io.longday.openaction.ui.main
 
 import android.bluetooth.BluetoothManager
 import android.content.DialogInterface
-import android.text.InputFilter
 import android.text.InputType
 import android.view.View
 import android.widget.FrameLayout
@@ -51,12 +50,13 @@ internal class WifiSettingController(
             WifiSetting.PASSWORD -> null
         }.orEmpty()
         val field = TextInputLayout(host.activity)
-        val input = TextInputEditText(field.context).apply {
+        // Password managers ignore importantForAutofill and offer to save the value when the app closes.
+        val input = object : TextInputEditText(field.context) {
+            override fun getAutofillType() = View.AUTOFILL_TYPE_NONE
+        }.apply {
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
                 if (setting == WifiSetting.PASSWORD) InputType.TYPE_TEXT_VARIATION_PASSWORD else 0
-            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-            filters = arrayOf(InputFilter.LengthFilter(WifiSetting.MAX))
             setText(current)
             setSelectAllOnFocus(true)
             contentDescription = host.activity.getString(texts.title)
