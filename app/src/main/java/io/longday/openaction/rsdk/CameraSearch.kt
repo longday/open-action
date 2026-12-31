@@ -2,6 +2,7 @@ package io.longday.openaction.rsdk
 
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -13,27 +14,27 @@ import io.longday.openaction.ble.OsmoScanner
 internal class SearchPace(private val startedAt: Long) {
     private val nextProbe = mutableMapOf<String, Long>()
 
-    fun expired(now: Long) = now - startedAt >= LIMIT_MS
+    fun quick(now: Long) = now - startedAt < QUICK_MS
 
-    /** Whether to check [address] now. A switched-off camera advertises all the time, and every check costs it charge. */
+    /** Whether to check [address] now. At first only [CameraProbe] limits the pace, to notice the power button at once. */
     fun probe(address: String, now: Long): Boolean {
+        if (quick(now)) return true
         if (now < (nextProbe[address] ?: 0L)) return false
-        nextProbe[address] = now + if (now - startedAt < QUICK_MS) QUICK_PAUSE_MS else PAUSE_MS
+        nextProbe[address] = now + SLOW_MS
         return true
     }
 
     companion object {
-        const val LIMIT_MS = 12 * 60 * 60_000L
-        const val QUICK_MS = 30 * 60_000L
-        const val QUICK_PAUSE_MS = 20_000L
-        const val PAUSE_MS = 60_000L
+        const val QUICK_MS = 3 * 60 * 60_000L
+        /** From one check to the next: up to 5 seconds of waiting for an answer and a pause of 15. */
+        const val SLOW_MS = 20_000L
     }
 }
 
 /** Looks for a switched-on camera while the app is not on screen. Main thread only. */
 internal class CameraSearch(
     private val context: Context, private val addresses: Set<String>, private val log: (String) -> Unit,
-    private val busy: () -> Boolean, private val found: (String) -> Unit, private val expired: () -> Unit,
+    private val busy: () -> Boolean, private val found: (String) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val pace = SearchPace(SystemClock.elapsedRealtime())
@@ -45,7 +46,6 @@ internal class CameraSearch(
     // Android slows down or drops a scan that runs for long, and Bluetooth may have been off meanwhile.
     private val renew = object : Runnable {
         override fun run() {
-            if (pace.expired(SystemClock.elapsedRealtime())) return expired()
             scan()
             main.postDelayed(this, RENEW_MS)
         }
@@ -74,22 +74,24 @@ internal class CameraSearch(
             override fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?) {
                 if (scanner === current) seen(device.address)
             }
-        }, watchAddresses = addresses, background = true)
+        }, watchAddresses = addresses, backgroundMode =
+            if (pace.quick(SystemClock.elapsedRealtime())) ScanSettings.SCAN_MODE_BALANCED else ScanSettings.SCAN_MODE_LOW_POWER)
         scanner = current
         current.start()
     }
 
     private fun seen(address: String) {
-        val now = SystemClock.elapsedRealtime()
-        if (pace.expired(now)) return expired()
-        if (busy() || !pace.probe(address, now)) return
-        awake.acquire(AWAKE_MS)
-        CameraProbe.start(context, address, log) { found(address) }
+        if (busy() || !pace.probe(address, SystemClock.elapsedRealtime())) return
+        val started = CameraProbe.start(context, address, log) {
+            awake.acquire(CONNECT_MS)
+            found(address)
+        }
+        if (started) awake.acquire(CHECK_MS)
     }
 
     private companion object {
         const val RENEW_MS = 5 * 60_000L
-        /** A check and, when the camera answers, connecting to it. */
-        const val AWAKE_MS = 30_000L
+        const val CHECK_MS = 6_000L
+        const val CONNECT_MS = 20_000L
     }
 }

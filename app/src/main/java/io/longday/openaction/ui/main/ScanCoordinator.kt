@@ -190,7 +190,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         if (!events.canWatch()) return pauseWatch()
         if (success && readyForWatch()) events.onPresence(seen)
         else LaunchReconnect.presence.interrupt()
-        if (watching) host.main.postDelayed(nextWindow, 5000L)
+        if (watching) host.main.postDelayed(nextWindow, 3000L)
     }
 
     fun armShortcut(mac: String) {

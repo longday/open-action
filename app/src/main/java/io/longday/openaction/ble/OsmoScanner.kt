@@ -33,8 +33,8 @@ class OsmoScanner(
     private val listener: Listener,
     private val watchAddresses: Set<String>? = null,
     private val continuous: Boolean = false,
-    /** Runs for hours with the screen off. */
-    private val background: Boolean = false,
+    /** The scan mode of a watch that runs for hours with the screen off. */
+    private val backgroundMode: Int? = null,
 ) {
     companion object {
         const val SCAN_WINDOW_MS = 4000L
@@ -58,7 +58,7 @@ class OsmoScanner(
         startedAt = SystemClock.elapsedRealtime()
         val settings = ScanSettings.Builder()
             .setScanMode(when {
-                background -> ScanSettings.SCAN_MODE_LOW_POWER
+                backgroundMode != null -> backgroundMode
                 watchAddresses == null || continuous -> ScanSettings.SCAN_MODE_LOW_LATENCY
                 else -> ScanSettings.SCAN_MODE_BALANCED
             })
@@ -99,7 +99,7 @@ class OsmoScanner(
             val dev = result.device
             if (watchAddresses != null) {
                 // Remote needs repeat advertisements to distinguish presence from a later return.
-                if (dev.address in watchAddresses && (continuous || background || seen.add(dev.address))) {
+                if (dev.address in watchAddresses && (continuous || backgroundMode != null || seen.add(dev.address))) {
                     listener.onHit(dev, result.rssi, null, null, null)
                 }
                 return

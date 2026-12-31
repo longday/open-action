@@ -6,7 +6,7 @@ Connect Remote to a camera that is switched on while the phone is locked or show
 ## ADDED Requirements
 
 ### Requirement: Search without a screen
-While the app is not on screen, it SHALL look for cameras with Auto-connect that connected to Remote before, and SHALL connect Remote to the first one that answers. The search MUST end 12 hours after the last connection or after the owner left the app, and when the app returns to the screen.
+While the app is not on screen, it SHALL look for cameras with Auto-connect that connected to Remote before, and SHALL connect Remote to the first one that answers. The search MUST NOT end by itself. The app looks for cameras itself while it is on screen.
 
 #### Scenario: Camera switched on with the phone locked
 - **WHEN** the owner locks the phone and then switches the camera on
@@ -14,7 +14,11 @@ While the app is not on screen, it SHALL look for cameras with Auto-connect that
 
 #### Scenario: Camera switched off and on again
 - **WHEN** a camera connected in the background is switched off
-- **THEN** the search starts again for 12 hours
+- **THEN** the search starts again with frequent checks
+
+#### Scenario: GPS turned off while waiting
+- **WHEN** the owner turns GPS off while the app waits for the camera, and then locks the phone
+- **THEN** the connection started in the background requests no location
 
 ### Requirement: Owner's decisions stay in force
 The search MUST NOT look for a camera that the owner disconnected or sent to sleep, and MUST NOT take a camera that Files, an export or a stream uses. Closing the app from its menu SHALL end the search.
@@ -27,9 +31,9 @@ The search MUST NOT look for a camera that the owner disconnected or sent to sle
 - **WHEN** the owner taps Stop searching
 - **THEN** the search and its notification end until the owner leaves the app again
 
-### Requirement: Limited checks
-A switched-off camera advertises like a working one, so the app SHALL confirm that it answers before connecting Remote. It MUST check a camera at most once in 20 seconds, and at most once a minute after the first 30 minutes.
+### Requirement: Checks of a camera in range
+A switched-off camera advertises like a working one, so the app SHALL confirm that it answers before connecting Remote. It SHALL check a camera in range with pauses of about 2 seconds, and of about 15 seconds after 3 hours of searching without a connection.
 
 #### Scenario: Camera stays off nearby
 - **WHEN** a switched-off camera is in range for hours
-- **THEN** the app checks it once a minute and shows no connection
+- **THEN** the app checks it less often and shows no connection

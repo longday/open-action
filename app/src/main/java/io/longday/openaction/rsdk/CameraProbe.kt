@@ -15,29 +15,24 @@ internal object CameraProbe {
     private const val ANSWER_MS = 5_000L
     private const val SETTLE_MS = 300L
     private const val PAUSE_MS = 2_000L
-    private const val LONG_PAUSE_MS = 15_000L
-    private const val QUICK_PROBES = 20
 
     private val main = Handler(Looper.getMainLooper())
     private var link: RsdkController? = null
     private var pending: Runnable? = null
-    private var silent = 0
     private var nextAt = 0L
 
-    /** [awake] runs only for a camera that answered, after its link is closed. */
-    fun start(context: Context, address: String, log: (String) -> Unit, awake: () -> Unit) {
-        if (link != null || pending != null || SystemClock.elapsedRealtime() < nextAt) return
+    /** [awake] runs only for a camera that answered, after its link is closed. Returns false when it is too early. */
+    fun start(context: Context, address: String, log: (String) -> Unit, awake: () -> Unit): Boolean {
+        if (link != null || pending != null || SystemClock.elapsedRealtime() < nextAt) return false
         lateinit var current: RsdkController
         fun finish(answered: Boolean) {
             if (link !== current) return
             link = null
             current.disconnect()
             if (!answered) {
-                // Probe less often when the camera stays off for long.
-                nextAt = SystemClock.elapsedRealtime() + if (++silent < QUICK_PROBES) PAUSE_MS else LONG_PAUSE_MS
+                nextAt = SystemClock.elapsedRealtime() + PAUSE_MS
                 return
             }
-            silent = 0
             log("Remote: the camera is switched on again")
             pending = Runnable {
                 pending = null
@@ -62,6 +57,7 @@ internal object CameraProbe {
             log(describeFailure("Remote: check whether the camera is on", it))
             finish(answered = false)
         }
+        return true
     }
 
     fun cancel() {

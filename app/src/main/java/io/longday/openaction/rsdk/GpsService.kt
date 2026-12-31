@@ -545,10 +545,6 @@ class GpsService : Service() {
             found = { address ->
                 LaunchReconnect.presence.clear(address)
                 onStartCommand(launchIntent(this, targets.filter { it.address == address }, gpsCadence), 0, 0)
-            },
-            expired = {
-                log("Remote: background search ended")
-                stop()
             }).also { it.start() }
     }
 
@@ -924,6 +920,8 @@ class GpsService : Service() {
         private var screenVisible = false
         /** Set while the service waits without a link. */
         private var screenChanged: ((free: Boolean) -> Unit)? = null
+        /** The GPS setting and location permission that the waiting service was prepared with. */
+        private var prepared: Pair<GpsCadence, Boolean>? = null
         /** The owner stopped looking from the notification. Holds until the app is opened again. */
         private var declined = false
 
@@ -952,12 +950,14 @@ class GpsService : Service() {
 
         /** Enters the foreground while the app is on screen, to look for the cameras once it is not. */
         internal fun prepareSearch(ctx: Context, cadence: GpsCadence) {
-            if (screenChanged != null || !screenVisible || declined || GpsSyncState.locked || ExportService.holdsCamera) return
+            val wanted = cadence to locationGranted(ctx)
+            if ((screenChanged != null && prepared == wanted) || !screenVisible || declined || GpsSyncState.locked || ExportService.holdsCamera) return
             val camera = searchTargets(ctx).firstOrNull() ?: return
             if (ctx.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled != true) return
             runCatching {
                 ctx.startForegroundService(Intent(ctx, GpsService::class.java).setAction(ACTION_SEARCH)
                     .putExtra(EXTRA_MAC, camera.address).putExtra(EXTRA_NAME, camera.name).putExtra(EXTRA_GPS_RATE, cadence.hertz))
+                prepared = wanted
             }.onFailure { FileLog.failure("GPS sync: prepare background search", it) }
         }
 

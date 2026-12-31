@@ -4,7 +4,7 @@ The camera is found only while the app is on screen. With the phone locked, swit
 
 ## What Changes
 
-- Look for Auto-connect cameras while the app is not on screen, for 12 hours after the last connection or after leaving the app.
+- Look for Auto-connect cameras all the time while the app is not on screen, less often after 3 hours without a connection.
 - Show a notification with an action that ends the search.
 
 ## Capabilities
