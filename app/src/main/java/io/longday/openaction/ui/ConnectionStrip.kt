@@ -16,7 +16,7 @@ import io.longday.openaction.R
 import io.longday.openaction.core.DashboardPalette
 import io.longday.openaction.rsdk.GpsSyncState.Phase
 
-/** The state of the remote connection. A tap opens its details. */
+/** The state of the remote connection and what the app does with it by itself. A tap opens the details. */
 internal class ConnectionStrip(context: Context, private val palette: DashboardPalette) : LinearLayout(context) {
     private fun dp(value: Int) = (value * resources.displayMetrics.density + .5f).toInt()
     private val status = TextView(context).apply {
@@ -30,6 +30,12 @@ internal class ConnectionStrip(context: Context, private val palette: DashboardP
         setAutoSizeTextTypeUniformWithConfiguration(9, 16, 1, TypedValue.COMPLEX_UNIT_SP)
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
     }
+    private fun mark(icon: Int) = ImageView(context).apply {
+        setImageResource(icon)
+        visibility = GONE
+    }
+    private val connects = mark(R.drawable.ic_auto_connect)
+    private val opens = mark(R.drawable.ic_open_at_launch)
     private val arrow = ImageView(context).apply {
         setImageResource(R.drawable.ic_remote_chevron)
         scaleType = ImageView.ScaleType.CENTER
@@ -37,20 +43,25 @@ internal class ConnectionStrip(context: Context, private val palette: DashboardP
     private val fill = GradientDrawable().apply { cornerRadius = dp(12).toFloat() }
     private var phase: Phase? = null
     private var name: String? = null
+    private var autoConnect = false
+    private var opensAtLaunch = false
 
     init {
         gravity = Gravity.CENTER_VERTICAL
         background = RippleDrawable(ColorStateList.valueOf(palette.ripple), fill, null)
         addView(status, LayoutParams(0, dp(48), 1f))
+        for (mark in listOf(connects, opens)) addView(mark, LayoutParams(dp(20), dp(20)).apply { marginStart = dp(8) })
         addView(arrow, LayoutParams(dp(40), dp(48)))
     }
 
-    /** Between the state and the arrow. */
-    fun addAction(view: View, params: LayoutParams) = addView(view, childCount - 1, params)
+    /** Beside the state, so that its appearance does not move the marks. */
+    fun addAction(view: View, params: LayoutParams) = addView(view, 1, params)
 
-    fun bind(state: Phase?, cameraName: String) {
+    fun bind(state: Phase?, cameraName: String, autoConnect: Boolean, opensAtLaunch: Boolean) {
         val next = state ?: Phase.STOPPED
-        if (next == phase && name == cameraName) return
+        if (next == phase && name == cameraName && autoConnect == this.autoConnect && opensAtLaunch == this.opensAtLaunch) return
+        this.autoConnect = autoConnect
+        this.opensAtLaunch = opensAtLaunch
         phase = next
         name = cameraName
         val ink: Int
@@ -74,8 +85,15 @@ internal class ConnectionStrip(context: Context, private val palette: DashboardP
         }
         status.setText(label(next))
         status.setTextColor(ink)
-        arrow.setColorFilter(ink)
-        contentDescription = "${status.text}. ${context.getString(R.string.connection_history_title)}: $cameraName"
+        for (view in listOf(arrow, connects, opens)) view.setColorFilter(ink)
+        connects.visibility = if (autoConnect) VISIBLE else GONE
+        opens.visibility = if (opensAtLaunch) VISIBLE else GONE
+        contentDescription = listOfNotNull(
+            status.text,
+            R.string.camera_auto_connect.takeIf { autoConnect }?.let(context::getString),
+            R.string.camera_open_remote.takeIf { opensAtLaunch }?.let(context::getString),
+            "${context.getString(R.string.connection_history_title)}: $cameraName",
+        ).joinToString(". ")
         val drawable = AppCompatResources.getDrawable(context, icon)?.mutate()
         drawable?.setTint(ink)
         status.setCompoundDrawablesRelativeWithIntrinsicBounds(drawable, null, null, null)

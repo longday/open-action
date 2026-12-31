@@ -18,7 +18,6 @@
     <string name="rescan">Neu suchen</string>
     <string name="scanning">Suche läuft…</string>
     <string name="cameras_in_range">Gespeichert in Reichweite: %1$d/%2$d · Neu: %3$d</string>
-    <string name="new_tag">NEU</string>
     <string name="no_bluetooth">Dieses Gerät hat kein Bluetooth.</string>
     <string name="camera_not_in_range">Schalte %1$s ein, bleib in Bluetooth-Reichweite und tippe auf „Hinzufügen“.</string>
 
@@ -62,10 +61,8 @@
     <!-- GPS sync -->
     <string name="the_camera">die Kamera</string>
 
-    <string name="gps_sync_connecting_banner">GPS-Sync verbindet mit %1$s… bestätige an der Kamera, falls sie fragt. Tippe auf dieses Banner zum Abbrechen.</string>
     <string name="gps_active_select_blocked">GPS-Sync ist aktiv – tippe auf das Banner zum Stoppen, bevor du eine Kamera auswählst.</string>
     <string name="gps_stop_before_browse">Stoppe GPS-Sync (tippe auf das Banner), bevor du Medien durchsuchst.</string>
-    <string name="gps_sync">GPS-Sync</string>
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">GPS-Sync</string>
@@ -85,7 +82,6 @@
     <string name="select">Auswählen</string>
 
     <!-- RTMP livestream -->
-    <string name="rtmp_start">Per RTMP streamen</string>
     <string name="rtmp_tile">Stream</string>
     <string name="rtmp_title">%1$s — RTMP-Livestream</string>
     <string name="rtmp_url_hint">rtmp://server/app/stream-key</string>
@@ -100,8 +96,6 @@
     <string name="rtmp_need_url">Zuerst eine RTMP-URL eingeben</string>
     <string name="rtmp_need_ssid">WLAN-Netzwerknamen (SSID) eingeben</string>
     <string name="rtmp_starting">Verbinden mit %1$s…</string>
-    <string name="rtmp_connecting_banner">%1$s: %2$s\nTippe für die Stream-Steuerung.</string>
-    <string name="rtmp_live_banner">%1$s · %2$s\nTippe für die Stream-Steuerung.</string>
     <string name="stream_live">Kamera hat den Start bestätigt · %1$s</string>
     <string name="stream_receiver_warning">Stream unterbrochen. Empfänger prüfen · %1$s</string>
     <string name="stream_destination">Streamziel und WLAN</string>
@@ -115,7 +109,6 @@
     <string name="rtmp_stop_first">Beende den Stream, bevor du eine andere Kamera auswählst.</string>
     <string name="rtmp_stop_for_gps_title">Livestream stoppen?</string>
     <string name="rtmp_stop_for_gps_message">GPS-Sync braucht die Bluetooth-Verbindung der Kamera, die gerade der Livestream nutzt. Wenn du GPS-Sync startest, endet der Stream.</string>
-    <string name="live_tag">RTMP</string>
     <string name="download">Herunterladen</string>
     <string name="download_count">Herunterladen (%1$d)</string>
     <string name="download_running">Wird heruntergeladen…</string>
@@ -235,7 +228,6 @@
     <string name="cd_fast_forward">vorspulen</string>
     <string name="cd_scrub_preview">Scrubbing-Vorschau</string>
     <string name="cd_media_badge">Medientyp</string>
-    <string name="cd_camera_status">Kamera-Reichweite</string>
     <string name="cd_capture_frame">Einzelbild als Foto speichern</string>
 
     <!-- Status pill -->
@@ -249,7 +241,6 @@
     <string name="power_drawing">zieht %1$d mA</string>
     <string name="power_idle">inaktiv</string>
     <string name="power_docked_suffix"> · angedockt</string>
-    <string name="gps_sync_active_banner">GPS-Synchronisierung mit %1$s aktiv.\nTippe hier, um die Kamerafernsteuerung zu öffnen.</string>
     <string name="remote_start">Aufnahme starten</string>
     <string name="remote_stop">Aufnahme stoppen</string>
     <string name="remote_disconnect">Verbindung trennen</string>

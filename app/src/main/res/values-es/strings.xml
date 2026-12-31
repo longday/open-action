@@ -18,7 +18,6 @@
     <string name="rescan">Volver a escanear</string>
     <string name="scanning">Escaneando…</string>
     <string name="cameras_in_range">Guardadas en rango: %1$d/%2$d · Nuevas: %3$d</string>
-    <string name="new_tag">NUEVA</string>
     <string name="no_bluetooth">Este dispositivo no tiene Bluetooth.</string>
     <string name="camera_not_in_range">Comprueba que %1$s esté encendida y al alcance de Bluetooth. Toca «Añadir».</string>
 
@@ -62,10 +61,8 @@
     <!-- GPS sync -->
     <string name="the_camera">la cámara</string>
 
-    <string name="gps_sync_connecting_banner">Conectando la sincronización GPS con %1$s… aprueba en la cámara si lo pide. Haz click en este aviso para cancelar.</string>
     <string name="gps_active_select_blocked">La sincronización GPS está activa: haz click en el aviso para detenerla antes de seleccionar una cámara.</string>
     <string name="gps_stop_before_browse">Detén la sincronización GPS (haz click en el aviso) antes de explorar el contenido.</string>
-    <string name="gps_sync">GPS Sync</string>
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">Sincronización GPS</string>
@@ -85,7 +82,6 @@
     <string name="select">Seleccionar</string>
 
     <!-- RTMP livestream -->
-    <string name="rtmp_start">Emitir por RTMP</string>
     <string name="rtmp_tile">Emitir</string>
     <string name="rtmp_title">%1$s — Emisión por RTMP</string>
     <string name="rtmp_url_hint">rtmp://server/app/stream-key</string>
@@ -100,8 +96,6 @@
     <string name="rtmp_need_url">Introduce primero una URL RTMP</string>
     <string name="rtmp_need_ssid">Introduce el nombre de la red Wi-Fi (SSID)</string>
     <string name="rtmp_starting">Conectando con %1$s…</string>
-    <string name="rtmp_connecting_banner">%1$s: %2$s\nToca para controlar la emisión.</string>
-    <string name="rtmp_live_banner">%1$s · %2$s\nToca para controlar la emisión.</string>
     <string name="stream_live">Inicio confirmado por la cámara · %1$s</string>
     <string name="stream_receiver_warning">Emisión interrumpida. Comprueba el receptor · %1$s</string>
     <string name="stream_destination">Destino y Wi-Fi</string>
@@ -115,7 +109,6 @@
     <string name="rtmp_stop_first">Detén la emisión antes de elegir otra cámara.</string>
     <string name="rtmp_stop_for_gps_title">¿Detener la emisión?</string>
     <string name="rtmp_stop_for_gps_message">La sincronización GPS necesita la conexión Bluetooth de la cámara, que ahora usa la emisión. Al iniciar la sincronización GPS, la emisión termina.</string>
-    <string name="live_tag">RTMP</string>
     <string name="download">Descargar</string>
     <string name="download_count">Descargar (%1$d)</string>
     <string name="download_running">Descargando…</string>
@@ -240,7 +233,6 @@
     <string name="cd_fast_forward">avanzar</string>
     <string name="cd_scrub_preview">vista previa de desplazamiento</string>
     <string name="cd_media_badge">tipo de contenido</string>
-    <string name="cd_camera_status">alcance de la cámara</string>
     <string name="cd_capture_frame">guardar fotograma como foto</string>
 
     <!-- Status pill -->
@@ -254,7 +246,6 @@
     <string name="power_drawing">consumiendo %1$d mA</string>
     <string name="power_idle">inactivo</string>
     <string name="power_docked_suffix"> · acoplado</string>
-    <string name="gps_sync_active_banner">Sincronización GPS activa con %1$s.\nToca para abrir el control remoto de la cámara.</string>
     <string name="remote_start">Iniciar grabación</string>
     <string name="remote_stop">Detener grabación</string>
     <string name="remote_disconnect">Desconectar</string>

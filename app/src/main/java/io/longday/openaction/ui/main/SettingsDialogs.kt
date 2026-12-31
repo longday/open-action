@@ -49,12 +49,13 @@ internal class SettingsDialogs(
             phase = { GpsSyncState.peers[peer] ?: GpsSyncState.Phase.STOPPED },
             since = { GpsSyncState.durations.since(peer, SystemClock.elapsedRealtime()) },
             options = if (roster.rows.none { it.saved && it.model.gpsSync && it.mac.equals(address, true) }) emptyList() else listOf(
-                HistoryLink.Option(R.string.camera_auto_connect, { peer in LaunchReconnect.enabled(host.activity) }) {
+                HistoryLink.Option(R.string.camera_auto_connect, R.drawable.ic_auto_connect, { peer in LaunchReconnect.enabled(host.activity) }) {
                     if (LaunchReconnect.toggle(host.activity, peer)) renderDashboard()
                     else host.toast(host.activity.getString(R.string.dashboard_camera_limit))
                 },
-                HistoryLink.Option(R.string.camera_open_remote, { peer == LaunchReconnect.opened(host.activity) }) { on ->
+                HistoryLink.Option(R.string.camera_open_remote, R.drawable.ic_open_at_launch, { peer == LaunchReconnect.opened(host.activity) }) { on ->
                     LaunchReconnect.open(host.activity, peer.takeIf { on })
+                    renderDashboard()
                 },
             ),
             disconnect = {

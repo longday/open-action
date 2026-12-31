@@ -22,6 +22,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.appcompat.widget.SwitchCompat
+import androidx.appcompat.content.res.AppCompatResources
 import io.longday.openaction.R
 import io.longday.openaction.core.BatteryHistory
 import io.longday.openaction.core.BatterySeries
@@ -49,7 +50,7 @@ internal class HistoryLink(
     val phase: () -> Phase, val since: () -> Long, val options: List<Option>, val disconnect: () -> Unit,
 ) {
     /** [set] can refuse, so the switch shows [isOn] afterwards. */
-    class Option(val title: Int, val isOn: () -> Boolean, val set: (Boolean) -> Unit)
+    class Option(val title: Int, val icon: Int, val isOn: () -> Boolean, val set: (Boolean) -> Unit)
 }
 
 private class HistoryDialog(
@@ -132,6 +133,10 @@ private class HistoryDialog(
             link?.options?.forEach { option ->
                 addView(SwitchCompat(context).apply {
                     setText(option.title)
+                    val icon = AppCompatResources.getDrawable(context, option.icon)?.mutate()
+                    icon?.setTint(palette.blue)
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null)
+                    compoundDrawablePadding = dp(12)
                     textSize = 15f
                     setTextColor(palette.ink)
                     minimumHeight = dp(48)

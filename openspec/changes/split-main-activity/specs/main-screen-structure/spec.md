@@ -82,7 +82,7 @@ The split SHALL NOT change any DUML or R-SDK byte sequence, command order, delay
 - **THEN** the delays 100, 120, 900, 1400 and 4500 ms (pairing), 2500 and 5000 ms (pair retry), 1500 and 3000 ms (join), 1000 ms (keepalive), 500 and 300 ms (hook and shortcut launches), 400 ms (automatic paging) and the 4000 ms scan window are unchanged
 
 ### Requirement: Main-screen concerns live in separate files
-Scan, camera list, BLE pairing, Wi-Fi/datalink join, gallery, download, RTMP, GPS sync, remote dashboard, wake, lock banner and settings dialogs SHALL each be implemented in their own source file, and `MainActivity` SHALL only compose them and forward lifecycle, permission and intent events.
+Scan, camera list, BLE pairing, Wi-Fi/datalink join, gallery, download, RTMP, GPS sync, remote dashboard, wake and settings dialogs SHALL each be implemented in their own source file, and `MainActivity` SHALL only compose them and forward lifecycle, permission and intent events.
 
 #### Scenario: Size bounds
 - **WHEN** line counts are taken

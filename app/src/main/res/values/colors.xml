@@ -10,15 +10,11 @@
     <color name="osmo_on_accent">#FFFFFF</color>
     <color name="osmo_track">#E2DCD2</color>
     <color name="osmo_danger">#C62828</color>
-    <color name="osmo_amber">#B26A00</color>
     <color name="white">#FFFFFF</color>
 
     <!-- Status-pill semantic indicators (battery / storage). Fixed hues (not brand accent), with a
          -night variant for contrast on dark surfaces. -->
     <color name="osmo_warn">#E0A83E</color>
 
-    <color name="osmo_action_live">#5E4B8B</color>
-    <color name="osmo_action_gps">#1F6587</color>
     <!-- The LIVE tag on a streaming camera's row: a bright red under white text, both themes. -->
-    <color name="osmo_live">#D32F2F</color>
 </resources>

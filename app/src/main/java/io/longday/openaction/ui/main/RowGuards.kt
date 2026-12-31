@@ -19,7 +19,6 @@ internal class RowGuards(
 
     fun sessionBlocked(): Boolean {
         if (exportHoldsCamera()) return true
-        // Locked out while a GPS link is bound — tapping the banner is the only way forward.
         if (GpsSyncState.locked) {
             host.toast(host.activity.getString(R.string.gps_active_select_blocked))
             return true

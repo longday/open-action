@@ -83,11 +83,11 @@ internal class RtmpCoordinator(
     private var rtmpHost = ""
     private var receiverWarning = false
 
-    /** What the amber banner says the stream is doing: the streamer's latest step. */
+    /** The streamer's latest step. */
     var rtmpStep = ""
         private set
 
-    /** The camera row the current stream uses: the banner names it, and its row wears the LIVE tag. */
+    /** The camera the current stream uses. */
     var rtmpRow: CamRow? = null
         private set
 

@@ -30,7 +30,7 @@
     <string name="dashboard_group_row">%1$s: %2$s</string>
     <string name="dashboard_move_earlier">Перемістити вгору</string>
     <string name="dashboard_move_later">Перемістити вниз</string>
-    <string name="dashboard_forget_camera">Видалити з цього телефона</string>
+    <string name="dashboard_forget_camera">Видалити камеру</string>
     <string name="dashboard_quick_switch">Швидка зміна (QS)</string>
     <string name="dashboard_photos_remaining">Залишилося фото: %1$s</string>
     <string name="dashboard_time_remaining">Залишок часу запису: %1$s</string>

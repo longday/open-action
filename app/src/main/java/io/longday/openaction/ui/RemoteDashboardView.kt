@@ -51,7 +51,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         val readings: Map<Field, CameraReadings.Reading> = emptyMap(),
         val recovery: CameraLibraryView.Recovery? = null, val lastConnection: Long? = null,
         val recording: Boolean = false, val clock: SavedCameras.Clock? = null,
-        val exports: Boolean = false, val liveMode: Boolean = false)
+        val exports: Boolean = false, val liveMode: Boolean = false, val opensAtLaunch: Boolean = false)
     private val palette = DashboardPalette.forMode(AppearanceSettings.dark(resources.configuration))
     val surfaceColor get() = palette.background
     private val panel = palette.panel
@@ -79,7 +79,6 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     private val refresh = SwipeRefreshLayout(context)
     private val preferences = column()
     private val settingsGps = navigation(R.string.dashboard_gps_settings)
-    private val more = navigation(R.string.library_connections)
     private val empty = text(16f, muted, false).apply { setText(R.string.library_empty); gravity = Gravity.CENTER; minimumHeight = dp(96) }
     private val pending = text(15f, ink, true).apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val back = ImageButton(context).apply {
@@ -293,7 +292,6 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     var onRefresh: () -> Unit = {}
     var onBack: () -> Unit = {}
     var onSettings: () -> Unit = {}
-    var onMore: () -> Unit = {}
     var onLocalVideo: () -> Unit = {}
     var onContribute: () -> Unit = {}
     var onCloseApp: () -> Unit = {}
@@ -356,6 +354,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         }
         touchLock.setOnLongClickListener { setTouchLocked(!controlsLocked); true }
 
+        body.addView(connection, spaced())
         body.addView(capture)
         connection.addAction(retry, LayoutParams(dp(48), dp(48)))
         retry.bindControl { onRetry() }
@@ -406,8 +405,6 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         discovery.addView(library)
         // Below the cameras, so that its appearance does not move them.
         discovery.addView(scanStatusCard, spaced())
-        discovery.addView(more, spaced())
-        more.bindControl { onMore() }
         discovery.addView(exportPanel.apply {
             background = shape(panel, 18)
             // The shadow belongs to the whole card. On the title it would fall on the details.
@@ -438,7 +435,6 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         scanAction.bindControl(RemoteControl.SCAN) { onScanAction(recoveryAction) }
 
         body.addView(tools)
-        tools.addView(connection, spaced())
         tools.addView(strip().apply {
             addView(cameraTile, LayoutParams(0, -1, 1f).apply { marginEnd = dp(5) })
             addView(phoneTile, LayoutParams(0, -1, 1f).apply { marginStart = dp(5) })
@@ -730,7 +726,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
                 ?: context.getString(R.string.the_camera)
         }
         if (session) {
-            connection.bind(phase, identity)
+            connection.bind(phase, identity, camera?.connectOnLaunch == true, camera?.opensAtLaunch == true)
         }
         val lines = if (session) 1 else 3
         if (title.maxLines != lines) title.maxLines = lines
@@ -741,10 +737,10 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         discovery.visibility = scan.visibility
         preferences.visibility = if (page == Page.SETTINGS) VISIBLE else GONE
         empty.visibility = if (rows.isEmpty() && !scanning) VISIBLE else GONE
-        more.visibility = if (livestreamActive || rows.isNotEmpty()) VISIBLE else GONE
         refresh.isEnabled = home && !scanning && phase == GpsSyncState.Phase.STOPPED && !livestreamActive
         unlockHint.isVisible = controlsLocked && session
         capture.visibility = touchLock.visibility
+        connection.visibility = capture.visibility
         tools.visibility = capture.visibility
         val offline = phase == GpsSyncState.Phase.STOPPED
         // The screen keeps its shape without a connection: actions are blocked, readings are the last ones, muted.

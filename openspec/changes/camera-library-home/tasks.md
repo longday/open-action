@@ -59,3 +59,5 @@
 - [x] 8.3 Offer viewing and export behind Files. Explain the video tools before the video is picked. Add a link to the project page.
 - [x] 8.4 Move auto-connect to the connection details and add opening Remote at launch. Check launch, Back and return from the background on an emulator.
 - [ ] 8.5 Check the charts, Disconnect and Files with Action 6.
+- [x] 8.6 Mark both launch options inside the connection strip and with the same icons at their switches. Check light and dark themes on an emulator.
+- [x] 8.7 Put the strip first on Remote, offer removal for connected cameras and remove the older camera list with its lock banner, swipe tiles and dialogs. Check removal while connecting on an emulator.

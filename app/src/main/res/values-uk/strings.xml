@@ -18,7 +18,6 @@
     <string name="rescan">Сканувати знову</string>
     <string name="scanning">Сканування…</string>
     <string name="cameras_in_range">Збережені в зоні дії: %1$d/%2$d · Нові: %3$d</string>
-    <string name="new_tag">НОВА</string>
     <string name="no_bluetooth">На цьому пристрої немає Bluetooth.</string>
     <string name="camera_not_in_range">Переконайтеся, що %1$s увімкнена й у зоні дії Bluetooth. Натисніть «Додати».</string>
 
@@ -62,10 +61,8 @@
     <!-- GPS sync -->
     <string name="the_camera">камера</string>
 
-    <string name="gps_sync_connecting_banner">Підключення синхронізації GPS до %1$s… підтвердьте на камері, якщо з’явиться запит. Торкніться цього банера, щоб скасувати.</string>
     <string name="gps_active_select_blocked">Синхронізація GPS активна — торкніться банера, щоб зупинити її перед вибором камери.</string>
     <string name="gps_stop_before_browse">Зупиніть синхронізацію GPS (торкніться банера) перед переглядом медіа.</string>
-    <string name="gps_sync">GPS-синхр.</string>
 
     <!-- GPS sync notification -->
     <string name="notif_channel_gps">Синхронізація GPS</string>
@@ -85,7 +82,6 @@
     <string name="select">Вибрати</string>
 
     <!-- RTMP livestream -->
-    <string name="rtmp_start">Транслювати через RTMP</string>
     <string name="rtmp_tile">Ефір</string>
     <string name="rtmp_title">%1$s — трансляція RTMP</string>
     <string name="rtmp_url_hint">rtmp://server/app/stream-key</string>
@@ -100,8 +96,6 @@
     <string name="rtmp_need_url">Спочатку введіть URL RTMP</string>
     <string name="rtmp_need_ssid">Введіть назву мережі Wi-Fi (SSID)</string>
     <string name="rtmp_starting">Під’єднання до %1$s…</string>
-    <string name="rtmp_connecting_banner">%1$s: %2$s\nТоркніться для керування ефіром.</string>
-    <string name="rtmp_live_banner">%1$s · %2$s\nТоркніться для керування ефіром.</string>
     <string name="stream_live">Камера підтвердила запуск · %1$s</string>
     <string name="stream_receiver_warning">Передачу перервано. Перевірте приймач · %1$s</string>
     <string name="stream_destination">Адреса трансляції та Wi-Fi</string>
@@ -115,7 +109,6 @@
     <string name="rtmp_stop_first">Зупиніть ефір, перш ніж вибрати іншу камеру.</string>
     <string name="rtmp_stop_for_gps_title">Зупинити трансляцію?</string>
     <string name="rtmp_stop_for_gps_message">Синхронізації GPS потрібне Bluetooth-з’єднання камери, яке зараз використовує трансляція. Запуск синхронізації GPS завершить трансляцію.</string>
-    <string name="live_tag">RTMP</string>
     <string name="download">Завантажити</string>
     <string name="download_count">Завантажити (%1$d)</string>
     <string name="download_running">Завантаження…</string>
@@ -245,7 +238,6 @@
     <string name="cd_fast_forward">вперед</string>
     <string name="cd_scrub_preview">перемотування попереднього перегляду</string>
     <string name="cd_media_badge">тип медіа</string>
-    <string name="cd_camera_status">діапазон камери</string>
     <string name="cd_capture_frame">зберегти кадр як фото</string>
 
     <!-- Status pill -->
@@ -259,7 +251,6 @@
     <string name="power_drawing">споживання %1$d mA</string>
     <string name="power_idle">очікування</string>
     <string name="power_docked_suffix"> · у док-станції</string>
-    <string name="gps_sync_active_banner">Синхронізація GPS з %1$s активна.\nТоркніться, щоб відкрити пульт камери.</string>
     <string name="remote_start">Почати запис</string>
     <string name="remote_stop">Зупинити запис</string>
     <string name="remote_disconnect">Від’єднатися</string>

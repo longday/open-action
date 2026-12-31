@@ -5,7 +5,6 @@
     <string name="library_close_app">Cerrar aplicación</string>
     <string name="library_back">Atrás</string>
     <string name="library_refresh">Desliza hacia abajo para actualizar</string>
-    <string name="library_connections">Más opciones de conexión</string>
     <string name="library_empty">Añade tu primera cámara</string>
     <string name="library_disconnect_offer">¿Desconectar el control remoto y abrir los archivos?</string>
     <string name="library_connecting">Conectando con %1$s…</string>

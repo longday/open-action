@@ -21,7 +21,7 @@ The ordinary launch screen SHALL show My cameras, Add, a vertical list of full-w
 - **AND** new cameras can be onboarded with the existing consent flow
 
 ### Requirement: Measurements belong to the card
-Each saved card SHALL show its local name, connection status with text and an icon, availability, launch opt-in icon when enabled, prominent charge and free SD space, and available mode and capture format. Historical values MUST retain individual observation times in tooltips and accessible descriptions rather than repeating times on the card. Battery and storage SHALL have separate discoverable history actions.
+Each saved card SHALL show its local name, connection status with text and an icon, availability, icons in the connection strip for enabled auto-connect and opening Remote at launch, prominent charge and free SD space, and available mode and capture format. Historical values MUST retain individual observation times in tooltips and accessible descriptions rather than repeating times on the card. Battery and storage SHALL have separate discoverable history actions.
 
 #### Scenario: Offline camera with cached readings
 - **WHEN** a saved camera is offline
@@ -71,7 +71,7 @@ Each saved card SHALL show its local name, connection status with text and an ic
 
 #### Scenario: Follow the connection on Remote
 - **WHEN** the user opens Remote for a camera
-- **THEN** the same connection strip SHALL appear immediately above the battery tiles
+- **THEN** the same connection strip SHALL appear first, directly below the header and above the recording controls
 - **AND** the camera name, Back and lock controls SHALL be vertically centered on one row
 - **AND** the history action SHALL respect the remote touch lock and show only the selected camera's sessions
 
@@ -113,7 +113,8 @@ Each saved card SHALL show its local name, connection status with text and an ic
 - **WHEN** the user taps battery or storage on a saved camera while another remote is selected
 - **THEN** the corresponding history opens for the tapped camera without connecting or switching the remote
 - **AND** the latest reading shows local time for today and local date plus time for earlier days
-- **AND** the menu offers applicable rename, ordering, wake and forget actions without requiring a long press
+- **AND** the menu offers applicable rename, ordering and wake actions without requiring a long press
+- **AND** removal is offered for every saved camera, connected or not
 
 ### Requirement: Addressed camera actions
 Remote and Files MUST address the chosen camera by identity, not by display name, list position or scan result order. Opening a card action MUST NOT start a capture, automatic download or implicit disconnect.

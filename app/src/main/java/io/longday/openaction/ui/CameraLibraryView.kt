@@ -191,11 +191,6 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
             // TalkBack reads this line with the camera name.
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        private val launch = ImageView(context).apply {
-            setImageResource(R.drawable.ic_auto_connect)
-            setColorFilter(palette.blue)
-            tooltipText = context.getString(R.string.camera_auto_connect)
-        }
         private val live = ImageView(context).apply {
             setImageResource(R.drawable.ic_livestream)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
@@ -271,7 +266,6 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 }, LayoutParams(0, -2, 1f))
                 addView(recording, LayoutParams(dp(32), dp(48)))
                 addView(live, LayoutParams(dp(32), dp(48)))
-                addView(launch, LayoutParams(dp(32), dp(48)))
                 addView(menu, LayoutParams(dp(48), -2))
             })
             statusRow.addAction(FrameLayout(context).apply {
@@ -335,7 +329,6 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 title.text = row.label
                 title.contentDescription = name
                 menu.contentDescription = context.getString(R.string.camera_menu, name)
-                launch.contentDescription = "${launch.tooltipText}: $name"
                 wake.contentDescription = "${wake.tooltipText}: $name"
                 recording.contentDescription = "${recording.tooltipText}: $name"
                 retry.tooltipText = "${context.getString(R.string.library_launch_failed)}. ${context.getString(R.string.library_retry_connection)}"
@@ -356,15 +349,12 @@ internal class CameraLibraryView(context: Context, private val today: () -> Loca
                 showMeasurements(row, old == null || old.phase != row.phase)
             }
             if (old == null || old.clock != row.clock) showClock(row)
-            if (old?.connectOnLaunch != row.connectOnLaunch) {
-                launch.visibility = if (row.connectOnLaunch) VISIBLE else GONE
-            }
             if (old == null || old.recovery != row.recovery) {
                 retry.visibility = if (row.recovery == Recovery.RETRY) VISIBLE else GONE
                 wake.visibility = if (row.recovery == Recovery.WAKE) VISIBLE else GONE
             }
             if (old?.recording != row.recording) recording.visibility = if (row.recording) VISIBLE else GONE
-            statusRow.bind(row.phase, name)
+            statusRow.bind(row.phase, name, row.connectOnLaunch, row.opensAtLaunch)
             if (old != null && old.phase == row.phase && old.remembered == row.remembered &&
                 old.availability == row.availability && old.compatible == row.compatible) return
             val offline = row.phase == null || row.phase == Phase.STOPPED

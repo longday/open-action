@@ -28,7 +28,7 @@ internal class RemoteDashboardCoordinator(
     private val stream: RtmpCoordinator,
     private val startScan: () -> Unit,
 ) {
-    private val menu = DashboardCameraMenu(host, cameras, wake)
+    private val menu = DashboardCameraMenu(host, cameras, wake) { dashboardRemote?.disconnect(it) }
     private val recoveryRefresh = Runnable { refreshLibrary() }
     private var dashboard: RemoteDashboardView? = null
     private val navigation = LibraryNavigation()
@@ -338,6 +338,7 @@ internal class RemoteDashboardCoordinator(
         view.renderGpsSetting(settings.gpsCadenceLabel(dashboardRemote?.effectiveGpsCadence() ?: settings.selectedGpsCadence()))
         // Association alone grants no watch slot. Both pairing paths share this foreground BLE watch.
         val launchTargets = LaunchReconnect.enabled(host.activity)
+        val opened = LaunchReconnect.opened(host.activity)
         val watchTargets = mutableSetOf<String>()
         host.main.removeCallbacks(recoveryRefresh)
         var refreshAt = Long.MAX_VALUE
@@ -359,7 +360,7 @@ internal class RemoteDashboardCoordinator(
                 dashboardRemote?.freshFields(address).orEmpty(),
                 readings, action, if (inLibrary) cameras.saved.lastConnection(it.mac, readings.values) else null,
                 dashboardRemote?.recording(address) == true, if (inLibrary) cameras.saved.clock(it.mac) else null,
-                it.saved && it.model.export, dashboardRemote?.liveMode(address) == true)
+                it.saved && it.model.export, dashboardRemote?.liveMode(address) == true, it.saved && address == opened)
         },
             displayed,
             displayPhase, telemetry, phone, target != null, scan.isScanning,

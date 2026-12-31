@@ -30,7 +30,7 @@
     <string name="dashboard_group_row">%1$s：%2$s</string>
     <string name="dashboard_move_earlier">向上移</string>
     <string name="dashboard_move_later">向下移</string>
-    <string name="dashboard_forget_camera">从此手机移除</string>
+    <string name="dashboard_forget_camera">删除相机</string>
     <string name="dashboard_quick_switch">快速切换 (QS)</string>
     <string name="dashboard_photos_remaining">剩余照片：%1$s</string>
     <string name="dashboard_time_remaining">剩余录像时间：%1$s</string>

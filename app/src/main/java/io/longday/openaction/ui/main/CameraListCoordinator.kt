@@ -1,28 +1,20 @@
 package io.longday.openaction.ui.main
 
 import io.longday.openaction.cameraPrefs
-import android.bluetooth.BluetoothDevice
-import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.SimpleItemAnimator
 import io.longday.openaction.R
 import io.longday.openaction.ble.Brand
 import io.longday.openaction.ble.CameraModel
 import io.longday.openaction.core.Availability
 import io.longday.openaction.core.LaunchReconnect
-import io.longday.openaction.core.TapOutcome
 import io.longday.openaction.core.availability
-import io.longday.openaction.core.tapOutcome
 import io.longday.openaction.core.SavedCameras
 import io.longday.openaction.rsdk.CameraWake
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.rsdk.RemoteCameraTarget
 import io.longday.openaction.ui.CamRow
-import io.longday.openaction.ui.CameraListAdapter
 import io.longday.openaction.ui.CameraShortcuts
 import java.util.Locale
 
@@ -35,17 +27,10 @@ internal fun CamRow.remoteTarget() = RemoteCameraTarget(mac, name ?: mac, model.
 
 internal class CameraListCoordinator(
     private val host: MainHost,
-    cameraList: RecyclerView,
-    rescan: View,
     private val scan: ScanCoordinator,
-    private val guards: RowGuards,
     private val routes: Routes,
-) : CameraListAdapter.Actions, CameraRoster {
+) : CameraRoster {
     class Routes(
-        val scan: () -> Unit,
-        val connect: (BluetoothDevice) -> Unit,
-        val livestream: (CamRow) -> Unit,
-        val gps: (CamRow) -> Unit,
         val renderDashboard: () -> Unit,
         val updateScanStatus: (List<CamRow>, List<CamRow>) -> Unit,
     )
@@ -53,22 +38,8 @@ internal class CameraListCoordinator(
     override val saved = SavedCameras(host.activity.cameraPrefs)
     private var camRows: List<CamRow> = emptyList()
     override val rows get() = camRows
-    private val cameraAdapter = CameraListAdapter(this)
 
-    init {
-        rescan.setOnClickListener { routes.scan() }
-        cameraList.layoutManager = LinearLayoutManager(host.activity)
-        cameraList.adapter = cameraAdapter
-        // Avoid flicker as scan results update.
-        (cameraList.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
-    }
-
-    fun lock(locked: Boolean, liveMac: String?) {
-        cameraAdapter.locked = locked
-        cameraAdapter.liveMac = liveMac
-    }
-
-    /** Selector list: saved cameras first (📶 in range / 🚫 not), then newly-scanned ones tagged NEW. */
+    /** Saved cameras first, then newly scanned ones. */
     fun rebuild() {
         val scanned = scan.all()
         val byMac = scanned.associateBy { it.device.address }
@@ -86,28 +57,19 @@ internal class CameraListCoordinator(
                 availability = Availability.IN_RANGE)
         }
         camRows = savedRows + newRows
-        cameraAdapter.submit(camRows)
         routes.updateScanStatus(savedRows, newRows)
         routes.renderDashboard()
     }
 
-    override fun onTap(r: CamRow) {
-        if (guards.sessionBlocked()) return
-        when (tapOutcome(r.availability)) {
-            TapOutcome.CONNECT -> routes.connect(checkNotNull(r.device))
-            TapOutcome.SEARCHING -> host.toast(host.activity.getString(R.string.saved_camera_searching_toast, r.name ?: r.mac))
-            TapOutcome.EXPLAIN -> guards.notInRange(r)
-        }
-    }
-
-    override fun onLivestream(r: CamRow) = routes.livestream(r)
-    override fun onGpsSync(r: CamRow) = routes.gps(r)
-
-    override fun onDelete(r: CamRow) {
+    /** [release] ends the remote connection of the camera. */
+    fun onDelete(r: CamRow, release: () -> Unit) {
         AlertDialog.Builder(host.activity)
             .setTitle(host.activity.getString(R.string.delete_camera_title, r.name ?: r.model.name))
             .setMessage(R.string.delete_camera_message)
-            .setPositiveButton(R.string.delete) { _, _ -> forgetCamera(r) }
+            .setPositiveButton(R.string.delete) { _, _ ->
+                if (r.mac.uppercase(Locale.ROOT) in GpsSyncState.peers) release()
+                forgetCamera(r)
+            }
             .setNegativeButton(R.string.cancel, null)
             .show()
             .getButton(AlertDialog.BUTTON_POSITIVE)
@@ -116,7 +78,10 @@ internal class CameraListCoordinator(
 
     /** A forgotten camera still in range returns as NEW on rebuild. */
     private fun forgetCamera(r: CamRow) {
-        if (r.mac.uppercase(Locale.ROOT) in GpsSyncState.peers) return
+        if (r.mac.uppercase(Locale.ROOT) in GpsSyncState.peers) {
+            host.toast(host.activity.getString(R.string.remote_not_sent))
+            return
+        }
         LaunchReconnect.disable(host.activity, listOf(r.mac))
         CameraWake.recentSleep.clear(r.mac)
         saved.remove(r.mac)

@@ -27,13 +27,9 @@ internal class MainViews(activity: AppCompatActivity) {
     val overallText: TextView = activity.findViewById(R.id.overallText)
     val fileText: TextView = activity.findViewById(R.id.fileText)
     val progressArea: View = activity.findViewById(R.id.progressArea)
-    val cameraList: RecyclerView = activity.findViewById(R.id.cameraList)
     val selectorGroup: View = activity.findViewById(R.id.selectorGroup)
     val gridGroup: View = activity.findViewById(R.id.gridGroup)
-    val selectorHint: TextView = activity.findViewById(R.id.selectorHint)
     val statusPill: StatusPillView = activity.findViewById(R.id.statusPill)
-    val lockBanner: TextView = activity.findViewById(R.id.lockBanner)
-    val rescan: View = activity.findViewById(R.id.btnRescan)
     val fabDownload: MaterialButton = activity.findViewById(R.id.fabDownload)
     val loadMoreSpinner: View = activity.findViewById(R.id.loadMoreSpinner)
 }

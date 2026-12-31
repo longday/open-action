@@ -5,7 +5,6 @@
     <string name="library_close_app">Close app</string>
     <string name="library_back">Back</string>
     <string name="library_refresh">Pull down to refresh</string>
-    <string name="library_connections">More connection options</string>
     <string name="library_empty">Add a camera to get started</string>
     <string name="library_disconnect_offer">Disconnect the remote and open the files?</string>
     <string name="library_connecting">Connecting to %1$s…</string>

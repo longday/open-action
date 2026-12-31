@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- Camera files and connection actions -->
+    <!-- Connecting to camera files -->
     <LinearLayout
         android:id="@+id/selectorGroup"
         android:visibility="gone"
@@ -16,42 +16,14 @@
         android:orientation="vertical"
         android:padding="14dp">
 
-        <!-- Lockout banner: shown while a GPS-sync (R-SDK) link or an RTMP livestream owns the camera's
-             BLE, so media browsing (which needs the same link for WiFi handoff) is disabled. Amber while
-             connecting, red once live. Tap to open session controls. -->
-        <TextView
-            android:id="@+id/lockBanner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@color/osmo_danger"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="12dp"
-            android:textColor="@color/white"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:lineSpacingExtra="2dp"
-            android:visibility="gone"
-            tools:visibility="visible"
-            tools:text="GPS sync active with OsmoNano-5A31\nMedia browsing is disabled while GPS is streaming. Tap to open session controls." />
-
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingVertical="4dp"
             android:id="@+id/connectionTitle"
-            android:text="@string/library_connections"
             android:textColor="@color/osmo_ink"
             android:textSize="22sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/selectorHint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingBottom="6dp"
-            android:textColor="@color/osmo_muted"
-            android:textSize="12sp" />
 
         <ScrollView
             android:id="@+id/connectionSteps"
@@ -60,29 +32,6 @@
             android:layout_weight="1"
             android:visibility="gone" />
 
-        <!-- Bleeds out over the group's side padding (and pads it back in) so a swiped card slides off
-             the screen edge rather than being cut off 14dp short of it. Start/End, not Horizontal:
-             MarginLayoutParams drops a negative layout_marginHorizontal as unset. -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/cameraList"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginStart="-14dp"
-            android:layout_marginEnd="-14dp"
-            android:clipToPadding="false"
-            android:paddingHorizontal="14dp"
-            android:scrollbarStyle="outsideOverlay"
-            android:scrollbars="vertical" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRescan"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/rescan"
-            app:icon="@android:drawable/ic_popup_sync" />
     </LinearLayout>
 
     <!-- ===== GALLERY (shown after connecting) ===== -->

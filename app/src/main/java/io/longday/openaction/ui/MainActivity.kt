@@ -67,9 +67,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private lateinit var stream: RtmpCoordinator
     private lateinit var cameras: CameraListCoordinator
     private var streamPage: RtmpForm? = null
-    private lateinit var banner: SessionLockBanner
     private lateinit var gps: GpsSyncCoordinator
-    private lateinit var remoteDialog: CameraRemoteDialog
     private lateinit var download: DownloadCoordinator
     private lateinit var export: ExportCoordinator
     private var updates: UpdateController? = null
@@ -160,12 +158,8 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
 
         val creationHooks = LaunchHooks.read(IntentExtras(intent))
         val guards = RowGuards(this) { stream.holdsLink }
-        cameras = CameraListCoordinator(this, views.cameraList, views.rescan, scan, guards,
+        cameras = CameraListCoordinator(this, scan,
             CameraListCoordinator.Routes(
-                scan = { scan.start(select = true) },
-                connect = { connection.choose(it) },
-                livestream = ::openStream,
-                gps = { gps.onRowGps(it) },
                 renderDashboard = { dashboard.render(); streamPage?.render() },
                 updateScanStatus = scan::updateStatus,
             ))
@@ -176,8 +170,6 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             readingsChanged = { streamPage?.renderReadings() },
             ended = scan::rediscoverAfterStream,
         ))
-        remoteDialog = CameraRemoteDialog(this)
-        banner = SessionLockBanner(this, views.lockBanner, views.rescan, cameras, stream, remoteDialog::show, ::openStream)
         gps = GpsSyncCoordinator(this, savedInstanceState, cameras, settings, guards, stream,
             GpsSyncCoordinator.Events(
                 stateChanged = ::renderSession,
@@ -200,7 +192,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                         gallery.show(files, reached = reached)
                     }
                 },
-                opening = { showConnections(it) },
+                opening = { showConnection(it) },
                 networkChanged = {
                     connection.renderGalleryStatus()
                     download.onNetworkChanged()
@@ -255,12 +247,6 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
                 }
             })
         }
-        remoteView.onMore = {
-            scan.cancelFiles()
-            dashboard.home()
-            showConnections()
-            if (!GpsSyncState.locked && !stream.holdsLink && !scan.isScanning) scan.start(select = true)
-        }
         fun filesBlocker(): Int? = when {
             ExportService.holdsCamera -> R.string.export_active
             gps.permissionPending || stream.holdsLink -> R.string.remote_unavailable_camera_busy
@@ -278,18 +264,14 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         fun browse(address: String) {
             val row = cameras.rows.firstOrNull { it.mac.equals(address, true) } ?: return
             if (!filesAllowed()) return
-            if (!row.inRange || row.device == null) {
-                guards.notInRange(row)
-                return
-            }
-            cameras.onTap(row)
+            if (row.device == null) guards.notInRange(row) else connection.choose(row.device)
         }
         fun openFiles(address: String, justReleased: Boolean = false): Boolean {
             val row = cameras.rows.firstOrNull { it.mac.equals(address, true) }
             if (row == null || !filesAllowed()) return false
             dashboard.home()
             if (row.saved) {
-                showConnections(row.name ?: row.model.name)
+                showConnection(row.name ?: row.model.name)
                 if (connection.resume(address)) {
                     scan.cancelFiles()
                     return true
@@ -464,7 +446,6 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         if (!::views.isInitialized) return super.onDestroy()
         dashboard.destroy()
         settings.dismiss()
-        remoteDialog.dismiss()
         updates?.dismiss()
         download.detach(connection)
         wifi.invalidate()
@@ -535,7 +516,6 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
     private fun cameraRow(address: String) = cameras.rows.firstOrNull { it.mac.equals(address, true) }
 
     private fun renderSession() {
-        banner.render()
         dashboard.render()
         streamPage?.render()
     }
@@ -557,16 +537,11 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         }
     }
 
-    private fun showConnections(target: String? = null) {
+    private fun showConnection(target: String) {
         dashboard.setVisible(false)
         views.selectorGroup.visibility = View.VISIBLE
-        views.cameraList.visibility = if (target == null) View.VISIBLE else View.GONE
-        views.rescan.visibility = views.cameraList.visibility
-        views.selectorHint.visibility = views.cameraList.visibility
-        findViewById<android.widget.TextView>(R.id.connectionTitle).text = if (target == null)
-            getString(R.string.library_connections) else getString(R.string.library_connecting, target)
-        appearance.updateMainSystemBars(views.root, if (target == null) null else dashboard.surfaceColor)
-        banner.render()
+        findViewById<android.widget.TextView>(R.id.connectionTitle).text = getString(R.string.library_connecting, target)
+        appearance.updateMainSystemBars(views.root, dashboard.surfaceColor)
     }
 
     override fun showGallery() {

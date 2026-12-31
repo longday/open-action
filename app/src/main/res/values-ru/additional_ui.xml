@@ -11,7 +11,6 @@
     <string name="share">Поделиться</string>
     <string name="save_logs">Вести журнал</string>
     <string name="cameras_in_range">Сохранённые в зоне действия: %1$d/%2$d · Новые: %3$d</string>
-    <string name="new_tag">НОВАЯ</string>
     <string name="unrecognized_model_title">Неизвестная модель</string>
     <string name="unrecognized_model_message">Open Action не распознаёт %1$s. Приложение попробует обычные настройки DJI Osmo, но камера может не подключиться или не показать файлы. Из дронов поддерживается только Mavic 3.\n\nЕсли не получится, сохраните журнал и создайте задачу на GitHub.</string>
     <string name="drone_approval_message">Мигающие индикаторы означают, что дрон получил запрос.\n\nДля подтверждения удерживайте кнопку питания 2–3 секунды.</string>
@@ -31,7 +30,6 @@
     <string name="filter_videos">Видео</string>
     <string name="filter_faved">Избранное</string>
     <string name="select">Выбрать</string>
-    <string name="rtmp_start">Трансляция по RTMP</string>
     <string name="rtmp_tile">Эфир</string>
     <string name="rtmp_title">%1$s · эфир по RTMP</string>
     <string name="rtmp_url_hint">rtmp://server/app/stream-key</string>
@@ -46,8 +44,6 @@
     <string name="rtmp_need_url">Укажите адрес RTMP</string>
     <string name="rtmp_need_ssid">Укажите имя сети Wi-Fi (SSID)</string>
     <string name="rtmp_starting">Подключение к %1$s…</string>
-    <string name="rtmp_connecting_banner">%1$s: %2$s\nНажмите для управления эфиром.</string>
-    <string name="rtmp_live_banner">%1$s · %2$s\nНажмите для управления эфиром.</string>
     <string name="stream_live">Камера подтвердила запуск · %1$s</string>
     <string name="stream_receiver_warning">Передача прервалась. Проверьте приёмник · %1$s</string>
     <string name="stream_destination">Адрес трансляции и Wi-Fi</string>
@@ -61,7 +57,6 @@
     <string name="rtmp_stop_first">Остановите текущий эфир, прежде чем выбрать другую камеру.</string>
     <string name="rtmp_stop_for_gps_title">Остановить эфир?</string>
     <string name="rtmp_stop_for_gps_message">Трансляция заняла Bluetooth камеры. Запуск GPS остановит эфир.</string>
-    <string name="live_tag">RTMP</string>
     <string name="download">Скачать</string>
     <string name="download_count">Скачать (%1$d)</string>
     <string name="download_running">Скачивание…</string>
@@ -179,7 +174,6 @@
     <string name="cd_fast_forward">перемотка вперёд</string>
     <string name="cd_scrub_preview">кадр при перемотке</string>
     <string name="cd_media_badge">тип медиа</string>
-    <string name="cd_camera_status">доступность камеры</string>
     <string name="cd_capture_frame">сохранить кадр как фото</string>
     <string name="sd_card">Карта SD</string>
     <string name="internal_storage">Внутренняя память</string>
