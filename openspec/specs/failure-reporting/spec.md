@@ -152,7 +152,7 @@ Every failure message introduced for these paths SHALL exist in the default Engl
 - **THEN** it reports no missing translation for the new messages
 
 ### Requirement: Log folder of the owner's choice
-While Save logs is on, the app SHALL write the log to the folder the owner chose, one file per day, also from background work and after a restart of the app, without asking again. It MUST NOT delete anything there. Without a chosen folder, or when it does not open, the log SHALL go to the app's own folder, and App settings MUST say that the chosen one does not open.
+While Save logs is on, the app SHALL write the log to the folder the owner chose, one file per day, also from background work and after a restart of the app, without asking again. It MUST NOT delete anything there. Choosing another folder MUST NOT take away the app's access to the previous one, where an export may save. Without a chosen folder, or when it does not open, the log SHALL go to the app's own folder, and App settings MUST say that the chosen one does not open.
 
 #### Scenario: App starts again
 - **WHEN** the app or its background work starts on the same day with Save logs on

@@ -18,15 +18,10 @@ internal object LogFolder {
 
     fun chosen(ctx: Context): Uri? = ctx.cameraPrefs.getString(KEY, null)?.toUri()
 
+    /** Keeps the access to the previous folder: Android has one per app, and an export may save there. */
     fun choose(ctx: Context, folder: Uri) {
-        val resolver = ctx.contentResolver
-        resolver.takePersistableUriPermission(folder, ACCESS)
-        val previous = chosen(ctx)
+        ctx.contentResolver.takePersistableUriPermission(folder, ACCESS)
         ctx.cameraPrefs.edit { putString(KEY, folder.toString()) }
-        if (previous != null && previous != folder) {
-            runCatching { resolver.releasePersistableUriPermission(previous, ACCESS) }
-                .onFailure { FileLog.failure("Logs: release the previous folder", it) }
-        }
     }
 
     /** For example Documents/Logs. */
