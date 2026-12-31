@@ -34,7 +34,7 @@ internal class SearchPace(private val startedAt: Long) {
 
     companion object {
         const val QUICK_MS = 3 * 60 * 60_000L
-        /** From one check to the next: up to 5 seconds of waiting for an answer and a pause of 15. */
+        /** From the start of one check to the next. */
         const val SLOW_MS = 20_000L
     }
 }
@@ -47,9 +47,12 @@ internal class CameraSearch(
     private val main = Handler(Looper.getMainLooper())
     private val pace = SearchPace(SystemClock.elapsedRealtime())
     // The answer deadline of a check does not run while the phone sleeps.
-    private val awake = context.getSystemService(PowerManager::class.java)
-        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenAction:search").apply { setReferenceCounted(false) }
+    private val power = context.getSystemService(PowerManager::class.java)
+    private val awake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenAction:search").apply { setReferenceCounted(false) }
     private var scanner: OsmoScanner? = null
+    private var sightings = 0
+    private var firstAt = 0L
+    private var scannedAt = 0L
 
     // Android slows down or drops a scan that runs for long, and Bluetooth may have been off meanwhile.
     private val renew = object : Runnable {
@@ -67,7 +70,8 @@ internal class CameraSearch(
     }
 
     fun start() {
-        log("Remote: looking for the camera in the background")
+        log("Remote: looking for the camera in the background, battery unrestricted=" +
+            power.isIgnoringBatteryOptimizations(context.packageName))
         ContextCompat.registerReceiver(context, bluetooth, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
             ContextCompat.RECEIVER_EXPORTED)
         renew.run()
@@ -78,12 +82,21 @@ internal class CameraSearch(
         context.unregisterReceiver(bluetooth)
         scanner?.stop()
         scanner = null
+        logSightings()
         CameraProbe.cancel()
+    }
+
+    private fun logSightings() {
+        if (scannedAt == 0L) return
+        log("Remote: background scan for ${(SystemClock.elapsedRealtime() - scannedAt) / 1000} s: " +
+            if (sightings == 0) "no camera in range" else "camera seen $sightings times, first after ${firstAt - scannedAt} ms")
+        scannedAt = 0L
     }
 
     private fun scan() {
         scanner?.stop()
         scanner = null
+        logSightings()
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled } ?: return
         lateinit var current: OsmoScanner
         current = OsmoScanner(adapter, object : OsmoScanner.Listener {
@@ -95,23 +108,29 @@ internal class CameraSearch(
         }, watchAddresses = addresses, backgroundMode =
             if (pace.quick(SystemClock.elapsedRealtime())) ScanSettings.SCAN_MODE_BALANCED else ScanSettings.SCAN_MODE_LOW_POWER)
         scanner = current
+        sightings = 0
+        scannedAt = SystemClock.elapsedRealtime()
         current.start()
     }
 
     private fun seen(address: String) {
+        if (sightings++ == 0) firstAt = SystemClock.elapsedRealtime()
         if (busy()) return
+        val wasHeld = awake.isHeld
+        awake.acquire(CHECK_MS)
         val started = pace.probe(address, SystemClock.elapsedRealtime()) {
-            CameraProbe.start(context, address, log) {
+            CameraProbe.start(context, address, log, silent = { if (awake.isHeld) awake.release() }) {
                 awake.acquire(CONNECT_MS)
                 found(address)
             }
         }
-        if (started) awake.acquire(CHECK_MS)
+        if (!started && !wasHeld) awake.release()
     }
 
     private companion object {
         const val RENEW_MS = 5 * 60_000L
-        const val CHECK_MS = 6_000L
-        const val CONNECT_MS = 20_000L
+        /** Opening the link takes up to 12 seconds, the answer up to 5. */
+        const val CHECK_MS = 18_000L
+        const val CONNECT_MS = 40_000L
     }
 }

@@ -54,7 +54,11 @@ The search MUST NOT look for a camera that the owner disconnected or sent to sle
 - **THEN** the search and its notification end until the owner opens the app again, updates it or restarts the phone
 
 ### Requirement: Checks of a camera in range
-A switched-off camera advertises like a working one, so the app SHALL confirm that it answers before connecting Remote. It SHALL check a camera in range with pauses of about 2 seconds, and of about 15 seconds after 3 hours of searching without a connection.
+A switched-off camera advertises like a working one, so the app SHALL confirm that it answers before connecting Remote. The time to answer SHALL count from the open Bluetooth link, because opening it can take many seconds with the screen off. It SHALL check a camera in range with pauses of about 2 seconds, and of about 15 seconds after 3 hours of searching without a connection.
+
+#### Scenario: Slow Bluetooth link
+- **WHEN** the link to a switched-on camera opens only after 10 seconds
+- **THEN** the app still waits for the answer and connects Remote
 
 #### Scenario: Camera stays off nearby
 - **WHEN** a switched-off camera is in range for hours

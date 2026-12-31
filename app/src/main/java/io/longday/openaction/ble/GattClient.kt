@@ -37,6 +37,8 @@ class GattClient(
 ) {
     interface Listener {
         fun onLog(s: String)
+        /** The Bluetooth link is open, but its setup is not finished. */
+        fun onLinked() = Unit
         fun onReady(gatt: GattClient)
         fun onNotification(sourceChar: UUID, raw: ByteArray, parsed: DjiMessage?)
         fun onDisconnected()
@@ -160,6 +162,7 @@ class GattClient(
             if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
                 attempt.dropped(status)
             } else if (newState == BluetoothProfile.STATE_CONNECTED) {
+                if (attempt.active) listener.onLinked()
                 attempt.connected { g.requestMtu(517) }
             }
         }

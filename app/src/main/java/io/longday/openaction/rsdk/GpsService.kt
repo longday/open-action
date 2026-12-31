@@ -188,7 +188,7 @@ class GpsService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        reminders = RecordingReminders(this, main, links)
+        reminders = RecordingReminders(this, main, links, ::log)
         // The Activity may never have run (or be long gone) — open the log ourselves if enabled.
         FileLog.startIfEnabled(this)
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(

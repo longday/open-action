@@ -28,7 +28,10 @@ class RsdkController internal constructor(
     private val context: Context, private val listener: Listener, private val cameraSlot: Int = 0,
     private val retrySetup: Boolean = true,
     private val clockSchedule: CameraClock? = null,
-    /** Give up when the camera says nothing for this long. A switched-off one accepts the link in silence. */
+    /**
+     * Give up when the camera says nothing for this long after the link opens. A switched-off one accepts the
+     * link in silence. Opening the link has its own deadline: with the screen off it can take many seconds.
+     */
     private val answerWithinMs: Long? = null,
 ) : GattClient.Listener {
 
@@ -40,6 +43,7 @@ class RsdkController internal constructor(
         fun onDisconnected()
         /** Whether the camera accepted the phone's time. */
         fun onClock(accepted: Boolean) = Unit
+        fun onLinked() = Unit
         /** The first R-SDK frame from a camera that is switched on. */
         fun onAnswered() = Unit
         /** The link was open, but the camera reported switching off or stopped answering. */
@@ -79,7 +83,6 @@ class RsdkController internal constructor(
         listener.onLog("R-SDK: connecting")
         val gc = GattClient(context, this, armPairing = clockSchedule != null, retrySetup = retrySetup)
         gatt = gc
-        answerWithinMs?.let { main.postDelayed(answerTimeout, it) }
         gc.connect(device)
     }
 
@@ -160,6 +163,12 @@ class RsdkController internal constructor(
     // ---- GattClient.Listener -------------------------------------------------
 
     override fun onLog(s: String) = listener.onLog(s)
+
+    override fun onLinked() {
+        listener.onLinked()
+        main.removeCallbacks(answerTimeout)
+        answerWithinMs?.let { main.postDelayed(answerTimeout, it) }
+    }
 
     override fun onFailed(reason: String) = fail(reason)
 

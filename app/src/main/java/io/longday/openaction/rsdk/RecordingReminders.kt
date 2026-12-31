@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.media.AudioAttributes
 import android.os.Build
 import android.os.Handler
+import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -27,13 +28,20 @@ internal class PulsePreferences(context: Context) {
     }
 }
 
-internal class RecordingReminders(context: Context, private val main: Handler, private val links: CameraLinks<*>) :
+internal class RecordingReminders(context: Context, private val main: Handler, private val links: CameraLinks<*>,
+    private val log: (String) -> Unit) :
     SharedPreferences.OnSharedPreferenceChangeListener, Runnable {
     private val store = PulsePreferences(context)
     private var settings = store.read()
     private val schedule = RecordingPulse()
     private var deadline: Long? = null
     private var closed = false
+    // The next pulse does not come while the phone sleeps.
+    private val awake = context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenAction:recording").apply { setReferenceCounted(false) }
+    private var pulses = 0
+    private var lastPulse = 0L
+    private var longestGap = 0L
     @Suppress("DEPRECATION")
     private val motor = (if (Build.VERSION.SDK_INT >= 31) {
         context.getSystemService(VibratorManager::class.java)?.defaultVibrator
@@ -41,6 +49,10 @@ internal class RecordingReminders(context: Context, private val main: Handler, p
     /** Android mutes notification vibration in silent mode, in Do Not Disturb and by its own setting. */
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
     private val play: (Int) -> Unit = { ms ->
+        val now = SystemClock.elapsedRealtime()
+        if (pulses++ == 0) log("Vibration: started, $ms ms every ${settings.intervalSeconds} s")
+        else longestGap = maxOf(longestGap, now - lastPulse)
+        lastPulse = now
         motor?.vibrate(VibrationEffect.createOneShot(ms.toLong(), VibrationEffect.DEFAULT_AMPLITUDE), attributes)
     }
     private val cancel: () -> Unit = { motor?.cancel() }
@@ -61,16 +73,26 @@ internal class RecordingReminders(context: Context, private val main: Handler, p
         if (closed || motor == null) return
         val now = SystemClock.elapsedRealtime()
         val next = schedule.update(now, links.latestRecordingMs(), settings, play, cancel)
+        if (next != null) awake.acquire(next - now + AWAKE_MARGIN_MS) else ended()
         if (deadline == next) return
         if (deadline != null) main.removeCallbacks(this)
         deadline = next
         if (next != null) main.postDelayed(this, next - now)
     }
 
+    private fun ended() {
+        if (awake.isHeld) awake.release()
+        if (pulses == 0) return
+        log("Vibration: ended after $pulses pulses, longest gap $longestGap ms")
+        pulses = 0
+        longestGap = 0L
+    }
+
     fun reset() {
         main.removeCallbacks(this)
         deadline = null
         schedule.update(SystemClock.elapsedRealtime(), null, settings, play, cancel)
+        ended()
     }
 
     fun close() {
@@ -78,4 +100,6 @@ internal class RecordingReminders(context: Context, private val main: Handler, p
         store.prefs.unregisterOnSharedPreferenceChangeListener(this)
         reset()
     }
+
+    private companion object { const val AWAKE_MARGIN_MS = 5_000L }
 }
