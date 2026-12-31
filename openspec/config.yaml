@@ -9,13 +9,13 @@ context: |
   cameras; initial version supports Osmo Action 6 only. Derived from
   KonradIT/osmosis (MIT); namespace and applicationId
   io.longday.openaction. Views-based UI (no Compose), minSdk 29,
-  targetSdk 36, Kotlin 1.9.24, AGP 8.13.2, JDK 21.
+  targetSdk 36.
   Locales: default English plus values-de, -es, -ru, -uk, -zh-rCN.
   Build and verify on the host (no containers): `bash tools/build-debug.sh`
   runs :app:testDebugUnitTest, :app:lintDebug and :app:assembleDebug.
   Tests are JVM unit tests under app/src/test; there is no androidTest.
   No camera hardware is available to agents: device behavior is verified by
-  the user with the CI APK, so acceptance criteria must be checkable by JVM
+  the user with the locally built APK, so acceptance criteria must be checkable by JVM
   tests, lint, or code inspection, and hardware checks go to a manual list.
   Do not change camera protocol bytes, command sequences, or timing unless the
   change is explicitly about them.
