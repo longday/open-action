@@ -16,10 +16,13 @@ internal class SearchPace(private val startedAt: Long) {
 
     fun quick(now: Long) = now - startedAt < QUICK_MS
 
-    /** Whether to check [address] now. At first only [CameraProbe] limits the pace, to notice the power button at once. */
-    fun probe(address: String, now: Long): Boolean {
-        if (quick(now)) return true
-        if (now < (nextProbe[address] ?: 0L)) return false
+    /**
+     * Calls [start] when it is time to check [address]. At first only [CameraProbe] limits the pace, to notice the
+     * power button at once. A check that did not start, because another camera is being checked, costs no pause.
+     */
+    fun probe(address: String, now: Long, start: () -> Boolean): Boolean {
+        if (!quick(now) && now < (nextProbe[address] ?: 0L)) return false
+        if (!start()) return false
         nextProbe[address] = now + SLOW_MS
         return true
     }
@@ -81,10 +84,12 @@ internal class CameraSearch(
     }
 
     private fun seen(address: String) {
-        if (busy() || !pace.probe(address, SystemClock.elapsedRealtime())) return
-        val started = CameraProbe.start(context, address, log) {
-            awake.acquire(CONNECT_MS)
-            found(address)
+        if (busy()) return
+        val started = pace.probe(address, SystemClock.elapsedRealtime()) {
+            CameraProbe.start(context, address, log) {
+                awake.acquire(CONNECT_MS)
+                found(address)
+            }
         }
         if (started) awake.acquire(CHECK_MS)
     }
