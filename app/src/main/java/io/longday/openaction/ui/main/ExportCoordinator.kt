@@ -2,11 +2,14 @@ package io.longday.openaction.ui.main
 
 import android.content.Intent
 import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import io.longday.openaction.R
 import io.longday.openaction.core.CameraFile
 import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.export.CameraHttp
 import io.longday.openaction.export.ExportService
+import io.longday.openaction.export.ExportState.Phase
 import io.longday.openaction.export.ExportStore
 import io.longday.openaction.export.Scenario
 import io.longday.openaction.export.WifiSource
@@ -14,6 +17,10 @@ import io.longday.openaction.net.ParkedCamera
 import io.longday.openaction.rsdk.GpsSyncState
 import io.longday.openaction.ui.ExportActivity
 import java.util.Locale
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 /** Opens the camera the same way as Files, then hands the connection to the export. */
 internal class ExportCoordinator(
@@ -27,6 +34,8 @@ internal class ExportCoordinator(
     /** Takes the address and whether Remote has just released the camera. False when it cannot be opened now, with the reason on screen. */
     lateinit var openFiles: (String, Boolean) -> Boolean
     private var pending: Pair<Scenario, String>? = null
+    private var listing: Job? = null
+    val waiting get() = pending != null
 
     /** The camera whose Remote was disconnected for the export. */
     private var released: String? = null
@@ -51,7 +60,8 @@ internal class ExportCoordinator(
     private fun open(scenario: Scenario, address: String, justReleased: Boolean = false) {
         pending = null
         if (!GpsSyncState.locked) {
-            if (openFiles(address, justReleased)) pending = scenario to address
+            pending = scenario to address
+            if (!openFiles(address, justReleased)) pending = null
             return
         }
         // Remote may connect by itself.
@@ -60,6 +70,8 @@ internal class ExportCoordinator(
 
     fun cancel() {
         pending = null
+        listing?.cancel()
+        listing = null
         allowRemote()
     }
 
@@ -84,8 +96,17 @@ internal class ExportCoordinator(
         ExportService.start(host.activity, scenario, opened, address, gps.remoteFor(address))
         allowRemote()
         // Bluetooth is released here. The session keeps the camera's Wi-Fi awake.
-        nav.showSelector()
-        ExportActivity.open(host.activity, address)
+        connection.listing()
+        listing = host.activity.lifecycleScope.launch {
+            val listed = ExportService.state.onEach { if (it.phase == Phase.READING) connection.steps.count(it.checked, it.toCheck) }
+                .first { it.phase != Phase.READING }
+            connection.steps.finish(listed.phase == Phase.PLANNED)
+            host.activity.withResumed {
+                listing = null
+                nav.showSelector()
+                ExportActivity.open(host.activity, address)
+            }
+        }
         return true
     }
 

@@ -31,14 +31,14 @@ internal object SizedDelivery {
 
     fun splits(bytes: Long, maxBytes: Long) = bytes + TAG_BYTES > maxBytes
 
-    /** Where the last part of a video starts. Zero for a video that stays whole. */
-    fun lastPartUs(input: FileInputStream, maxBytes: Long?, checkpoint: () -> Unit): Long =
-        if (maxBytes == null || !splits(input.channel.size(), maxBytes)) 0
-        else VideoSplit.plan(input.fd, maxBytes - TAG_BYTES, checkpoint).last().startUs
+    /** The parts of a video. Empty for a video that stays whole. */
+    fun cuts(input: FileInputStream, maxBytes: Long?, checkpoint: () -> Unit): List<VideoCut.Trim> =
+        if (maxBytes == null || !splits(input.channel.size(), maxBytes)) emptyList()
+        else VideoSplit.plan(input.fd, maxBytes - TAG_BYTES, checkpoint)
 
     /**
      * Results are published only after all of them are complete and checked, so an uploader watching the
-     * folder never sees a partial video. [maxBytes] is null to keep a video whole. [created] receives every document before it is
+     * folder never sees a partial video. [cuts] are the parts of a video, none to keep it whole. [created] receives every document before it is
      * written: after a crash the caller deletes them and starts again.
      * [progress] receives the bytes written so far and all bytes to write: a cut video is written twice.
      * [estimate] gives a location for a video or part that starts at this microsecond and has no GPS.
@@ -47,7 +47,7 @@ internal object SizedDelivery {
      */
     fun deliver(
         resolver: ContentResolver, original: Uri, name: String, video: Boolean, preview: Pair<Uri, String>?, destination: Output, cache: File,
-        gps: Boolean, maxBytes: Long?, estimate: (Long) -> LocationTag?, created: (Uri) -> Unit,
+        gps: Boolean, maxBytes: Long?, cuts: List<VideoCut.Trim>, estimate: (Long) -> LocationTag?, created: (Uri) -> Unit,
         progress: (Long, Long) -> Unit, checkpoint: () -> Unit,
     ): Result {
         val outputs = ArrayList<Pair<Uri, String>>()
@@ -59,7 +59,7 @@ internal object SizedDelivery {
             val input = resolver.openFileDescriptor(original, "r") ?: throw IOException("Cannot open original")
             ParcelFileDescriptor.AutoCloseInputStream(input).use { source ->
                 val durationUs = if (video) LocalVideo.read(resolver, original).durationMs * 1000 else 0
-                val whole = !video || maxBytes == null || !splits(source.channel.size(), maxBytes)
+                val whole = cuts.isEmpty()
                 val previewBytes = preview?.let { (uri, _) -> resolver.openFileDescriptor(uri, "r")?.use { it.statSize } } ?: 0
                 val total = (source.channel.size() + previewBytes) * if (whole) 1 else 2
                 var before = 0L
@@ -105,12 +105,10 @@ internal object SizedDelivery {
                         }
                     }
                 }
-                var cuts = emptyList<VideoCut.Trim>()
                 if (whole) {
                     save(name, source.channel, 0, Long.MAX_VALUE)
                 } else {
                     val stem = name.substringBeforeLast('.')
-                    cuts = VideoSplit.plan(source.fd, maxBytes!! - TAG_BYTES, checkpoint)
                     cuts.forEachIndexed { index, cut ->
                         val scratch = File.createTempFile("part-", ".mp4", cache)
                         try {

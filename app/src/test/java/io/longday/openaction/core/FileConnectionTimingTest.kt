@@ -75,6 +75,23 @@ class FileConnectionTimingTest {
         assertEquals(4_000L, times.getValue(FileStep.FILES).last)
     }
 
+    @Test fun exportCountsFilesInItsLastStepAndHasItsOwnTotal() {
+        val run = FileConnectionTiming("camera", FileStep.SEARCH, 0, FileStep.LISTING)
+        run.advance(FileStep.FILES, 1_000)
+        val unfinished = run.result(1_500, emptyMap())
+        assertNull(unfinished[FileStep.TOTAL])
+        assertEquals(500L, unfinished.getValue(FileStep.FILES).last)
+        run.advance(FileStep.LISTING, 2_000)
+        assertNull(run.stepProgress(3_000, emptyMap()))
+        run.share = .5f
+        assertEquals(50, run.stepProgress(3_000, emptyMap()))
+        val history = FileStep.entries.associateWith { StepTimes(1_000, 1_000, 1) }
+        assertEquals(93, run.progress(2_000, history))
+        val times = run.result(6_000, emptyMap())
+        assertEquals(4_000L, times.getValue(FileStep.LISTING).last)
+        assertEquals(6_000L, times.getValue(FileStep.TOTAL).last)
+    }
+
     @Test fun skippedStepsDoNotDistortPreviousOrAverage() {
         val a = FileConnectionTiming("camera", FileStep.SEARCH, 0)
         a.advance(FileStep.WIFI, 500)

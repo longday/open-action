@@ -33,6 +33,10 @@ internal object DjiLocationCopy {
         null
     }
 
+    /** Of all video and audio tracks. */
+    fun sampleTables(input: FileChannel, checkpoint: () -> Unit): List<SampleTable> =
+        readMovie(input, checkpoint).root.sampleTables()
+
     fun tag(input: FileChannel, output: FileChannel, location: LocationTag, checkpoint: () -> Unit) {
         readMovie(input, checkpoint).tag(input, output, location, checkpoint)
     }
@@ -151,6 +155,8 @@ internal object DjiLocationCopy {
 
     private const val FREE = 0x66726565
     private const val MDTA = 0x6d647461
+    private const val VIDE = 0x76696465
+    private const val SOUN = 0x736f756e
     private const val GPS_KEY = "com.apple.quicktime.location.ISO6709"
     private const val NOTE_KEY = "com.apple.quicktime.location.note"
 
@@ -160,7 +166,7 @@ internal object DjiLocationCopy {
     private fun atom(type: String, body: ByteArray) =
         ints(8 + body.size) + type.toByteArray(Charsets.ISO_8859_1) + body
 
-    private class Box(val data: ByteBuffer, val start: Int, val end: Int, val body: Int = start + 8) {
+    internal class Box(val data: ByteBuffer, val start: Int, val end: Int, val body: Int = start + 8) {
         fun addLocation(location: LocationTag): List<Pair<Int, ByteArray>> {
             val udta = child("udta")
             valid(udta?.child("©xyz") == null)
@@ -248,6 +254,30 @@ internal object DjiLocationCopy {
 
         private fun required(type: String) = child(type) ?: invalid()
 
+        fun sampleTables(): List<SampleTable> = buildList {
+            forEachChild { name, track ->
+                if (name != "trak") return@forEachChild
+                val media = track.required("mdia")
+                val handler = media.required("hdlr").int(8)
+                if (handler != VIDE && handler != SOUN) return@forEachChild
+                val samples = media.required("minf").required("stbl")
+                val sizes = samples.required("stsz")
+                valid(sizes.int(8) >= 0)
+                add(SampleTable(handler == VIDE, media.timescale(), sizes, samples.required("stts"), samples.child("ctts"), samples.child("stss")))
+            }
+        }
+
+        private fun timescale(): Int {
+            val header = required("mdhd")
+            val scale = when (header.int(0)) {
+                0 -> header.int(12)
+                0x01000000 -> header.int(20)
+                else -> invalid()
+            }
+            valid(scale > 0)
+            return scale
+        }
+
         fun telemetry(): Table? {
             var table: Table? = null
             forEachChild { name, track ->
@@ -269,13 +299,8 @@ internal object DjiLocationCopy {
                     0x01000000 -> movieHeader.long(4)
                     else -> invalid()
                 }
-                val mdhd = media.required("mdhd")
-                val scale = when (mdhd.int(0)) {
-                    0 -> mdhd.int(12)
-                    0x01000000 -> mdhd.int(20)
-                    else -> invalid()
-                }
-                valid(scale > 0 && creation in QUICKTIME_EPOCH..255_485_232_000L)
+                val scale = media.timescale()
+                valid(creation in QUICKTIME_EPOCH..255_485_232_000L)
                 val chunks = samples.required("stsc")
                 val times = samples.required("stts")
                 val sizes = samples.required("stsz")
@@ -298,7 +323,7 @@ internal object DjiLocationCopy {
         }
     }
 
-    private class Table(
+    internal class Table(
         val start: Long, val scale: Int, val ticks: Int, val sizes: Box,
         val offsets: Box, val stride: Int, val count: Int,
     ) {
@@ -367,6 +392,6 @@ internal object DjiLocationCopy {
         while (buffer.hasRemaining()) if (write(buffer) <= 0) throw IOException("Cannot write video")
     }
 
-    private fun valid(condition: Boolean) { if (!condition) invalid() }
+    internal fun valid(condition: Boolean) { if (!condition) invalid() }
     private fun invalid(): Nothing = throw UnsupportedVideoMetadata("Invalid or unsupported MP4 layout")
 }

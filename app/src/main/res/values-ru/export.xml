@@ -38,6 +38,7 @@
     <string name="export_sum_split">Разрезать на части до %1$s ГБ</string>
     <string name="export_sum_delete">Удалить с камеры</string>
     <string name="export_reading">Чтение списка файлов камеры…</string>
+    <string name="export_reading_count">Чтение списка файлов камеры: %1$d из %2$d</string>
     <string name="export_choose">Выберите, что перенести</string>
     <string name="export_moving">Перенос %1$s (%2$d из %3$d)</string>
     <string name="export_limit_reached">Достигнут предел памяти. Перенос продолжится, когда освободится место.</string>
@@ -53,6 +54,7 @@
     <string name="export_file_moving">Переносится: %1$s</string>
     <string name="export_file_moved">На телефоне, ожидает обработки</string>
     <string name="export_file_postponed">На телефоне, ждёт GPS из следующего файла</string>
+    <string name="export_file_preparing">На телефоне, подготовка</string>
     <string name="export_file_processing">На телефоне, обрабатывается: %1$s</string>
     <string name="export_file_done">Готово</string>
     <string name="export_file_damaged">Копия не прошла проверку</string>

@@ -10,6 +10,8 @@
     <string name="files_wifi">WLAN verbinden</string>
     <string name="files_channel">Kanal öffnen</string>
     <string name="files_list">Dateien laden</string>
+    <string name="files_full_list">Vollständige Liste und Größen</string>
+    <string name="files_counted">%1$s: %2$d von %3$d</string>
     <string name="files_total">Gesamt</string>
     <string name="files_list_failed">Dateiliste unvollständig. Öffne „Dateien“ erneut.</string>
 </resources>

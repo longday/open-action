@@ -68,6 +68,7 @@ internal class ExportFiles(private val list: ListView, private val scrolls: Bool
         row.findViewById<LinearProgressIndicator>(R.id.fileProgress).apply { setProgressCompat((part * max).toInt(), false) }
         row.findViewById<TextView>(R.id.fileStage).apply {
             text = if (file.preview && file.stage == Stage.POSTPONED) context.getString(R.string.export_file_waits_original)
+                else if (file.stage == Stage.PROCESSING && file.processed == 0L) context.getString(R.string.export_file_preparing)
                 else context.getString(file.stage.label, percent.format(part))
             val failed = file.stage == Stage.DAMAGED || file.stage == Stage.UNPROCESSED
             setTextColor(context.getColor(if (failed) R.color.panel_warning else R.color.panel_muted))

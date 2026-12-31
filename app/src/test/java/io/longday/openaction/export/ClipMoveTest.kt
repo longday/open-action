@@ -36,7 +36,7 @@ class ClipMoveTest {
         val offsets = ArrayList<Long>()
         var unreadable = 0
         var deletes: () -> Boolean = { true }
-        override fun list(previews: Boolean, checkpoint: () -> Unit) = error("unused")
+        override fun list(previews: Boolean, progress: (Int, Int) -> Unit, checkpoint: () -> Unit) = error("unused")
         override fun read(clip: Clip, offset: Long, size: Int): ByteArray {
             if (unreadable-- > 0) throw IOException()
             return original.copyOfRange(offset.toInt(), offset.toInt() + size)
@@ -153,7 +153,7 @@ class ClipMoveTest {
         }
         val offsets = ArrayList<Long>()
         val source = object : ExportSource {
-            override fun list(previews: Boolean, checkpoint: () -> Unit) = error("unused")
+            override fun list(previews: Boolean, progress: (Int, Int) -> Unit, checkpoint: () -> Unit) = error("unused")
             override fun read(clip: Clip, offset: Long, size: Int) = ByteArray(size)
             override fun copy(clip: Clip, offset: Long, sink: (ByteArray, Int) -> Unit) {
                 offsets += offset

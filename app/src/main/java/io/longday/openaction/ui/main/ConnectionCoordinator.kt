@@ -169,6 +169,12 @@ internal class ConnectionCoordinator(
         lease?.let(ParkedCamera::keep)
     }
 
+    /** An export has taken the connection and reads the full list. Releases Bluetooth, but keeps the steps on screen. */
+    fun listing() {
+        steps.advance(FileStep.LISTING)
+        releaseConnection()
+    }
+
     /** Opens the camera over the Wi-Fi that is still connected. False when a new connection is needed. */
     fun resume(address: String): Boolean {
         val lease = ParkedCamera.take(address) ?: return false

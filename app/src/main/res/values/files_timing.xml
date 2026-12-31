@@ -10,6 +10,8 @@
     <string name="files_wifi">Join Wi-Fi</string>
     <string name="files_channel">Open channel</string>
     <string name="files_list">Load files</string>
+    <string name="files_full_list">Full list and sizes</string>
+    <string name="files_counted">%1$s: %2$d of %3$d</string>
     <string name="files_total">Total</string>
     <string name="files_list_failed">Could not load the full file list. Open Files to try again.</string>
 </resources>

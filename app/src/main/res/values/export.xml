@@ -38,6 +38,7 @@
     <string name="export_sum_split">Split into parts of up to %1$s GB</string>
     <string name="export_sum_delete">Delete from camera</string>
     <string name="export_reading">Reading the camera’s files…</string>
+    <string name="export_reading_count">Reading the camera’s files: %1$d of %2$d</string>
     <string name="export_choose">Choose what to move</string>
     <string name="export_moving">Moving %1$s (%2$d of %3$d)</string>
     <string name="export_limit_reached">Storage limit reached. The transfer continues when space is freed.</string>
@@ -53,6 +54,7 @@
     <string name="export_file_moving">Moving: %1$s</string>
     <string name="export_file_moved">On the phone, waiting for processing</string>
     <string name="export_file_postponed">On the phone, waiting for GPS from a later file</string>
+    <string name="export_file_preparing">On the phone, preparing</string>
     <string name="export_file_processing">On the phone, processing: %1$s</string>
     <string name="export_file_done">Done</string>
     <string name="export_file_damaged">The copy failed the check</string>

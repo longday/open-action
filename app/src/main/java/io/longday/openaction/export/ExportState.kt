@@ -75,6 +75,9 @@ internal data class ExportState(
     /** The camera has files that it did not list. */
     val incomplete: Boolean = false,
     val failure: Failure? = null,
+    /** While the camera's files are read. */
+    val checked: Int = 0,
+    val toCheck: Int = 0,
     /** All recordings on the camera, then those not exported before. */
     val listed: Int = 0,
     val fresh: Int = 0,
@@ -129,7 +132,8 @@ internal data class ExportState(
 
     fun describe(context: Context): String = when (phase) {
         Phase.OFF -> result(context)
-        Phase.READING -> context.getString(R.string.export_reading)
+        Phase.READING -> if (toCheck == 0) context.getString(R.string.export_reading)
+            else context.getString(R.string.export_reading_count, checked, toCheck)
         Phase.PLANNED -> context.getString(R.string.export_choose)
         Phase.TRANSFER -> context.getString(R.string.export_moving, file.orEmpty(), index, count)
         Phase.LIMIT -> context.getString(R.string.export_limit_reached)

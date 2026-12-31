@@ -210,6 +210,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             views.fileText, views.progressArea, views.fabDownload, ::openPreparation)
         val remoteView = dashboard.setup(views.root)
         export = ExportCoordinator(this, this, cameras, connection, storage, gps)
+        connection.steps.exports = export::waiting
         remoteView.onExport = { ExportActivity.open(this, null) }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { ExportService.state.collect(remoteView::renderExport) }

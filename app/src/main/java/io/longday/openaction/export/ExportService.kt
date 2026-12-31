@@ -25,6 +25,7 @@ import io.longday.openaction.net.DjiLocationCopy
 import io.longday.openaction.net.FolderOutput
 import io.longday.openaction.net.GpsGaps
 import io.longday.openaction.net.SizedDelivery
+import io.longday.openaction.net.VideoCut
 import io.longday.openaction.rsdk.GpsCadence
 import io.longday.openaction.rsdk.GpsService
 import io.longday.openaction.rsdk.RemoteCameraTarget
@@ -63,14 +64,18 @@ internal class ExportService : Service() {
         getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenAction:export")
             .apply { setReferenceCounted(false) }
     }
+    @Volatile private var awakeMs = 0L
     private var work: Job? = null
     private var lastStart = 0
     private var stopped = false
     @Volatile private var transferred = false
     private lateinit var processing: ProcessingQueue<Pair<Uri, String>>
     private lateinit var gaps: GpsGaps
-    /** Of originals not processed yet, with the start of the last part. Null when one has no telemetry. */
-    private val tracks = HashMap<Uri, Pair<DjiLocationCopy.Track, Long>?>()
+    /** Videos not processed yet. */
+    private val prepared = HashMap<Uri, Prepared>()
+
+    /** [track] is null when the video has no telemetry or its gaps are not filled. */
+    private class Prepared(val cuts: List<VideoCut.Trim>, val track: DjiLocationCopy.Track?)
 
     /** What Remote needs to connect without the main screen. */
     class Remote(val camera: RemoteCameraTarget, val cadence: GpsCadence)
@@ -141,6 +146,14 @@ internal class ExportService : Service() {
             .addAction(0, getString(R.string.export_stop), stop).build()
     }
 
+    /** Keeps the phone awake for [WAKE_MS] more. Called for every sample, so it asks Android only once in a while. */
+    private fun stayAwake() {
+        val now = SystemClock.elapsedRealtime()
+        if (wake.isHeld && now - awakeMs < WAKE_RENEW_MS) return
+        awakeMs = now
+        wake.acquire(WAKE_MS)
+    }
+
     private fun stopWork() {
         val job = work ?: return finish()
         if (state.value.phase != Phase.OFF) current.update { it.copy(phase = Phase.STOPPING, stopped = true) }
@@ -205,8 +218,8 @@ internal class ExportService : Service() {
     private suspend fun move(scenario: Scenario, source: ExportSource) {
         val context = coroutineContext
         val checkpoint = { context.ensureActive() }
-        wake.acquire(WAKE_MS)
-        val listing = source.list(scenario.needsPreviews, checkpoint)
+        stayAwake()
+        val listing = source.list(scenario.needsPreviews, { checked, all -> current.update { it.copy(checked = checked, toCheck = all) } }, checkpoint)
         val clips = listing.clips.filter(scenario::copies).sortedWith(Clip.oldestFirst)
         val (known, fresh) = clips.partition { clip ->
             checkpoint()
@@ -254,12 +267,12 @@ internal class ExportService : Service() {
         val pace = TransferPace(SystemClock::elapsedRealtime)
         fun fits(bytes: Long) = room() >= bytes + reserve
         val mover = ClipMove(source, checkpoint, { delay(it) }, awaitRoom = { bytes ->
-            wake.acquire(WAKE_MS)
+            stayAwake()
             if (!fits(bytes)) {
                 current.update { it.copy(phase = Phase.LIMIT) }
                 pace.pause {
                     while (!fits(bytes)) {
-                        wake.acquire(WAKE_MS)
+                        stayAwake()
                         delay(LIMIT_MS)
                     }
                 }
@@ -309,7 +322,7 @@ internal class ExportService : Service() {
                             val now = SystemClock.elapsedRealtime()
                             if (now - shown >= PROGRESS_MS || bytes == clip.bytes) {
                                 shown = now
-                                wake.acquire(WAKE_MS)
+                                stayAwake()
                                 val done = before + bytes
                                 current.update {
                                     it.copy(doneBytes = done, leftMs = pace.leftMs(done, it.totalBytes), copiedBytes = copied.get(), copyMs = pace.spentMs)
@@ -341,7 +354,7 @@ internal class ExportService : Service() {
         parts.mkdirs()
         parts.listFiles()?.forEach { it.delete() }
         gaps = GpsGaps()
-        tracks.clear()
+        prepared.clear()
         store.fixes().forEach(gaps::add)
         val waiting = store.queued().mapNotNull { (uri, _) ->
             PhoneFile.name(contentResolver, uri)?.let {
@@ -376,38 +389,37 @@ internal class ExportService : Service() {
         fun mark(change: (FileProgress) -> FileProgress) = current.update { own.fold(it) { state, key -> state.mark(key, change) } }
         val video = name.endsWith(".mp4", ignoreCase = true)
         val gapMeters = scenario.gapMeters?.takeIf { scenario.gps && video }
-        if (tracks[uri]?.let { waits(it, canWait) } == true) return false
+        if (prepared[uri]?.let { waits(it, canWait) } == true) return false
         val output = scenario.folder?.let { FolderOutput(contentResolver, it.toUri()) } ?: GalleryOutput(contentResolver)
-        wake.acquire(WAKE_MS)
+        stayAwake()
         current.update {
             it.copy(phase = if (transferred) Phase.PROCESSING else it.phase, processing = name, processIndex = index, processCount = count)
         }
         mark { file -> file.copy(stage = Stage.PROCESSING) }
         try {
-            if (gapMeters != null && uri !in tracks) {
+            val checkpoint = {
+                context.ensureActive()
+                stayAwake()
+            }
+            val began = SystemClock.elapsedRealtime()
+            if (video && uri !in prepared) {
                 val input = contentResolver.openFileDescriptor(uri, "r") ?: throw IOException("Cannot open original")
-                val checkpoint = {
-                    context.ensureActive()
-                    wake.acquire(WAKE_MS)
-                }
-                tracks[uri] = ParcelFileDescriptor.AutoCloseInputStream(input).use { source ->
-                    DjiLocationCopy.track(source.channel, checkpoint)?.let {
-                        it.fixes.forEach(gaps::add)
-                        it to it.startMs + SizedDelivery.lastPartUs(source, scenario.partBytes, checkpoint) / 1000
-                    }
+                prepared[uri] = ParcelFileDescriptor.AutoCloseInputStream(input).use { source ->
+                    val track = if (gapMeters == null) null else DjiLocationCopy.track(source.channel, checkpoint)
+                    track?.fixes?.forEach(gaps::add)
+                    Prepared(SizedDelivery.cuts(source, scenario.partBytes, checkpoint), track)
                 }
             }
-            val known = tracks[uri]
+            val known = prepared[uri]
             if (known != null && waits(known, canWait)) {
                 gaps.last?.let { store.wait(uri, it) }
                 mark { file -> file.copy(stage = Stage.POSTPONED) }
                 return false
             }
             var shown = 0L
-            val began = SystemClock.elapsedRealtime()
             val result = SizedDelivery.deliver(contentResolver, uri, name, video, preview, output, parts,
-                scenario.gps, scenario.partBytes,
-                { startUs -> if (known == null || gapMeters == null) null else gaps.estimate(known.first.startMs + startUs / 1000, gapMeters) },
+                scenario.gps, scenario.partBytes, known?.cuts.orEmpty(),
+                { startUs -> known?.track?.let { track -> gapMeters?.let { gaps.estimate(track.startMs + startUs / 1000, it) } } },
                 { store.unfinished += it.toString() },
                 { done, total ->
                     val now = SystemClock.elapsedRealtime()
@@ -415,10 +427,7 @@ internal class ExportService : Service() {
                         shown = now
                         mark { file -> file.copy(processed = (file.bytes * (done.toDouble() / total)).toLong()) }
                     }
-                }) {
-                context.ensureActive()
-                wake.acquire(WAKE_MS)
-            }
+                }, checkpoint)
             // The results are complete from here on, even if the original cannot be removed.
             store.unfinished = emptySet()
             for (done in listOfNotNull(uri, preview?.first)) {
@@ -447,19 +456,20 @@ internal class ExportService : Service() {
         } finally {
             current.update { it.copy(processing = null) }
         }
-        tracks.remove(uri)
+        prepared.remove(uri)
         return true
     }
 
     /** After a failed transfer the next recording can still come with the next run. */
-    private fun waits(known: Pair<DjiLocationCopy.Track, Long>, canWait: Boolean) =
-        (canWait || state.value.failure != null) && gaps.needsLater(known.first, known.second)
+    private fun waits(video: Prepared, canWait: Boolean) = (canWait || state.value.failure != null) && video.track != null &&
+        gaps.needsLater(video.track, video.track.startMs + (video.cuts.lastOrNull()?.startUs ?: 0) / 1000)
 
     companion object {
         private const val CHANNEL = "camera_export"
         private const val ID = 43
         private const val STOP = "io.longday.openaction.STOP_EXPORT"
         private const val WAKE_MS = 10 * 60_000L
+        private const val WAKE_RENEW_MS = 60_000L
         private const val LIMIT_MS = 3000L
         private const val PROGRESS_MS = 500L
         private const val SPEED_MS = 1000L

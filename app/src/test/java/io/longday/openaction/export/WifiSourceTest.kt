@@ -159,6 +159,12 @@ class WifiSourceTest {
         assertEquals(1, listing.unreadable)
     }
 
+    @Test fun listingTellsHowManyFilesAreChecked() {
+        val seen = ArrayList<Pair<Int, Int>>()
+        source(Session(), entry(), entry(8, path.replace("0001", "0002"))).list(progress = { checked, all -> seen += checked to all }) {}
+        assertEquals(listOf(0 to 2, 1 to 2), seen)
+    }
+
     @Test fun copyContinuesFromTheOffsetOfTheSameFile() {
         val source = source(Session(), entry())
         val clip = source.list {}.clips.single()

@@ -39,6 +39,8 @@ internal class FileConnectionPanel(private val host: MainHost) {
     private val rows = mutableMapOf<FileStep, Row>()
     private var attempt: FileConnectionTiming? = null
     private var history: Map<FileStep, StepTimes> = emptyMap()
+    /** Whether the attempt opens the camera for an export, which also reads the full list. */
+    var exports: () -> Boolean = { false }
     val running get() = attempt != null
     val searching get() = attempt?.current == FileStep.SEARCH
 
@@ -132,6 +134,7 @@ internal class FileConnectionPanel(private val host: MainHost) {
                 FileStep.WIFI -> R.string.files_wifi
                 FileStep.CHANNEL -> R.string.files_channel
                 FileStep.FILES -> R.string.files_list
+                FileStep.LISTING -> R.string.files_full_list
                 FileStep.TOTAL -> R.string.files_total
             }
             if (step == FileStep.SEARCH || step == FileStep.TOTAL) separator()
@@ -161,8 +164,9 @@ internal class FileConnectionPanel(private val host: MainHost) {
             return
         }
         if (rows.isEmpty()) build()
-        attempt = FileConnectionTiming(address, first, now)
-        history = FileConnectionHistory.load(prefs, address)
+        val export = exports()
+        attempt = FileConnectionTiming(address, first, now, if (export) FileStep.LISTING else FileStep.FILES)
+        history = FileConnectionHistory.load(prefs, address, export)
         for ((step, row) in rows) {
             row.last.text = duration(history[step]?.last)
             row.average.text = duration(history[step]?.average)
@@ -179,13 +183,21 @@ internal class FileConnectionPanel(private val host: MainHost) {
         render()
     }
 
+    /** [checked] of [all] files in the current step. */
+    fun count(checked: Int, all: Int) {
+        val run = attempt ?: return
+        if (all == 0) return
+        run.share = checked.toFloat() / all
+        stepTitle.text = context.getString(R.string.files_counted, rows.getValue(run.current).title.text, checked, all)
+    }
+
     private fun render() {
         val run = attempt ?: return
         val now = SystemClock.elapsedRealtime()
         for ((step, row) in rows) {
             val active = step == run.current
             val time = run.elapsed(step, now)
-            row.view.isVisible = step >= run.current || time != null
+            row.view.isVisible = (step >= run.current || time != null) && (step <= run.last || step == FileStep.TOTAL)
             row.spinner.isVisible = active
             row.box.visibility = if (active || step == FileStep.TOTAL) View.INVISIBLE else View.VISIBLE
             row.box.isChecked = step < run.current && time != null
@@ -229,9 +241,9 @@ internal class FileConnectionPanel(private val host: MainHost) {
     fun finish(success: Boolean) {
         val run = attempt ?: return
         host.main.removeCallbacks(tick)
-        if (success && run.current == FileStep.FILES) {
+        if (success && run.current >= FileStep.FILES) {
             progress.setProgressCompat(100, false)
-            FileConnectionHistory.save(prefs, run.address, run.result(SystemClock.elapsedRealtime(), history))
+            FileConnectionHistory.save(prefs, run.address, run.last == FileStep.LISTING, run.result(SystemClock.elapsedRealtime(), history))
         }
         attempt = null
         scroll.isVisible = false

@@ -29,7 +29,7 @@ internal class UsbSource(
         throw SourceLost(e)
     }
 
-    override fun list(previews: Boolean, checkpoint: () -> Unit): ExportSource.Listing = mounted {
+    override fun list(previews: Boolean, progress: (Int, Int) -> Unit, checkpoint: () -> Unit): ExportSource.Listing = mounted {
         val clips = ArrayList<Clip>()
         /** Previews with a usable size, by document. */
         val found = HashMap<String, Long>()

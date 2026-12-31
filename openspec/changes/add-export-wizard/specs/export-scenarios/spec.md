@@ -161,9 +161,24 @@ During a run the app SHALL list every original of the run with its size, the cop
 - **WHEN** the camera sends nothing for five seconds
 - **THEN** the shown speed is zero
 
+#### Scenario: Processing has not written anything yet
+- **WHEN** the app reads the GPS track or looks for places to cut a file
+- **THEN** the file is shown as being prepared, not as 0 % processed
+
 #### Scenario: Files left by an earlier run
 - **WHEN** a run starts while originals of an earlier run wait for processing
 - **THEN** the list shows them too
+
+### Requirement: Progress of opening the camera
+When a Wi-Fi export opens the camera, reading the full list with sizes SHALL be the last step of the same connection progress, with the number of checked and found files, before the selection opens. The app SHALL keep the last and average time of each step of a completed export, and MUST NOT mix the total of an export with that of Files.
+
+#### Scenario: Many files
+- **WHEN** the camera has files whose sizes are still being checked
+- **THEN** the last step shows how many of them are checked, and the selection opens when the step ends
+
+#### Scenario: Leaving early
+- **WHEN** the owner goes back while the list is read
+- **THEN** the run continues on the camera card and its selection does not open by itself
 
 ### Requirement: Complete file list
 Over Wi-Fi the app SHALL read the camera's whole file list before it plans the export, SHALL ask again for a page that the camera did not answer or cut short, and SHALL NOT present a list with known gaps as complete.

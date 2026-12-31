@@ -6,6 +6,7 @@ import android.media.MediaFormat
 import android.media.MediaMuxer
 import java.io.Closeable
 import java.io.FileDescriptor
+import java.io.FileInputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 
@@ -144,7 +145,12 @@ internal object VideoSplit {
                 if (mime.startsWith("video/")) video = index else if (!mime.startsWith("audio/")) continue
                 probe.selectTrack(index)
             }
-            val planner = PartPlanner(maxBytes - PartPlanner.PART_BYTES)
+            val limit = maxBytes - PartPlanner.PART_BYTES
+            // The descriptor stays open: this stream does not own it.
+            VideoIndex.plan(FileInputStream(input).channel, limit, checkpoint)
+                ?.takeIf { cuts -> cuts.all { it.endUs == null || nextKeyframe(input, video, it.endUs, checkpoint) == it.endUs } }
+                ?.let { return it }
+            val planner = PartPlanner(limit)
             while (probe.sampleTrackIndex >= 0) {
                 checkpoint()
                 planner.add(probe.sampleTime, probe.sampleTrackIndex == video,

@@ -10,6 +10,8 @@
     <string name="files_wifi">Подключение к Wi-Fi</string>
     <string name="files_channel">Открытие канала</string>
     <string name="files_list">Список файлов</string>
+    <string name="files_full_list">Полный список и размеры</string>
+    <string name="files_counted">%1$s: %2$d из %3$d</string>
     <string name="files_total">Итого</string>
     <string name="files_list_failed">Не удалось загрузить весь список. Откройте «Файлы» ещё раз.</string>
 </resources>

@@ -38,6 +38,7 @@
     <string name="export_sum_split">In Teile bis %1$s GB teilen</string>
     <string name="export_sum_delete">Von der Kamera löschen</string>
     <string name="export_reading">Dateien der Kamera werden gelesen…</string>
+    <string name="export_reading_count">Dateien der Kamera werden gelesen: %1$d von %2$d</string>
     <string name="export_choose">Dateien zum Übertragen wählen</string>
     <string name="export_moving">%1$s wird übertragen (%2$d von %3$d)</string>
     <string name="export_limit_reached">Speichergrenze erreicht. Die Übertragung geht weiter, sobald Platz frei ist.</string>
@@ -53,6 +54,7 @@
     <string name="export_file_moving">Wird übertragen: %1$s</string>
     <string name="export_file_moved">Auf dem Telefon, wartet auf Verarbeitung</string>
     <string name="export_file_postponed">Auf dem Telefon, wartet auf GPS aus einer späteren Datei</string>
+    <string name="export_file_preparing">Auf dem Telefon, wird vorbereitet</string>
     <string name="export_file_processing">Auf dem Telefon, wird verarbeitet: %1$s</string>
     <string name="export_file_done">Fertig</string>
     <string name="export_file_damaged">Kopie hat die Prüfung nicht bestanden</string>

@@ -15,8 +15,11 @@ internal interface ExportSource : Closeable {
      */
     class Listing(val clips: List<Clip>, val unreadable: Int, val complete: Boolean = true)
 
-    /** With [previews], every video is followed by its low-resolution copy if the camera has one. */
-    fun list(previews: Boolean = false, checkpoint: () -> Unit): Listing
+    /**
+     * With [previews], every video is followed by its low-resolution copy if the camera has one.
+     * [progress] receives how many files are checked and how many are found. Never for a source that needs no checks.
+     */
+    fun list(previews: Boolean = false, progress: (Int, Int) -> Unit = { _, _ -> }, checkpoint: () -> Unit): Listing
 
     fun read(clip: Clip, offset: Long, size: Int): ByteArray
 

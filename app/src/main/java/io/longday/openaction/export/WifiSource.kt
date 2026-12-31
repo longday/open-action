@@ -114,11 +114,12 @@ internal class WifiSource(
         }
     }
 
-    override fun list(previews: Boolean, checkpoint: () -> Unit): ExportSource.Listing {
+    override fun list(previews: Boolean, progress: (Int, Int) -> Unit, checkpoint: () -> Unit): ExportSource.Listing {
         val files = firstPage.toMutableList()
         var misses = 0
         while (session.moreAvailable && misses < TRIES) {
             checkpoint()
+            progress(0, files.size)
             val page = online { session.fetchNextPage() }
             // An empty page is the end only when the session also says so.
             if (page.isEmpty()) misses++
@@ -132,8 +133,9 @@ internal class WifiSource(
         val handles = files.groupingBy { it.handle }.eachCount()
         val clips = ArrayList<Clip>()
         var unreadable = 0
-        for (file in files) {
+        for ((index, file) in files.withIndex()) {
             checkpoint()
+            progress(index, files.size)
             if (!ExportSource.original(file.name)) continue
             val frames = if (file.isBurst) frames(file) else listOf(file)
             if (file.isBurst && frames.size == 1 && nextFrameExists(file)) complete = false
