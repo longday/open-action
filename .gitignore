@@ -14,8 +14,8 @@
 # Signing — NEVER commit the keystore or its passwords
 *.jks
 *.keystore
+*.p12
 /keystore.properties
-app-keystore.jks
 
 # Packet & BLE-HCI captures (may contain WiFi creds) — never commit
 *.pcap

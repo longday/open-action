@@ -55,7 +55,7 @@ bash tools/build-debug.sh
 ```
 
 This runs JVM tests and lint, then produces the debug-signed APK at
-`app/build/outputs/apk/debug/app-debug.apk`. The Gradle 8.14.5 wrapper verifies
+`app/build/outputs/apk/debug/app-debug.apk`. The Gradle wrapper verifies
 the distribution checksum. GitHub Actions runs the same command, verifies the
 APK signature and application ID and retains the APK, its SHA-256 and source commit
 in a separate archive for each pushed commit. Check `COMMIT` against your revision and run
