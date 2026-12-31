@@ -6,6 +6,7 @@ import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.doAfterTextChanged
 import io.longday.openaction.R
+import io.longday.openaction.ble.WifiSetting
 import io.longday.openaction.ui.CameraShortcuts
 import java.util.Locale
 
@@ -13,7 +14,7 @@ internal class DashboardCameraMenu(
     private val host: MainHost,
     private val cameras: CameraListCoordinator,
     private val wake: CameraWakeController,
-    private val wifiName: WifiNameController,
+    private val wifi: WifiSettingController,
     private val release: (String, () -> Unit) -> Unit,
 ) {
     fun manage(id: String): Boolean {
@@ -23,7 +24,10 @@ internal class DashboardCameraMenu(
         if (index < 0) return false
         val actions = mutableListOf<Pair<Int, () -> Unit>>()
         actions += R.string.rename_camera to { rename(id, row.name ?: row.model.name) }
-        if (row.model.wifiRename) actions += R.string.wifi_name_rename to { wifiName.edit(row) }
+        if (row.model.wifiSettings) {
+            actions += R.string.wifi_name_rename to { wifi.edit(row, WifiSetting.NAME) }
+            actions += R.string.wifi_password_change to { wifi.edit(row, WifiSetting.PASSWORD) }
+        }
         fun move(delta: Int) {
             if (cameras.saved.move(id, delta)) cameras.rebuild()
         }

@@ -11,24 +11,30 @@ import io.longday.openaction.stream.DumlReassembler
 import io.longday.openaction.ui.main.logLine
 import java.util.UUID
 
-internal object WifiName {
-    const val MAX = 32
+internal enum class WifiSetting(val min: Int, val get: Int, val set: Int) {
+    NAME(1, get = 0x07, set = 0x08),
+    PASSWORD(8, get = 0x0E, set = 0x0D);
 
     /** The camera accepts more, but not every phone and camera screen shows it. */
-    fun valid(name: String) = name.length in 1..MAX &&
-        name.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_' }
+    fun valid(value: String) = value.length in min..MAX &&
+        value.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_' }
 
-    /** `[status][length][name]`; null for a refusal or a damaged reply. */
-    fun read(reply: ByteArray): String? {
-        if (reply.size < 2 || reply[0].toInt() != 0 || reply.size != 2 + (reply[1].toInt() and 0xFF)) return null
-        return String(reply, 2, reply.size - 2, Charsets.UTF_8)
+    companion object {
+        const val MAX = 32
+
+        /** `[status][length][value]`; null for a refusal or a damaged reply. */
+        fun read(reply: ByteArray): String? {
+            if (reply.size < 2 || reply[0].toInt() != 0 || reply.size != 2 + (reply[1].toInt() and 0xFF)) return null
+            return String(reply, 2, reply.size - 2, Charsets.UTF_8)
+        }
     }
 }
 
-/** Gives the camera's own Wi-Fi network a new name over Bluetooth and reads it back. Main thread only. */
-internal class WifiRenamer(
+/** Gives the camera's own Wi-Fi network a new name or password over Bluetooth and reads it back. Main thread only. */
+internal class WifiSetter(
     private val context: Context,
-    private val name: String,
+    private val setting: WifiSetting,
+    private val value: String,
     private val token: String,
     private val onApproval: () -> Unit,
     private val onDone: (Result) -> Unit,
@@ -58,7 +64,7 @@ internal class WifiRenamer(
 
     private fun finish(result: Result) {
         if (gatt == null) return
-        logLine("Wi-Fi name: $result")
+        logLine("Wi-Fi $setting: $result")
         close()
         onDone(result)
     }
@@ -69,8 +75,8 @@ internal class WifiRenamer(
             if (++tries > step.tries) return finish(if (step == Step.PAIR) Result.NOT_PAIRED else Result.UNCONFIRMED)
             gatt?.writeCommand(when (step) {
                 Step.PAIR -> OsmoCommands.setPairingPin(token)
-                Step.SET -> OsmoCommands.wifiQuery(SET_SSID, djiPackString(name), id = 0x8008)
-                Step.CHECK -> OsmoCommands.wifiQuery(GET_SSID, id = 0x8007)
+                Step.SET -> OsmoCommands.wifiQuery(setting.set, djiPackString(value), id = 0x8000 or setting.set)
+                Step.CHECK -> OsmoCommands.wifiQuery(setting.get, id = 0x8000 or setting.get)
             })
             main.postDelayed(this, RETRY_MS)
         }
@@ -117,10 +123,10 @@ internal class WifiRenamer(
                 1 -> go(Step.SET)
                 2 -> onApproval()
             }
-            step == Step.SET && frame.cmdId == SET_SSID ->
+            step == Step.SET && frame.cmdId == setting.set ->
                 if (frame.payload.firstOrNull()?.toInt() == 0) go(Step.CHECK, 500) else finish(Result.REFUSED)
-            step == Step.CHECK && frame.cmdId == GET_SSID ->
-                finish(if (WifiName.read(frame.payload) == name) Result.CHANGED else Result.UNCONFIRMED)
+            step == Step.CHECK && frame.cmdId == setting.get ->
+                finish(if (WifiSetting.read(frame.payload) == value) Result.CHANGED else Result.UNCONFIRMED)
         }
     }
 
@@ -129,8 +135,6 @@ internal class WifiRenamer(
 
     private companion object {
         const val WIFI = 0x07
-        const val GET_SSID = 0x07
-        const val SET_SSID = 0x08
         const val PAIR = 0x45
         const val APPROVED = 0x46
         const val RETRY_MS = 8000L

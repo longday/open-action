@@ -1038,6 +1038,8 @@ quick presses instead).
 > [!NOTE]
 > Leave a beat after GetWifiSsid (`fff5` is write-without-response). A Nano may not return a password here; fall back to saved credentials.
 
+- SetWifiPassword is `0x07` / `0x0d` with `[PackString passphrase]` and answers `[status:1]`. Action 6 answered `00` and returned the same password afterwards.
+
 ### 26. GetWifiMac
 - Cmd Set / ID: `0x07` / `0x0c`  ·  App → WiFi(`0x07`)  ·  BLE  ·  empty payload
 - Response: `[status:1][6-byte MAC]`

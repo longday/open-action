@@ -187,14 +187,18 @@ App settings SHALL be a separate screen for keep-awake, gestures, log saving, ap
 - **THEN** the library is restored and preferences persist across recreation without launching another connection
 - **AND** settings do not offer automatic import
 
-### Requirement: The camera's Wi-Fi network can be renamed
-For models where the command was checked, the overflow menu SHALL offer a new name for the network that the camera itself creates, separate from the name on the card. The app SHALL report success only after the camera returns the new name.
+### Requirement: The camera's Wi-Fi name and password can be changed
+For models where the command was checked, the overflow menu SHALL offer a new name and a new password for the network that the camera itself creates, separate from the name on the card. The app SHALL report success only after the camera returns the new value, and MUST NOT write the password to logs.
 
 #### Scenario: Wi-Fi is renamed while Remote is connected
 - **WHEN** the user saves a new network name and no camera records, streams or transfers
 - **THEN** Remote disconnects, the camera takes the name over Bluetooth, and Remote connects again
 - **AND** the card name chosen by the user, the saved password and the connection order stay the same
 
-#### Scenario: The new name cannot be confirmed
-- **WHEN** the connection ends after the command and before the camera returns the name
-- **THEN** the app says that the name is not confirmed and tells the user where to check it on the camera
+#### Scenario: Password is changed
+- **WHEN** the camera returns the new password
+- **THEN** the app keeps it for the next Files and export connection
+
+#### Scenario: The new value cannot be confirmed
+- **WHEN** the connection ends after the command and before the camera returns the value
+- **THEN** the app keeps the old one, says that the new one is not confirmed and tells the user where to check it on the camera

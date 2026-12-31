@@ -92,7 +92,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
         controlsUnlocked = dashboard.controlsUnlocked,
         gpsLocked = GpsSyncState.locked,
         gpsPending = gps.permissionPending,
-        connecting = connection.connecting || dashboard.wifiName.busy,
+        connecting = connection.connecting || dashboard.wifiSetting.busy,
         scanPending = scan.hasPendingScan,
         scanning = scan.isScanning,
         transferring = transfer.running || DownloadService.active != null || ExportService.holdsCamera,
@@ -254,7 +254,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             connection.connecting || galleryVisible -> R.string.remote_unavailable_camera_busy
             else -> null
         }
-        dashboard.wifiName.blocker = ::filesBlocker
+        dashboard.wifiSetting.blocker = ::filesBlocker
         fun filesAllowed(): Boolean {
             val reason = filesBlocker()
                 ?: R.string.remote_unavailable_session_active.takeIf { GpsSyncState.locked }
