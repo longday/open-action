@@ -206,4 +206,35 @@ class WifiSourceTest {
         assertThrows(SourceLost::class.java) { source.delete(clip) }
         assertThrows(SourceLost::class.java) { source.list {} }
     }
+
+    @Test fun previewsAreListedWithTheirOriginalAndKeptOnRequest() {
+        val photo = "DCIM/DJI_001/DJI_20260102000000_0002_D.JPG"
+        val preview = path.replace("MP4", "LRF")
+        files[0 to photo] = ByteArray(5)
+        files[0 to preview] = ByteArray(6)
+        val session = Session()
+        val source = source(session, entry(), entry(8, photo))
+        assertEquals(listOf(path, photo), source.list {}.clips.map { it.path })
+        val clips = source.list(previews = true) {}.clips
+        assertEquals(listOf(path, preview, photo), clips.map { it.path })
+        assertEquals(listOf(null, clips[0].location, null), clips.map { it.previewOf })
+        assertEquals("DJI_20260101000000_0001_D_preview.mp4", clips[1].name)
+        // The camera would delete the preview together with the video.
+        assertFalse(source.delete(clips[0], preview = false))
+        assertFalse(source.delete(clips[1]))
+        assertTrue(session.deleted.isEmpty())
+        assertTrue(source.delete(clips[2], preview = false))
+        assertTrue(source.delete(clips[0]))
+        assertEquals(listOf(8L, 7L), session.deleted)
+    }
+
+    @Test fun aPreviewTheCameraDidNotReportStillProtectsItsVideo() {
+        broken += 0 to path.replace("MP4", "LRF")
+        val session = Session()
+        val source = source(session, entry())
+        val listing = source.list(previews = true) {}
+        assertEquals(1 to 1, listing.clips.size to listing.unreadable)
+        assertFalse(source.delete(listing.clips.single(), preview = false))
+        assertTrue(session.deleted.isEmpty())
+    }
 }

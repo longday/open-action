@@ -206,17 +206,17 @@ internal class ExportService : Service() {
         val context = coroutineContext
         val checkpoint = { context.ensureActive() }
         wake.acquire(WAKE_MS)
-        val listing = source.list(checkpoint)
-        val clips = listing.clips.sortedWith(Clip.oldestFirst)
+        val listing = source.list(scenario.needsPreviews, checkpoint)
+        val clips = listing.clips.filter(scenario::copies).sortedWith(Clip.oldestFirst)
         val (known, fresh) = clips.partition { clip ->
             checkpoint()
             store.records.contains(clip) { offset, size -> source.read(clip, offset, size) }
         }
-        FileLog.warning("Export: ${listing.clips.size} originals, ${fresh.size} new, ${listing.unreadable} without a size" +
+        FileLog.warning("Export: ${clips.size} files, ${fresh.size} new, ${listing.unreadable} without a size" +
             if (listing.complete) "" else ", list incomplete")
         val empty = listing.clips.isEmpty() && listing.unreadable == 0 && listing.complete
         current.update {
-            it.copy(listed = listing.clips.size, fresh = fresh.size, unreadable = listing.unreadable, incomplete = !listing.complete, empty = empty,
+            it.copy(listed = clips.size, fresh = fresh.size, unreadable = listing.unreadable, incomplete = !listing.complete, empty = empty,
                 nothingNew = fresh.isEmpty() && !empty && listing.complete)
         }
         if (clips.isEmpty()) return
@@ -228,15 +228,23 @@ internal class ExportService : Service() {
         val partial = clips.mapNotNull { clip ->
             store.partial(clip)?.let { PhoneFile.size(contentResolver, it) }?.let { clip.location to it }
         }.toMap()
-        val plan = ExportPlan(clips, partial, room(), scenario::reserve, exported)
+        val previews = clips.filter { it.previewOf != null }.associateBy { it.previewOf }
+        // The results of its preview, and one cut part of it, appear together with those of the original.
+        fun reserve(clip: Clip) = scenario.reserve(clip) +
+            if (scenario.processes(clip)) 2 * (previews[clip.location]?.bytes ?: 0) else 0
+        val plan = ExportPlan(clips, partial, room(), ::reserve, exported)
         val answer = CompletableDeferred<Set<String>>()
         choice = answer
         current.update { it.copy(phase = Phase.PLANNED, plan = plan, left = fresh.size) }
         if (wake.isHeld) wake.release()
         val chosen = answer.await().let { picked -> clips.filter { it.location in picked } }
+        val originals = chosen.filter { it.previewOf == null }.associateBy { it.location }
+        // A preview is cut like its original, even if it is small itself.
+        fun processes(clip: Clip) = scenario.processes(originals[clip.previewOf] ?: clip)
+        val copiedPreviews = HashSet<String>()
         current.update {
             it.copy(phase = Phase.TRANSFER, plan = null, nothingNew = false, startedMs = System.currentTimeMillis(), count = chosen.size, totalBytes = chosen.sumOf { clip -> clip.bytes },
-                files = it.files + chosen.map { clip -> FileProgress(clip.location, clip.name, clip.bytes, processes = scenario.processes(clip), path = clip.path) })
+                files = it.files + chosen.map { clip -> FileProgress(clip.location, clip.name, clip.bytes, processes = processes(clip), path = clip.path, preview = clip.previewOf != null) })
         }
 
         store.transferring = true
@@ -269,8 +277,11 @@ internal class ExportService : Service() {
                 }
             }
             for ((index, clip) in chosen.withIndex()) {
-                reserve = maxOf(reserve, scenario.reserve(clip))
-                val process = scenario.processes(clip)
+                reserve = maxOf(reserve, reserve(clip))
+                val process = processes(clip)
+                val preview = previews[clip.location]?.location
+                val deletes = scenario.deletes && clip.previewOf == null
+                val deletesPreview = if (scenario.files == Scenario.Files.BOTH) preview == null || preview in copiedPreviews else scenario.deletePreviews
                 val spent = pace.spentMs
                 val copiedBefore = copied.get()
                 pace.skip(partial[clip.location] ?: 0)
@@ -286,12 +297,12 @@ internal class ExportService : Service() {
                                         copied = copied.get() - copiedBefore, copyMs = pace.spentMs - spent)
                                 }
                             }
-                            store.finish(clip, uri, digest, scenario.id.takeIf { process })
+                            store.finish(clip, uri, digest, scenario.id.takeIf { process }, originals[clip.previewOf])
                         },
                     ).use { file ->
                         var shown = 0L
                         var last = file.length
-                        mover.run(clip, file, scenario.delete) { bytes ->
+                        mover.run(clip, file, deletes, deletesPreview) { bytes ->
                             // A copy that starts over is shorter than before.
                             copied.addAndGet(maxOf(0, bytes - last))
                             last = bytes
@@ -307,9 +318,10 @@ internal class ExportService : Service() {
                             }
                         }
                     }
+                    if (clip.previewOf != null) copiedPreviews += clip.location
                     processing.arrived()
                     current.update {
-                        it.copy(moved = it.moved + 1, left = it.left - if (clip.location in exported) 0 else 1, copyMs = pace.spentMs, kept = it.kept + if (scenario.delete && !deleted) 1 else 0)
+                        it.copy(moved = it.moved + 1, left = it.left - if (clip.location in exported) 0 else 1, copyMs = pace.spentMs, kept = it.kept + if (deletes && !deleted) 1 else 0)
                     }
                 } catch (e: IOException) {
                     if (e is SourceLost || e is StorageFailure) throw e
@@ -331,8 +343,10 @@ internal class ExportService : Service() {
         gaps = GpsGaps()
         tracks.clear()
         store.fixes().forEach(gaps::add)
-        val waiting = store.queue().mapNotNull { (uri, _) ->
-            PhoneFile.name(contentResolver, uri)?.let { FileProgress(uri.toString(), it, PhoneFile.size(contentResolver, uri) ?: 0, Stage.MOVED, processes = true) }
+        val waiting = store.queued().mapNotNull { (uri, _) ->
+            PhoneFile.name(contentResolver, uri)?.let {
+                FileProgress(uri.toString(), it, PhoneFile.size(contentResolver, uri) ?: 0, Stage.MOVED, processes = true, preview = store.isPreview(uri))
+            }
         }
         current.update { it.copy(files = waiting.map { file -> file.copy(done = file.bytes) } + it.files) }
         processing.run()
@@ -352,6 +366,14 @@ internal class ExportService : Service() {
             current.update { it.copy(files = it.files.filter { file -> file.key != uri.toString() }) }
             return true
         }
+        // It is cut at the same moments as its original, so it waits for it.
+        if (store.expectsOriginal(uri) && (canWait || state.value.failure != null)) {
+            current.update { it.mark(uri.toString()) { file -> file.copy(stage = Stage.POSTPONED) } }
+            return false
+        }
+        val preview = store.preview(uri)?.let { address -> PhoneFile.name(contentResolver, address)?.let { address to it } }
+        val own = listOfNotNull(uri, preview?.first).map { it.toString() }
+        fun mark(change: (FileProgress) -> FileProgress) = current.update { own.fold(it) { state, key -> state.mark(key, change) } }
         val video = name.endsWith(".mp4", ignoreCase = true)
         val gapMeters = scenario.gapMeters?.takeIf { scenario.gps && video }
         if (tracks[uri]?.let { waits(it, canWait) } == true) return false
@@ -359,8 +381,8 @@ internal class ExportService : Service() {
         wake.acquire(WAKE_MS)
         current.update {
             it.copy(phase = if (transferred) Phase.PROCESSING else it.phase, processing = name, processIndex = index, processCount = count)
-                .mark(uri.toString()) { file -> file.copy(stage = Stage.PROCESSING) }
         }
+        mark { file -> file.copy(stage = Stage.PROCESSING) }
         try {
             if (gapMeters != null && uri !in tracks) {
                 val input = contentResolver.openFileDescriptor(uri, "r") ?: throw IOException("Cannot open original")
@@ -378,12 +400,12 @@ internal class ExportService : Service() {
             val known = tracks[uri]
             if (known != null && waits(known, canWait)) {
                 gaps.last?.let { store.wait(uri, it) }
-                current.update { it.mark(uri.toString()) { file -> file.copy(stage = Stage.POSTPONED) } }
+                mark { file -> file.copy(stage = Stage.POSTPONED) }
                 return false
             }
             var shown = 0L
             val began = SystemClock.elapsedRealtime()
-            val result = SizedDelivery.deliver(contentResolver, uri, name, video, output, parts,
+            val result = SizedDelivery.deliver(contentResolver, uri, name, video, preview, output, parts,
                 scenario.gps, scenario.partBytes,
                 { startUs -> if (known == null || gapMeters == null) null else gaps.estimate(known.first.startMs + startUs / 1000, gapMeters) },
                 { store.unfinished += it.toString() },
@@ -391,9 +413,7 @@ internal class ExportService : Service() {
                     val now = SystemClock.elapsedRealtime()
                     if (now - shown >= PROGRESS_MS) {
                         shown = now
-                        current.update {
-                            it.mark(uri.toString()) { file -> file.copy(processed = (file.bytes * (done.toDouble() / total)).toLong()) }
-                        }
+                        mark { file -> file.copy(processed = (file.bytes * (done.toDouble() / total)).toLong()) }
                     }
                 }) {
                 context.ensureActive()
@@ -401,17 +421,20 @@ internal class ExportService : Service() {
             }
             // The results are complete from here on, even if the original cannot be removed.
             store.unfinished = emptySet()
-            store.processed(uri)
-            if (contentResolver.delete(uri, null, null) == 0) FileLog.warning("Cannot delete a processed original")
-            current.update { it.copy(processed = it.processed + 1, withoutLocation = it.withoutLocation + if (result.withoutLocation > 0) 1 else 0,
-                estimated = it.estimated + if (result.estimated > 0) 1 else 0).mark(uri.toString()) { file ->
+            for (done in listOfNotNull(uri, preview?.first)) {
+                store.processed(done)
+                if (contentResolver.delete(done, null, null) == 0) FileLog.warning("Cannot delete a processed original")
+            }
+            current.update { it.copy(processed = it.processed + own.size, withoutLocation = it.withoutLocation + if (result.withoutLocation > 0) 1 else 0,
+                estimated = it.estimated + if (result.estimated > 0) 1 else 0) }
+            mark { file ->
                     file.copy(stage = Stage.DONE, processMs = SystemClock.elapsedRealtime() - began, parts = result.parts, place = when {
                         !video || !scenario.gps -> null
                         result.withoutLocation > 0 -> Place.NONE
                         result.estimated > 0 -> Place.ESTIMATED
                         else -> Place.TAGGED
                     })
-                } }
+                }
             FileLog.warning("Processed a file into ${result.parts} part(s), ${result.withoutLocation} without location, ${result.estimated} estimated")
         } catch (e: CancellationException) {
             throw e
@@ -419,7 +442,8 @@ internal class ExportService : Service() {
             // Media codecs and storage providers fail with many unchecked types. The original stays queued.
             FileLog.warning("Cannot process a file: ${e.javaClass.simpleName}")
             store.unfinished = emptySet()
-            current.update { it.copy(unprocessed = it.unprocessed + 1).mark(uri.toString()) { file -> file.copy(stage = Stage.UNPROCESSED) } }
+            current.update { it.copy(unprocessed = it.unprocessed + own.size) }
+            mark { file -> file.copy(stage = Stage.UNPROCESSED) }
         } finally {
             current.update { it.copy(processing = null) }
         }

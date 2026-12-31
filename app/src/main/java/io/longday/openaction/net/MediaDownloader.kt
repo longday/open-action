@@ -323,6 +323,11 @@ class MediaDownloader(
             } catch (e: Exception) {
                 return failed(FailureStage.GALLERY, e)
             }
+            val shot = RecordingTime.shot { offset, size ->
+                val bytes = http.getRange(f.urlPath(), offset, offset + size - 1)
+                if (bytes?.size != size) throw IOException("Cannot read the recording time")
+                ByteBuffer.wrap(bytes)
+            }
             extractor = MediaExtractor()
             extractor.setDataSource(http.url(f.urlPath()))
             muxer = MediaMuxer(pfd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
@@ -368,6 +373,7 @@ class MediaDownloader(
                 extractor.advance()
             }
             muxer.stop()
+            RecordingTime.restore(shot, pfd.fileDescriptor, startUs)
             checkInterrupted()
             try {
                 // Commit before publication: after a crash IS_PENDING distinguishes an abandoned

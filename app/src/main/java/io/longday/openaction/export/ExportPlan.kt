@@ -6,11 +6,13 @@ import java.time.format.DateTimeParseException
 import java.util.Locale
 
 /**
- * One original on the camera. [path] starts at DCIM on both connections; [location] is where the
- * source reads it. A clip without [handle] must stay on the camera.
+ * One file on the camera. [path] starts at DCIM on both connections; [location] is where the
+ * source reads it. A clip without [handle] must stay on the camera. [previewOf] is the location of
+ * the original that this low-resolution copy belongs to.
  */
-internal class Clip(val path: String, val bytes: Long, val location: String, val handle: Long = 0) {
-    val name get() = path.substringAfterLast('/')
+internal class Clip(val path: String, val bytes: Long, val location: String, val handle: Long = 0, val previewOf: String? = null) {
+    /** On the phone. Galleries do not know the camera's extension for previews, which are MP4 too. */
+    val name = path.substringAfterLast('/').let { if (previewOf == null) it else "${it.substringBeforeLast('.')}_preview.mp4" }
     val video get() = name.endsWith(".mp4", ignoreCase = true)
 
     /** Names carry the recording time, but owners can change the text before it. */
@@ -26,7 +28,8 @@ internal class Clip(val path: String, val bytes: Long, val location: String, val
     companion object {
         private val FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss", Locale.ROOT)
         private val TIME = Regex("""\d{14}""")
-        val oldestFirst = compareBy<Clip>({ it.recorded }, { it.path })
+        /** A preview goes before its original: deleting the original from the camera can take the preview along. */
+        val oldestFirst = compareBy<Clip>({ it.recorded }, { it.path.substringBeforeLast('.') }, { it.previewOf == null }, { it.path })
     }
 }
 

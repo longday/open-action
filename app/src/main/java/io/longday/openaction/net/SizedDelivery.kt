@@ -27,6 +27,7 @@ internal object SizedDelivery {
 
     // Room for the location tag added after the part is measured.
     private const val TAG_BYTES = 64L * 1024
+    private const val END_US = 200_000L
 
     fun splits(bytes: Long, maxBytes: Long) = bytes + TAG_BYTES > maxBytes
 
@@ -41,13 +42,16 @@ internal object SizedDelivery {
      * written: after a crash the caller deletes them and starts again.
      * [progress] receives the bytes written so far and all bytes to write: a cut video is written twice.
      * [estimate] gives a location for a video or part that starts at this microsecond and has no GPS.
+     * [preview] is a low-resolution copy of the video with its name. It is cut at the same moments and gets the same
+     * locations, and [Result] does not count it.
      */
     fun deliver(
-        resolver: ContentResolver, original: Uri, name: String, video: Boolean, destination: Output, cache: File,
+        resolver: ContentResolver, original: Uri, name: String, video: Boolean, preview: Pair<Uri, String>?, destination: Output, cache: File,
         gps: Boolean, maxBytes: Long?, estimate: (Long) -> LocationTag?, created: (Uri) -> Unit,
         progress: (Long, Long) -> Unit, checkpoint: () -> Unit,
     ): Result {
         val outputs = ArrayList<Pair<Uri, String>>()
+        var parts = 0
         var withoutLocation = 0
         var estimated = 0
         var complete = false
@@ -56,10 +60,12 @@ internal object SizedDelivery {
             ParcelFileDescriptor.AutoCloseInputStream(input).use { source ->
                 val durationUs = if (video) LocalVideo.read(resolver, original).durationMs * 1000 else 0
                 val whole = !video || maxBytes == null || !splits(source.channel.size(), maxBytes)
-                val total = source.channel.size() * if (whole) 1 else 2
+                val previewBytes = preview?.let { (uri, _) -> resolver.openFileDescriptor(uri, "r")?.use { it.statSize } } ?: 0
+                val total = (source.channel.size() + previewBytes) * if (whole) 1 else 2
                 var before = 0L
                 fun report(bytes: Long) = progress(minOf(before + bytes, total), total)
-                fun save(fileName: String, staged: FileChannel, startUs: Long, endUs: Long) {
+                /** The interval is on the original's clock. [previewUs] is the length of a part of the preview. */
+                fun save(fileName: String, staged: FileChannel, startUs: Long, endUs: Long, previewUs: Long? = null) {
                     checkpoint()
                     val target = destination.create(fileName)
                     created(target)
@@ -74,7 +80,7 @@ internal object SizedDelivery {
                             var guess: LocationTag? = null
                             val tagged = DjiLocationCopy.prepare(source.channel, staged, out.channel, startUs, endUs,
                                 { estimate(startUs).also { guess = it } }, step)
-                            if (!tagged) withoutLocation++ else if (guess != null) estimated++
+                            if (previewUs == null) if (!tagged) withoutLocation++ else if (guess != null) estimated++
                         } else {
                             var position = 0L
                             while (position < staged.size()) {
@@ -88,22 +94,24 @@ internal object SizedDelivery {
                     }
                     before += staged.size()
                     val written = resolver.openFileDescriptor(target, "r")?.use { it.statSize } ?: -1
-                    if (written < staged.size() || maxBytes != null && video && written > maxBytes ||
+                    if (written < staged.size() || maxBytes != null && video && previewUs == null && written > maxBytes ||
                         !(video && gps) && written != staged.size()) {
                         throw IOException("Unexpected output size")
                     }
                     if (video) {
-                        val expectedMs = (minOf(endUs, durationUs) - startUs) / 1000
+                        val expectedMs = (previewUs ?: (minOf(endUs, durationUs) - startUs)) / 1000
                         if (abs(LocalVideo.read(resolver, target).durationMs - expectedMs) > 1000) {
                             throw IOException("Unexpected output duration")
                         }
                     }
                 }
+                var cuts = emptyList<VideoCut.Trim>()
                 if (whole) {
                     save(name, source.channel, 0, Long.MAX_VALUE)
                 } else {
                     val stem = name.substringBeforeLast('.')
-                    VideoSplit.plan(source.fd, maxBytes!! - TAG_BYTES, checkpoint).forEachIndexed { index, cut ->
+                    cuts = VideoSplit.plan(source.fd, maxBytes!! - TAG_BYTES, checkpoint)
+                    cuts.forEachIndexed { index, cut ->
                         val scratch = File.createTempFile("part-", ".mp4", cache)
                         try {
                             RandomAccessFile(scratch, "rw").use {
@@ -125,6 +133,35 @@ internal object SizedDelivery {
                         }
                     }
                 }
+                parts = outputs.size
+                if (preview != null) {
+                    val (address, previewName) = preview
+                    val lengthUs = LocalVideo.read(resolver, address).durationMs * 1000
+                    val small = resolver.openFileDescriptor(address, "r") ?: throw IOException("Cannot open the preview")
+                    ParcelFileDescriptor.AutoCloseInputStream(small).use { file ->
+                        if (whole) save(previewName, file.channel, 0, Long.MAX_VALUE, lengthUs)
+                        // The camera can end the preview a little earlier than the original.
+                        else for ((index, cut) in cuts.withIndex()) if (cut.startUs < lengthUs - END_US) {
+                            val scratch = File.createTempFile("part-", ".mp4", cache)
+                            try {
+                                val result = RandomAccessFile(scratch, "rw").use {
+                                    val near = VideoCut.Trim(cut.startUs, cut.endUs?.takeIf { end -> end < lengthUs - END_US })
+                                    VideoSplit.write(file.fd, it.fd, null, near) {
+                                        checkpoint()
+                                        report(it.length())
+                                    }
+                                } as? LocalVideo.Result.Trimmed ?: throw IOException("Unexpected preview part")
+                                before += scratch.length()
+                                FileInputStream(scratch).use {
+                                    save("${previewName.substringBeforeLast('.')}_p${index + 1}.mp4", it.channel, cut.startUs,
+                                        cut.endUs ?: Long.MAX_VALUE, result.endUs - result.startUs)
+                                }
+                            } finally {
+                                scratch.delete()
+                            }
+                        }
+                    }
+                }
             }
             checkpoint()
             for (index in outputs.indices) {
@@ -134,7 +171,7 @@ internal object SizedDelivery {
                 outputs[index] = target to fileName
             }
             complete = true
-            return Result(outputs.size, withoutLocation, estimated)
+            return Result(parts, withoutLocation, estimated)
         } finally {
             if (!complete) for ((target, _) in outputs) discard(resolver, target)
         }

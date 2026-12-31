@@ -4,8 +4,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <TextView android:id="@+id/exportStatus"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:accessibilityLiveRegion="polite" android:lineSpacingMultiplier="1.15"
-        android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+        android:accessibilityLiveRegion="polite" android:lineSpacingMultiplier="1.1"
+        android:textAppearance="@style/TextAppearance.OpenAction.Heading" android:textSize="15sp" />
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/exportProgress"
         android:layout_width="match_parent" android:layout_height="wrap_content"

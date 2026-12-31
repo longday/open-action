@@ -58,10 +58,17 @@ internal class ExportFiles(private val list: ListView, private val scrolls: Bool
         val bytes = if (file.stage == Stage.PROCESSING) file.processed else file.done
         val part = if (file.bytes == 0L) 0.0 else bytes.toDouble() / file.bytes
         row.findViewById<TextView>(R.id.fileName).text = file.name
+        row.findViewById<TextView>(R.id.fileKind).apply {
+            // An original needs the mark only next to its preview.
+            isVisible = file.preview || files.any { it.preview && it.name.startsWith(file.name.substringBeforeLast('.') + "_preview.") }
+            setText(if (file.preview) R.string.export_kind_preview else R.string.export_kind_original)
+            setTextColor(context.getColor(if (file.preview) R.color.panel_muted else R.color.panel_accent))
+        }
         row.findViewById<TextView>(R.id.fileSize).text = Formatter.formatShortFileSize(context, file.bytes)
         row.findViewById<LinearProgressIndicator>(R.id.fileProgress).apply { setProgressCompat((part * max).toInt(), false) }
         row.findViewById<TextView>(R.id.fileStage).apply {
-            text = context.getString(file.stage.label, percent.format(part))
+            text = if (file.preview && file.stage == Stage.POSTPONED) context.getString(R.string.export_file_waits_original)
+                else context.getString(file.stage.label, percent.format(part))
             val failed = file.stage == Stage.DAMAGED || file.stage == Stage.UNPROCESSED
             setTextColor(context.getColor(if (failed) R.color.panel_warning else R.color.panel_muted))
         }

@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
 import io.longday.openaction.R
@@ -49,7 +50,15 @@ class ScenarioActivity : AppCompatActivity() {
         val gps = findViewById<MaterialSwitch>(R.id.scenarioGps)
         val gap = findViewById<MaterialSwitch>(R.id.scenarioGap)
         val delete = findViewById<MaterialSwitch>(R.id.scenarioDelete)
+        val files = findViewById<MaterialButtonToggleGroup>(R.id.scenarioFiles)
         fun showFields() {
+            findViewById<View>(R.id.scenarioDeletePanel).isVisible = chosenFiles() != Scenario.Files.PREVIEWS
+            findViewById<View>(R.id.scenarioDeletePreviewsField).isVisible = delete.isChecked && chosenFiles() == Scenario.Files.ORIGINALS
+            text(R.id.scenarioFilesHint).setText(when (chosenFiles()) {
+                Scenario.Files.ORIGINALS -> R.string.export_files_originals_hint
+                Scenario.Files.PREVIEWS -> R.string.export_files_previews_hint
+                Scenario.Files.BOTH -> R.string.export_files_both_hint
+            })
             findViewById<View>(R.id.scenarioPartField).isVisible = split.isChecked
             findViewById<View>(R.id.scenarioGapField).isVisible = gps.isChecked
             findViewById<View>(R.id.scenarioMetersField).isVisible = gap.isChecked
@@ -63,9 +72,12 @@ class ScenarioActivity : AppCompatActivity() {
             text(R.id.scenarioMeters).text = (shown.gapMeters ?: Scenario.DEFAULT_GAP).toString()
             split.isChecked = shown.partBytes != null
             delete.isChecked = shown.delete
+            findViewById<MaterialSwitch>(R.id.scenarioDeletePreviews).isChecked = shown.deletePreviews
+            files.check(FILES.getValue(shown.files))
         }
+        files.addOnButtonCheckedListener { _, _, checked -> if (checked) showFields() }
         limit().addOnChangeListener { _, _, _ -> showLimit() }
-        for (switch in listOf(split, gps, gap)) switch.setOnCheckedChangeListener { _, _ -> showFields() }
+        for (switch in listOf(split, gps, gap, delete)) switch.setOnCheckedChangeListener { _, _ -> showFields() }
         delete.setOnClickListener {
             if (delete.isChecked) {
                 delete.isChecked = false
@@ -91,8 +103,14 @@ class ScenarioActivity : AppCompatActivity() {
                     }.setNegativeButton(R.string.cancel, null).show()
             }
         }
-        showFields()
+        // A restored group reports its button only after onCreate.
+        if (savedInstanceState == null) showFields()
         showFolder()
+    }
+
+    private fun chosenFiles(): Scenario.Files {
+        val button = findViewById<MaterialButtonToggleGroup>(R.id.scenarioFiles).checkedButtonId
+        return FILES.entries.firstOrNull { it.value == button }?.key ?: Scenario.Files.ORIGINALS
     }
 
     /** The slider and the switches restore their own state after onCreate. */
@@ -140,6 +158,8 @@ class ScenarioActivity : AppCompatActivity() {
             part,
             findViewById<MaterialSwitch>(R.id.scenarioDelete).isChecked,
             gap,
+            chosenFiles(),
+            findViewById<MaterialSwitch>(R.id.scenarioDeletePreviews).isChecked,
         ))
         finish()
     }
@@ -147,6 +167,11 @@ class ScenarioActivity : AppCompatActivity() {
     companion object {
         private const val ID = "id"
         private const val FOLDER = "folder"
+        private val FILES = mapOf(
+            Scenario.Files.ORIGINALS to R.id.scenarioOriginals,
+            Scenario.Files.PREVIEWS to R.id.scenarioPreviews,
+            Scenario.Files.BOTH to R.id.scenarioBoth,
+        )
 
         fun open(context: Context, id: String?) =
             context.startActivity(Intent(context, ScenarioActivity::class.java).putExtra(ID, id))

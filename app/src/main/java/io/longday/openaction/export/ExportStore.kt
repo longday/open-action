@@ -25,7 +25,23 @@ internal data class Scenario(
     val delete: Boolean = false,
     /** Largest distance between two fixes to estimate a place between them, or null not to estimate. */
     val gapMeters: Int? = null,
+    val files: Files = Files.ORIGINALS,
+    /** Whether an original that is deleted from the camera takes its preview along. */
+    val deletePreviews: Boolean = true,
 ) {
+    enum class Files { ORIGINALS, PREVIEWS, BOTH }
+
+    /** Deleting is only for originals that were copied. */
+    val deletes get() = delete && files != Files.PREVIEWS
+
+    /** Whether the camera has to be asked for previews: to copy them or to keep them there. */
+    val needsPreviews get() = files != Files.ORIGINALS || deletes && !deletePreviews
+
+    fun copies(clip: Clip) = when (files) {
+        Files.ORIGINALS -> clip.previewOf == null
+        Files.PREVIEWS -> clip.previewOf != null
+        Files.BOTH -> true
+    }
     private fun cuts(clip: Clip) = clip.video && partBytes != null && SizedDelivery.splits(clip.bytes, partBytes)
 
     /** Whether the phone original is only a source for the result. Otherwise it is the result. */
@@ -61,7 +77,9 @@ internal class ExportStore(context: Context) {
                     Scenario(getString("id"), name, getInt("limit"),
                         optString("folder").ifEmpty { null }.takeIf { process }, optBoolean("gps", process),
                         optLong("part").takeIf { it > 0 && process }, getBoolean("delete"),
-                        optInt("gap").takeIf { it > 0 })
+                        optInt("gap").takeIf { it > 0 },
+                        optString("files").ifEmpty { null }?.let(Scenario.Files::valueOf) ?: Scenario.Files.ORIGINALS,
+                        optBoolean("deletePreviews", true))
                 }
             }
         }
@@ -69,7 +87,7 @@ internal class ExportStore(context: Context) {
             putString("scenarios", JSONArray(value.map {
                 JSONObject().put("id", it.id).put("name", it.name).put("limit", it.limitPercent)
                     .put("folder", it.folder.orEmpty()).put("gps", it.gps).put("part", it.partBytes ?: 0).put("delete", it.delete)
-                    .put("gap", it.gapMeters ?: 0)
+                    .put("gap", it.gapMeters ?: 0).put("files", it.files.name).put("deletePreviews", it.deletePreviews)
             }).toString())
         }
 
@@ -83,7 +101,7 @@ internal class ExportStore(context: Context) {
     /** Originals that still wait for this scenario stay in the inbox. */
     fun remove(id: String) {
         scenarios = scenarios.filter { it.id != id }
-        for ((uri, scenario) in queue()) if (scenario == id) processed(uri)
+        for ((uri, scenario) in queued()) if (scenario == id) processed(uri)
     }
 
     val history = ExportHistory(File(context.noBackupFilesDir, "export-history"))
@@ -92,25 +110,51 @@ internal class ExportStore(context: Context) {
         prefs.edit(commit = true) { putStringSet(key, value) }
     }
 
-    private fun partialKey(clip: Clip) = "partial|${clip.path}|${clip.bytes}"
+    private fun key(clip: Clip) = "${clip.path}|${clip.bytes}"
+    private fun partialKey(clip: Clip) = "partial|${key(clip)}"
     fun partial(clip: Clip): Uri? = prefs.getString(partialKey(clip), null)?.toUri()
     fun begin(clip: Clip, uri: Uri) = prefs.edit(commit = true) { putString(partialKey(clip), uri.toString()) }
 
-    /** The file is on the phone. [scenario] is set when it has to be processed. */
-    fun finish(clip: Clip, uri: Uri, digest: String, scenario: String?) {
+    /** The file is on the phone. [scenario] is set when it has to be processed, [original] when it is a preview to process with that clip. */
+    fun finish(clip: Clip, uri: Uri, digest: String, scenario: String?, original: Clip? = null) {
         // Queued first: a repeated copy is better than an original nobody processes.
-        if (scenario != null) prefs.edit(commit = true) { putString(QUEUE + uri, scenario) }
+        if (scenario != null) prefs.edit(commit = true) {
+            putString(QUEUE + uri, scenario)
+            if (clip.previewOf != null) putString(PAIR + uri, original?.let(::key).orEmpty())
+            else for ((preview, of) in pairs()) if (of == key(clip)) putString(preview, uri.toString())
+        }
         records.add(clip, digest)
         prefs.edit(commit = true) { remove(partialKey(clip)) }
     }
 
-    /** Originals to process with the scenario of each, oldest first. */
-    fun queue(): List<Pair<Uri, String>> = prefs.all.filterKeys { it.startsWith(QUEUE) }
+    /** Everything that waits for processing with the scenario of each, oldest first. */
+    fun queued(): List<Pair<Uri, String>> = prefs.all.filterKeys { it.startsWith(QUEUE) }
         .map { (key, id) -> key.removePrefix(QUEUE).toUri() to id as String }.sortedBy { PhoneFile.id(it.first) }
+
+    /** [queued] without the previews that are processed with an original in it. */
+    fun queue(): List<Pair<Uri, String>> {
+        val queued = queued()
+        val originals = queued.mapTo(HashSet()) { it.first.toString() }
+        val pairs = pairs()
+        return queued.filter { pairs[PAIR + it.first] !in originals }
+    }
+
+    /** For each waiting preview: its original's address on the phone, or path and size while that is on the camera, or nothing. */
+    private fun pairs() = prefs.all.filterKeys { it.startsWith(PAIR) }.mapValues { it.value as String }
+
+    fun isPreview(uri: Uri) = prefs.contains(PAIR + uri)
+
+    /** The preview of this original that waits for processing with it. */
+    fun preview(original: Uri): Uri? =
+        pairs().entries.firstOrNull { it.value == original.toString() }?.key?.removePrefix(PAIR)?.toUri()
+
+    /** Whether the original of this preview was still on the camera when the preview was copied, and has not come. */
+    fun expectsOriginal(preview: Uri) = prefs.getString(PAIR + preview, null).orEmpty().startsWith("DCIM")
 
     fun processed(uri: Uri) = prefs.edit(commit = true) {
         remove(QUEUE + uri)
         remove(FIX + uri)
+        remove(PAIR + uri)
         // 0.3.7 kept one place for all files, even after they were gone.
         remove("last_fix")
     }
@@ -141,5 +185,6 @@ internal class ExportStore(context: Context) {
     private companion object {
         const val QUEUE = "queue|"
         const val FIX = "fix|"
+        const val PAIR = "pair|"
     }
 }

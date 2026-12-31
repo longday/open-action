@@ -25,6 +25,8 @@ internal data class FileProgress(
     val processMs: Long = 0,
     val parts: Int = 0,
     val place: Place? = null,
+    /** A low-resolution copy that the camera made of a video. */
+    val preview: Boolean = false,
 ) {
     enum class Place(val label: Int) {
         TAGGED(R.string.export_place_tagged),

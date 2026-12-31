@@ -116,4 +116,19 @@
     <string name="export_place_tagged">GPS location added</string>
     <string name="export_place_estimated">GPS location estimated</string>
     <string name="export_place_none">no GPS location</string>
+    <string name="export_files">What to copy</string>
+    <string name="export_files_originals">Originals</string>
+    <string name="export_files_previews">Previews</string>
+    <string name="export_files_both">Both</string>
+    <string name="export_files_originals_hint">Originals are the full-quality videos and photos.</string>
+    <string name="export_files_previews_hint">Previews are small copies of videos that the camera makes itself. Photos and videos without a preview are skipped, and nothing is deleted from the camera.</string>
+    <string name="export_files_both_hint">Each video comes with its preview, the small copy that the camera makes itself. If the video is split, the preview is cut at the same moments.</string>
+    <string name="export_delete_previews">Delete previews too</string>
+    <string name="export_delete_previews_hint">If this is off, a Wi-Fi export deletes neither the video nor its preview: over Wi-Fi the camera deletes them together. Over USB only the video is deleted.</string>
+    <string name="export_sum_files">Copy: %1$s</string>
+    <string name="export_sum_keep_previews">Previews stay on the camera</string>
+    <string name="export_kind_original">Original</string>
+    <string name="export_kind_preview">Preview</string>
+    <string name="export_preview_of">Preview of %1$s</string>
+    <string name="export_file_waits_original">On the phone, waits for its original</string>
 </resources>

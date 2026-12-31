@@ -25,6 +25,8 @@ DJI documents USB mode for Action 6 with Android phones: both the card and inter
 9. **The service is not restarted by Android.** A restart from the background can be refused, and a transfer needs the camera. Unfinished processing continues when the app opens. Android kills an app that has a file open on an unplugged drive, so a cut transfer is remembered and explained at the next start.
 10. **The app opens the folder dialog at `DCIM`,** because Android refuses access to the root of some drives. The dialog for results opens in the phone's `Movies`: Android would otherwise return to the last place, which can be the camera.
 
+11. **A preview is a clip of its own that points to its original.** It is copied before the original, has its own record and is processed with the cuts planned for the original. The camera does not list previews over Wi-Fi, so their address is derived from the original's path and checked with the media server. Over Wi-Fi the camera deletes by handle and takes the preview along, so keeping previews also keeps originals there.
+
 ## Risks / Trade-offs
 
 - [After removal and before processing ends, the phone holds the only copy] → verify before removal, keep the original on any error, keep removal optional.

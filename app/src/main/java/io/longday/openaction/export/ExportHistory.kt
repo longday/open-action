@@ -59,7 +59,7 @@ internal class ExportHistory(private val folder: File) {
         .put("files", JSONArray(state.files.map {
             JSONObject().put("name", it.name).put("path", it.path).put("bytes", it.bytes).put("stage", it.stage.name)
                 .put("copied", it.copied).put("copyMs", it.copyMs).put("processMs", it.processMs)
-                .put("parts", it.parts).put("place", it.place?.name)
+                .put("parts", it.parts).put("place", it.place?.name).put("preview", it.preview)
         }))
 
     private fun run(saved: JSONObject) = saved.run {
@@ -71,7 +71,7 @@ internal class ExportHistory(private val folder: File) {
                 files.getJSONObject(index).run {
                     FileProgress("", getString("name"), getLong("bytes"), Stage.valueOf(getString("stage")), path = text("path"),
                         copied = getLong("copied"), copyMs = long("copyMs"), processMs = getLong("processMs"),
-                        parts = getInt("parts"), place = text("place")?.let(Place::valueOf))
+                        parts = getInt("parts"), place = text("place")?.let(Place::valueOf), preview = optBoolean("preview"))
                 }
             })
     }

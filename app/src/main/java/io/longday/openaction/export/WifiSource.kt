@@ -95,6 +95,8 @@ internal class WifiSource(
     /** Set when Android drops the camera's network. The same address may then belong to another device. */
     @Volatile var lost = false
     private val records = CompletableDeferred<Unit>()
+    /** Locations of originals that have a preview, or may have one. */
+    private val previewed = HashSet<String>()
 
     init {
         session.onRecording = { records.complete(Unit) }
@@ -112,7 +114,7 @@ internal class WifiSource(
         }
     }
 
-    override fun list(checkpoint: () -> Unit): ExportSource.Listing {
+    override fun list(previews: Boolean, checkpoint: () -> Unit): ExportSource.Listing {
         val files = firstPage.toMutableList()
         var misses = 0
         while (session.moreAvailable && misses < TRIES) {
@@ -142,14 +144,23 @@ internal class WifiSource(
                 val alone = !file.isBurst && sidecarBytes == 0L && !file.handleShared && !file.recoveredPath && handles[file.handle] == 1
                 val bytes = length(frame.path, file.storage)
                 if (bytes <= 0) unreadable++
-                else clips += Clip(frame.path, bytes, PathAddressing.byPath(file.storage, frame.path), if (alone) file.handle else 0)
+                else {
+                    val original = Clip(frame.path, bytes, PathAddressing.byPath(file.storage, frame.path), if (alone) file.handle else 0)
+                    clips += original
+                    val preview = if (previews && original.video) file.proxyPath ?: PathAddressing.derivedPreview(frame.path) else null
+                    val previewBytes = preview?.let { length(it, file.storage) } ?: 0
+                    if (previewBytes != 0L) previewed += original.location
+                    if (preview != null && previewBytes > 0) {
+                        clips += Clip(preview, previewBytes, PathAddressing.byPath(file.storage, preview), previewOf = original.location)
+                    } else if (previewBytes < 0) unreadable++
+                }
                 if (sidecar != null && sidecarBytes > 0) {
                     clips += Clip(sidecar, sidecarBytes, PathAddressing.byPath(file.storage, sidecar))
                 } else if (sidecarBytes < 0) unreadable++
             }
         }
         // A handle can only be trusted when nothing else on the camera could share it.
-        val listed = if (complete) clips else clips.map { Clip(it.path, it.bytes, it.location) }
+        val listed = if (complete) clips else clips.map { Clip(it.path, it.bytes, it.location, previewOf = it.previewOf) }
         return ExportSource.Listing(listed, unreadable, complete)
     }
 
@@ -182,8 +193,9 @@ internal class WifiSource(
     override fun copy(clip: Clip, offset: Long, sink: (ByteArray, Int) -> Unit) =
         online { http.copy(clip.location, offset, clip.bytes, sink) }
 
-    override fun delete(clip: Clip): Boolean {
-        if (clip.handle == 0L) return false
+    override fun delete(clip: Clip, preview: Boolean): Boolean {
+        // The camera deletes a video together with its preview.
+        if (clip.handle == 0L || !preview && clip.location in previewed) return false
         // The same path on the card and in internal memory cannot be told apart by the camera's handle.
         val stored = online { STORES.map { PathAddressing.byPath(it, clip.path) }.filter { http.length(it) != null } }
         return stored.singleOrNull() == clip.location && session.deleteFiles(listOf(clip.handle)) == 0

@@ -29,6 +29,29 @@ The app SHALL let the owner create, edit, delete and start named scenarios. A sc
 - **WHEN** access to the output folder is gone
 - **THEN** the run does not start and the app asks for the folder
 
+### Requirement: Originals and previews
+A scenario SHALL choose what it copies: originals, the low-resolution previews that the camera keeps next to videos, or both. Saved scenarios MUST keep copying originals. The file lists SHALL mark each file as an original or a preview and show which original a preview belongs to. A photo or a video without a preview SHALL be copied as an original in every mode except previews alone.
+
+#### Scenario: Both are split
+- **WHEN** a scenario copies both and an original is split
+- **THEN** its preview is cut at the same moments, and parts with the same number show the same footage
+
+#### Scenario: Preview has no keyframe at a cut
+- **WHEN** the preview cannot be cut at a moment where the original is cut
+- **THEN** its part starts at the last preview keyframe before that moment, so no footage is missing
+
+#### Scenario: Only previews are copied
+- **WHEN** a scenario copies previews alone
+- **THEN** nothing is removed from the camera
+
+#### Scenario: Previews stay on the camera
+- **WHEN** a scenario copies originals alone, removes them from the camera and keeps previews
+- **THEN** a USB run removes the original without its preview, and a Wi-Fi run removes neither, because the camera deletes both together
+
+#### Scenario: Preview was not copied
+- **WHEN** a scenario copies both with removal on and this run did not copy and verify the preview
+- **THEN** the preview stays on the camera, and over Wi-Fi the original stays with it
+
 ### Requirement: Two connections
 The app SHALL read recordings through the camera's own Wi-Fi or through storage that Android mounts when the camera is in USB mode. A USB run MUST NOT need Bluetooth or Wi-Fi.
 

@@ -52,6 +52,10 @@ class ExportActivity : AppCompatActivity() {
     private var plan: ExportPlan? = null
     /** What the filters leave of the plan, in the order of the list. */
     private var shown = emptyList<Clip>()
+    /** Names of the originals by location. */
+    private var names = emptyMap<String, String>()
+    /** Locations of the originals that have a preview in the plan. */
+    private var paired = emptySet<String?>()
     private var incomplete = false
     private lateinit var run: ExportRun
 
@@ -145,11 +149,18 @@ class ExportActivity : AppCompatActivity() {
     }
 
     private fun showClips(plan: ExportPlan) {
-        shown = when (filter.checkedButtonId) {
+        val filtered = when (filter.checkedButtonId) {
             R.id.exportFresh -> plan.fresh
             R.id.exportExported -> plan.clips.filter { it.location in plan.exported }
             else -> plan.clips
         }
+        // The copy starts with the preview, but the owner looks for the original first.
+        val previews = filtered.filter { it.previewOf != null }.associateBy { it.previewOf }
+        val originals = filtered.filter { it.previewOf == null }
+        val own = originals.mapTo(HashSet()) { it.location }
+        shown = filtered.mapNotNull { if (it.previewOf in own) null else it }.flatMap { listOfNotNull(it, previews[it.location]) }
+        names = plan.clips.filter { it.previewOf == null }.associate { it.location to it.name }
+        paired = plan.clips.mapNotNullTo(HashSet()) { it.previewOf }
         val list = findViewById<ListView>(R.id.exportClips)
         list.adapter = ArrayAdapter(this, R.layout.item_clip, shown.map { label(plan, it) })
         pick(plan, plan.picked.orEmpty())
@@ -161,9 +172,22 @@ class ExportActivity : AppCompatActivity() {
     private fun label(plan: ExportPlan, clip: Clip): CharSequence {
         val time = clip.time?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
             .withLocale(resources.configuration.locales[0]))
-        val details = if (time == null) size(clip.bytes) else "${size(clip.bytes)} · ${clip.name}"
+        val kind = getString(if (clip.previewOf == null) R.string.export_kind_original else R.string.export_kind_preview)
+        val original = names[clip.previewOf]
+        val details = listOfNotNull(
+            size(clip.bytes),
+            if (original != null) getString(R.string.export_preview_of, original) else clip.name.takeIf { time != null },
+        ).joinToString(" · ")
         return SpannableStringBuilder(time ?: clip.name).apply {
             setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            // An original needs the mark only next to its preview.
+            if (clip.previewOf != null || clip.location in paired) {
+                val mark = append("  ").length
+                append(kind)
+                setSpan(RelativeSizeSpan(.85f), mark, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(getColor(if (clip.previewOf == null) R.color.panel_accent else R.color.panel_muted)),
+                    mark, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
             val start = append('\n').length
             append(details)
             append('\n')
@@ -173,7 +197,7 @@ class ExportActivity : AppCompatActivity() {
                 clip.location in plan.exported -> getString(R.string.export_clip_exported)
                 else -> getString(R.string.export_clip_new)
             })
-            setSpan(RelativeSizeSpan(.8f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(RelativeSizeSpan(.85f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             setSpan(ForegroundColorSpan(getColor(R.color.panel_muted)), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
@@ -237,7 +261,7 @@ class ExportActivity : AppCompatActivity() {
             val row = layoutInflater.inflate(R.layout.item_scenario, rows, false)
             row.findViewById<TextView>(R.id.scenarioName).text = scenario.name.ifEmpty { getString(R.string.export_scenario) }
             row.findViewById<TextView>(R.id.scenarioSummary).text = summary(scenario)
-            row.findViewById<View>(R.id.scenarioDeletes).isVisible = scenario.delete
+            row.findViewById<View>(R.id.scenarioDeletes).isVisible = scenario.deletes
             row.findViewById<View>(R.id.scenarioWifi).setOnClickListener { start(scenario, overUsb = false) }
             row.findViewById<View>(R.id.scenarioUsb).setOnClickListener { start(scenario, overUsb = true) }
             row.findViewById<View>(R.id.scenarioEdit).setOnClickListener { ScenarioActivity.open(this, scenario.id) }
@@ -246,6 +270,9 @@ class ExportActivity : AppCompatActivity() {
     }
 
     private fun summary(scenario: Scenario) = buildList {
+        if (scenario.files != Scenario.Files.ORIGINALS) add(getString(R.string.export_sum_files, getString(
+            if (scenario.files == Scenario.Files.BOTH) R.string.export_files_both else R.string.export_files_previews)))
+        if (scenario.deletes && scenario.files == Scenario.Files.ORIGINALS && !scenario.deletePreviews) add(getString(R.string.export_sum_keep_previews))
         add(getString(R.string.export_sum_limit, scenario.limitPercent))
         add(getString(R.string.prep_target, scenario.folder?.let(::folderName) ?: getString(R.string.export_folder_default)))
         if (scenario.gps) add(getString(R.string.export_gps))

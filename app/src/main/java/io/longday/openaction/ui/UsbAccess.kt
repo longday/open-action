@@ -45,7 +45,7 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
         } else if (volume(tree) !in selected || !UsbSource.hasMedia(resolver, tree)) {
             activity.showMessage(R.string.export_usb_other)
         } else if (scenario != null) {
-            keep(tree, write = scenario.delete)
+            keep(tree, write = scenario.deletes)
             open(scenario)
         }
     }
@@ -98,7 +98,7 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
         if (ExportService.active) return
         io.longday.openaction.net.ParkedCamera.close()
         val trees = resolver.persistedUriPermissions
-            .filter { it.isReadPermission && (it.isWritePermission || !scenario.delete) && DocumentsContract.isTreeUri(it.uri) }.map { it.uri }
+            .filter { it.isReadPermission && (it.isWritePermission || !scenario.deletes) && DocumentsContract.isTreeUri(it.uri) }.map { it.uri }
         val granted = selected.map { drive ->
             // The output folder can be on the same drive, so only a folder with recordings counts.
             trees.firstOrNull { volume(it) == drive && UsbSource.hasMedia(resolver, it) }
@@ -109,8 +109,8 @@ internal class UsbAccess(private val activity: AppCompatActivity) {
             return ask(scenario, missing, UsbSource.mediaFolder("$missing:"), R.string.export_usb_access, {}, R.string.cancel) {}
         }
         val media = granted.filterNotNull()
-        val folders = if (scenario.delete) trees.filter { it.isThumbnails() } else emptyList()
-        val locked = media.takeIf { scenario.delete }?.firstOrNull { tree ->
+        val folders = if (scenario.deletes) trees.filter { it.isThumbnails() } else emptyList()
+        val locked = media.takeIf { scenario.deletes }?.firstOrNull { tree ->
             volume(tree) !in declined && folders.none { volume(it) == volume(tree) } && UsbSource.hasFolders(resolver, tree)
         }?.let(::volume) ?: return ExportService.start(activity, scenario, UsbSource(resolver, media, folders))
         ask(scenario, locked, UsbSource.thumbnailFolder(locked), R.string.export_usb_thumbnails, { thumbnails = locked },

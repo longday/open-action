@@ -116,4 +116,19 @@
     <string name="export_place_tagged">已添加 GPS 位置</string>
     <string name="export_place_estimated">GPS 位置为估算</string>
     <string name="export_place_none">无 GPS 位置</string>
+    <string name="export_files">复制内容</string>
+    <string name="export_files_originals">原片</string>
+    <string name="export_files_previews">预览</string>
+    <string name="export_files_both">两者</string>
+    <string name="export_files_originals_hint">原片是完整画质的视频和照片。</string>
+    <string name="export_files_previews_hint">预览是相机自动生成的小尺寸视频副本。照片和没有预览的视频会被跳过，相机上不会删除任何文件。</string>
+    <string name="export_files_both_hint">每个视频会连同相机自动生成的小尺寸预览一起复制。分割视频时，预览会在相同时刻切开。</string>
+    <string name="export_delete_previews">同时删除预览</string>
+    <string name="export_delete_previews_hint">关闭后，通过 Wi-Fi 导出时视频和预览都不会删除，因为相机会通过 Wi-Fi 将两者一起删除。通过 USB 时只删除视频。</string>
+    <string name="export_sum_files">复制：%1$s</string>
+    <string name="export_sum_keep_previews">预览保留在相机上</string>
+    <string name="export_kind_original">原片</string>
+    <string name="export_kind_preview">预览</string>
+    <string name="export_preview_of">%1$s 的预览</string>
+    <string name="export_file_waits_original">已在手机上，等待对应的原片</string>
 </resources>

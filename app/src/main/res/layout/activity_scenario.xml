@@ -26,6 +26,24 @@
             </LinearLayout>
 
             <LinearLayout style="@style/Widget.OpenAction.Panel">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/export_files" android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+                <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/scenarioFiles"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                    app:singleSelection="true" app:selectionRequired="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/scenarioOriginals" style="@style/FilterChip"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/export_files_originals" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/scenarioPreviews" style="@style/FilterChip"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/export_files_previews" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/scenarioBoth" style="@style/FilterChip"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/export_files_both" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+                <TextView android:id="@+id/scenarioFilesHint"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Widget.OpenAction.Panel">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                         android:text="@string/export_limit" android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
@@ -111,7 +129,7 @@
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
-            <LinearLayout style="@style/Widget.OpenAction.Panel">
+            <LinearLayout android:id="@+id/scenarioDeletePanel" style="@style/Widget.OpenAction.Panel">
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/scenarioDelete"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -119,6 +137,17 @@
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="8dp" android:text="@string/export_delete_hint"
                     android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                <LinearLayout android:id="@+id/scenarioDeletePreviewsField" android:orientation="vertical"
+                    android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/scenarioDeletePreviews"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:text="@string/export_delete_previews"
+                        android:textAppearance="@style/TextAppearance.OpenAction.Heading" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp" android:text="@string/export_delete_previews_hint"
+                        android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                </LinearLayout>
             </LinearLayout>
 
             <Button android:id="@+id/scenarioRemove" style="@style/Widget.Material3.Button.TextButton"

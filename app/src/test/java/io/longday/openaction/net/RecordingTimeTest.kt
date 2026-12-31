@@ -25,7 +25,10 @@ class RecordingTimeTest {
     private fun restore(source: ByteArray, part: ByteArray, startUs: Long): ByteArray {
         val file = file(part)
         RandomAccessFile(file(source), "r").use { from ->
-            RandomAccessFile(file, "rw").use { RecordingTime.restore(from.channel, it.channel, it.channel, startUs) }
+            val shot = RecordingTime.shot { offset, size ->
+                ByteBuffer.allocate(size).also { from.channel.read(it, offset) }.apply { flip() }
+            }
+            RandomAccessFile(file, "rw").use { RecordingTime.restore(shot, it.channel, it.channel, startUs) }
         }
         return file.readBytes()
     }

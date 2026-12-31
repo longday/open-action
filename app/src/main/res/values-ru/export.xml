@@ -116,4 +116,19 @@
     <string name="export_place_tagged">GPS записан</string>
     <string name="export_place_estimated">GPS определён приблизительно</string>
     <string name="export_place_none">без GPS</string>
+    <string name="export_files">Что копировать</string>
+    <string name="export_files_originals">Большие</string>
+    <string name="export_files_previews">Превью</string>
+    <string name="export_files_both">Оба</string>
+    <string name="export_files_originals_hint">Большие файлы — это видео и фото в полном качестве.</string>
+    <string name="export_files_previews_hint">Превью — маленькие копии видео, которые камера делает сама. Фото и видео без превью пропускаются, с камеры ничего не удаляется.</string>
+    <string name="export_files_both_hint">Вместе с каждым видео копируется его превью, маленькая копия, которую камера делает сама. Если видео разрезается, превью режется в те же моменты.</string>
+    <string name="export_delete_previews">Удалять и превью</string>
+    <string name="export_delete_previews_hint">Если выключено, при экспорте по Wi-Fi с камеры не удалится ни видео, ни превью: по Wi-Fi камера удаляет их вместе. По USB удалится только видео.</string>
+    <string name="export_sum_files">Копировать: %1$s</string>
+    <string name="export_sum_keep_previews">Превью остаются на камере</string>
+    <string name="export_kind_original">Большой</string>
+    <string name="export_kind_preview">Превью</string>
+    <string name="export_preview_of">Превью к %1$s</string>
+    <string name="export_file_waits_original">На телефоне, ждёт свой большой файл</string>
 </resources>

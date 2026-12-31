@@ -13,13 +13,31 @@ internal object RecordingTime {
 
     /** Dates [part], which starts [startUs] into [source], by the clock of [source]. An undated source changes nothing. */
     fun restore(source: FileDescriptor, part: FileDescriptor, startUs: Long) =
-        restore(FileInputStream(source).channel, FileInputStream(part).channel, FileOutputStream(part).channel, startUs)
+        restore(FileInputStream(source).channel.let { file -> shot { offset, size -> file.at(offset, size) } }, part, startUs)
 
-    internal fun restore(source: FileChannel, part: FileChannel, edit: FileChannel, startUs: Long) {
-        var shot = 0L
-        headers(source) { type, version, body ->
-            if (type == "mvhd") shot = source.at(body + 4, if (version == 0) 4 else 8).run { if (version == 0) int.toLong() and 0xffffffffL else long }
+    fun restore(shot: Long, part: FileDescriptor, startUs: Long) =
+        restore(shot, FileInputStream(part).channel, FileOutputStream(part).channel, startUs)
+
+    /** When a video was recorded, by its own clock. Reads only headers, so the video can stay on the camera. */
+    fun shot(read: (offset: Long, size: Int) -> ByteBuffer): Long {
+        var offset = 0L
+        while (true) {
+            val header = read(offset, 16)
+            var size = header.int.toLong() and 0xffffffffL
+            val type = String(header.array(), 4, 4, Charsets.ISO_8859_1)
+            var body = offset + 8
+            if (size == 1L) {
+                size = header.getLong(8)
+                body += 8
+            }
+            if (type == "mvhd") return read(body, 12).run { if (get(0).toInt() == 0) getInt(4).toLong() and 0xffffffffL else getLong(4) }
+            if (type == "moov") offset = body
+            else if (size < body - offset) throw IOException("Invalid MP4 box")
+            else offset += size
         }
+    }
+
+    internal fun restore(shot: Long, part: FileChannel, edit: FileChannel, startUs: Long) {
         // Cameras without a clock write zero or count from 1970.
         if (shot <= QUICKTIME_EPOCH) return
         val time = shot + startUs / 1_000_000

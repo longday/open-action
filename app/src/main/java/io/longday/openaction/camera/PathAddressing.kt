@@ -40,10 +40,14 @@ object PathAddressing : MediaAddressing {
     override fun previewChain(f: CameraFile): List<String> {
         val urls = LinkedHashSet<String>()
         f.proxyPath?.let { urls.add(byPath(f.storage, it)) }
-        proxyExt(f.name)?.let { urls.add(byPath(f.storage, "${f.path.substringBeforeLast('.', f.path)}.$it")) }
+        derivedPreview(f.path)?.let { urls.add(byPath(f.storage, it)) }
         urls.add(original(f))
         return urls.toList()
     }
+
+    /** Where the camera keeps the unlisted low-resolution copy of the video at [path]. */
+    fun derivedPreview(path: String): String? =
+        proxyExt(path.substringAfterLast('/'))?.let { "${path.substringBeforeLast('.', path)}.$it" }
 
     /**
      * Low-res proxy extension pinned by camera family, read from the file-naming prefix (which is the

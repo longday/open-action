@@ -116,4 +116,19 @@
     <string name="export_place_tagged">GPS-Standort hinzugefügt</string>
     <string name="export_place_estimated">GPS-Standort geschätzt</string>
     <string name="export_place_none">ohne GPS-Standort</string>
+    <string name="export_files">Was kopieren</string>
+    <string name="export_files_originals">Originale</string>
+    <string name="export_files_previews">Vorschauen</string>
+    <string name="export_files_both">Beides</string>
+    <string name="export_files_originals_hint">Originale sind die Videos und Fotos in voller Qualität.</string>
+    <string name="export_files_previews_hint">Vorschauen sind kleine Kopien der Videos, die die Kamera selbst erstellt. Fotos und Videos ohne Vorschau werden übersprungen, von der Kamera wird nichts gelöscht.</string>
+    <string name="export_files_both_hint">Zu jedem Video wird seine Vorschau kopiert, die kleine Kopie, die die Kamera selbst erstellt. Wird das Video geteilt, wird die Vorschau an denselben Stellen geschnitten.</string>
+    <string name="export_delete_previews">Auch Vorschauen löschen</string>
+    <string name="export_delete_previews_hint">Wenn aus, löscht ein Export über WLAN weder das Video noch die Vorschau: Über WLAN löscht die Kamera beide zusammen. Über USB wird nur das Video gelöscht.</string>
+    <string name="export_sum_files">Kopieren: %1$s</string>
+    <string name="export_sum_keep_previews">Vorschauen bleiben auf der Kamera</string>
+    <string name="export_kind_original">Original</string>
+    <string name="export_kind_preview">Vorschau</string>
+    <string name="export_preview_of">Vorschau von %1$s</string>
+    <string name="export_file_waits_original">Auf dem Telefon, wartet auf das Original</string>
 </resources>

@@ -29,8 +29,10 @@ internal class UsbSource(
         throw SourceLost(e)
     }
 
-    override fun list(checkpoint: () -> Unit): ExportSource.Listing = mounted {
+    override fun list(previews: Boolean, checkpoint: () -> Unit): ExportSource.Listing = mounted {
         val clips = ArrayList<Clip>()
+        /** Previews with a usable size, by document. */
+        val found = HashMap<String, Long>()
         var unreadable = 0
         fun walk(tree: Uri, folder: String, depth: Int) {
             checkpoint()
@@ -46,6 +48,7 @@ internal class UsbSource(
                         continue
                     }
                     if (!name.endsWith(".LRF", ignoreCase = true)) sharing.merge(id.substringBeforeLast('.'), 1, Int::plus)
+                    else if (previews && it.getLong(3) > 0) found[id] = it.getLong(3)
                     if (ExportSource.original(name)) {
                         val path = cameraPath(id)
                         if (path == null || it.getLong(3) <= 0) unreadable++
@@ -55,7 +58,14 @@ internal class UsbSource(
             }
         }
         for (tree in trees) walk(tree, mediaFolder(DocumentsContract.getTreeDocumentId(tree)), DEPTH)
-        ExportSource.Listing(clips, unreadable)
+        ExportSource.Listing(clips.flatMap { original ->
+            val uri = original.location.toUri()
+            val id = preview(DocumentsContract.getDocumentId(uri))
+            val bytes = found[id]
+            if (id == null || bytes == null) listOf(original)
+            else listOf(original, Clip(requireNotNull(cameraPath(id)), bytes,
+                DocumentsContract.buildDocumentUriUsingTree(uri, id).toString(), previewOf = original.location))
+        }, unreadable)
     }
 
     private fun <T> open(clip: Clip, use: (ParcelFileDescriptor.AutoCloseInputStream) -> T): T = mounted {
@@ -82,12 +92,12 @@ internal class UsbSource(
         }
     }
 
-    override fun delete(clip: Clip): Boolean = mounted {
+    override fun delete(clip: Clip, preview: Boolean): Boolean = mounted {
         val original = clip.location.toUri()
         val document = DocumentsContract.getDocumentId(original)
         val deleted = DocumentsContract.deleteDocument(resolver, original)
         if (deleted) {
-            preview(document)?.let { deleteExtra(original, it) }
+            if (preview) preview(document)?.let { deleteExtra(original, it) }
             val others = sharing.merge(document.substringBeforeLast('.'), -1, Int::plus) ?: 0
             val folder = thumbnails.firstOrNull { DocumentsContract.getTreeDocumentId(it).substringBefore(':') == document.substringBefore(':') }
             if (others <= 0 && folder != null) thumbnails(document).forEach { deleteExtra(folder, it) }

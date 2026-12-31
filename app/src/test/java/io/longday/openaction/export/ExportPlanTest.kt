@@ -132,4 +132,27 @@ class ExportPlanTest {
         assertNull(UsbSource.preview("1A-2B:DCIM/DJI_001/a.JPG"))
         assertEquals(listOf("1A-2B:MISC/THM/DJI_001/a.THM", "1A-2B:MISC/THM/DJI_001/a.SCR"), UsbSource.thumbnails("1A-2B:DCIM/DJI_001/a.MP4"))
     }
+
+    @Test fun scenarioChoosesOriginalsPreviewsOrBoth() {
+        for ((extension, small) in listOf("MP4" to "LRF", "MP4" to "XRF")) {
+            val original = Clip("DCIM/DJI_001/DJI_20260101000010_0001_D.$extension", 10, "big")
+            val preview = Clip("DCIM/DJI_001/DJI_20260101000010_0001_D.$small", 1, "small", previewOf = "big")
+            // Deleting the original can take the preview along, so that one is copied first.
+            val clips = listOf(original, preview).sortedWith(Clip.oldestFirst)
+            assertEquals(listOf(preview, original), clips)
+            fun copied(files: Scenario.Files) = clips.filter(Scenario("", "", files = files)::copies)
+            assertEquals(listOf(original), copied(Scenario.Files.ORIGINALS))
+            assertEquals(listOf(preview), copied(Scenario.Files.PREVIEWS))
+            assertEquals(clips, copied(Scenario.Files.BOTH))
+        }
+    }
+
+    @Test fun previewsAloneNeverDeleteFromTheCamera() {
+        for (files in Scenario.Files.entries) {
+            assertEquals(files != Scenario.Files.PREVIEWS, Scenario("", "", delete = true, files = files).deletes)
+            assertFalse(Scenario("", "", files = files).deletes)
+        }
+        assertFalse(Scenario("", "", delete = true).needsPreviews)
+        assertTrue(Scenario("", "", delete = true, deletePreviews = false).needsPreviews)
+    }
 }

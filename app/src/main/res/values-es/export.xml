@@ -116,4 +116,19 @@
     <string name="export_place_tagged">Ubicación GPS añadida</string>
     <string name="export_place_estimated">Ubicación GPS estimada</string>
     <string name="export_place_none">sin ubicación GPS</string>
+    <string name="export_files">Qué copiar</string>
+    <string name="export_files_originals">Originales</string>
+    <string name="export_files_previews">Copias pequeñas</string>
+    <string name="export_files_both">Ambos</string>
+    <string name="export_files_originals_hint">Los originales son los vídeos y las fotos en calidad completa.</string>
+    <string name="export_files_previews_hint">Son copias pequeñas de los vídeos que crea la propia cámara. Se omiten las fotos y los vídeos sin copia pequeña, y no se elimina nada de la cámara.</string>
+    <string name="export_files_both_hint">Con cada vídeo se copia su versión pequeña, que crea la propia cámara. Si el vídeo se divide, la versión pequeña se corta en los mismos momentos.</string>
+    <string name="export_delete_previews">Eliminar también las copias pequeñas</string>
+    <string name="export_delete_previews_hint">Si está desactivado, al exportar por Wi-Fi no se elimina ni el vídeo ni su copia pequeña: por Wi-Fi la cámara los elimina juntos. Por USB solo se elimina el vídeo.</string>
+    <string name="export_sum_files">Copiar: %1$s</string>
+    <string name="export_sum_keep_previews">Las copias pequeñas se quedan en la cámara</string>
+    <string name="export_kind_original">Original</string>
+    <string name="export_kind_preview">Copia pequeña</string>
+    <string name="export_preview_of">Copia pequeña de %1$s</string>
+    <string name="export_file_waits_original">En el teléfono, espera a su original</string>
 </resources>

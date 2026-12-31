@@ -15,7 +15,8 @@ internal interface ExportSource : Closeable {
      */
     class Listing(val clips: List<Clip>, val unreadable: Int, val complete: Boolean = true)
 
-    fun list(checkpoint: () -> Unit): Listing
+    /** With [previews], every video is followed by its low-resolution copy if the camera has one. */
+    fun list(previews: Boolean = false, checkpoint: () -> Unit): Listing
 
     fun read(clip: Clip, offset: Long, size: Int): ByteArray
 
@@ -27,8 +28,11 @@ internal interface ExportSource : Closeable {
         awaitCancellation()
     }
 
-    /** Only for a clip whose copy was just verified. False when the camera did not confirm it. */
-    fun delete(clip: Clip): Boolean
+    /**
+     * Only for an original whose copy was just verified. False when the camera did not confirm it.
+     * Without [preview] its low-resolution copy must stay, which needs a list with previews.
+     */
+    fun delete(clip: Clip, preview: Boolean = true): Boolean
 
     companion object {
         /** Previews can be made again from the original. */
