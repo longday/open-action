@@ -18,6 +18,7 @@ import android.text.style.StyleSpan
 import android.view.MenuItem
 import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
@@ -31,6 +32,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.textview.MaterialTextView
 import io.longday.openaction.R
 import io.longday.openaction.export.Clip
 import io.longday.openaction.export.ExportPlan
@@ -140,12 +142,45 @@ class ExportActivity : AppCompatActivity() {
     private fun showPlan(plan: ExportPlan) {
         text(R.id.exportFound).text = getString(R.string.export_listed, plan.clips.size, plan.fresh.size)
         text(R.id.exportRoom).text = size(maxOf(plan.room, 0))
+        val largest = plan.temporary(plan.clips)
+        reserve(R.id.exportTemporary, listOfNotNull(if (largest > 0) getString(R.string.export_temporary, size(largest)) else null))
+        val proposal = plan.proposal()
+        val missing = plan.needed(plan.clips) - plan.room
+        reserve(R.id.exportNotice, listOfNotNull(
+            if (missing > 0) getString(R.string.export_over_selected, size(missing)) else null,
+            if (plan.exported.isNotEmpty()) getString(R.string.export_again) else null,
+            waitingNotice(plan, proposal, proposal),
+        ).map(::notice).ifEmpty { listOf(notice(null)) }.filter(String::isNotEmpty))
         if (plan.picked == null) {
             plan.picked = plan.proposal().mapTo(HashSet()) { it.location }
             // The filter of an earlier run would hide files without a reason.
             filter.check(R.id.exportAll)
         }
         showClips(plan)
+    }
+
+    /** Keeps room for the tallest of [texts], so the list below does not move while files are chosen. */
+    private fun reserve(id: Int, texts: List<String>) {
+        val shown = text(id)
+        val frame = shown.parent as FrameLayout
+        frame.removeAllViews()
+        frame.addView(shown)
+        for (text in texts) frame.addView(MaterialTextView(this).apply {
+            setTextAppearance(R.style.TextAppearance_OpenAction_Hint)
+            this.text = text
+            visibility = View.INVISIBLE
+        })
+    }
+
+    private fun notice(message: String?) =
+        listOfNotNull(if (incomplete) getString(R.string.export_incomplete) else null, message).joinToString("\n")
+
+    /** About new files that stay on the camera. */
+    private fun waitingNotice(plan: ExportPlan, clips: List<Clip>, proposal: List<Clip>) = when {
+        plan.fresh.isEmpty() -> getString(R.string.export_nothing)
+        proposal.isEmpty() -> getString(R.string.export_over, size(plan.needed(plan.fresh.take(1)) - plan.room))
+        proposal.size < plan.fresh.size && clips == proposal -> getString(R.string.export_partial)
+        else -> null
     }
 
     private fun showClips(plan: ExportPlan) {
@@ -225,20 +260,15 @@ class ExportActivity : AppCompatActivity() {
             text = getString(R.string.export_temporary, size(temporary))
             setTextColor(getColor(if (fits) R.color.panel_muted else R.color.panel_warning))
         }
-        val missing = if (fits && proposal.isEmpty() && plan.fresh.isNotEmpty()) plan.needed(plan.fresh.take(1)) - plan.room else needed - plan.room
+        val again = clips.any { it.location in plan.exported }
+        val noRoom = !fits || !again && proposal.isEmpty() && plan.fresh.isNotEmpty()
         text(R.id.exportNotice).apply {
-            text = listOfNotNull(
-                if (incomplete) getString(R.string.export_incomplete) else null,
-                when {
-                    !fits -> getString(R.string.export_over_selected, size(missing))
-                    missing > 0 -> getString(R.string.export_over, size(missing))
-                    proposal.size < plan.fresh.size && clips == proposal -> getString(R.string.export_partial)
-                    plan.fresh.isEmpty() -> getString(R.string.export_nothing)
-                    else -> null
-                },
-                if (clips.any { it.location in plan.exported }) getString(R.string.export_again) else null,
-            ).joinToString("\n")
-            setTextColor(getColor(if (missing > 0 || incomplete) R.color.panel_warning else R.color.panel_muted))
+            text = notice(when {
+                !fits -> getString(R.string.export_over_selected, size(needed - plan.room))
+                again -> getString(R.string.export_again)
+                else -> waitingNotice(plan, clips, proposal)
+            })
+            setTextColor(getColor(if (noRoom || incomplete) R.color.panel_warning else R.color.panel_muted))
             isVisible = text.isNotEmpty()
         }
         text(R.id.exportConfirm).apply {

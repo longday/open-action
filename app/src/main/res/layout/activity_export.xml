@@ -32,9 +32,11 @@
                     <TextView android:id="@+id/exportNeeded"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:textAppearance="@style/TextAppearance.OpenAction.Title" />
-                    <TextView android:id="@+id/exportTemporary"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                        <TextView android:id="@+id/exportTemporary"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+                    </FrameLayout>
                 </LinearLayout>
                 <LinearLayout style="@style/Widget.OpenAction.Panel"
                     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
@@ -50,10 +52,13 @@
             <TextView android:id="@+id/exportFound"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="12dp" android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
-            <TextView android:id="@+id/exportNotice"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:accessibilityLiveRegion="polite"
-                android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp">
+                <TextView android:id="@+id/exportNotice"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/TextAppearance.OpenAction.Hint" />
+            </FrameLayout>
         </LinearLayout>
         <LinearLayout android:id="@+id/exportChoice"
             android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
