@@ -25,8 +25,8 @@ internal fun GpsService.openApp(): PendingIntent {
     )
 }
 
-/** A timer that the phone runs by itself. The text has the time as of sending, so the phone shows [details] instead. */
-internal class NoticeTimer(val recordedSeconds: Int, val details: String)
+/** A timer that the phone runs by itself. The title has the time as of sending, so the phone shows [state] instead. */
+internal class NoticeTimer(val recordedSeconds: Int, val state: String)
 
 internal fun GpsService.remoteNotification(title: String, text: String, open: PendingIntent, searching: Boolean, timer: NoticeTimer?): Notification {
     val stop = PendingIntent.getService(
@@ -43,8 +43,8 @@ internal fun GpsService.remoteNotification(title: String, text: String, open: Pe
         .apply {
             if (timer == null) return@apply
             val view = RemoteViews(packageName, R.layout.notification_recording).apply {
-                setTextViewText(R.id.notification_state, title)
-                setTextViewText(R.id.notification_details, timer.details)
+                setTextViewText(R.id.notification_state, timer.state)
+                setTextViewText(R.id.notification_details, text)
                 setChronometer(R.id.notification_timer, SystemClock.elapsedRealtime() - timer.recordedSeconds * 1_000L, null, true)
             }
             setStyle(NotificationCompat.DecoratedCustomViewStyle())
