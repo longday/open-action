@@ -831,8 +831,8 @@ class GpsService : Service() {
         return !loc.hasAccuracy() || loc.accuracy < 50f
     }
 
-    /** What the notification says, apart from readings. */
-    private data class Notice(val title: String, val text: String, val open: PendingIntent)
+    /** What the notification says. Readings change all the time, so only their presence counts. */
+    private data class Notice(val title: String, val text: String, val open: PendingIntent, val readings: Boolean = false)
 
     /** [waiting] is the text while there is no link. */
     private fun notice(waiting: Int?): Notice {
@@ -857,13 +857,14 @@ class GpsService : Service() {
             locationDenied -> R.string.gps_notif_not_healthy
             else -> null
         }
-        return Notice(state, listOfNotNull(camera, gps?.let { "GPS: ${getString(it)}" }).joinToString(" · "), openApp())
+        return Notice(state, listOfNotNull(camera, gps?.let { "GPS: ${getString(it)}" }).joinToString(" · "), openApp(),
+            // Without repeated sending they would be out of date.
+            readings = recording != null && noticeSettings().enabled)
     }
 
     private fun buildNotification(notice: Notice, waiting: Int?): Notification {
         val recording = links.latestRecording()?.numeric.takeIf { waiting == null }
-        // Readings change all the time. Without repeated sending they would be out of date.
-        val readings = if (recording == null || !noticeSettings().enabled) emptyList() else listOfNotNull(
+        val readings = if (recording == null || !notice.readings) emptyList() else listOfNotNull(
             DateUtils.formatElapsedTime(recording.recordTimeS.toLong()),
             recording.battery?.let { "$it%" },
             "GPS: ${getString(R.string.gps_notif_not_healthy)}".takeIf { gpsCadence != GpsCadence.OFF && !gpsHealthy() })

@@ -55,6 +55,10 @@ The app SHALL have one notification for the camera link. While a camera confirms
 - **WHEN** repeating is on and the camera confirms a recording, also with the phone locked
 - **THEN** the notification is sent at once and again after every interval, each time with the current recording time
 
+#### Scenario: Repeating turned off during a recording
+- **WHEN** the owner turns repeating off while the camera records
+- **THEN** the notification is sent once without the recording time and battery as text, and the timer keeps running
+
 #### Scenario: Nothing changes
 - **WHEN** the camera is connected and does not record, while positions and readings keep coming
 - **THEN** the notification is not sent again
