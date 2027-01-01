@@ -68,6 +68,10 @@ A switched-off camera advertises like a working one, so the app SHALL confirm th
 - **WHEN** the link to a switched-on camera opens only after 10 seconds
 - **THEN** the app still waits for the answer and connects Remote
 
+#### Scenario: Camera approves before the clock is set
+- **WHEN** a camera that just woke up approves the connection while the app still sets its clock
+- **THEN** the app keeps that connection, sends no second connection request and shows that the camera records
+
 #### Scenario: Camera stays off nearby
 - **WHEN** a switched-off camera is in range for hours
 - **THEN** the app checks it less often and shows no connection

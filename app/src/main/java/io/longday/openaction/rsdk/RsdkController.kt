@@ -333,6 +333,10 @@ class RsdkController internal constructor(
         send(RsdkProtocol.SET_GENERAL, RsdkProtocol.ID_CONNECTION, RsdkProtocol.ACK_NO_RESPONSE,
             RsdkProtocol.connectionResponse(deviceId, retCode = 0, cameraReserved = cameraSlot), useSeq = f.seq)
         connected = true
+        // A camera that just woke up can approve before the clock exchange ends. A connection request sent
+        // after that makes it stop answering.
+        clock?.cancel()
+        clock = null
         listener.onLog("R-SDK: connected — subscribing to camera status")
         main.post(firstSubscription)
         listener.onConnected()
