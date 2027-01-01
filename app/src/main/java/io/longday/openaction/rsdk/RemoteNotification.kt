@@ -5,6 +5,8 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
+import android.os.SystemClock
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import io.longday.openaction.R
 import io.longday.openaction.ui.MainActivity
@@ -23,8 +25,10 @@ internal fun GpsService.openApp(): PendingIntent {
     )
 }
 
-/** With [recordedSeconds] the phone runs a timer by itself. */
-internal fun GpsService.remoteNotification(title: String, text: String, open: PendingIntent, searching: Boolean, recordedSeconds: Int?): Notification {
+/** A timer that the phone runs by itself. The text has the time as of sending, so the phone shows [details] instead. */
+internal class NoticeTimer(val recordedSeconds: Int, val details: String)
+
+internal fun GpsService.remoteNotification(title: String, text: String, open: PendingIntent, searching: Boolean, timer: NoticeTimer?): Notification {
     val stop = PendingIntent.getService(
         this, 0, Intent(this, GpsService::class.java).setAction(GpsService.ACTION_STOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -35,9 +39,18 @@ internal fun GpsService.remoteNotification(title: String, text: String, open: Pe
         .setContentText(text)
         .setContentIntent(open)
         .setOngoing(true)
-        .setShowWhen(recordedSeconds != null)
-        .setUsesChronometer(recordedSeconds != null)
-        .setWhen(System.currentTimeMillis() - (recordedSeconds ?: 0) * 1_000L)
+        .setShowWhen(false)
+        .apply {
+            if (timer == null) return@apply
+            val view = RemoteViews(packageName, R.layout.notification_recording).apply {
+                setTextViewText(R.id.notification_state, title)
+                setTextViewText(R.id.notification_details, timer.details)
+                setChronometer(R.id.notification_timer, SystemClock.elapsedRealtime() - timer.recordedSeconds * 1_000L, null, true)
+            }
+            setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            setCustomContentView(view)
+            setCustomBigContentView(view)
+        }
         .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(if (searching) R.string.gps_notif_search_stop else R.string.dashboard_disconnect_all), stop)
         .build()
 }

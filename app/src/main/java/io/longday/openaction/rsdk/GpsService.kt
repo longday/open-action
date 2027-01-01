@@ -41,6 +41,7 @@ import io.longday.openaction.rsdk.GpsSyncState.Failure
 import io.longday.openaction.rsdk.GpsSyncState.FailureKind
 import java.util.Calendar
 import java.util.TimeZone
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -59,6 +60,7 @@ class GpsService : Service() {
     private val noticeSchedule = NoticeSchedule()
     private var noticesSent = 0
     private var sentNotice: Notice? = null
+    private var sentBattery: Int? = null
     private class Session(
         val device: BluetoothDevice, val name: String, val slot: Int, val modelId: Int?,
         val launch: LaunchReconnect.Recovery.Attempt?,
@@ -831,7 +833,7 @@ class GpsService : Service() {
         return !loc.hasAccuracy() || loc.accuracy < 50f
     }
 
-    /** What the notification says. Readings change all the time, so only their presence counts. */
+    /** What the notification says. Readings change all the time, so only their presence counts. The battery is separate. */
     private data class Notice(val title: String, val text: String, val open: PendingIntent, val readings: Boolean = false)
 
     /** [waiting] is the text while there is no link. */
@@ -862,14 +864,22 @@ class GpsService : Service() {
             readings = recording != null && noticeSettings().enabled)
     }
 
-    private fun buildNotification(notice: Notice, waiting: Int?): Notification {
+    /** Of the camera that the notification names. */
+    private fun noticeBattery(waiting: Int?): Int? =
+        if (waiting != null) null else (links.latestRecording() ?: links.ready(currentKey))?.numeric?.battery
+
+    private fun buildNotification(notice: Notice, battery: Int?, waiting: Int?): Notification {
         val recording = links.latestRecording()?.numeric.takeIf { waiting == null }
-        val readings = if (recording == null || !notice.readings) emptyList() else listOfNotNull(
-            DateUtils.formatElapsedTime(recording.recordTimeS.toLong()),
-            recording.battery?.let { "$it%" },
-            "GPS: ${getString(R.string.gps_notif_not_healthy)}".takeIf { gpsCadence != GpsCadence.OFF && !gpsHealthy() })
-        return remoteNotification(notice.title, (listOf(notice.text) + readings).joinToString(" · "), notice.open,
-            searching = waiting == R.string.gps_notif_search, recording?.recordTimeS)
+        fun text(time: String?) = listOfNotNull(
+            notice.text,
+            time,
+            battery?.let { "$it%" },
+            "GPS: ${getString(R.string.gps_notif_not_healthy)}".takeIf { notice.readings && gpsCadence != GpsCadence.OFF && !gpsHealthy() },
+        ).joinToString(" · ")
+        return remoteNotification(
+            notice.title, text(recording?.takeIf { notice.readings }?.let { DateUtils.formatElapsedTime(it.recordTimeS.toLong()) }),
+            notice.open, searching = waiting == R.string.gps_notif_search, recording?.let { NoticeTimer(it.recordTimeS, text(null)) },
+        )
     }
 
     private fun noticeSettings() = PulsePreferences(this).notices()
@@ -890,17 +900,22 @@ class GpsService : Service() {
     /** Apps that pass notifications on to a watch act on every one sent, so one that says the same is not sent again. */
     private fun send(waiting: Int?, again: Boolean = false) {
         val notice = notice(waiting)
-        if (!again && notice == sentNotice) return
+        val battery = noticeBattery(waiting)
+        val drained = battery != null && sentBattery.let { it == null || abs(battery - it) >= BATTERY_STEP }
+        if (!again && notice == sentNotice && !drained) return
         sentNotice = notice
-        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(notice, waiting))
+        sentBattery = battery
+        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(notice, battery, waiting))
     }
 
     private fun startForegroundCompat(waiting: Int? = null) {
         val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
             (if (gpsCadence == GpsCadence.OFF) 0 else ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         val notice = notice(waiting)
-        startForeground(NOTIF_ID, buildNotification(notice, waiting), types)
+        val battery = noticeBattery(waiting)
+        startForeground(NOTIF_ID, buildNotification(notice, battery, waiting), types)
         sentNotice = notice
+        sentBattery = battery
     }
 
     private fun releaseLocation() {
@@ -947,6 +962,7 @@ class GpsService : Service() {
         private val remoteClocks = mutableMapOf<String, CameraClock>()
         internal const val CHANNEL = "gps_sync"
         private const val NOTIF_ID = 42
+        private const val BATTERY_STEP = 5
         /** Tighter bound for the notification's "gps: healthy" readout. */
         private const val HEALTH_MAX_AGE_MS = 6_000L
         /** An automatic connection to a switched-off camera must not look like connecting for a minute. */

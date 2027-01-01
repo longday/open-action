@@ -49,7 +49,7 @@ The app SHALL default to a 100 ms pulse every 3 seconds and persist independent 
 - **THEN** further pulses stop without stopping recording or the camera connection
 
 ### Requirement: Recording time in the notification
-The app SHALL have one notification for the camera link. While a camera confirms a recording, it SHALL say so, name the camera and run a timer. Apps that pass notifications on to a watch act on every one sent, so the app SHALL send it again only when its state changes or, if the owner turned that on, at the owner's interval during a recording. A repeated one SHALL carry the recording time, the battery and a GPS problem as text. Repeating SHALL be off by default and MUST NOT depend on vibration.
+The app SHALL have one notification for the camera link. While a camera confirms a recording, it SHALL say so, name the camera and run a timer in its body, without being sent again. The phone MUST NOT show a second, standing time. Apps that pass notifications on to a watch act on every one sent, so the app SHALL send it again only when its state changes, when the battery differs by 5 percentage points or more from the one shown, or, if the owner turned that on, at the owner's interval during a recording. While a camera is connected, the notification SHALL show its battery. A repeated one SHALL also carry the recording time and a GPS problem as text. Repeating SHALL be off by default and MUST NOT depend on vibration.
 
 #### Scenario: Camera records
 - **WHEN** repeating is on and the camera confirms a recording, also with the phone locked
@@ -57,11 +57,15 @@ The app SHALL have one notification for the camera link. While a camera confirms
 
 #### Scenario: Repeating turned off during a recording
 - **WHEN** the owner turns repeating off while the camera records
-- **THEN** the notification is sent once without the recording time and battery as text, and the timer keeps running
+- **THEN** the notification is sent once without the recording time as text, and the timer keeps running
 
 #### Scenario: Nothing changes
 - **WHEN** the camera is connected and does not record, while positions and readings keep coming
 - **THEN** the notification is not sent again
+
+#### Scenario: Battery drains without a recording
+- **WHEN** the battery of a connected camera falls from 80% to 75%
+- **THEN** the notification is sent once with the new value
 
 #### Scenario: Recording ends
 - **WHEN** the camera stops recording or loses its link
