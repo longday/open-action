@@ -7,7 +7,6 @@
     <string name="recording_gps_unavailable">GPS · —</string>
     <string name="dashboard_gps_off">Off</string>
     <string name="dashboard_gps_rate">Up to %1$d Hz</string>
-    <string name="dashboard_link_title">Camera remote · %1$s</string>
     <string name="dashboard_link_starting">Connecting to %1$s. Approve on the camera if asked.</string>
     <string name="dashboard_mode_title">Shooting mode</string>
     <string name="dashboard_mode_video">Video</string>

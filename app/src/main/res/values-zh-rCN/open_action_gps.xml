@@ -6,7 +6,6 @@
     <string name="recording_gps_unavailable">GPS · —</string>
     <string name="dashboard_gps_off">关闭</string>
     <string name="dashboard_gps_rate">最高 %1$d Hz</string>
-    <string name="dashboard_link_title">相机遥控 · %1$s</string>
     <string name="dashboard_link_starting">正在连接 %1$s。如有提示，请在相机上确认。</string>
     <string name="dashboard_mode_title">拍摄模式</string>
     <string name="dashboard_mode_video">视频</string>

@@ -3,6 +3,7 @@ package io.longday.openaction.rsdk
 import android.bluetooth.BluetoothDevice
 import android.os.Binder
 import android.os.SystemClock
+import android.text.format.DateUtils
 import io.longday.openaction.camera.CameraClock
 import io.longday.openaction.cameraPrefs
 import android.Manifest
@@ -10,6 +11,7 @@ import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothManager
 import android.content.Context
@@ -54,6 +56,9 @@ class GpsService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val links = CameraLinks<RsdkController>()
     private lateinit var reminders: RecordingReminders
+    private val noticeSchedule = NoticeSchedule()
+    private var noticesSent = 0
+    private var sentNotice: Notice? = null
     private class Session(
         val device: BluetoothDevice, val name: String, val slot: Int, val modelId: Int?,
         val launch: LaunchReconnect.Recovery.Attempt?,
@@ -74,7 +79,6 @@ class GpsService : Service() {
     private val peers = RemotePeers<Session>()
     private val currentKey get() = peers.selected?.value?.key
     private val connected get() = links.ready(currentKey) != null
-    private val modeInfo get() = links.get(currentKey)?.text
     private var locationManager: LocationManager? = null
     private var gpsCadence = GpsCadence.ONE
     private var locationDenied = false
@@ -188,13 +192,15 @@ class GpsService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        reminders = RecordingReminders(this, main, links, name = { peers[it.address]?.value?.name }, ::log)
+        reminders = RecordingReminders(this, main, links, ::log)
         FileLog.activity = ::activity
         // The Activity may never have run (or be long gone) — open the log ourselves if enabled.
         FileLog.startIfEnabled(this)
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.notif_channel_gps), NotificationManager.IMPORTANCE_LOW)
-        )
+        getSystemService(NotificationManager::class.java).run {
+            createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel_gps), NotificationManager.IMPORTANCE_LOW))
+            // Version 0.3.43 had a second one.
+            deleteNotificationChannel("recording")
+        }
     }
 
     private fun activity(): String {
@@ -265,7 +271,7 @@ class GpsService : Service() {
             gpsCadence = if (locationDenied) GpsCadence.OFF else wantedCadence
             cameraName = requested.first().name
             try {
-                startForegroundCompat(buildNotification(waiting))
+                startForegroundCompat(waiting)
             } catch (e: SecurityException) {
                 FileLog.failure("GPS sync: foreground permission", e)
                 GpsSyncState.reportFailure(Failure(FailureKind.FOREGROUND_DENIED))
@@ -320,7 +326,7 @@ class GpsService : Service() {
         gpsCadence = wantedCadence
         locationDenied = false
         unattended = false
-        runCatching { startForegroundCompat(buildNotification()) }.onFailure {
+        runCatching { startForegroundCompat() }.onFailure {
             FileLog.failure("GPS sync: add location", it)
             gpsCadence = GpsCadence.OFF
             locationDenied = true
@@ -413,7 +419,7 @@ class GpsService : Service() {
                     publishSelected()
                     // Identical telemetry still extends the mode-switch freshness window.
                     binder.modeChanged()
-                }
+                } else updateNotification()
             }
 
             override fun onModeInfo(info: RsdkProtocol.ModeInfo) {
@@ -580,7 +586,7 @@ class GpsService : Service() {
         cameraName = targets.first().name
         screenChanged = ::onScreenChanged
         if (!screenVisible) search(targets)
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIF_ID, buildNotification(R.string.gps_notif_search))
+        send(R.string.gps_notif_search)
         GpsSyncState.set(GpsSyncState.Phase.STOPPED)
     }
 
@@ -825,47 +831,75 @@ class GpsService : Service() {
         return !loc.hasAccuracy() || loc.accuracy < 50f
     }
 
+    /** What the notification says, apart from readings. */
+    private data class Notice(val title: String, val text: String, val open: PendingIntent)
+
     /** [waiting] is the text while there is no link. */
-    private fun buildNotification(waiting: Int? = null): Notification {
-        val status = links.get(currentKey)?.freshNumeric(SystemClock.elapsedRealtime())
-        val mode = modeInfo?.label ?: status?.modeName
-            ?: when {
-                connected -> "—"
-                GpsSyncState.phase == GpsSyncState.Phase.RECONNECTING -> getString(R.string.dashboard_reconnecting)
-                else -> getString(R.string.gps_notif_connecting)
-            }
-        val rec = getString(when {
-            status?.preRecording == true -> R.string.dashboard_prerecord
-            status?.recording == true -> R.string.gps_notif_rec_yes
-            status?.recording == false -> R.string.gps_notif_rec_no
-            else -> R.string.dashboard_unavailable
-        })
+    private fun notice(waiting: Int?): Notice {
         val withoutLocation = unattended && locationDenied
-        val gps = getString(when {
+        if (waiting != null) return Notice(cameraName, getString(when {
+            // Also without the location permission.
+            waiting == R.string.gps_notif_standby && gpsCadence == GpsCadence.OFF -> R.string.gps_notif_standby_no_gps
+            waiting == R.string.gps_notif_search && withoutLocation -> R.string.gps_notif_search_no_gps
+            else -> waiting
+        }), openApp())
+        val recording = links.latestRecording()
+        val state = getString(when {
+            recording != null -> R.string.notice_recording
+            GpsSyncState.phase == GpsSyncState.Phase.RECONNECTING -> R.string.dashboard_reconnecting
+            !connected -> R.string.gps_notif_connecting
+            links.get(currentKey)?.numeric?.preRecording == true -> R.string.dashboard_prerecord
+            else -> R.string.notice_connected
+        })
+        val camera = recording?.let { peers[it.key.address]?.value?.name } ?: cameraName
+        val gps = when {
             withoutLocation -> R.string.gps_notif_open_app
             locationDenied -> R.string.gps_notif_not_healthy
-            gpsCadence == GpsCadence.OFF -> R.string.dashboard_gps_off
-            gpsHealthy() -> R.string.gps_notif_healthy
-            else -> R.string.gps_notif_not_healthy
-        })
-        return remoteNotification(cameraName, when {
-            waiting == null -> getString(R.string.gps_notif_text, mode, rec, gps)
-            // Also without the location permission.
-            waiting == R.string.gps_notif_standby && gpsCadence == GpsCadence.OFF -> getString(R.string.gps_notif_standby_no_gps)
-            waiting == R.string.gps_notif_search && withoutLocation -> getString(R.string.gps_notif_search_no_gps)
-            else -> getString(waiting)
-        }, searching = waiting == R.string.gps_notif_search)
+            else -> null
+        }
+        return Notice(state, listOfNotNull(camera, gps?.let { "GPS: ${getString(it)}" }).joinToString(" · "), openApp())
     }
+
+    private fun buildNotification(notice: Notice, waiting: Int?): Notification {
+        val recording = links.latestRecording()?.numeric.takeIf { waiting == null }
+        // Readings change all the time. Without repeated sending they would be out of date.
+        val readings = if (recording == null || !noticeSettings().enabled) emptyList() else listOfNotNull(
+            DateUtils.formatElapsedTime(recording.recordTimeS.toLong()),
+            recording.battery?.let { "$it%" },
+            "GPS: ${getString(R.string.gps_notif_not_healthy)}".takeIf { gpsCadence != GpsCadence.OFF && !gpsHealthy() })
+        return remoteNotification(notice.title, (listOf(notice.text) + readings).joinToString(" · "), notice.open,
+            searching = waiting == R.string.gps_notif_search, recording?.recordTimeS)
+    }
+
+    private fun noticeSettings() = PulsePreferences(this).notices()
 
     private fun updateNotification() {
         if (!started) return
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIF_ID, buildNotification())
+        val settings = noticeSettings()
+        var due = false
+        val repeating = noticeSchedule.update(SystemClock.elapsedRealtime(), links.latestRecordingMs(), settings) { due = true }
+        if (due && noticesSent++ == 0) log("Notification: sent every ${settings.intervalSeconds} s while recording")
+        if (!repeating && noticesSent > 0) {
+            log("Notification: sent $noticesSent times while recording")
+            noticesSent = 0
+        }
+        send(null, due)
     }
 
-    private fun startForegroundCompat(n: Notification) {
+    /** Apps that pass notifications on to a watch act on every one sent, so one that says the same is not sent again. */
+    private fun send(waiting: Int?, again: Boolean = false) {
+        val notice = notice(waiting)
+        if (!again && notice == sentNotice) return
+        sentNotice = notice
+        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(notice, waiting))
+    }
+
+    private fun startForegroundCompat(waiting: Int? = null) {
         val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
             (if (gpsCadence == GpsCadence.OFF) 0 else ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-        startForeground(NOTIF_ID, n, types)
+        val notice = notice(waiting)
+        startForeground(NOTIF_ID, buildNotification(notice, waiting), types)
+        sentNotice = notice
     }
 
     private fun releaseLocation() {

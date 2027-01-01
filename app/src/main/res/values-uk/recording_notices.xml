@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="notices_title">Сповіщення про запис</string>
-    <string name="notices_enabled">Надсилати сповіщення під час запису</string>
+    <string name="notices_title">Таймер запису для годинника</string>
+    <string name="notices_enabled">Оновлювати сповіщення під час запису</string>
     <string name="notices_interval">Інтервал (с)</string>
     <string name="notices_invalid">Введіть ціле додатне число.</string>
-    <string name="notices_note">Надходять окремим каналом без звуку, щоб інша програма могла передавати їх на годинник.</string>
+    <string name="notices_note">У сповіщенні застосунку видно час запису й заряд. Програма для годинника може сигналізувати про кожне оновлення.</string>
     <string name="notice_recording">Триває запис</string>
+    <string name="notice_connected">Камеру підключено</string>
 </resources>

@@ -64,7 +64,7 @@
     <string name="gps_stop_before_browse">Stop GPS sync (tap the banner) before browsing media.</string>
 
     <!-- GPS sync notification -->
-    <string name="notif_channel_gps">GPS sync</string>
+    <string name="notif_channel_gps">Camera and recording</string>
     <string name="gps_notif_standby">Connects and sends GPS if the camera starts recording</string>
     <string name="gps_notif_standby_no_gps">Connects without GPS if the camera starts recording</string>
     <string name="gps_notif_search">Waiting for the camera to be switched on</string>
@@ -72,11 +72,7 @@
     <string name="gps_notif_open_app">open the app to send</string>
     <string name="search_after_restart">Look for the camera after a phone restart</string>
     <string name="gps_notif_search_stop">Stop searching</string>
-    <string name="gps_notif_text">Mode - %1$s - Rec - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">connecting…</string>
-    <string name="gps_notif_rec_yes">yes</string>
-    <string name="gps_notif_rec_no">no</string>
-    <string name="gps_notif_healthy">healthy</string>
     <string name="gps_notif_not_healthy">not healthy</string>
 
     <!-- Gallery -->

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="notices_title">Benachrichtigungen bei Aufnahme</string>
-    <string name="notices_enabled">Während der Aufnahme benachrichtigen</string>
+    <string name="notices_title">Aufnahmezeit für eine Uhr</string>
+    <string name="notices_enabled">Benachrichtigung bei Aufnahme aktualisieren</string>
     <string name="notices_interval">Abstand (s)</string>
     <string name="notices_invalid">Eine positive ganze Zahl eingeben.</string>
-    <string name="notices_note">Sie kommen ohne Ton über einen eigenen Kanal, damit eine andere App sie an eine Uhr weitergeben kann.</string>
+    <string name="notices_note">Die Benachrichtigung der App zeigt Aufnahmezeit und Akkustand. Apps, die Benachrichtigungen an eine Uhr weitergeben, können jede Aktualisierung melden.</string>
     <string name="notice_recording">Aufnahme läuft</string>
+    <string name="notice_connected">Kamera verbunden</string>
 </resources>

@@ -65,7 +65,7 @@
     <string name="gps_stop_before_browse">请先停止 GPS 同步（点按横幅），再浏览媒体。</string>
 
     <!-- GPS sync notification -->
-    <string name="notif_channel_gps">GPS 同步</string>
+    <string name="notif_channel_gps">相机与录制</string>
     <string name="gps_notif_standby">相机开始录制时将连接并发送 GPS</string>
     <string name="gps_notif_standby_no_gps">相机开始录制时将连接，但不发送 GPS</string>
     <string name="gps_notif_search">等待相机开机</string>
@@ -73,11 +73,7 @@
     <string name="gps_notif_open_app">请打开应用</string>
     <string name="search_after_restart">手机重启后搜索相机</string>
     <string name="gps_notif_search_stop">停止搜索</string>
-    <string name="gps_notif_text">模式 - %1$s - 录制 - %2$s - GPS：%3$s</string>
     <string name="gps_notif_connecting">连接中…</string>
-    <string name="gps_notif_rec_yes">是</string>
-    <string name="gps_notif_rec_no">否</string>
-    <string name="gps_notif_healthy">正常</string>
     <string name="gps_notif_not_healthy">异常</string>
 
     <!-- Gallery -->

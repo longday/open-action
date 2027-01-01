@@ -6,7 +6,6 @@
     <string name="recording_gps_unavailable">GPS · —</string>
     <string name="dashboard_gps_off">Desactivada</string>
     <string name="dashboard_gps_rate">Hasta %1$d Hz</string>
-    <string name="dashboard_link_title">Control remoto · %1$s</string>
     <string name="dashboard_link_starting">Conectando con %1$s. Confirma en la cámara si se solicita.</string>
     <string name="dashboard_mode_title">Modo de captura</string>
     <string name="dashboard_mode_video">Vídeo</string>

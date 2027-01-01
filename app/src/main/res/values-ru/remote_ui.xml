@@ -35,7 +35,6 @@
     <string name="recording_gps_unavailable">GPS · —</string>
     <string name="dashboard_gps_off">Выкл.</string>
     <string name="dashboard_gps_rate">До %1$d Гц</string>
-    <string name="dashboard_link_title">Пульт камеры · %1$s</string>
     <string name="dashboard_link_starting">Подключение к %1$s. Подтвердите на камере, если она попросит.</string>
     <string name="dashboard_mode_title">Режим съёмки</string>
     <string name="dashboard_mode_video">Видео</string>
@@ -79,11 +78,7 @@
     <string name="gps_notif_open_app">откройте приложение</string>
     <string name="search_after_restart">Искать камеру после перезагрузки телефона</string>
     <string name="gps_notif_search_stop">Не искать</string>
-    <string name="gps_notif_text">Режим: %1$s · Запись: %2$s · GPS: %3$s</string>
     <string name="gps_notif_connecting">Подключение…</string>
-    <string name="gps_notif_rec_yes">да</string>
-    <string name="gps_notif_rec_no">нет</string>
-    <string name="gps_notif_healthy">работает</string>
     <string name="gps_notif_not_healthy">нет данных</string>
     <string name="cancel">Отмена</string>
     <string name="scanning">Поиск…</string>
@@ -133,7 +128,7 @@
     <string name="delete_camera_title">Удалить %1$s?</string>
     <string name="delete_camera_message">Пароль Wi-Fi тоже удалится. Чтобы снова пользоваться камерой, подключите её заново.</string>
     <string name="back_to_cameras">К списку камер</string>
-    <string name="notif_channel_gps">Передача GPS</string>
+    <string name="notif_channel_gps">Камера и запись</string>
     <string name="save">Сохранить</string>
     <string name="rename_camera">Переименовать карточку</string>
     <string name="reset_camera_name">Сбросить имя</string>

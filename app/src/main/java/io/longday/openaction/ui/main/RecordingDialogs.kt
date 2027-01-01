@@ -13,7 +13,6 @@ import io.longday.openaction.R
 import io.longday.openaction.rsdk.NoticeSettings
 import io.longday.openaction.rsdk.PulsePreferences
 import io.longday.openaction.rsdk.PulseSettings
-import io.longday.openaction.rsdk.RecordingNotices
 
 internal fun showRecordingVibration(context: Context) {
     val store = PulsePreferences(context)
@@ -31,8 +30,6 @@ internal fun showRecordingVibration(context: Context) {
 }
 
 internal fun showRecordingNotices(context: Context) {
-    // Lets other apps find the channel before the first recording.
-    RecordingNotices.createChannel(context)
     val store = PulsePreferences(context)
     val current = store.notices()
     val form = RecordingForm(context, R.string.notices_title)

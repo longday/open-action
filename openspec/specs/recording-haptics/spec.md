@@ -48,17 +48,21 @@ The app SHALL default to a 100 ms pulse every 3 seconds and persist independent 
 - **WHEN** reminders are turned off while recording
 - **THEN** further pulses stop without stopping recording or the camera connection
 
-### Requirement: Recording notifications
-The app SHALL offer notifications about a confirmed recording, in addition to vibration, with their own switch, off by default, and their own interval in seconds. They SHALL use a separate channel that exists before the first recording, so that another app can pass them on to a watch. Each one SHALL be a new notification that replaces the previous one. The channel MUST be silent by default, because the camera would record the sound.
+### Requirement: Recording time in the notification
+The app SHALL have one notification for the camera link. While a camera confirms a recording, it SHALL say so, name the camera and run a timer. Apps that pass notifications on to a watch act on every one sent, so the app SHALL send it again only when its state changes or, if the owner turned that on, at the owner's interval during a recording. A repeated one SHALL carry the recording time, the battery and a GPS problem as text. Repeating SHALL be off by default and MUST NOT depend on vibration.
 
 #### Scenario: Camera records
-- **WHEN** notifications are on and the camera confirms a recording, also with the phone locked
-- **THEN** a notification with the camera's name and the recording time comes at once and again after every interval
+- **WHEN** repeating is on and the camera confirms a recording, also with the phone locked
+- **THEN** the notification is sent at once and again after every interval, each time with the current recording time
+
+#### Scenario: Nothing changes
+- **WHEN** the camera is connected and does not record, while positions and readings keep coming
+- **THEN** the notification is not sent again
 
 #### Scenario: Recording ends
 - **WHEN** the camera stops recording or loses its link
-- **THEN** the notification disappears and no new one comes
+- **THEN** the notification is sent once with the new state, without a timer
 
 #### Scenario: Late report
 - **WHEN** the camera's reports are late for a few seconds
-- **THEN** the next notification does not come before its interval is over
+- **THEN** the notification is not repeated before its interval is over

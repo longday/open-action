@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="notices_title">Recording notifications</string>
-    <string name="notices_enabled">Send notifications while recording</string>
+    <string name="notices_title">Recording timer for a watch</string>
+    <string name="notices_enabled">Update the notification while recording</string>
     <string name="notices_interval">Interval (seconds)</string>
     <string name="notices_invalid">Use a positive whole number.</string>
-    <string name="notices_note">They come through a separate channel without sound, so another app can pass them on to a watch.</string>
-    <string name="notice_recording">Camera is recording</string>
+    <string name="notices_note">The app\'s notification shows the recording time and the battery. Apps that pass notifications on to a watch can signal each update.</string>
+    <string name="notice_recording">Recording</string>
+    <string name="notice_connected">Camera connected</string>
 </resources>

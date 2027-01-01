@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="notices_title">Notificaciones al grabar</string>
-    <string name="notices_enabled">Enviar notificaciones durante la grabación</string>
+    <string name="notices_title">Tiempo de grabación para un reloj</string>
+    <string name="notices_enabled">Actualizar la notificación al grabar</string>
     <string name="notices_interval">Intervalo (s)</string>
     <string name="notices_invalid">Usa un número entero positivo.</string>
-    <string name="notices_note">Llegan sin sonido por un canal propio, para que otra app pueda pasarlas a un reloj.</string>
-    <string name="notice_recording">La cámara está grabando</string>
+    <string name="notices_note">La notificación de la app muestra el tiempo de grabación y la batería. Las apps que pasan notificaciones a un reloj pueden avisar de cada actualización.</string>
+    <string name="notice_recording">Grabando</string>
+    <string name="notice_connected">Cámara conectada</string>
 </resources>

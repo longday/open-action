@@ -65,7 +65,7 @@
     <string name="gps_stop_before_browse">Detén la sincronización GPS (haz click en el aviso) antes de explorar el contenido.</string>
 
     <!-- GPS sync notification -->
-    <string name="notif_channel_gps">Sincronización GPS</string>
+    <string name="notif_channel_gps">Cámara y grabación</string>
     <string name="gps_notif_standby">Se conecta y envía GPS si la cámara empieza a grabar</string>
     <string name="gps_notif_standby_no_gps">Se conecta sin GPS si la cámara empieza a grabar</string>
     <string name="gps_notif_search">Espera a que se encienda la cámara</string>
@@ -73,11 +73,7 @@
     <string name="gps_notif_open_app">abre la app</string>
     <string name="search_after_restart">Buscar la cámara al reiniciar el teléfono</string>
     <string name="gps_notif_search_stop">Dejar de buscar</string>
-    <string name="gps_notif_text">Modo - %1$s - Grab - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">conectando…</string>
-    <string name="gps_notif_rec_yes">sí</string>
-    <string name="gps_notif_rec_no">no</string>
-    <string name="gps_notif_healthy">correcto</string>
     <string name="gps_notif_not_healthy">con problemas</string>
 
     <!-- Gallery -->

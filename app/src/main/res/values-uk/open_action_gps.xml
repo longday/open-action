@@ -6,7 +6,6 @@
     <string name="recording_gps_unavailable">GPS · —</string>
     <string name="dashboard_gps_off">Вимкнено</string>
     <string name="dashboard_gps_rate">До %1$d Гц</string>
-    <string name="dashboard_link_title">Пульт камери · %1$s</string>
     <string name="dashboard_link_starting">Підключення до %1$s. Підтвердьте на камері, якщо з’явиться запит.</string>
     <string name="dashboard_mode_title">Режим зйомки</string>
     <string name="dashboard_mode_video">Відео</string>

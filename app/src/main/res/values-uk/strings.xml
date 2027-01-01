@@ -65,7 +65,7 @@
     <string name="gps_stop_before_browse">Зупиніть синхронізацію GPS (торкніться банера) перед переглядом медіа.</string>
 
     <!-- GPS sync notification -->
-    <string name="notif_channel_gps">Синхронізація GPS</string>
+    <string name="notif_channel_gps">Камера й запис</string>
     <string name="gps_notif_standby">Підключиться й передасть GPS, якщо камера почне запис</string>
     <string name="gps_notif_standby_no_gps">Підключиться без GPS, якщо камера почне запис</string>
     <string name="gps_notif_search">Чекає, коли камеру ввімкнуть</string>
@@ -73,11 +73,7 @@
     <string name="gps_notif_open_app">відкрийте застосунок</string>
     <string name="search_after_restart">Шукати камеру після перезавантаження телефона</string>
     <string name="gps_notif_search_stop">Не шукати</string>
-    <string name="gps_notif_text">Режим - %1$s - Запис - %2$s - gps: %3$s</string>
     <string name="gps_notif_connecting">підключення…</string>
-    <string name="gps_notif_rec_yes">так</string>
-    <string name="gps_notif_rec_no">ні</string>
-    <string name="gps_notif_healthy">у нормі</string>
     <string name="gps_notif_not_healthy">не в нормі</string>
 
     <!-- Gallery -->
