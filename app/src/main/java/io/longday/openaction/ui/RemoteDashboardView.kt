@@ -128,6 +128,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     val updateStatus = text(13f, muted, false).apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val appearance = navigation(R.string.appearance_title)
     private val recordingHaptics = navigation(R.string.recording_vibration)
+    private val recordingNotices = navigation(R.string.notices_title)
     val controlsLocked get() = inputs.touchLocked
     val gesturesEnabled get() = page == Page.REMOTE && gestureSwitch.isChecked
     private var eatingTouch = false
@@ -495,6 +496,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
         preferences.addView(keepAwakeSwitch, spaced())
         preferences.addView(gestureSwitch, spaced())
         preferences.addView(recordingHaptics, spaced())
+        preferences.addView(recordingNotices, spaced())
         preferences.addView(settingsGps, spaced())
         settingsGps.bindControl(RemoteControl.GPS_SETTINGS) { onGpsSettings() }
         preferences.addView(searchAfterRestart, spaced())
@@ -526,6 +528,7 @@ internal class RemoteDashboardView(context: Context) : LinearLayout(context) {
     }
 
     internal fun bindRecordingHaptics(show: () -> Unit) = recordingHaptics.bindControl(action = show)
+    internal fun bindRecordingNotices(show: () -> Unit) = recordingNotices.bindControl(action = show)
 
     fun configureOptions(
         keepAwake: Boolean, gestures: Boolean, onKeepAwake: (Boolean) -> Unit,

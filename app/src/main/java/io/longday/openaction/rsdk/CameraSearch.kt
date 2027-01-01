@@ -139,12 +139,15 @@ internal class CameraSearch(
 
     private fun logSightings() {
         if (scannedAt == 0L) return
-        log("Remote: background scan for ${(SystemClock.elapsedRealtime() - scannedAt) / 1000} s: " +
-            (if (sightings == 0) "no camera in range" else "camera seen $sightings times, first after ${firstAt - scannedAt} ms") +
-            "; links opened without it: $links, screen on=${power.isInteractive}, idle=${power.isDeviceIdleMode}")
+        log("Remote: background ${summary()}")
         scannedAt = 0L
         links = 0
     }
+
+    fun summary() = if (scannedAt == 0L) "no scan, Bluetooth is off" else
+        "scan for ${(SystemClock.elapsedRealtime() - scannedAt) / 1000} s: " +
+            (if (sightings == 0) "no camera in range" else "camera seen $sightings times, first after ${firstAt - scannedAt} ms") +
+            "; links opened without it: $links, screen on=${power.isInteractive}, idle=${power.isDeviceIdleMode}"
 
     private fun adapter() = context.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled }
 

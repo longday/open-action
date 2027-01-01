@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notices_title">Уведомления о записи</string>
+    <string name="notices_enabled">Присылать уведомления во время записи</string>
+    <string name="notices_interval">Интервал (с)</string>
+    <string name="notices_invalid">Введите целое положительное число.</string>
+    <string name="notices_note">Приходят отдельным каналом без звука, чтобы другая программа могла передавать их на часы.</string>
+    <string name="notice_recording">Идёт запись</string>
+</resources>

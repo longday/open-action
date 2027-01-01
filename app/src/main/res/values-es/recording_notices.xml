@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notices_title">Notificaciones al grabar</string>
+    <string name="notices_enabled">Enviar notificaciones durante la grabación</string>
+    <string name="notices_interval">Intervalo (s)</string>
+    <string name="notices_invalid">Usa un número entero positivo.</string>
+    <string name="notices_note">Llegan sin sonido por un canal propio, para que otra app pueda pasarlas a un reloj.</string>
+    <string name="notice_recording">La cámara está grabando</string>
+</resources>

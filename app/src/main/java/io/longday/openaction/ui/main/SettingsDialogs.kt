@@ -141,6 +141,7 @@ internal class SettingsDialogs(
 
     fun configureDashboardOptions(view: RemoteDashboardView) {
         view.bindRecordingHaptics { showRecordingVibration(host.activity) }
+        view.bindRecordingNotices { showRecordingNotices(host.activity) }
         val prefs = host.activity.getSharedPreferences("open_action", Context.MODE_PRIVATE)
         view.searchAfterRestart.isChecked = prefs.getBoolean(SearchStarter.AFTER_RESTART, false)
         view.searchAfterRestart.setOnCheckedChangeListener { _, checked ->

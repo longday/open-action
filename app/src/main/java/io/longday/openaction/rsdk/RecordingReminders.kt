@@ -26,13 +26,25 @@ internal class PulsePreferences(context: Context) {
         putInt("duration_ms", settings.durationMs)
         putInt("interval_s", settings.intervalSeconds)
     }
+
+    fun notices(): NoticeSettings {
+        val defaults = NoticeSettings()
+        return NoticeSettings(prefs.getBoolean("notify", defaults.enabled), prefs.getInt("notify_interval_s", defaults.intervalSeconds))
+    }
+
+    fun save(settings: NoticeSettings) = prefs.edit {
+        putBoolean("notify", settings.enabled)
+        putInt("notify_interval_s", settings.intervalSeconds)
+    }
 }
 
 internal class RecordingReminders(context: Context, private val main: Handler, private val links: CameraLinks<*>,
-    private val log: (String) -> Unit) :
+    name: (CameraLinks.Key) -> String?, private val log: (String) -> Unit) :
     SharedPreferences.OnSharedPreferenceChangeListener, Runnable {
     private val store = PulsePreferences(context)
     private var settings = store.read()
+    private var noticeSettings = store.notices()
+    private val notices = RecordingNotices(context, name, log)
     private val schedule = RecordingPulse()
     private var deadline: Long? = null
     private var closed = false
@@ -61,6 +73,7 @@ internal class RecordingReminders(context: Context, private val main: Handler, p
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences, key: String?) {
         settings = store.read()
+        noticeSettings = store.notices()
         refresh()
     }
 
@@ -70,7 +83,9 @@ internal class RecordingReminders(context: Context, private val main: Handler, p
     }
 
     fun refresh() {
-        if (closed || motor == null) return
+        if (closed) return
+        notices.refresh(links.latestRecording(), noticeSettings)
+        if (motor == null) return
         val now = SystemClock.elapsedRealtime()
         val report = links.latestRecordingMs()
         val next = schedule.update(now, report, settings, play, cancel)
@@ -95,6 +110,7 @@ internal class RecordingReminders(context: Context, private val main: Handler, p
         deadline = null
         schedule.update(SystemClock.elapsedRealtime(), null, settings, play, cancel)
         ended("no link")
+        notices.refresh(null, noticeSettings)
     }
 
     fun close() {

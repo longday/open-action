@@ -2,6 +2,8 @@ package io.longday.openaction.core
 
 import android.app.ActivityManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.core.content.edit
 import io.longday.openaction.cameraPrefs
@@ -34,6 +36,7 @@ object FileLog {
     private const val KEY_EXIT = "logged_exit"
     private const val KEEP = 5
     private const val RECENT = 5000
+    private const val BEAT_MS = 60_000L
 
     // Kept for the in-app log even when file logging is off.
     private val recent = ArrayDeque<String>()
@@ -46,6 +49,18 @@ object FileLog {
     private var session: Any? = null
     /** The day of the open file in the chosen folder. */
     private var folderDay: String? = null
+
+    /** What the app is doing, for the line that shows once a minute that the log is being written. Main thread only. */
+    @Volatile var activity: (() -> String)? = null
+
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+    private val beat = object : Runnable {
+        override fun run() {
+            if (!isOn()) return
+            renew("Log: still writing; ${activity?.invoke() ?: "no camera work in the background"}")
+            main.postDelayed(this, BEAT_MS)
+        }
+    }
 
     /** The chosen folder did not open, so the log goes to the app's own folder. */
     @Volatile var folderFailed = false
@@ -70,6 +85,43 @@ object FileLog {
             if (session != null) return
             app = ctx.applicationContext
             open(ctx.applicationContext)
+        }
+        main.removeCallbacks(beat)
+        main.postDelayed(beat, BEAT_MS)
+    }
+
+    /**
+     * File managers show the old size until the file closes, and a deleted file takes lines without a trace. So the
+     * day's file is opened anew, which also creates it again and returns to a folder that did not open before.
+     * [line] goes to the new file before the old one closes, so the size includes it.
+     */
+    private fun renew(line: String) {
+        val (ctx, current) = synchronized(lock) { (app ?: return) to session }
+        // Without a day and a failure the first opening is not finished.
+        val folder = LogFolder.chosen(ctx)?.takeIf { synchronized(lock) { folderDay != null || folderFailed } } ?: return write(line)
+        val day = time("yyyyMMdd")
+        thread(name = "log-renew") {
+            val opened = runCatching { LogFolder.open(ctx.contentResolver, folder, day) }
+            synchronized(lock) {
+                val next = opened.getOrNull()
+                var unused = next
+                if (session === current && next != null && folderDay.let { it == null || it == day }) {
+                    unused = writer
+                    writer = next
+                    if (folderDay == null) {
+                        folderDay = day
+                        folderFailed = false
+                        file = null
+                        append("[${time("HH:mm:ss.SSS")}] === ${environmentLine(ctx)} ===")
+                    }
+                } else if (session === current && next == null && folderDay != null) {
+                    unused = writer
+                    writer = null
+                    open(ctx)
+                }
+                writeLocked(line)
+                unused?.let { runCatching { it.close() } }
+            }
         }
     }
 

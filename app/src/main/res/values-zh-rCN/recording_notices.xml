@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notices_title">录制通知</string>
+    <string name="notices_enabled">录制时发送通知</string>
+    <string name="notices_interval">间隔（秒）</string>
+    <string name="notices_invalid">请输入正整数。</string>
+    <string name="notices_note">通知通过单独的静音渠道发送，便于其他应用转发到手表。</string>
+    <string name="notice_recording">正在录制</string>
+</resources>

@@ -188,12 +188,27 @@ class GpsService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        reminders = RecordingReminders(this, main, links, ::log)
+        reminders = RecordingReminders(this, main, links, name = { peers[it.address]?.value?.name }, ::log)
+        FileLog.activity = ::activity
         // The Activity may never have run (or be long gone) — open the log ourselves if enabled.
         FileLog.startIfEnabled(this)
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.notif_channel_gps), NotificationManager.IMPORTANCE_LOW)
         )
+    }
+
+    private fun activity(): String {
+        val searching = search
+        return when {
+            searching != null -> "looking for the camera in the background, ${searching.summary()}"
+            !started -> "waiting for the camera, the app on screen looks for it"
+            connected -> "camera connected, " + when (links.get(currentKey)?.freshNumeric(SystemClock.elapsedRealtime())?.recording) {
+                true -> "recording"
+                false -> "not recording"
+                null -> "recording unknown"
+            }
+            else -> "connecting to the camera"
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -878,6 +893,7 @@ class GpsService : Service() {
     }
 
     override fun onDestroy() {
+        FileLog.activity = null
         reminders.close()
         val wasStarted = started
         started = false

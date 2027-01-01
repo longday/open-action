@@ -47,3 +47,18 @@ The app SHALL default to a 100 ms pulse every 3 seconds and persist independent 
 #### Scenario: Disable reminders
 - **WHEN** reminders are turned off while recording
 - **THEN** further pulses stop without stopping recording or the camera connection
+
+### Requirement: Recording notifications
+The app SHALL offer notifications about a confirmed recording, in addition to vibration, with their own switch, off by default, and their own interval in seconds. They SHALL use a separate channel that exists before the first recording, so that another app can pass them on to a watch. Each one SHALL be a new notification that replaces the previous one. The channel MUST be silent by default, because the camera would record the sound.
+
+#### Scenario: Camera records
+- **WHEN** notifications are on and the camera confirms a recording, also with the phone locked
+- **THEN** a notification with the camera's name and the recording time comes at once and again after every interval
+
+#### Scenario: Recording ends
+- **WHEN** the camera stops recording or loses its link
+- **THEN** the notification disappears and no new one comes
+
+#### Scenario: Late report
+- **WHEN** the camera's reports are late for a few seconds
+- **THEN** the next notification does not come before its interval is over

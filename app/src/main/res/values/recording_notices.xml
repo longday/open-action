@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notices_title">Recording notifications</string>
+    <string name="notices_enabled">Send notifications while recording</string>
+    <string name="notices_interval">Interval (seconds)</string>
+    <string name="notices_invalid">Use a positive whole number.</string>
+    <string name="notices_note">They come through a separate channel without sound, so another app can pass them on to a watch.</string>
+    <string name="notice_recording">Camera is recording</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notices_title">Сповіщення про запис</string>
+    <string name="notices_enabled">Надсилати сповіщення під час запису</string>
+    <string name="notices_interval">Інтервал (с)</string>
+    <string name="notices_invalid">Введіть ціле додатне число.</string>
+    <string name="notices_note">Надходять окремим каналом без звуку, щоб інша програма могла передавати їх на годинник.</string>
+    <string name="notice_recording">Триває запис</string>
+</resources>

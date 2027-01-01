@@ -70,14 +70,10 @@ internal class CameraLinks<T> {
 
     fun ready(key: Key?): Link<T>? = get(key)?.takeIf { it.connected }
 
-    fun latestRecordingMs(): Long? {
-        var latest: Long? = null
-        for (link in current.values) {
-            val at = link.numericAtMs ?: continue
-            if (link.connected && link.numeric?.recording == true && (latest == null || at > latest)) latest = at
-        }
-        return latest
-    }
+    fun latestRecording(): Link<T>? = current.values
+        .filter { it.connected && it.numericAtMs != null && it.numeric?.recording == true }.maxByOrNull { it.numericAtMs!! }
+
+    fun latestRecordingMs(): Long? = latestRecording()?.numericAtMs
 
     fun recording(nowMs: Long) = current.values.any { recording(it.key, nowMs) }
 

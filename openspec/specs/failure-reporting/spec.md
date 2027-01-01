@@ -162,6 +162,17 @@ While Save logs is on, the app SHALL write the log to the folder the owner chose
 - **WHEN** the chosen folder was deleted
 - **THEN** the log goes to the app's own folder, and App settings asks to choose a folder again
 
+### Requirement: The log shows that it is being written
+Every line SHALL reach the file at once. While Save logs is on and the phone is awake, the app SHALL add a line every minute that says what it is doing, and then open the day's file in the chosen folder anew, so that file managers show its new size.
+
+#### Scenario: Nothing happens
+- **WHEN** the app waits for a camera and the owner watches the file
+- **THEN** a new line comes every minute
+
+#### Scenario: File deleted while the app runs
+- **WHEN** the owner deletes the day's file
+- **THEN** the app creates it again within about a minute
+
 ### Requirement: Reasons of earlier process ends
 When a log starts, the app SHALL write when and why Android ended its earlier processes, as far as Android reports it. Each end SHALL be written once.
 

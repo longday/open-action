@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notices_title">Benachrichtigungen bei Aufnahme</string>
+    <string name="notices_enabled">Während der Aufnahme benachrichtigen</string>
+    <string name="notices_interval">Abstand (s)</string>
+    <string name="notices_invalid">Eine positive ganze Zahl eingeben.</string>
+    <string name="notices_note">Sie kommen ohne Ton über einen eigenen Kanal, damit eine andere App sie an eine Uhr weitergeben kann.</string>
+    <string name="notice_recording">Aufnahme läuft</string>
+</resources>
