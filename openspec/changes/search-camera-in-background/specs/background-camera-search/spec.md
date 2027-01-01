@@ -16,6 +16,14 @@ While the app is not on screen, it SHALL look for cameras with Auto-connect that
 - **WHEN** a camera connected in the background is switched off
 - **THEN** the search starts again with frequent checks
 
+#### Scenario: Camera sent to sleep from the app
+- **WHEN** the owner sends the camera to sleep from Remote, locks the phone and later wakes the camera with its record button
+- **THEN** the search is still running and Remote connects without opening the app
+
+#### Scenario: Phone delivers no scan results with the screen off
+- **WHEN** the phone holds back Bluetooth scan results while its screen is off, and a camera in range is switched on
+- **THEN** a Bluetooth link that waits for the camera opens, the app checks the camera over it and connects Remote
+
 #### Scenario: GPS turned off while waiting
 - **WHEN** the owner turns GPS off while the app waits for the camera, and then locks the phone
 - **THEN** the connection started in the background requests no location
@@ -43,7 +51,7 @@ App settings SHALL list nearby devices, precise location, notifications and unre
 - **THEN** the button opens the app's page in the phone's settings
 
 ### Requirement: Owner's decisions stay in force
-The search MUST NOT look for a camera that the owner disconnected or sent to sleep, and MUST NOT take a camera that Files, an export or a stream uses. Closing the app from its menu SHALL end the search.
+The search MUST NOT look for a camera that the owner disconnected, and MUST NOT take a camera that Files, an export or a stream uses. Closing the app from its menu SHALL end the search.
 
 #### Scenario: Disconnected by the owner
 - **WHEN** the owner disconnects the camera and leaves the app
@@ -54,7 +62,7 @@ The search MUST NOT look for a camera that the owner disconnected or sent to sle
 - **THEN** the search and its notification end until the owner opens the app again, updates it or restarts the phone
 
 ### Requirement: Checks of a camera in range
-A switched-off camera advertises like a working one, so the app SHALL confirm that it answers before connecting Remote. The time to answer SHALL count from the open Bluetooth link, because opening it can take many seconds with the screen off. It SHALL check a camera in range with pauses of about 2 seconds, and of about 15 seconds after 3 hours of searching without a connection.
+A switched-off camera advertises like a working one, so the app SHALL confirm that it answers before connecting Remote. The time to answer SHALL count from the open Bluetooth link, because opening it can take many seconds with the screen off. It SHALL check a camera in range with pauses of about 2 seconds when a scan sees it and about 6 when the waiting link opens, and of 15 to 20 seconds after 3 hours of searching without a connection.
 
 #### Scenario: Slow Bluetooth link
 - **WHEN** the link to a switched-on camera opens only after 10 seconds

@@ -20,6 +20,11 @@ class SearchPaceTest {
         assertTrue(check("a", later + 30 * 24 * 3_600_000L))
     }
 
+    @Test fun aWaitingLinkOutlastsTheOneAndroidStillHolds() {
+        assertTrue(pace.pause(1_000L) > 4_000L)
+        assertTrue(pace.pause(later) >= 20_000L)
+    }
+
     @Test fun aCameraRefusedDuringAnotherCheckKeepsItsTurn() {
         assertTrue(check("a", later))
         assertFalse(pace.probe("b", later) { false })

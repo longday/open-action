@@ -14,6 +14,8 @@ import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import io.longday.openaction.ble.OsmoScanner
+import io.longday.openaction.ble.WaitingLink
+import io.longday.openaction.core.describeFailure
 
 /** When to look for a camera without a screen. Uses elapsed time, which includes deep sleep. */
 internal class SearchPace(private val startedAt: Long) {
@@ -32,7 +34,12 @@ internal class SearchPace(private val startedAt: Long) {
         return true
     }
 
+    /** From the end of a check to the next waiting link. */
+    fun pause(now: Long) = if (quick(now)) LINGER_MS else SLOW_MS
+
     companion object {
+        /** Android keeps a closed link for 4 more seconds, and a new one would hold on to it. */
+        const val LINGER_MS = 6_000L
         const val QUICK_MS = 3 * 60 * 60_000L
         /** From the start of one check to the next. */
         const val SLOW_MS = 20_000L
@@ -53,11 +60,51 @@ internal class CameraSearch(
     private var sightings = 0
     private var firstAt = 0L
     private var scannedAt = 0L
+    private var awakeUntil = 0L
+    private var links = 0
+    private val arrivals = addresses.map(::Arrival)
+
+    private inner class Arrival(val address: String) : Runnable {
+        private var link: WaitingLink? = null
+
+        override fun run() {
+            close()
+            val adapter = adapter() ?: return
+            lateinit var current: WaitingLink
+            // The phone may fall asleep again before the main thread gets the event.
+            runCatching {
+                current = WaitingLink(context, adapter.getRemoteDevice(address)) { linked ->
+                    awake.acquire(CHECK_MS)
+                    main.post { if (link === current) changed(linked) }
+                }
+                link = current
+            }.onFailure { log(describeFailure("Remote: wait for the camera", it)) }
+        }
+
+        private fun changed(linked: Boolean) {
+            if (linked) links++
+            if (!linked || !check(address)) pause()
+        }
+
+        fun pause() {
+            close()
+            val pause = pace.pause(SystemClock.elapsedRealtime())
+            stayAwake(pause + 1_000L)
+            main.postDelayed(this, pause)
+        }
+
+        fun close() {
+            main.removeCallbacks(this)
+            link?.close()
+            link = null
+        }
+    }
 
     // Android slows down or drops a scan that runs for long, and Bluetooth may have been off meanwhile.
     private val renew = object : Runnable {
         override fun run() {
             scan()
+            arrivals.forEach { it.run() }
             main.postDelayed(this, RENEW_MS)
         }
     }
@@ -65,7 +112,10 @@ internal class CameraSearch(
     // A pending renewal does not run while the phone sleeps.
     private val bluetooth = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_ON) scan()
+            if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_ON) {
+                scan()
+                arrivals.forEach { it.run() }
+            }
         }
     }
 
@@ -82,6 +132,7 @@ internal class CameraSearch(
         context.unregisterReceiver(bluetooth)
         scanner?.stop()
         scanner = null
+        arrivals.forEach { it.close() }
         logSightings()
         CameraProbe.cancel()
     }
@@ -89,15 +140,26 @@ internal class CameraSearch(
     private fun logSightings() {
         if (scannedAt == 0L) return
         log("Remote: background scan for ${(SystemClock.elapsedRealtime() - scannedAt) / 1000} s: " +
-            if (sightings == 0) "no camera in range" else "camera seen $sightings times, first after ${firstAt - scannedAt} ms")
+            (if (sightings == 0) "no camera in range" else "camera seen $sightings times, first after ${firstAt - scannedAt} ms") +
+            "; links opened without it: $links, screen on=${power.isInteractive}, idle=${power.isDeviceIdleMode}")
         scannedAt = 0L
+        links = 0
+    }
+
+    private fun adapter() = context.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled }
+
+    private fun stayAwake(ms: Long) {
+        val until = SystemClock.elapsedRealtime() + ms
+        if (awake.isHeld && until <= awakeUntil) return
+        awakeUntil = until
+        awake.acquire(ms)
     }
 
     private fun scan() {
         scanner?.stop()
         scanner = null
         logSightings()
-        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled } ?: return
+        val adapter = adapter() ?: return
         lateinit var current: OsmoScanner
         current = OsmoScanner(adapter, object : OsmoScanner.Listener {
             override fun onLog(s: String) = Unit
@@ -115,16 +177,22 @@ internal class CameraSearch(
 
     private fun seen(address: String) {
         if (sightings++ == 0) firstAt = SystemClock.elapsedRealtime()
-        if (busy()) return
         val wasHeld = awake.isHeld
-        awake.acquire(CHECK_MS)
-        val started = pace.probe(address, SystemClock.elapsedRealtime()) {
-            CameraProbe.start(context, address, log, silent = { if (awake.isHeld) awake.release() }) {
-                awake.acquire(CONNECT_MS)
+        if (!check(address) && !wasHeld && awake.isHeld) awake.release()
+    }
+
+    private fun check(address: String): Boolean {
+        if (busy()) return false
+        stayAwake(CHECK_MS)
+        return pace.probe(address, SystemClock.elapsedRealtime()) {
+            CameraProbe.start(context, address, log, silent = {
+                if (awake.isHeld) awake.release()
+                arrivals.first { it.address == address }.pause()
+            }) {
+                stayAwake(CONNECT_MS)
                 found(address)
             }
         }
-        if (!started && !wasHeld) awake.release()
     }
 
     private companion object {

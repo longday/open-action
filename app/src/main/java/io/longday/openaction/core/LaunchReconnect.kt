@@ -63,7 +63,7 @@ internal object LaunchReconnect {
     val recovery = Recovery()
     val presence = Presence()
 
-    /** Switched off, not disconnected by the user: reconnect once it answers again. */
+    /** Switched off or asleep, not disconnected by the user: reconnect once it answers again. */
     fun switchedOff(address: String) {
         recovery.clear(address)
         presence.sleep(address)
@@ -77,7 +77,6 @@ internal object LaunchReconnect {
     class Presence {
         private val misses = mutableMapOf<String, Int>()
         private val asleep = mutableSetOf<String>()
-        private val resting = mutableSetOf<String>()
 
         fun hold(address: String) {
             asleep.remove(address)
@@ -90,17 +89,13 @@ internal object LaunchReconnect {
             asleep.add(address)
         }
 
-        /** The user sent it to sleep: checks in the background could wake it. */
-        fun rest(address: String) { resting.add(address) }
-
         fun clear(address: String) {
             misses.remove(address)
             asleep.remove(address)
-            resting.remove(address)
         }
 
-        /** Whether to look for it without a screen: not after the user disconnected it or sent it to sleep. */
-        fun searchable(address: String) = address !in resting && (address !in misses || address in asleep)
+        /** Whether to look for it without a screen: not after the user disconnected it. */
+        fun searchable(address: String) = address !in misses || address in asleep
 
         fun toProbe(targets: List<String>, seen: Set<String>): String? =
             targets.firstOrNull { it in asleep && it in seen }

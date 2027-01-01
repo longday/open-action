@@ -451,7 +451,8 @@ class GpsService : Service() {
         log("Remote: slot ${peer.slot}, $reason")
         val now = SystemClock.elapsedRealtime()
         if (session.sleep.pending(key)) {
-            LaunchReconnect.presence.rest(peer.address)
+            log("Remote: slot ${peer.slot}, the camera fell asleep as requested")
+            LaunchReconnect.switchedOff(peer.address)
             removePeer(peer.address)
             return
         }
@@ -739,7 +740,7 @@ class GpsService : Service() {
                 session.timeout = null
                 if (session.sleep.silent(key, SystemClock.elapsedRealtime())) {
                     log("Remote: no fresh status after sleep request; closing this link")
-                    LaunchReconnect.presence.rest(key.address)
+                    LaunchReconnect.switchedOff(key.address)
                     removePeer(key.address)
                 } else {
                     session.sleep.clear(key)

@@ -7,5 +7,7 @@
 - [x] 1.6 Make the start after a phone restart an option, off by default.
 - [x] 1.7 Show missing permissions and battery limits, and open the place to allow each. Check on an emulator.
 - [x] 1.9 Count the time to answer from the open link, keep the phone awake between recording pulses, and log the search, its checks and the pulses.
+- [x] 1.10 Wait for the camera with a pending Bluetooth link next to the scan, keep looking after Sleep camera, and log the screen and idle state with each scan.
+- [ ] 1.11 Confirm on a locked Xiaomi that a sleeping Action 6 woken with its record button connects by itself.
 - [ ] 1.8 Check the Autostart and battery saver screens on a Xiaomi phone.
 - [ ] 1.4 On Action 6 with a locked phone, check switching on, switching off and on again, and the charge used overnight.
