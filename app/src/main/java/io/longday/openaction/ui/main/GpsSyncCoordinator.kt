@@ -104,10 +104,7 @@ internal class GpsSyncCoordinator(
             .toMap()
         val enabled = LaunchReconnect.enabled(host.activity)
         val ids = LaunchReconnect.presence.eligible(eligible.keys.toList(), enabled, seen)
-        if (ids.isEmpty()) {
-            if (seen != null) probe(LaunchReconnect.targets(eligible.keys.toList(), enabled), seen, remoteAddress)
-            return
-        }
+        if (ids.isEmpty()) return
         if (!GpsService.bluetoothReady(host.activity)) {
             host.toast(host.activity.getString(R.string.dashboard_reconnect_bluetooth_unavailable))
             return
@@ -126,9 +123,10 @@ internal class GpsSyncCoordinator(
             LaunchReconnect.address(row.mac)?.let { ExportService.Remote(row.remoteTarget().copy(address = it), settings.selectedGpsCadence()) }
         }
 
-    private fun probe(targets: List<String>, seen: Set<String>, remoteAddress: String?) {
-        val address = LaunchReconnect.presence.toProbe(targets, seen) ?: return
-        CameraProbe.start(host.activity.applicationContext, address, ::logLine) {
+    /** Connects a camera that was switched off, once it answers. Called for each of its advertisements. */
+    fun checkAsleep(address: String, remoteAddress: String?) {
+        if (ExportService.holdsCamera || ParkedCamera.held) return
+        CameraProbe.start(host.activity.applicationContext, address, ::logLine, CameraProbe.SCREEN_REPEATS) {
             LaunchReconnect.presence.clear(address)
             if (host.isUiAlive && host.isForeground && !GpsSyncState.locked) connectEnabled(setOf(address), remoteAddress)
         }

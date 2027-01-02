@@ -74,11 +74,11 @@ class LaunchReconnectTest {
         val presence = LaunchReconnect.Presence()
         presence.sleep(a)
         repeat(4) { assertEquals(listOf(b), presence.complete(listOf(a, b), setOf(a, b))) }
-        assertNull(presence.toProbe(listOf(a, b), setOf(b)))
-        assertNull(presence.toProbe(listOf(b), setOf(a, b)))
-        assertEquals(a, presence.toProbe(listOf(a, b), setOf(a, b)))
+        repeat(4) { assertEquals(emptyList<String>(), presence.complete(listOf(a), emptySet())) }
+        assertTrue(presence.asleep(a))
+        assertFalse(presence.asleep(b))
         presence.clear(a)
-        assertNull(presence.toProbe(listOf(a), setOf(a)))
+        assertFalse(presence.asleep(a))
         assertEquals(listOf(a), presence.complete(listOf(a), setOf(a)))
     }
 
@@ -86,7 +86,7 @@ class LaunchReconnectTest {
         val presence = LaunchReconnect.Presence()
         presence.sleep(a)
         presence.hold(a)
-        assertNull(presence.toProbe(listOf(a), setOf(a)))
+        assertFalse(presence.asleep(a))
         assertFalse(presence.allowed(a))
     }
 

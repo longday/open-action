@@ -464,7 +464,7 @@ class GpsService : Service() {
             override fun onFailed(reason: String, approvalFailed: Boolean) =
                 linkLost(peer, key, reason, approvalFailed)
         }
-        val clock = if (!retry && session.modelId == 0xFF55 && cameraPrefs.contains("pass_${peer.address}")) {
+        val clock = if (!retry && !CameraProbe.justAnswered(peer.address) && session.modelId == 0xFF55 && cameraPrefs.contains("pass_${peer.address}")) {
             remoteClocks.getOrPut(peer.address) { CameraClock() }
         } else null
         val transport = RsdkController(

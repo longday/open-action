@@ -330,6 +330,7 @@ class MainActivity : AppCompatActivity(), MainHost, MainNavigation {
             onFilesReady = ::browse,
             canWatch = { streamPage == null && !busySnapshot().blocksDiscovery() && !stream.holdsLink },
             onPresence = { gps.connectEnabled(it, dashboard.remoteAddress) },
+            onAsleepSeen = { gps.checkAsleep(it, dashboard.remoteAddress) },
         ))
 
         logLine("Open Action $packageName started")

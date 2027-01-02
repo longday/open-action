@@ -97,8 +97,7 @@ internal object LaunchReconnect {
         /** Whether to look for it without a screen: not after the user disconnected it. */
         fun searchable(address: String) = address !in misses || address in asleep
 
-        fun toProbe(targets: List<String>, seen: Set<String>): String? =
-            targets.firstOrNull { it in asleep && it in seen }
+        fun asleep(address: String) = address in asleep
         fun allowed(address: String) = address !in misses
 
         fun eligible(saved: List<String>, enabled: Set<String>, seen: Set<String>? = null): List<String> {
@@ -114,6 +113,8 @@ internal object LaunchReconnect {
 
         fun complete(targets: List<String>, seen: Set<String>): List<String> {
             for (address in targets) {
+                // Nothing is seen of a camera while a check holds its link, so only an answer ends this state.
+                if (address in asleep) continue
                 val previous = misses[address] ?: continue
                 val count = if (address in seen) 0 else previous + 1
                 if (count >= 3) clear(address) else misses[address] = count

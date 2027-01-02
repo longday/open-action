@@ -198,7 +198,6 @@ internal class CameraSearch(
                 arrivals.first { it.address == address }.pause()
             }) {
                 stayAwake(CONNECT_MS)
-                ErrorReports.note(ReportEvent.CAMERA_FOUND)
                 found(address)
             }
         }

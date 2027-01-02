@@ -77,6 +77,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         val onFilesReady: (String) -> Unit,
         val canWatch: () -> Boolean,
         val onPresence: (Set<String>) -> Unit,
+        val onAsleepSeen: (String) -> Unit,
     )
 
     val hasPendingScan get() = requests.current != null && !isScanning
@@ -111,10 +112,10 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         when {
             !events.canWatch() -> pauseWatch()
             !readyForWatch() -> finishWindow(success = false)
-            !continuous -> finishWindow(success = true)
+            !steady -> finishWindow(success = true)
             else -> {
                 // Only the presence accounting rolls over. Keep the same Android scan registered.
-                if (!LaunchReconnect.presence.allowed(watchTargets.single())) events.onPresence(seen)
+                if (!watchTargets.all(LaunchReconnect.presence::allowed)) events.onPresence(seen)
                 seen.clear()
                 scheduleWindowEnd()
             }
@@ -127,6 +128,8 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
 
     private var watchTargets = emptySet<String>()
     private var continuous = false
+    /** The running scan reports every advertisement until the camera connects. */
+    private var steady = false
 
     fun updateWatch(targets: Set<String>, continuous: Boolean) {
         if (requests.closed || !::events.isInitialized) return
@@ -167,6 +170,7 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
         val enabled = watchTargets.mapNotNullTo(mutableSetOf(), LaunchReconnect::address)
         if (enabled.isEmpty()) return pauseWatch()
         seen.clear()
+        steady = continuous || enabled.any(LaunchReconnect.presence::asleep)
         lateinit var current: OsmoScanner
         current = OsmoScanner(adapter, object : OsmoScanner.Listener {
             override fun onLog(s: String) = Unit
@@ -174,10 +178,12 @@ internal class ScanCoordinator(private val host: MainHost) : ScanResults {
                 if (window === current) finishWindow(success = false)
             }
             override fun onHit(device: BluetoothDevice, rssi: Int, name: String?, modelGuess: String?, modelId: Int?) {
-                if (window !== current || !seen.add(device.address)) return
+                if (window !== current) return
+                if (LaunchReconnect.presence.asleep(device.address)) events.onAsleepSeen(device.address)
+                if (!seen.add(device.address)) return
                 if (LaunchReconnect.presence.ready(watchTargets, seen)) finishWindow(success = true)
             }
-        }, watchAddresses = enabled, continuous = continuous)
+        }, watchAddresses = enabled, continuous = steady)
         window = current
         scheduleWindowEnd()
         current.start()

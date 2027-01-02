@@ -64,6 +64,14 @@ The search MUST NOT look for a camera that the owner disconnected, and MUST NOT 
 ### Requirement: Checks of a camera in range
 A switched-off camera advertises like a working one, so the app SHALL confirm that it answers before connecting Remote. The time to answer SHALL count from the open Bluetooth link, because opening it can take many seconds with the screen off. It SHALL check a camera in range with pauses of about 2 seconds when a scan sees it and about 6 when the waiting link opens, and of 15 to 20 seconds after 3 hours of searching without a connection.
 
+#### Scenario: Camera switched on with the app on screen
+- **WHEN** the owner looks at the app and switches on a camera that was off
+- **THEN** the app checks the camera as soon as it is seen, repeats the check over the same link instead of waiting to see the camera again, and connects Remote in seconds
+
+#### Scenario: Connection right after a check
+- **WHEN** Remote connects to a camera that has just answered a check
+- **THEN** the app does not set the camera clock in this connection, because the camera does not accept it there
+
 #### Scenario: Slow Bluetooth link
 - **WHEN** the link to a switched-on camera opens only after 10 seconds
 - **THEN** the app still waits for the answer and connects Remote
