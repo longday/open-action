@@ -57,6 +57,14 @@ class ErrorReportsTest {
         assertNotEquals(ErrorReports.kind(crash(1)), ErrorReports.kind(crash(2)))
     }
 
+    @Test fun logLinesAreLimitedForADay() {
+        var lines = ReportLimit.Lines(0L, 0)
+        val start = 1_800_000_000_000L
+        repeat(ReportLimit.DAILY_LINES) { lines = ReportLimit.line(lines, start + it)!! }
+        assertNull(ReportLimit.line(lines, start + 86_399_999L))
+        assertEquals(1, ReportLimit.line(lines, start + 86_400_000L)!!.count)
+    }
+
     @Test fun linkEndsHaveFixedReasons() {
         assertEquals(LinkEnd.GATT_STATUS, LinkEnd.of("CONNECT disconnected status=133"))
         assertEquals(133, LinkEnd.status("CONNECT disconnected status=133"))

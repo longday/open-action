@@ -26,7 +26,7 @@ The app SHALL report as a problem a connected camera that stops answering or who
 - **THEN** a problem is reported with the time since the connection and whether it was recording
 
 ### Requirement: Few reports
-One phone SHALL report the same problem of the same app version at most once in 24 hours, and at most 10 problems in 24 hours, also across restarts of the app. The log of events SHALL have at most 500 lines a day.
+One phone SHALL report the same problem of the same app version at most once in 24 hours, and at most 10 problems in 24 hours. The log of events SHALL have at most 500 lines in 24 hours. Restarts of the app MUST NOT reset these limits.
 
 #### Scenario: Crash at every start
 - **WHEN** the app crashes at the same place each time it starts

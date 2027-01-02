@@ -3,8 +3,8 @@ package io.longday.openaction.core
 import android.app.ActivityManager
 import android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Build
-import android.os.SystemClock
 import androidx.core.content.edit
 import io.longday.openaction.cameraPrefs
 import io.sentry.Breadcrumb
@@ -89,6 +89,17 @@ internal object ReportLimit {
     private const val DAY_MS = 24 * 60 * 60_000L
     /** Different problems from one phone in a day. */
     const val DAILY = 10
+    /** Log lines from one phone in a day, about 80 recordings. */
+    const val DAILY_LINES = 500
+
+    data class Lines(val from: Long, val count: Int)
+
+    /** The lines of the running day with one more, or null when it must not be sent. */
+    fun line(sent: Lines, now: Long): Lines? = when {
+        now - sent.from !in 0 until DAY_MS -> Lines(now, 1)
+        sent.count >= DAILY_LINES -> null
+        else -> sent.copy(count = sent.count + 1)
+    }
 
     /** What was sent in the last day with [kind] added, or null when it must not be sent. */
     fun admit(sent: Map<String, Long>, kind: String, now: Long): Map<String, Long>? {
@@ -103,12 +114,11 @@ internal object ErrorReports {
     private const val KEY_EXIT = "reported_process_exit"
     private const val DSN = "https://949577487f01804dcabafcd7baaa55ab@o4512706394783744.ingest.us.sentry.io/4512706406383616"
     private const val CATEGORY = "open_action"
-    /** About 80 recordings. */
-    private const val DAILY_LINES = 500
+    private const val KEY_LINES = "report_lines"
+    private const val KEY_LINES_FROM = "report_lines_from"
 
     @Volatile private var on = false
-    private var lines = 0
-    private var linesDay = 0L
+    private lateinit var prefs: SharedPreferences
     private val switching by lazy { Executors.newSingleThreadExecutor() }
 
     fun enabled(context: Context) = context.cameraPrefs.getBoolean(KEY_ENABLED, false)
@@ -139,6 +149,7 @@ internal object ErrorReports {
 
     private fun start(context: Context) {
         runCatching {
+            prefs = context.cameraPrefs
             SentryAndroid.init(context) { options ->
                 options.dsn = DSN
                 options.cacheDirPath = cache(context).path
@@ -208,12 +219,13 @@ internal object ErrorReports {
 
     private fun log(level: SentryLogLevel, event: ReportEvent, values: Array<out ReportField.Value>) {
         synchronized(this) {
-            val day = SystemClock.elapsedRealtime() / (24 * 60 * 60_000L)
-            if (day != linesDay) {
-                linesDay = day
-                lines = 0
+            val sent = ReportLimit.Lines(prefs.getLong(KEY_LINES_FROM, 0L), prefs.getInt(KEY_LINES, 0))
+            val next = ReportLimit.line(sent, System.currentTimeMillis()) ?: return
+            // Lines are rare, and the process may end right after one.
+            prefs.edit(commit = true) {
+                putLong(KEY_LINES_FROM, next.from)
+                putInt(KEY_LINES, next.count)
             }
-            if (lines++ >= DAILY_LINES) return
         }
         Sentry.logger().log(level, SentryLogParameters.create(SentryAttributes.of(
             *values.map { SentryAttribute.named(it.field.key, it.content) }.toTypedArray())), event.name)
