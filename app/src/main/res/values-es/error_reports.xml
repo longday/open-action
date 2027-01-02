@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_reports">Enviar informes de errores</string>
+    <string name="error_reports_note">Fallos de la aplicación, conexiones y cortes con la cámara, inicio y fin de las grabaciones, versión de la aplicación y modelo del teléfono. Sin nombres de archivos, direcciones, ubicaciones ni contraseñas. El desarrollador los recibe a través de Sentry.</string>
+</resources>

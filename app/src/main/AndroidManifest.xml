@@ -96,6 +96,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- Sentry starts only after the owner allows it. -->
+        <provider
+            android:name="io.sentry.android.core.SentryInitProvider"
+            android:authorities="${applicationId}.SentryInitProvider"
+            tools:node="remove" />
+        <provider
+            android:name="io.sentry.android.core.SentryPerformanceProvider"
+            android:authorities="${applicationId}.SentryPerformanceProvider"
+            tools:node="remove" />
+
         <!-- Serves gzipped "Save logs" files to the share sheet via content:// URIs. -->
         <provider
             android:name="androidx.core.content.FileProvider"

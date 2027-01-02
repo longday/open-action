@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_reports">Send error reports</string>
+    <string name="error_reports_note">Crashes, and when the camera connects, goes silent or records, with the app version and phone model. No file names, addresses, locations or passwords. They go to the developer through Sentry.</string>
+</resources>

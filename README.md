@@ -45,6 +45,8 @@ Files are saved to `Open Action` inside `Movies`, `Pictures` or `Download`, or t
 
 **App settings** → **Log** shows what the app has done since it started, updated live. The most recent 5,000 lines are kept in memory, so it works even with **Save logs** off. When you turn **Save logs** on, choose a folder once: from then on the app writes there by itself, one file per day, and never deletes anything in it. A line every minute shows that it is still writing. Without a folder it writes to its own folder.
 
+**App settings** → **Send error reports** is off by default. When on, the app sends crashes and a fixed list of events to the developer through [Sentry](https://sentry.io), stored in the USA for 30 days: camera found, connected, silent or disconnected, recording started and ended, reminders sent, and why Android ended the app. They carry times, counts, reasons, the app and Android versions and the phone model. File and camera names, addresses, locations, passwords and the text of exceptions are never sent. One phone sends the same problem at most once a day, and at most 10 problems a day. Without internet, reports wait on the phone. Turning it off deletes those not sent yet.
+
 Use **Video tools** in **My cameras** to pick a tool and then a local MP4. Trim one interval, split it at the next video keyframe into two audio/video files, or save a copy with a visible location from a synchronized Action 6 GPS track. Trim expands to surrounding keyframes; leave the end blank to keep the rest. Trimmed and split files omit camera telemetry. Copies go to `Movies/Open Action`; originals are unchanged. Other apps with access to that folder can read or back up the location.
 
 ## Build and test

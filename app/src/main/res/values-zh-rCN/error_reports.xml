@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_reports">发送错误报告</string>
+    <string name="error_reports_note">包括应用崩溃、相机连接与断开、录制开始与结束、应用版本和手机型号。不包含文件名、地址、位置或密码。报告通过 Sentry 发送给开发者。</string>
+</resources>

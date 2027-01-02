@@ -15,6 +15,9 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import io.longday.openaction.ble.OsmoScanner
 import io.longday.openaction.ble.WaitingLink
+import io.longday.openaction.core.ErrorReports
+import io.longday.openaction.core.ReportEvent
+import io.longday.openaction.core.ReportField
 import io.longday.openaction.core.describeFailure
 
 /** When to look for a camera without a screen. Uses elapsed time, which includes deep sleep. */
@@ -120,6 +123,8 @@ internal class CameraSearch(
     }
 
     fun start() {
+        ErrorReports.note(ReportEvent.SEARCH_STARTED,
+            ReportField.BATTERY_UNRESTRICTED of power.isIgnoringBatteryOptimizations(context.packageName))
         log("Remote: looking for the camera in the background, battery unrestricted=" +
             power.isIgnoringBatteryOptimizations(context.packageName))
         ContextCompat.registerReceiver(context, bluetooth, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
@@ -193,6 +198,7 @@ internal class CameraSearch(
                 arrivals.first { it.address == address }.pause()
             }) {
                 stayAwake(CONNECT_MS)
+                ErrorReports.note(ReportEvent.CAMERA_FOUND)
                 found(address)
             }
         }

@@ -6,6 +6,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.core.view.isVisible
+import io.longday.openaction.core.ErrorReports
 import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.R
 import io.longday.openaction.ble.CapabilityHints
@@ -147,6 +148,8 @@ internal class SettingsDialogs(
         view.searchAfterRestart.setOnCheckedChangeListener { _, checked ->
             prefs.edit { putBoolean(SearchStarter.AFTER_RESTART, checked) }
         }
+        view.errorReports.isChecked = ErrorReports.enabled(host.activity)
+        view.errorReports.setOnCheckedChangeListener { _, checked -> ErrorReports.set(host.activity, checked) }
         view.configureOptions(
             keepAwake = prefs.getBoolean("keep_awake", false),
             gestures = prefs.getBoolean("remote_gestures", false),

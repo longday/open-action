@@ -29,7 +29,11 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import io.longday.openaction.R
+import io.longday.openaction.core.ErrorReports
 import io.longday.openaction.core.FileLog
+import io.longday.openaction.core.LinkEnd
+import io.longday.openaction.core.ReportEvent
+import io.longday.openaction.core.ReportField
 import io.longday.openaction.core.LaunchReconnect
 import io.longday.openaction.core.SavedCameras
 import io.longday.openaction.core.BatteryHistory
@@ -76,6 +80,9 @@ class GpsService : Service() {
         var key: CameraLinks.Key? = null
         var phase = GpsSyncState.Phase.STARTING
         var everConnected = false
+        val openedAt = SystemClock.elapsedRealtime()
+        var connectedAt = 0L
+        var recording = false
     }
 
     private val peers = RemotePeers<Session>()
@@ -397,6 +404,9 @@ class GpsService : Service() {
                 SavedCameras(prefs).remoteConnected(peer.address)
                 session.readings = CameraReadings(prefs, peer.address)
                 session.everConnected = true
+                session.connectedAt = SystemClock.elapsedRealtime()
+                ErrorReports.note(ReportEvent.CAMERA_CONNECTED, ReportField.RETRY of retry,
+                    ReportField.AFTER_MS of (session.connectedAt - session.openedAt).toInt())
                 LaunchReconnect.recovery.clear(peer.address)
                 LaunchReconnect.presence.clear(peer.address)
                 CameraWake.recentSleep.clear(key.address)
@@ -409,6 +419,10 @@ class GpsService : Service() {
                 val now = SystemClock.elapsedRealtime()
                 val recordingChanged = current.observeNumeric(status, now)
                 reminders.refresh()
+                status.recording?.takeIf { it != session.recording }?.let {
+                    session.recording = it
+                    ErrorReports.note(if (it) ReportEvent.RECORDING_STARTED else ReportEvent.RECORDING_ENDED)
+                }
                 session.sleep.observe(key, now)
                 observeReadings(session, key, status, recordingChanged)
                 if (current.connected) status.battery?.let { level ->
@@ -439,6 +453,8 @@ class GpsService : Service() {
             override fun onSilent(switchedOff: Boolean) {
                 link() ?: return
                 log("Remote: slot ${peer.slot}, camera ${if (switchedOff) "switched off" else "stopped answering"}; closing this link")
+                if (switchedOff) ErrorReports.note(ReportEvent.CAMERA_SWITCHED_OFF)
+                else ErrorReports.problem(ReportEvent.CAMERA_SILENT, *linkValues(session))
                 LaunchReconnect.switchedOff(peer.address)
                 CameraWake.recentSleep.mark(peer.address, session.modelId, SystemClock.elapsedRealtime())
                 GpsSyncState.reportFailure(Failure(FailureKind.LINK_LOST, session.name))
@@ -485,6 +501,11 @@ class GpsService : Service() {
         } else if (!session.everConnected || bluetoothReady(this)) {
             session.retry.lost(key.generation, now, reason)
         } else null
+        val values = linkValues(session) + listOfNotNull(ReportField.REASON of LinkEnd.of(reason), ReportField.GIVEN_UP of (retry == null),
+            LinkEnd.status(reason)?.let { ReportField.STATUS of it })
+        // A camera that is off or out of range also fails to connect.
+        if (retry == null && (session.everConnected || approvalFailed)) ErrorReports.problem(ReportEvent.LINK_LOST, *values)
+        else ErrorReports.note(ReportEvent.LINK_LOST, *values)
         closeTransport(session)
         cancelTimeout(session)
         if (retry == null) {
@@ -503,6 +524,10 @@ class GpsService : Service() {
             }
         }.also { main.postDelayed(it, retry.delayMs) }
     }
+
+    private fun linkValues(session: Session) = arrayOf(
+        ReportField.CONNECTED_S of (if (session.connectedAt == 0L) 0 else ((SystemClock.elapsedRealtime() - session.connectedAt) / 1000).toInt()),
+        ReportField.RECORDING of session.recording)
 
     private fun cancelTimeout(session: Session) {
         session.timeout?.let(main::removeCallbacks)
@@ -891,6 +916,8 @@ class GpsService : Service() {
         if (due && noticesSent++ == 0) log("Notification: sent every ${settings.intervalSeconds} s while recording")
         if (!repeating && noticesSent > 0) {
             log("Notification: sent $noticesSent times while recording")
+            ErrorReports.note(ReportEvent.NOTICES_ENDED, ReportField.COUNT of noticesSent,
+                ReportField.INTERVAL_S of settings.intervalSeconds)
             noticesSent = 0
         }
         send(null, due)

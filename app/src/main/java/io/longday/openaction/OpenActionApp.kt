@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import com.google.android.material.color.DynamicColors
+import io.longday.openaction.core.ErrorReports
 import io.longday.openaction.rsdk.CameraWake
 
 /**
@@ -46,6 +47,7 @@ class OpenActionApp : Application() {
         super.onCreate()
         cameras = migratePreferences("osmosis", "open_action_cameras")
         downloads = migratePreferences("osmosis_dl", "open_action_downloads")
+        ErrorReports.startIfEnabled(this)
         CameraWake.initialize(this)
         DynamicColors.applyToActivitiesIfAvailable(this)
     }

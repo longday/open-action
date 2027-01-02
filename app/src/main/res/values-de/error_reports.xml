@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_reports">Fehlerberichte senden</string>
+    <string name="error_reports_note">Abstürze, Verbindungen und Verbindungsabbrüche der Kamera, Beginn und Ende von Aufnahmen, App-Version und Telefonmodell. Keine Dateinamen, Adressen, Standorte oder Passwörter. Die Berichte gehen über Sentry an den Entwickler.</string>
+</resources>

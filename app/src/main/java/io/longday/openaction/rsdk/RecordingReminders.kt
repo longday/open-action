@@ -11,6 +11,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.content.edit
+import io.longday.openaction.core.ErrorReports
+import io.longday.openaction.core.ReportEvent
+import io.longday.openaction.core.ReportField
 
 internal class PulsePreferences(context: Context) {
     val prefs = context.getSharedPreferences("recording_pulses", Context.MODE_PRIVATE)
@@ -96,6 +99,8 @@ internal class RecordingReminders(context: Context, private val main: Handler, p
         if (awake.isHeld) awake.release()
         if (pulses == 0) return
         log("Vibration: ended ($reason) after $pulses pulses, longest gap $longestGap ms")
+        ErrorReports.note(ReportEvent.VIBRATION_ENDED, ReportField.COUNT of pulses,
+            ReportField.INTERVAL_S of settings.intervalSeconds, ReportField.LONGEST_GAP_MS of longestGap.toInt())
         pulses = 0
         longestGap = 0L
     }
