@@ -32,12 +32,14 @@ internal class PulsePreferences(context: Context) {
 
     fun notices(): NoticeSettings {
         val defaults = NoticeSettings()
-        return NoticeSettings(prefs.getBoolean("notify", defaults.enabled), prefs.getInt("notify_interval_s", defaults.intervalSeconds))
+        return NoticeSettings(prefs.getBoolean("notify", defaults.enabled), prefs.getInt("notice_interval_s", defaults.intervalSeconds))
     }
 
     fun save(settings: NoticeSettings) = prefs.edit {
         putBoolean("notify", settings.enabled)
-        putInt("notify_interval_s", settings.intervalSeconds)
+        putInt("notice_interval_s", settings.intervalSeconds)
+        // Its default of 60 was longer than most recordings, so nothing was repeated.
+        remove("notify_interval_s")
     }
 }
 

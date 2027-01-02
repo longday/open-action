@@ -60,7 +60,7 @@ While a camera is connected, the app's single notification SHALL name it and sho
 - **THEN** the notification is sent once with the new state, without a timer
 
 ### Requirement: When the notification is sent again
-Apps that pass notifications on to a watch act on every one sent. The app SHALL send it again only when its state changes, when the battery differs by 5 percentage points or more from the one shown, or, if the owner turned that on, at the owner's interval during a recording. A repeated one SHALL carry the recording time in its title, because a watch app may skip one whose title is the same, and a GPS problem in its text. Repeating SHALL be off by default.
+Apps that pass notifications on to a watch act on every one sent. The app SHALL send it again only when its state changes, when the battery differs by 5 percentage points or more from the one shown, or, if the owner turned that on, at the owner's interval during a recording. A repeated one SHALL carry the recording time in its title, because a watch app may skip one whose title is the same, and a GPS problem in its text. Repeating SHALL be off by default and every 10 seconds at first.
 
 #### Scenario: Camera records
 - **WHEN** repeating is on and the camera confirms a recording, also with the phone locked

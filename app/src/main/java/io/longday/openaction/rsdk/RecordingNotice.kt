@@ -1,6 +1,6 @@
 package io.longday.openaction.rsdk
 
-internal data class NoticeSettings(val enabled: Boolean = false, val intervalSeconds: Int = 60) {
+internal data class NoticeSettings(val enabled: Boolean = false, val intervalSeconds: Int = 10) {
     val intervalMs get() = intervalSeconds * 1_000L
 
     companion object {
