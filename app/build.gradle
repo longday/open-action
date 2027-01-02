@@ -45,8 +45,8 @@ android {
         // time-sync-fixes; 36-44 went out as 1.5.1-action1 through 1.5.1-action1.9 from
         // support-osmo-action-1 (issue #32). 45 is the published v1.6.0, and its -action1.apk. 46 is
         // the 1.6.1-rc1 tester build (issue #61).
-        versionCode 98
-        versionName "0.3.49"
+        versionCode 99
+        versionName "0.3.50"
     }
 
     signingConfigs {
