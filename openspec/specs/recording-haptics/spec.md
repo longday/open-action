@@ -49,7 +49,7 @@ The app SHALL default to a 100 ms pulse every 3 seconds and persist independent 
 - **THEN** further pulses stop without stopping recording or the camera connection
 
 ### Requirement: One notification for the camera link
-While a camera is connected, the app's single notification SHALL name it and show its battery. While a camera confirms a recording, it SHALL say so and run a timer in its body, without being sent again. The phone MUST NOT show a second, standing time.
+While a camera is connected, the app's single notification SHALL name it and show its battery. While a camera confirms a recording, it SHALL say so and run a timer in its body, without being sent again. With repeating on, each repeat brings the time instead. The phone MUST NOT show a second, standing time.
 
 #### Scenario: Timer runs
 - **WHEN** the owner looks at the notification during a recording
@@ -60,7 +60,7 @@ While a camera is connected, the app's single notification SHALL name it and sho
 - **THEN** the notification is sent once with the new state, without a timer
 
 ### Requirement: When the notification is sent again
-Apps that pass notifications on to a watch act on every one sent. The app SHALL send it again only when its state changes, when the battery differs by 5 percentage points or more from the one shown, or, if the owner turned that on, at the owner's interval during a recording. A repeated one SHALL carry the recording time in its title, because a watch app may skip one whose title is the same, and a GPS problem in its text. Repeating SHALL be off by default and every 10 seconds at first.
+Apps that pass notifications on to a watch act on every one sent. The app SHALL send it again only when its state changes, when the battery differs by 5 percentage points or more from the one shown, or, if the owner turned that on, at the owner's interval during a recording. A repeated one SHALL be a plain notification with the same title and with the recording time and a GPS problem in its text. Repeating SHALL be off by default and every second at first.
 
 #### Scenario: Camera records
 - **WHEN** repeating is on and the camera confirms a recording, also with the phone locked
@@ -68,7 +68,7 @@ Apps that pass notifications on to a watch act on every one sent. The app SHALL 
 
 #### Scenario: Repeating turned off during a recording
 - **WHEN** the owner turns repeating off while the camera records
-- **THEN** the notification is sent once without the recording time in its title, and the timer keeps running
+- **THEN** the notification is sent once without the recording time in its text, and the timer keeps running
 
 #### Scenario: Nothing changes
 - **WHEN** the camera is connected and does not record, while positions and readings keep coming

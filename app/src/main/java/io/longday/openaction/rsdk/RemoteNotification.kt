@@ -25,10 +25,9 @@ internal fun GpsService.openApp(): PendingIntent {
     )
 }
 
-/** A timer that the phone runs by itself. The title has the time as of sending, so the phone shows [state] instead. */
-internal class NoticeTimer(val recordedSeconds: Int, val state: String)
-
-internal fun GpsService.remoteNotification(title: String, text: String, open: PendingIntent, searching: Boolean, timer: NoticeTimer?): Notification {
+/** With [timerS] the phone runs a timer from that many seconds by itself. */
+internal fun GpsService.remoteNotification(title: String, text: String, open: PendingIntent, searching: Boolean, repeated: Boolean,
+    timerS: Int?): Notification {
     val stop = PendingIntent.getService(
         this, 0, Intent(this, GpsService::class.java).setAction(GpsService.ACTION_STOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -39,13 +38,14 @@ internal fun GpsService.remoteNotification(title: String, text: String, open: Pe
         .setContentText(text)
         .setContentIntent(open)
         .setOngoing(true)
-        .setShowWhen(false)
+        // A watch signalled every update of a plain notification with the same title, but not of one with a layout of its own.
+        .setShowWhen(repeated)
         .apply {
-            if (timer == null) return@apply
+            if (timerS == null) return@apply
             val view = RemoteViews(packageName, R.layout.notification_recording).apply {
-                setTextViewText(R.id.notification_state, timer.state)
+                setTextViewText(R.id.notification_state, title)
                 setTextViewText(R.id.notification_details, text)
-                setChronometer(R.id.notification_timer, SystemClock.elapsedRealtime() - timer.recordedSeconds * 1_000L, null, true)
+                setChronometer(R.id.notification_timer, SystemClock.elapsedRealtime() - timerS * 1_000L, null, true)
             }
             setStyle(NotificationCompat.DecoratedCustomViewStyle())
             setCustomContentView(view)

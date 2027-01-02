@@ -897,13 +897,13 @@ class GpsService : Service() {
         val recording = links.latestRecording()?.numeric.takeIf { waiting == null }
         val time = recording?.takeIf { notice.readings }?.let { DateUtils.formatElapsedTime(it.recordTimeS.toLong()) }
         val text = listOfNotNull(
+            time,
             notice.text,
             battery?.let { "$it%" },
             "GPS: ${getString(R.string.gps_notif_not_healthy)}".takeIf { notice.readings && gpsCadence != GpsCadence.OFF && !gpsHealthy() },
         ).joinToString(" · ")
-        // A watch app signalled a new title, but not a new time in the text.
-        return remoteNotification(listOfNotNull(notice.title, time).joinToString(" · "), text, notice.open,
-            searching = waiting == R.string.gps_notif_search, recording?.let { NoticeTimer(it.recordTimeS, notice.title) })
+        return remoteNotification(notice.title, text, notice.open, searching = waiting == R.string.gps_notif_search,
+            repeated = time != null, timerS = recording?.recordTimeS.takeIf { time == null })
     }
 
     private fun noticeSettings() = PulsePreferences(this).notices()

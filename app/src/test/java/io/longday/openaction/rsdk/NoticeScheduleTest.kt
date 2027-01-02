@@ -19,6 +19,11 @@ class NoticeScheduleTest {
         assertEquals(listOf(0L, 10_000L, 20_000L), shown)
     }
 
+    @Test fun repeatsEverySecondWithReportsALittleEarly() {
+        for (now in listOf(0L, 990L, 1_500L, 1_985L, 3_010L)) tick(now, with = NoticeSettings(true, 1))
+        assertEquals(listOf(0L, 990L, 1_985L, 3_010L), shown)
+    }
+
     @Test fun aLateReportNeitherEndsNorRepeatsTheNotification() {
         tick(0L)
         assertTrue(tick(5_000L, report = 0L))

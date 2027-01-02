@@ -1,6 +1,6 @@
 package io.longday.openaction.rsdk
 
-internal data class NoticeSettings(val enabled: Boolean = false, val intervalSeconds: Int = 10) {
+internal data class NoticeSettings(val enabled: Boolean = false, val intervalSeconds: Int = 1) {
     val intervalMs get() = intervalSeconds * 1_000L
 
     companion object {
@@ -11,6 +11,11 @@ internal data class NoticeSettings(val enabled: Boolean = false, val intervalSec
 
 /** When to send the notification again during a recording. A late report neither ends the recording nor repeats it early. */
 internal class NoticeSchedule {
+    private companion object {
+        /** Reports come about every second, some a little early. */
+        const val JITTER_MS = 300L
+    }
+
     private var last: Long? = null
 
     /** Returns false once the recording is over. */
@@ -20,7 +25,7 @@ internal class NoticeSchedule {
             return false
         }
         val fresh = now - report in 0L..CameraLinks.NUMERIC_FRESH_MS
-        if (fresh && last.let { it == null || now - it >= settings.intervalMs }) {
+        if (fresh && last.let { it == null || now - it >= settings.intervalMs - JITTER_MS }) {
             last = now
             send()
         }
