@@ -45,8 +45,8 @@ android {
         // time-sync-fixes; 36-44 went out as 1.5.1-action1 through 1.5.1-action1.9 from
         // support-osmo-action-1 (issue #32). 45 is the published v1.6.0, and its -action1.apk. 46 is
         // the 1.6.1-rc1 tester build (issue #61).
-        versionCode 97
-        versionName "0.3.48"
+        versionCode 98
+        versionName "0.3.49"
     }
 
     signingConfigs {
@@ -98,6 +98,9 @@ dependencies {
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+
+    // Crash reports. Only the core: no native code, no screen recording.
+    implementation 'io.sentry:sentry-android-core:8.69.1'
 
     testImplementation 'junit:junit:4.13.2'
 }
